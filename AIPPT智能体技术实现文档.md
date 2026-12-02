@@ -184,3 +184,11 @@ planning方法冻结加载plan-core.md与strategist.md正文及SHA256；上游�
 ## 1.9.1 原版PPTX内容适配
 
 此前绿金SVG重构方案被用户否决，停止发布。私有包mode=native-pptx冻结原始PPTX字节，仅在明确选择时路由到agent/native_template.py。根据实际页图和对象目录选原页面，通过原生shapeId替换已有txBody；保留spPr、图片、渐变、字体及关系部件，修改presentation.xml展示页序，不新增绘图对象。逐页缓存内容请求，Office真实页图驱动一次文字精简和复查；原文件与旧任务仍保留。此路径不调用install_theme，不把图片素材参考误称为原版套用。原版页面容量不足时应精简内容或明确限制，不能叠加纯色板掩盖。
+
+## 1.10.0 阶段证据与记录工作区
+
+agent/trace_stages.py从SQLite事件和步骤收据生成stageTrace；独立保留配置Skill与实际invoke_skill动作。显示冻结正文、阶段状态、起止时刻、结果、产物数量及页定位；最终复查通过可以更新阶段结论，原当轮问题不被抹除。inspection.py额外暴露本任务安全输入摘要与已保存design.json的设计方案，不返回模型密钥或整个原始PPTX资源编码。非Agent资料/大纲任务也有相应阶段视图。progress.py识别原版对象填充的页面缓存。
+
+前端records.js与records.css沿用原应用系统，负责任务筛选、阶段切换、冻结Skill正文、设计方案、真实Office图对比及放大。保留旧renderLegacyTaskTrace作为按需打开的原始诊断，不并排重复堆满所有技术信息。轮询时保留阶段、比较页、步骤展开与键盘焦点，原有继续任务接口复用。
+
+制作策略明确区分原版对象填充与SVG重构。允许重构；原型固定装饰不合适时可用同主题blank，不用厚色块或重复卡片代替构图。默认新项目正文矩形底板移除，既有用户文稿与被冻结任务保持原位。

@@ -49,7 +49,7 @@ print(json.dumps(dict(status='passed',buildId=built['buildId'])))
         else:raise RuntimeError('Extracted source server did not start')
         assert state['workflowRef']=='presentation@14' and state['build']['current'] and not state['model']['ready']
         assert not state['sources']
-        for name in ['outline.js','desktop.js','templates.js','template-library/presentation_core/01.jpg','template-library/editorial_bleed/10.jpg','progress.js','style.css','template-library/presentation_core.png','template-library/editorial_bleed.pptx','api/template-library']:
+        for name in ['records.js','records.css','outline.js','desktop.js','templates.js','template-library/presentation_core/01.jpg','template-library/editorial_bleed/10.jpg','progress.js','style.css','template-library/presentation_core.png','template-library/editorial_bleed.pptx','api/template-library']:
             with urllib.request.urlopen('http://127.0.0.1:8081/'+name,timeout=15) as response:
                 assert response.status==200;response.read()
         with urllib.request.urlopen('http://127.0.0.1:8081/api/template-library',timeout=15) as response:library=json.load(response)

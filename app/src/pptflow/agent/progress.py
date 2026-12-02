@@ -14,6 +14,11 @@ def execution_state(store,root,run_id):
     for row in rows:
         value=json.loads(row['result'])
         if value.get('status')=='page_ready':pages[value['slideId']]=dict(index=value['pageIndex'],slideId=value['slideId'],title=value['title'],status='cached')
+        elif 'native-template-page-' in row['name'] and value.get('sourceSlide'):
+            ident=row['name'].split('native-template-page-',1)[1]
+            outline=(metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[])
+            for index,page in enumerate(outline,1):
+                if page['slideId']==ident:pages[ident]=dict(index=index,slideId=ident,title=page['title'],status='cached')
     for event in events:
         value=json.loads(event['payload']);progress=value.get('progress')
         if progress:stage_events.append(dict(**progress,at=event['created'],message=value.get('stage')))

@@ -69,6 +69,13 @@ def page_materials(spec,page,limit=14000):
     return [dict(sourceId=source,sourceName=names.get(source,source),blocks=blocks) for source,blocks in groups.items()]
 
 
+def page_source_context(spec,page):
+    """Same source names/locators as authoring, without repeating long excerpts."""
+    return [dict(sourceId=d['sourceId'],sourceName=d['sourceName'],
+        blocks=[{k:b[k] for k in ('blockId','locator','characterOffset')} for b in d['blocks']])
+        for d in page_materials(spec,page,limit=4500)]
+
+
 def compact_catalog(catalog):
     reserved={'headline','label','footer','page'}
     return {name:dict(role=layout['role'],background=layout['background'],**(dict(description=layout['description']) if layout.get('description') else {}),contentSlots=['body'] if name=='freeform' else [key for key in layout['slots'] if key not in reserved],

@@ -24,3 +24,5 @@ python -B -X utf8 workflow/check-release-package.py
 真实模型脚本使用正在运行的网页工作台API与内存中的连接，不读取凭据或替换模型。`check-*-live.cjs`会实际调用模型并写入本地`experiments/`；重复执行前先检查目标目录及已有任务。常规清理无需重新生成PPT。
 
 [当前验收摘要](evidence/current/)随源码保存；完整文稿、页图和请求记录仅保留本机。旧脚本及技术路线产物已进入[本地恢复包](../archive/README.md)。
+
+当前记录页定向核对：`check-records-browser.cjs`使用真实历史任务；`check-records-chain-live.py`使用网页内存连接验证SVG制作及恢复。原始资料和完整运行日志不进入源码包，操作入口见[生成记录说明](../app/docs/generation-records.md)。

@@ -43,3 +43,6 @@ node_modules/
 # Publish concise validation evidence, not old project copies or request logs.
 /workflow/evidence/*
 !/workflow/evidence/current/
+
+# Local design checker snapshots and browser profiles.
+/.taste-skill/

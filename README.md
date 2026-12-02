@@ -1,6 +1,6 @@
 # AIPPT 智能体工作台
 
-当前1.9.1。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。
+当前1.10.0。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。
 
 [私有源码仓库](https://github.com/QGdan/aippt-workbench) · [版本提交树](https://github.com/QGdan/aippt-workbench/commits/main/) · [版本标签](https://github.com/QGdan/aippt-workbench/tags)
 
@@ -53,3 +53,5 @@
 1.9.1纠正原版套用：旧绿金重构包被用户指出遮盖原设计，已撤回并归档。当前同名资源替换为原版25页PPTX与真实总览，明确选择后只填充原有文字，不重画几何、背景、渐变或图形。禁止额外叠加大面积纯色框、标题栏、卡片和页脚底板。当前原版包不参与自动选型，需在模板库明确选用；不是任意模板自动转换或任意长文自动套版。
 
 [纠正后的原版五页样稿](http://127.0.0.1:8080/p/8507a011d48c432ba580b05c9e9b6fcf/) · [原版保持核验](workflow/evidence/current/template-fidelity-20261202/summary.json)。技术检查证明无新增遮盖图形，不代表代替用户认可视觉效果。
+
+1.10优化[生成记录与效果追踪](app/docs/generation-records.md)：按任务与五阶段查看冻结Skill、真实调用、设计方案、工具收据及实际页图/返修对照，支持筛选和放大。设计重构继续允许；限制无意义的遮盖板和重复卡片，避免把SVG格式本身当成问题。原版PPTX填字路径与SVG重构路径分开保留。

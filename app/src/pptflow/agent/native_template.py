@@ -100,7 +100,7 @@ def compose_pptx(data,pages):
 
 def create(ctx,pack,outline,folder):
     from .upstream_studio import invoke
-    from ..planning.pages import page_materials
+    from ..planning.pages import page_materials,page_source_context
     from ..office_bridge import import_pptx
     from .polish import rendered_pages,visual_round
     folder.mkdir(parents=True,exist_ok=True)
@@ -140,7 +140,7 @@ def create(ctx,pack,outline,folder):
             def review(index=index,page=page,image=image,directory=directory):
                 return NativeReview.model_validate(invoke(ctx,
                     'Review the attached actual PowerPoint page filled in its original template. Return JSON. Detect real clipping, text crowding, inappropriate leftover sample text, wrong facts or opaque overlays. Preserve original geometry, images, typography, gradients and visual identity. NEVER add colored panels/cards/bars or redesign it. You may propose texts replacements for existing shapeIds only, to shorten or clarify wording while preserving task facts. On verificationOnly return texts=[] and report remaining actual issues. Do not invent facts. A valid sparse template needs no edits.',
-                    dict(page=page,currentFill=selected[index-1],verificationOnly=number==2),NativeReview.model_json_schema(),directory,
+                    dict(page=page,currentFill=selected[index-1],sourceContext=page_source_context(ctx.spec,page),verificationOnly=number==2),NativeReview.model_json_schema(),directory,
                     images=['data:image/png;base64,'+base64.b64encode(image.read_bytes()).decode()])).model_dump(mode='json')
             result=ctx.step(f'native-template-review-{number}-'+page['slideId'],'检查原版模板实际页图',review)
             reviews[page['slideId']]=result
@@ -159,6 +159,7 @@ def create(ctx,pack,outline,folder):
     report=dict(status='needs_attention' if remaining else 'polished',projectToken=token,buildId=exported['buildId'],renderer=exported['renderer'],reviews=reviews,remainingIssues=remaining,suggestions=[],visualRounds=rounds,reviewedPages=len(reviews),repairedPages=repaired,changes=changes,methods=[],templatePackage={k:pack[k] for k in ('id','revision','title','resourceHash')},engine='Original PPTX text-object fill; original package preserved',templateWorkspace=True,wholeDeckImages=False)
     write_json(quality/'polish-report.json',report)
     result=dict(status='generated',buildId=exported['buildId'],projectToken=token,officeReport=exported.get('officeReport'),polishReport=str((quality/'polish-report.json').relative_to(ctx.root)),polishStatus=report['status'],remainingIssues=len(remaining),reviewedPages=len(reviews),repairedPages=repaired,nextActionHint='原版PPTX图形与背景保持；仅修改原有文字。不可重新设计或叠加纯色遮盖。')
+    result['quality']=exported['quality']
     write_json(result_file,result);write_json(folder/'filled-pages.json',selected)
     write_json(ctx.root/'upstream-authoring/current.json',dict(projectToken=token,nativeTemplate=True,
         result=str(result_file.relative_to(ctx.root)),templatePack={k:pack[k] for k in ('id','revision','title','resourceHash')}))

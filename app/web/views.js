@@ -123,52 +123,21 @@ function updateTaskNavigation(message, kind) {
   el("editor-task-link").textContent = kind === "running" ? message + " · 查看任务 →" : "查看任务与修改记录 →";
 }
 
-function taskRow(task, open = false) {
-  const names = {agent:"AI 制作", "ai-plan":"生成初稿", "ai-revise":"AI 框选修改", "ai-apply":"应用修改建议", patch:"删除对象", build:"构建预览", render:"导出 PDF", upload:"导入资料", plan:"载入规划",'outline-create':'生成大纲','outline-chat':'讨论大纲','outline-save':'保存大纲','office-import':'导入桌面修改稿','editor-undo':'撤销修改','editor-redo':'重做修改','template-analyze':'模板预览标注'};
-  const statuses = {running:"执行中", completed:"已完成", paused:"已暂停", cancelled:"已取消",waiting_input:"等待补充", attention:"待处理", failed:"未完成", interrupted:"已中断", waiting_credentials:"等待模型", waiting_environment:"等待环境", needs_reconcile:"版本已变化"};
-    const row = node("details", undefined, "task-row");
-    row.dataset.runId = task.id;
-    row.append(node("summary", (task.parentRunId ? "第 " + task.roundNumber + " 轮修改" : names[task.action] || task.action) + " · " + (statuses[task.status] || task.status)));
-    if (task.goal) row.append(node('p',task.goal,'task-goal'));
-    row.append(node("p", task.message || task.stage, "muted"));
-    if(['failed','interrupted','paused','waiting_credentials','waiting_environment'].includes(task.status)){
-      const retry=node('button','从已保存进度继续');retry.type='button';retry.disabled=busy;retry.addEventListener('click',()=>controlTask('resume',task));row.append(retry);
-    }
-    row.append(node("time", new Intl.DateTimeFormat("zh-CN", {dateStyle:"short", timeStyle:"short",timeZone:"Asia/Shanghai"}).format(new Date(task.updatedAt)), "task-time"));
-    {
-      const trace = node("div", undefined, "recent-trace");
-      row.append(trace);
-      let loaded = false;
-      row.addEventListener("toggle", async () => {
-        if (!row.open || loaded) return;
-        loaded = true;
-        trace.textContent = "正在读取执行记录…";
-        try { renderTaskTrace(await json(prefix + "/api/agent/runs/" + task.id + "/trace"), trace); }
-        catch (error) { trace.textContent = error.message; loaded = false; }
-      });
-    }
-    row.open = open;
-    return row;
-}
-
 async function drawRecentTasks() {
-  const opened = new Set([...el("recent-task-list").querySelectorAll("details[open]")].map(row => row.dataset.runId));
-  const tasks = await json(prefix + "/api/agent/runs");
-  const items = tasks.map(task=>taskRow(task,opened.has(task.id)));
-  el("recent-task-list").replaceChildren(...(items.length ? items : [node("p", "任务记录会保存在这里。", "muted")]));
+  if(typeof drawRecordLibrary==='function')return drawRecordLibrary();
 }
 
 async function showTaskRecord(runId) {
-  let row = el('recent-task-list').querySelector('details[data-run-id="'+runId+'"]');
-  if (!row) {
-    row = taskRow(await json(prefix+'/api/agent/runs/'+runId));
-    el('recent-task-list').prepend(row);
-  }
-  row.open = true;
-  row.scrollIntoView({block:'start'});
+  activateView('tasks');
+  if(typeof selectRecord==='function')await selectRecord(runId,true);
 }
 
 function renderTaskTrace(trace,target) {
+  if(typeof renderRecordDetail==='function')return renderRecordDetail(trace,target);
+  return renderLegacyTaskTrace(trace,target);
+}
+
+function renderLegacyTaskTrace(trace,target) {
   target.dataset.runId=trace.runId;
   target.dataset.revision=trace.revision;
   const content=node('div',undefined,'trace-context');

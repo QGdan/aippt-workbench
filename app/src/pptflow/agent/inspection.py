@@ -54,6 +54,14 @@ def task_trace(store, root, run_id):
     trace.update(officeReport=(run.get('result') or {}).get('officeReport'),parentRunId=run.get('parentRunId'),rootRunId=run.get('rootRunId') or (run_id if run['action']=='agent' else None),
                  roundNumber=run.get('roundNumber',1),canFollowup=run['action']=='agent' and run['status']=='completed',
                  conversation=None,followups=[])
+    metadata,_=store.request(root,run_id)
+    outline=(metadata.get('outlineSnapshot') or {}).get('outline',{})
+    trace['inputSummary']=dict(filename=metadata.get('filename'),model=(metadata.get('model') or {}).get('model'),outlineTitle=outline.get('title'),outlinePages=len(outline.get('pages',[])),templates=[dict(id=p['id'],title=p['title'],revision=p['revision']) for p in metadata.get('templatePackages',[])])
+    from pathlib import Path
+    design=Path(root)/'ai-runs'/run_id/'upstream-studio/design.json'
+    if design.is_file():
+        value=read_json(design)
+        trace['design']={k:value.get(k) for k in ('rationale','visualStyle','palette','typography','pages','templatePack')}
     if run['action'] != 'agent':
         metadata,_=store.request(root,run_id)
         trace['stageMethods']={key:metadata['stageMethods'][key] for key in ('stageId','goal','workflowRef')} if metadata.get('stageMethods') else None
@@ -61,6 +69,8 @@ def task_trace(store, root, run_id):
             trace['stageMethods']['skills']=[dict(ref=s['ref'],title=s['title']) for s in metadata['stageMethods']['skills']]
         from .progress import execution_state
         trace['execution']=execution_state(store,root,run_id)
+        from .trace_stages import stage_trace
+        trace['stageTrace']=stage_trace(store,root,run,metadata)
         return trace
     metadata, data = store.request(root, run_id)
     polish_path=(run.get('result') or {}).get('polishReport')
@@ -103,6 +113,11 @@ def task_trace(store, root, run_id):
     results = {row['name']: json.loads(row['result']) for row in rows}
     token = sha256(root/'project.json')
     builds = read_json(root/'manifest.json')['builds']
+    for value in results.values():
+        quality=value.get('quality',value)
+        if isinstance(quality,dict) and isinstance(quality.get('checks'),list) and quality.get('buildId')==trace['buildId'] and quality.get('projectToken')==run['expectedToken']:
+            trace['exportQuality']=quality
+            trace['exportQualityCurrent']=quality['projectToken']==token and quality['buildId']==(builds[-1] if builds else None)
     for name, decision in sorted(results.items(), key=lambda item:(len(item[0]),item[0])):
         if not name.endswith(':decision'):
             continue
@@ -140,4 +155,6 @@ def task_trace(store, root, run_id):
             answer=(results.get(turn+':answer') or {}).get('input',{}).get('answer')))
     from .progress import execution_state
     trace['execution']=execution_state(store,root,run_id)
+    from .trace_stages import stage_trace
+    trace['stageTrace']=stage_trace(store,root,run,metadata,trace['actions'])
     return trace

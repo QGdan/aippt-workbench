@@ -9,6 +9,7 @@
   <meta name="theme-color" content="#ffffff">
   <title>AIPPT 工作台</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/records.css">
   <script src="/views.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/outline.js" defer></script>
@@ -16,6 +17,7 @@
   <script src="/templates.js" defer></script>
   <script src="/template-index.js" defer></script>
   <script src="/progress.js" defer></script>
+  <script src="/records.js" defer></script>
 </head>
 <body>
 <!-- Software workbench: neutral surfaces, restrained teal accent, real canvas, conversation-first planning. -->
@@ -146,10 +148,11 @@
   </div>
 </section>
 <section id="view-tasks" class="page-view" data-page="tasks" hidden>
-  <div class="page-heading"><div><p class="eyebrow">制作进度</p><h1>生成记录</h1><p class="muted">查看生成和改稿进度，完成后回到文稿继续编辑。</p></div><a href="#editor" class="text-link">返回文稿 →</a></div>
+  <div class="page-heading"><div><p class="eyebrow">执行与效果</p><h1>生成记录</h1><p class="muted">从阶段找到方法，从实际页图判断效果。</p></div><a href="#editor" class="text-link">返回文稿 →</a></div>
   <div class="tasks-layout"><section>
-    <h2>当前进度</h2>    <div id="task-panel" class="task-panel">
+    <p class="record-current-label">最新任务状态</p>    <div id="task-panel" class="task-panel">
       <p id="status" role="status" aria-live="polite">正在连接本机项目…</p>
+      <button id="record-status-expand" type="button" aria-expanded="false">展开执行摘要</button>
       <p id="status-hint" class="muted" hidden></p>
       <button id="fix-model" type="button" hidden>检查模型连接</button>
       <button id="recover-build" type="button" hidden>重建当前预览</button>
@@ -160,7 +163,7 @@
       <details id="task-history" hidden><summary>查看执行详情</summary><div id="task-events"></div></details>
     </div>
 <p id="task-empty" class="muted">还没有生成记录。点击顶部生成初稿开始制作。</p></section>
-  <section class="recent-tasks"><h2>最近的生成与修改</h2><div id="recent-task-list"></div></section></div>
+  <section class="recent-tasks"><div class="record-library-heading"><h2>任务记录</h2><span id="record-task-count" class="muted"></span></div><div class="record-filters"><label>搜索任务<input id="record-search" type="search" placeholder="需求、任务类型或记录编号"></label><label>状态<select id="record-filter"><option value="all">全部记录</option><option value="agent">AI 制作与修改</option><option value="issues">中断与待处理</option><option value="completed">已完成</option></select></label></div><div class="record-workspace"><nav id="recent-task-list" aria-label="选择任务记录"></nav><div id="record-detail" aria-live="polite"><p class="muted">选择一条记录，查看阶段与效果。</p></div></div></section></div>
 </section>
 <section id="view-settings" class="page-view settings-page" data-page="settings" hidden>
   <div class="page-heading"><div><p class="eyebrow">应用偏好与服务</p><h1>设置</h1><p class="muted">模型连接和界面外观统一在这里管理。</p></div></div>

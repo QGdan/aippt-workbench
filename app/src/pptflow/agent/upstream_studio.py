@@ -10,7 +10,7 @@ from pydantic import Field
 from ..contracts import Model,load_project,contained
 from ..runtime import APP,read_json,write_json,write_bytes,sha256,run
 from ..providers.text import generate,ProviderConfig
-from ..planning.pages import page_materials
+from ..planning.pages import page_materials,page_source_context
 from .polish import rendered_pages,visual_round
 from .native_workspace import NativeObject,object_catalog,template_contract,apply_template,materialize_objects,export_bindings
 from ..template_library import prototype,summary as pack_summary,install_theme
@@ -258,7 +258,9 @@ def studio(ctx,source=None,revisions=None):
         if workspace:context.update(templateWorkspace=True,selectedTemplate=ctx.request.templateId,datasets=ctx.spec['datasets'],nativeTools=object_catalog(),templateInstruction='Choose an actual compatible template for every page. selectedTemplate is the preferred family, not a mandate to fit data into a photo frame: use it where appropriate, and choose another registered layout or 07_blank when the content needs it. Preserve one coherent deck language. Use 07_blank only for a genuinely custom composition. Native chart/table template slots must use a real dataset. Photo templates need real supplied or generated imagery. Template geometry and fixed style become actual PowerPoint Masters/Layouts; visualBlueprint must work within their slot bounds.')
         system='Return StudioDirection JSON. Design a professional, coherent presentation from the full outline. Choose a real context.visualStyles value, a freely authored palette and installed Chinese/Latin typography (Microsoft YaHei, DengXian, SimHei, Bahnschrift, Arial, Georgia). Specify an actual visual construction per page, not vague adjectives or a repeated card grid. Compose at page scale: title can move, a diagram can dominate, imagery can bleed. Preserve factual relationships. Reuse context.templates only when useful; use the exact path or empty string. A template reference is not a forced layout. imagePrompt requests a useful original image or illustration WITHOUT text, logos or invented factual evidence; leave empty for pages better explained by native geometry. Use available image generation for real visual jobs, not a quota. Return EACH exact slideId in order. No user approval steps.'
         system+=' For each visualBlueprint state the reader question, single takeaway, dominant visual construction, evidence placement and how the composition differs from adjacent pages. Consolidate repeated statements rather than giving the same claim several display blocks. Use typography, whitespace and relevant imagery together; a blank layout is useful when its construction is specific to the content. Never invent data to create a chart.'
+        system+=' The user permits visual reconstruction. If an existing layout forces generic colored panels or decoration unrelated to the message, choose that family\'s blank layout and design a stronger original composition. Keep palette/type coherence, but do not confuse preserving a weak sample layout with design quality. Use meaningful images, crop, type scale and open compositions where appropriate; never add rectangles just to fill space.'
         schema=StudioDirection.model_json_schema();images=None
+        context['sources']=[dict(sourceId=s['sourceId'],sourceName=Path(s['path']).name) for s in ctx.spec.get('sources',[])]
         if packs:
             context['templatePackages']=[pack_summary(p) for p in packs]
             context['templateInstruction']='Choose one templatePack from templatePackages, honoring selectedTemplate when it names a pack. All page template paths must belong to that pack. Its theme and original geometry are authoritative, not a moodboard. Use its blank layout for custom composition. Attached contact sheets are STYLE EXAMPLES ONLY: their titles, numbers and narratives are not this task facts. Plan a varied sequence of page roles from the current outline. The same frozen design pack will guide production and refinement.'
@@ -395,6 +397,7 @@ def studio(ctx,source=None,revisions=None):
         def critique():
             context=dict(goal=ctx.request.goal,outline=outline,direction=direction,scope=sorted(scope),round=round_number,verificationOnly=round_number==3,previousReview=reviews,renderer=exported['renderer'],comparisonFocus='Compare the result with the prior review and the intended reader task. Identify repeated claims, weak visual relationships, ineffective changes, source clutter and inconsistent numbering. A useful sparse page can remain sparse; do not add decorative visuals or invent facts.',methods=dict(visualReview=reference('visual-review.md')))
             if theme_pack:context['templateDesign']=pack_summary(theme_pack)
+            context['sourceContext']=[dict(slideId=p['slideId'],documents=page_source_context(ctx.spec,p)) for p in pages if p['slideId'] in scope]
             images=['data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode() for file in image_files]
             verdict=DeckVerdict.model_validate(invoke(ctx,'Return DeckVerdict JSON after inspecting the ACTUAL attached whole-deck contact sheet and target page images. Evaluate the communication job, factual relationships, professional visual construction, meaningful imagery, typographic hierarchy, whitespace, density and whole-deck rhythm. A clean but generic box-and-text page is not finished merely because it has no clipping. Prefer specific design improvements to a beauty score. Flag redesign when the actual construction needs it, with concrete, actionable instructions. Preserve title, numbers, sources, limitations and speaker notes. Return exactly the slideIds in context.scope; never request other-page modifications. Use full upstream review methods as design guidance, but our workbench handles execution and does not require human approvals or extra agents. On verificationOnly report remaining problems without requesting another redesign.',context,DeckVerdict.model_json_schema(),stage/'review-model',images))
             if sorted(p.slideId for p in verdict.pages)!=sorted(scope):raise ValueError('复查页范围与本次目标不一致')
@@ -434,5 +437,6 @@ def studio(ctx,source=None,revisions=None):
         result.update(templatePackage=report['templatePackage'],actualReviewedSlides=sorted(reviews),
             placedImagePages=[p['slideId'] for i,p in enumerate(pages,1) if '<image' in (current/'svg_output'/f'{i:03d}.svg').read_text(encoding='utf-8')],
             nextActionHint='原生制作、实际导图和针对性返修已执行。依据remainingIssues与具体目标决定是否继续；已有主视觉无需重复生成。')
+    result['quality']=exported['quality']
     write_json(result_file,result)
     return result

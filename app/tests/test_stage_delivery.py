@@ -11,6 +11,16 @@ from pptflow.agent.mutation import commit_project
 
 
 class StageDelivery(GoalFixture):
+    def test_review_source_context_matches_authoring_without_repeating_long_text(self):
+        from pptflow.planning.pages import page_materials,page_source_context
+        spec=dict(sources=[dict(sourceId='demo',path='materials/社区资料.txt')],documents=[dict(sourceId='demo',blocks=[dict(blockId='b1',kind='paragraph',text='预算135万元，尚未实施。',locator=dict(paragraphId='p1'))])])
+        page=dict(slideId='P01',title='预算',objective='核对预算',bullets=['135万元'],sourceIds=['demo'])
+        authored=page_materials(spec,page);review=page_source_context(spec,page)
+        self.assertEqual(authored[0]['sourceName'],review[0]['sourceName'])
+        self.assertEqual(review[0]['sourceName'],'社区资料.txt')
+        self.assertEqual(review[0]['blocks'][0]['locator'],dict(paragraphId='p1'))
+        self.assertNotIn('text',review[0]['blocks'][0])
+
     def test_interrupted_template_review_recovers_source_without_overwriting_user_changes(self):
         from types import SimpleNamespace
         from pptflow.agent.upstream_studio import source_snapshot

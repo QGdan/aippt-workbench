@@ -397,7 +397,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                         events=active.store.events(active.root,run_id,after)
                         return self.respond(200,dict(events=events))
                     return self.respond(200,active.store.get(active.root,run_id))
-                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/templates.js":"templates.js", "/template-index.js":"template-index.js", "/progress.js":"progress.js", "/style.css": "style.css"}
+                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/templates.js":"templates.js", "/template-index.js":"template-index.js", "/progress.js":"progress.js", "/records.js":"records.js", "/records.css":"records.css", "/style.css": "style.css"}
                 name = None
                 if path in static:
                     file = WEB / static[path]

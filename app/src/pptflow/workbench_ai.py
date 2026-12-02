@@ -177,9 +177,7 @@ def starter_catalog():
     catalog["layouts"]["text-cover"] = text_cover
 
     body = deepcopy(catalog["layouts"]["section"])
-    body.update(role="section", background="paper", elements=[
-        dict(id="body-panel", type="shape", shape="rect", fill="soft", boxPt=dict(x=48, y=174, w=864, h=280))
-    ])
+    body.update(role="section", background="paper", elements=[])
     for name in ("chapter", "scope"):
         del body["slots"][name]
     def text_slot(x,y,w,h,style,chars,lines):
