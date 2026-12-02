@@ -48,19 +48,25 @@ def page_materials(spec,page,limit=14000):
     query=terms(page['title']+' '+page['objective']+' '+' '.join(page['bullets']));preferred=set(page.get('sourceIds',[]));ranked=[]
     for document in spec['documents']:
         if preferred and document['sourceId'] not in preferred:continue
-        for index,block in enumerate(document['blocks']):ranked.append((len(query&terms(block.get('text',''))),-index,document['sourceId'],block))
+        for index,block in enumerate(document['blocks']):
+            text=block.get('text','')
+            # Overlap keeps facts spanning a window boundary available together.
+            for offset in range(0,len(text),1800):
+                excerpt=text[offset:offset+2400]
+                ranked.append((len(query&terms(excerpt)),-index,document['sourceId'],block,offset,excerpt))
     ranked.sort(key=lambda item:(item[0],item[1]),reverse=True);groups={};remaining=limit
-    for rank,(_,_,source,block) in enumerate(ranked):
+    for rank,(_,_,source,block,offset,excerpt) in enumerate(ranked):
         if remaining<200 or rank>=40:break
-        text=block.get('text','')[:min(2400,remaining)]
+        text=excerpt[:remaining]
         if not text:continue
-        value=dict(blockId=block['blockId'],kind=block['kind'],text=text,locator={k:v for k,v in block['locator'].items() if v is not None})
+        value=dict(blockId=block['blockId'],kind=block['kind'],text=text,characterOffset=offset,locator={k:v for k,v in block['locator'].items() if v is not None})
         size=len(json.dumps(value,ensure_ascii=False))
         if size>remaining:
             value['text']=text[:max(0,len(text)-(size-remaining))]
             if not value['text']:break
         groups.setdefault(source,[]).append(value);remaining-=len(json.dumps(value,ensure_ascii=False))
-    return [dict(sourceId=source,blocks=blocks) for source,blocks in groups.items()]
+    names={s['sourceId']:Path(s['path']).name for s in spec.get('sources',[])}
+    return [dict(sourceId=source,sourceName=names.get(source,source),blocks=blocks) for source,blocks in groups.items()]
 
 
 def compact_catalog(catalog):

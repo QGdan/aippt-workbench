@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-02",
   "kind": "delivery-state",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "defaultWorkflow": "presentation@14",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "三轮平台功能与真实模型验证已完成；夸克官方授权、ppt目录定位及首批真实预览标注通过。按用户要求暂缓全库系统标注。",
+  "productState": "第四轮原文回查与质量改进已执行并完成样稿审核及定向引用修复；第五轮精选模板已取得原件、完成官方导入分析，制作适配进行中。",
   "tasks": [
     {
       "id": "office-handoff",
@@ -115,6 +115,15 @@
     {
       "id": "quark-full-library-labeling",
       "status": "deferred_by_user"
+    },
+    {
+      "id": "round4-material-retrieval-and-quality",
+      "status": "completed_with_followup",
+      "followup": "来源名称提示需在另一份新稿生成中验证"
+    },
+    {
+      "id": "round5-selected-template-adaptation",
+      "status": "in_progress"
     }
   ],
   "evidence": [
@@ -138,7 +147,8 @@
     "workflow/evidence/current/generation-recovery-20261201/result.json",
     "workflow/evidence/current/iteration-18-20261202/delivery-summary.json",
     "workflow/evidence/current/iteration-18-20261202/browser-check.json",
-    "workflow/evidence/current/iteration-18-20261202/quark-connection-summary.json"
+    "workflow/evidence/current/iteration-18-20261202/quark-connection-summary.json",
+    "workflow/evidence/current/round4-20261202/summary.json"
   ],
   "limitations": [
     "WPS application not live-tested",

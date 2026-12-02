@@ -52,6 +52,9 @@ def execution_state(store,root,run_id):
     expected=len((metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[]))
     if run['action']=='agent' and json.loads(data).get('mode','improve')=='improve':expected=0
     retryable=run['status'] in ('failed','interrupted','paused','waiting_credentials','waiting_environment')
+    latest_stages={s['stageId']:s for s in stage_events}
+    order={name:index for index,name in enumerate(('planning','intake','outline','outline-refine','design','production','draft','refinement','polish','repair','review','delivery','deliver','office','template-index'))}
+    ordered_stages=sorted(latest_stages.values(),key=lambda s:order.get(s['stageId'],len(order)))
     return dict(runId=run_id,status=run['status'],stage=run['stage'],current=current,completedSteps=len(rows),
-        cachedPages=len(pages),pageCount=expected,pages=sorted(pages.values(),key=lambda p:p['index']),stream=stream,stages=list({s['stageId']:s for s in stage_events}.values()),canResume=retryable,
+        cachedPages=len(pages),pageCount=expected,pages=sorted(pages.values(),key=lambda p:p['index']),stream=stream,stages=ordered_stages,canResume=retryable,
         cacheMessage=f'已缓存 {len(pages)}/{expected} 页，完成的页面不会重新请求模型' if expected else f'已保存 {len(rows)} 个执行步骤')

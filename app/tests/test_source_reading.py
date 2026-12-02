@@ -11,6 +11,16 @@ from pptflow.agent.progress import execution_state
 
 
 class SourceReading(GoalFixture):
+    def test_page_materials_find_long_block_tail_and_keep_original_location(self):
+        from pptflow.planning.pages import page_materials
+        text='背景说明与一般介绍。'*700+'最终预算为73万元，启动时间为2027年3月，试点地点滨河园。'
+        spec=self.source_spec(text)
+        result=page_materials(spec,dict(title='滨河园73万元预算',objective='2027年3月启动安排',bullets=[]))
+        self.assertTrue(all(t in json.dumps(result,ensure_ascii=False) for t in ('73万元','2027年3月','滨河园')))
+        for block in result[0]['blocks']:
+            start=block['characterOffset'];self.assertEqual(block['text'],text[start:start+len(block['text'])]);self.assertEqual(block['locator'],{'paragraph':'p1'})
+        self.assertLessEqual(sum(len(json.dumps(b,ensure_ascii=False)) for b in result[0]['blocks']),14000)
+
     def source_spec(self,text):
         return dict(sources=[dict(sourceId='source',origin='合成资料',path='long.txt')],documents=[dict(sourceId='source',blocks=[dict(blockId='b1',kind='text',text=text,locator={'paragraph':'p1'})])],datasets=[],assetManifest={'assets':[]})
 
@@ -57,7 +67,7 @@ class SourceReading(GoalFixture):
         bench=self.bench();metadata={'skillBundle':load_bundle('presentation@14').model_dump(mode='json')}
         job,lease=bench.store.create(self.root,'stage-audit','stage-audit','agent',sha256(self.root/'project.json'),json.dumps(dict(mode='create')).encode(),metadata,'开始')
         try:
-            for stage in ('design','production','refinement','delivery'):
+            for stage in ('production','design','production','refinement','delivery'):
                 bench.store.update(self.root,job['id'],'stage.'+stage,stage=stage,progress=dict(stageId=stage,status='running'))
             bench.store.update(self.root,job['id'],status='completed')
             state=execution_state(bench.store,self.root,job['id'])

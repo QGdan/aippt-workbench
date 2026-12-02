@@ -191,6 +191,8 @@ function renderTaskTrace(trace,target) {
     detail.append(node('p','已根据'+(report.renderer==='Microsoft PowerPoint'?'实际 PowerPoint 页图':'浏览器预览页图（Office 效果未验证）')+'诊断并复查；'+(report.remainingIssues.length?'仍有 '+report.remainingIssues.length+' 项待改善。':'本轮未记录未解决的错误或警告。')));
     const list=node('ul');for(const change of trace.polishChanges||report.changes)list.append(node('li',change.slideId+' · 第 '+change.round+' 轮 · '+change.operations+' 项局部操作'));detail.append(list);
     for(const issue of report.remainingIssues)detail.append(node('p',issue.slideId+' / '+(issue.elementId||'页面')+'：'+issue.problem+' → '+issue.fix));
+    const suggestions=report.suggestions||Object.entries(report.reviews||{}).flatMap(([slideId,review])=>(review.issues||[]).filter(i=>i.severity==='suggestion').map(i=>({slideId,...i})));
+    if(suggestions.length){const optional=node('details');optional.append(node('summary','保留的优化建议（'+suggestions.length+'）'));for(const issue of suggestions)optional.append(node('p',issue.slideId+'：'+issue.problem+' → '+issue.fix));detail.append(optional);}
     const rounds=(report.visualRounds||[]).filter(round=>round.images?.length);
     if(rounds.length>1){
       const compare=node('details',undefined,'polish-comparison');compare.append(node('summary','查看修改前后实际页图'));
