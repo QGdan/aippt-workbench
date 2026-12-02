@@ -12,4 +12,4 @@ Python 依赖 pydantic 2.12.5（MIT）、lxml 6.0.2（BSD）、Pillow 11.3.0（H
 
 示例照片来自本次会话用户提供素材，生成来源与外部分发授权未验证；用于本地开发验证，不作为公共素材库资源。示例图表是明确标注的合成数据。
 
-PPT-master 阶段方法改编来源为 Hugo He 的 hugohe3/ppt-master，固定提交 ecc52633e52b010b42cc74264500d5b8aadf170b（MIT）。上游入口、工作流和参考资料保存在 agent-skills/upstream/ppt-master，许可证与逐文件 SHA256 清单随附；各 ppt-* 的 provenance.json 标注改编来源与启用状态。未整体移植上游所有脚本。
+PPT-master 来源为 Hugo He 的 hugohe3/ppt-master，固定提交 ecc52633e52b010b42cc74264500d5b8aadf170b（MIT）。1.5版在vendor/ppt-master保留完整Skill目录、脚本、参考、模板及各资源许可，vendor-lock.json记录下载来源与提交；核心制作实际调用官方SVG检查与原生DrawingML导出。旧方法快照继续保存在agent-skills/upstream/ppt-master供历史任务恢复。图标等第三方资源以vendor/ppt-master/templates/icons/THIRD_PARTY_NOTICES.md及对应目录许可为准。脚本在库中不代表其全部能力均经过平台实测。

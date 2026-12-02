@@ -52,7 +52,10 @@ async function loadStageSkills(){
 }
 async function loadDesignLibrary(){
   const target=el('design-library');if(target.childElementCount)return;
-  try{const response=await json(prefix+'/api/design-library');for(const style of response.styles){
+  try{const response=await json(prefix+'/api/design-library');if(response.upstream){
+    const library=response.upstream,row=node('article',undefined,'design-style-row'),download=node('a','下载20页原生版式参考','text-link');download.href=prefix+library.templateDownload;
+    row.append(node('h3','PPT-master 制作资源'),node('p','自动设计可选用 '+library.visualStyles.length+' 种视觉风格，结合原生图形、模板参考和按需配图自由制作。'),node('small',library.visualStyles.join(' · ')),download,node('p','以下三套是内置参考样页；自动设计不局限于这些配色与构图。'));target.append(row);
+  }for(const style of response.styles){
     const row=node('article',undefined,'design-style-row'),image=node('img');image.src=prefix+'/design-library/'+style.id+'.png';image.alt=style.title+'的真实 PowerPoint 样页';image.loading='lazy';
     const download=node('a','下载可编辑样页','text-link');download.href=prefix+'/design-library/'+style.id+'.pptx';
     const preview=node('a');preview.href=image.src;preview.target='_blank';preview.rel='noopener';preview.title='查看样页大图';preview.append(image);

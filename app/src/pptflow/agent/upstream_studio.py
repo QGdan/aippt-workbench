@@ -1,0 +1,263 @@
+"""Full upstream authoring resources and native export, with workbench checkpoints."""
+from pathlib import Path
+from dataclasses import replace
+import base64,json,re,shutil
+import subprocess
+from lxml import etree as E
+from PIL import Image,ImageDraw
+from pydantic import Field
+from ..contracts import Model,load_project,contained
+from ..runtime import APP,read_json,write_json,write_bytes,sha256,run
+from ..providers.text import generate,ProviderConfig
+from ..planning.pages import page_materials
+from .polish import rendered_pages
+
+VENDOR=APP/'vendor/ppt-master'
+
+
+def resource_catalog():
+    systems=read_json(VENDOR/'templates/layouts/layouts_index.json')
+    return dict(engine='PPT-master',commit=read_json(VENDOR/'vendor-lock.json')['commit'],
+        visualStyles=[p.stem for p in (VENDOR/'references/visual-styles').glob('*.md') if not p.name.startswith('_')],
+        layoutSystems=[dict(name=name,**value) for name,value in systems.items()],
+        shapePresets=187,templateDownload='/design-library/presentation-core.pptx')
+
+
+class DirectionPage(Model):
+    slideId:str
+    visualBlueprint:str=Field(min_length=1,max_length=2400)
+    relationship:str
+    template:str=''
+    imagePrompt:str=''
+
+
+class StudioDirection(Model):
+    rationale:str
+    visualStyle:str
+    palette:dict[str,str]
+    typography:dict[str,str]
+    motif:str
+    pages:list[DirectionPage]
+
+
+class AuthoredPage(Model):
+    designExplanation:str
+    svg:str=Field(min_length=100,max_length=160000)
+
+
+class Issue(Model):
+    elementId:str|None=None
+    severity:str=Field(pattern='^(error|warning|suggestion)$')
+    problem:str
+    fix:str
+
+
+class PageVerdict(Model):
+    slideId:str
+    summary:str
+    redesign:bool
+    instruction:str
+    issues:list[Issue]=Field(default_factory=list)
+
+
+class DeckVerdict(Model):
+    overall:str
+    pages:list[PageVerdict]
+
+
+def reference(name):
+    return (VENDOR/'references'/name).read_text(encoding='utf-8')
+
+
+def invoke(ctx,system,context,schema,folder,images=None):
+    # Frozen prompts and saved provider responses remain authoritative on resume.
+    file=folder/'request.json'
+    if file.is_file():
+        saved=read_json(file)['payload']
+        if 'messages' in saved:
+            system=saved['messages'][0]['content'];content=saved['messages'][1]['content'];prompt=content if isinstance(content,str) else content[0]['text']
+        else:system=saved['instructions'];content=saved['input'];prompt=content if isinstance(content,str) else content[0]['content'][0]['text']
+        frozen=json.loads(prompt);context=frozen['context'];schema=frozen['outputSchema']
+    config=ProviderConfig.model_validate(ctx.metadata['model']).model_copy(update={'maxOutputTokens':14000})
+    return generate(config,system,context,schema,folder,api_key=ctx.key_for(folder),resume=True,images=images)
+
+
+def validate_svg(text):
+    root=E.fromstring(text.encode('utf-8'),E.XMLParser(resolve_entities=False,no_network=True))
+    if E.QName(root).localname!='svg' or root.get('viewBox')!='0 0 1280 720':raise ValueError('页面应为1280×720 SVG画布')
+    if root.xpath('//*[local-name()="script" or local-name()="foreignObject"]'):raise ValueError('页面使用原生SVG，不含脚本或HTML')
+    for element in root.iter():
+        for key,value in element.attrib.items():
+            if E.QName(key).localname=='href' and not value.startswith(('data:image/','#')):raise ValueError('图片应使用宿主提供的data URI，图标使用data-icon')
+    return root
+
+
+def export_native(project,config):
+    commands=[['svg_quality_checker.py',project,'--quick-generate','--canonical-authoring','--stage','final','--json'],['svg_to_pptx.py',project,'--quick-generate','--with-notes','--no-animations','--primary-language','zh-CN','-o',project/'deck.pptx']]
+    for args in commands:
+        try:completed=run([config['python'],'-X','utf8',VENDOR/'scripts'/args[0],*args[1:]],cwd=VENDOR,timeout=180)
+        except subprocess.CalledProcessError as exc:
+            message=(exc.stdout or '')+(exc.stderr or '')
+            (project/(args[0]+'.log')).write_text(message,encoding='utf-8')
+            raise ValueError('PPT-master原生导出未完成：'+message[-7000:]) from exc
+        (project/(args[0]+'.log')).write_text(completed.stdout+completed.stderr,encoding='utf-8')
+    return project/'deck.pptx'
+
+
+def assets_context(ctx):
+    assets=[]
+    for asset in load_project(ctx.root).assetManifest.assets:
+        if asset.kind!='image':continue
+        path=contained(ctx.root,asset.path)
+        if not path.is_file():continue
+        suffix=path.suffix.lower().lstrip('.');suffix='jpeg' if suffix=='jpg' else suffix
+        # Originals stay on disk; reasonable-size image bytes travel only in the SVG response.
+        assets.append(dict(assetId=asset.assetId,path=str(path),mime='image/'+suffix))
+    return assets
+
+
+def materialize_images(svg,assets):
+    root=E.fromstring(svg.encode('utf-8'),E.XMLParser(resolve_entities=False,no_network=True))
+    known={a['assetId']:a for a in assets}
+    for element in root.iter():
+        for key,value in list(element.attrib.items()):
+            if E.QName(key).localname=='href' and value.startswith('asset:'):
+                asset=known[value[6:]];element.set(key,'data:'+asset['mime']+';base64,'+base64.b64encode(Path(asset['path']).read_bytes()).decode())
+    return E.tostring(root,encoding='unicode')
+
+
+def source_snapshot(ctx):
+    file=ctx.root/'upstream-authoring/current.json'
+    if not file.is_file():return None
+    source=read_json(file)
+    return source if source['projectToken']==sha256(ctx.root/'project.json') else None
+
+
+def studio(ctx,source=None):
+    root=ctx.root/'ai-runs'/ctx.job['id']/'upstream-studio';root.mkdir(parents=True,exist_ok=True)
+    result_file=root/'quality/result.json'
+    if result_file.is_file():
+        saved=read_json(result_file)
+        if saved['projectToken']==sha256(ctx.root/'project.json') and saved.get('reviewSlides')==(sorted(ctx.request.reviewSlides) if ctx.request.reviewSlides else None):return saved
+    outline=source['outline'] if source else ctx.metadata.get('outlineSnapshot',{}).get('outline')
+    if not outline:
+        from ..planning.draft import read_outline,create_outline
+        from ..planning.draft_models import OutlineGenerateRequest
+        from .stage_methods import method_context
+        baseline=ctx.step('upstream-outline-base','读取内容策划上下文',lambda:dict(prior=read_outline(ctx.root)))['prior']
+        child=replace(ctx,name=ctx.name+':auto-outline',folder=root/'outline',metadata={**ctx.metadata,'outlineBase':baseline,'stageMethods':method_context('planning')})
+        saved=create_outline(child,OutlineGenerateRequest(brief=ctx.brief,instruction=ctx.request.goal,outlineRevision=baseline['revision'] if baseline else 0))
+        outline=read_json(ctx.root/'outlines'/f'{saved["outlineRevision"]:04d}'/'outline.json')['outline']
+    pages=outline['pages'];scope=set(ctx.request.reviewSlides or [p['slideId'] for p in pages]);config=ctx.metadata['config']
+    def progress(stage,message,**values):ctx.bench.store.update(ctx.root,ctx.job['id'],'stage.'+stage,stage=message,progress=dict(stageId=stage,status='running',**values))
+    template_paths=sorted(p.relative_to(VENDOR).as_posix() for p in (VENDOR/'templates/layouts').rglob('*.svg') if '/presentation_core/' in p.as_posix() or '/editorial_bleed/' in p.as_posix())
+    style_names=[p.stem for p in (VENDOR/'references/visual-styles').glob('*.md') if not p.name.startswith('_')]
+    def art_direct():
+        progress('design','设计整稿视觉语言、构图节奏与素材方案')
+        context=dict(goal=ctx.request.goal,brief=ctx.brief,outline=outline,userColorPreference=ctx.request.designStyle,
+            visualStyles=style_names,templates=template_paths,availableImages=assets_context(ctx),imageModelReady=bool((ctx.metadata.get('imageModel') or {}).get('enabled')),
+            methods=dict(strategist=reference('strategist-template.md'),shapeLanguage=reference('native-shape-authoring.md')))
+        value=StudioDirection.model_validate(invoke(ctx,'Return StudioDirection JSON. Design a professional, coherent presentation from the full outline. Choose a real context.visualStyles value, a freely authored palette and installed Chinese/Latin typography (Microsoft YaHei, DengXian, SimHei, Bahnschrift, Arial, Georgia). Specify an actual visual construction per page, not vague adjectives or a repeated card grid. Compose at page scale: title can move, a diagram can dominate, imagery can bleed. Preserve factual relationships. Reuse context.templates only when useful; use the exact path or empty string. A template reference is not a forced layout. imagePrompt requests a useful original image or illustration WITHOUT text, logos or invented factual evidence; leave empty for pages better explained by native geometry. Use available image generation for real visual jobs, not a quota. Return EACH exact slideId in order. No user approval steps.',context,StudioDirection.model_json_schema(),root/'design/model'))
+        if [p.slideId for p in value.pages]!=[p['slideId'] for p in pages]:raise ValueError('设计方案页序与大纲不一致')
+        if value.visualStyle not in style_names:raise ValueError('设计引用了不存在的上游视觉方法')
+        if any(p.template and p.template not in template_paths for p in value.pages):raise ValueError('设计引用了不存在的上游模板')
+        write_json(root/'design.json',value.model_dump(mode='json'));return dict(path=str(root/'design.json'))
+    if source:
+        direction=source['direction'];write_json(root/'design.json',direction)
+    else:
+        art=ctx.step('upstream-design','保存整稿设计方案',art_direct,lambda r:[Path(r['path'])]);direction=read_json(art['path'])
+    assets=assets_context(ctx)
+    if not source:
+        for page_plan in direction['pages']:
+            if not page_plan['imagePrompt'] or not (ctx.metadata.get('imageModel') or {}).get('enabled'):continue
+            def image():
+                from ..providers.images import generate_image
+                folder=root/'images'/page_plan['slideId']
+                output=generate_image(ctx.metadata['imageModel'],page_plan['imagePrompt'],folder,lambda:ctx.bench.image_model.credentials(ctx.metadata['imageModel']))
+                return dict(assetId='visual_'+page_plan['slideId'],path=output['file'],mime='image/png')
+            progress('production','准备页面主视觉：'+page_plan['slideId'])
+            saved=ctx.step('upstream-image-'+page_plan['slideId'],'生成设计需要的主视觉',image,lambda r:[Path(r['path'])]);assets.append(saved)
+    else:assets=source.get('assets',assets)
+    def author(page,index,folder,previous,revision=None,images=None):
+        plan=next(p for p in direction['pages'] if p['slideId']==page['slideId'])
+        template=(VENDOR/plan['template']).read_text(encoding='utf-8') if plan['template'] else None
+        context=dict(goal=ctx.request.goal,outline=outline,direction=direction,currentPage=page,pageIndex=index,materials=page_materials(ctx.spec,page),datasets=ctx.spec['datasets'],assets=[{k:v for k,v in a.items() if k!='path'} for a in assets],
+            templateSvg=template,previousPages=previous,revision=revision,
+            methods=dict(executor=reference('executor-base.md'),shape=reference('native-shape-authoring.md'),visualStyle=reference('visual-styles/'+direction['visualStyle']+'.md')))
+        if plan['imagePrompt'] or assets:context['methods']['image']=reference('executor-image.md')
+        if ctx.spec['datasets']:context['methods']['data']=reference('native-data-interface.md')
+        system='''Return AuthoredPage JSON. Author the actual complete 1280x720 SVG slide using the full upstream methods in context. It will be converted by the official PPT-master exporter to editable native DrawingML. This is a designed slide, not a web page. Use the WHOLE canvas; choose your own title position, scale, information field and composition. Preserve all important facts, numbers, source limitations, and the exact currentPage.title (manual line breaks allowed). Put full explanations in existing speaker notes, not every sentence on screen. Distinguish display typography, statement, body and source. Use visual weight, meaningful geometry, actual images and carefully chosen local emphasis, not just rectangles around every bullet. Follow direction and previousPages for deck continuity but vary page construction with its job. Background, title and page field are not fixed slots. Use native SVG paths, gradients, text/tspan and shapes. Root viewBox="0 0 1280 720", lang="zh-CN", font-family with an installed CJK face, and data-pptx-page-role="content" (cover/section/closing when appropriate). Explicit text line breaks through positioned tspan; no CSS, script or foreignObject. All text remains native, never an entire-slide image. Image href="asset:ID" uses a supplied asset ID; never invent URLs or local paths. Icons may use upstream <use data-icon="..."> only if resolvable. SVG prototypes are references; remove prototype placeholders and master/layout/placeholder metadata unless implementing their complete contract. Group logical objects with stable IDs. When revision is supplied, solve its actual design problem; redesign composition when needed while preserving facts, title and limitations. Return only JSON, no markdown fences.'''
+        system+='\nCanonical authoring: every root-level g module declares data-pptx-bounds="x y width height" in root coordinates enclosing its content. Every background/decoration element with data-pptx-role also has a stable id. Keep labels inside declared module bounds. Do not omit these exporter contracts.'
+        value=None
+        for attempt in range(2):
+            target=folder/'model' if attempt==0 else folder/'corrected'
+            value=AuthoredPage.model_validate(invoke(ctx,system,context,AuthoredPage.model_json_schema(),target,images))
+            try:
+                svg=materialize_images(value.svg,assets);validate_svg(svg);write_bytes(folder/'page.svg',svg.encode('utf-8'))
+                # Run the actual converter contract while the page can still be corrected independently.
+                check=folder/'check';(check/'svg_output').mkdir(parents=True,exist_ok=True);write_bytes(check/'svg_output/001.svg',svg.encode('utf-8'))
+                run([config['python'],'-X','utf8',VENDOR/'scripts/svg_quality_checker.py',check,'--quick-generate','--canonical-authoring','--stage','final','--json'],cwd=VENDOR,timeout=90)
+                write_json(folder/'design.json',dict(explanation=value.designExplanation));return dict(status='page_ready',pageIndex=index,slideId=page['slideId'],title=page['title'],path=str(folder/'page.svg'))
+            except (ValueError,E.XMLSyntaxError) as exc:error=str(exc)
+            except subprocess.CalledProcessError as exc:error=(exc.stdout or '')+(exc.stderr or '')
+            if attempt:raise ValueError('页面SVG尚需修正，已保留其他页：'+error[-3000:])
+            context={**context,'previousCandidate':value.svg,'validationError':error[-6000:]}
+    initial=root/'initial';(initial/'svg_output').mkdir(parents=True,exist_ok=True);(initial/'notes').mkdir(exist_ok=True)
+    authored=[]
+    for index,page in enumerate(pages,1):
+        destination=initial/'svg_output'/f'{index:03d}.svg'
+        if source:
+            shutil.copyfile(contained(ctx.root,Path(source['project'])/'svg_output'/f'{index:03d}.svg'),destination)
+        else:
+            progress('production',f'原生设计第 {index}/{len(pages)} 页',pageIndex=index,pageCount=len(pages))
+            saved=ctx.step('upstream-page-'+page['slideId'],f'保存第 {index} 页原生设计',lambda:author(page,index,root/'pages'/page['slideId'],authored[-2:]),lambda r:[Path(r['path'])])
+            shutil.copyfile(saved['path'],destination);authored.append(dict(slideId=page['slideId'],svg=destination.read_text(encoding='utf-8')))
+        (initial/'notes'/f'{index:03d}.md').write_text(page.get('notes',''),encoding='utf-8')
+    current=initial;reviews={};changes=[];exported=None;last_images=None
+    for round_number in range(1,4):
+        stage=root/f'round-{round_number:02d}';stage.mkdir(exist_ok=True)
+        def convert():
+            file=export_native(current,config);return dict(path=str(file))
+        native=ctx.step('upstream-convert-'+str(round_number),'上游原生导出',convert,lambda r:[Path(r['path'])])
+        def publish():
+            from ..office_bridge import import_pptx
+            return import_pptx(ctx.root,native['path'],'PPT-master原生设计.pptx',page_identity=pages)
+        ctx.step('upstream-publish-'+str(round_number),'保存原生设计与对象映射',publish,mutates=True)
+        local=replace(ctx,name=ctx.name+':upstream-render-'+str(round_number),folder=stage,spec=load_project(ctx.root).model_dump(mode='json'),metadata={**ctx.metadata,'_polishing':True})
+        progress('refinement','查看全稿构图与实际PowerPoint页图',round=round_number)
+        exported=rendered_pages(local);last_images=Path(exported['images'])
+        sheet=stage/'contact-sheet.png';width=900;columns=2;rows=(len(pages)+1)//2
+        canvas=Image.new('RGB',(width*columns,rows*535),'#E8EBEF');draw=ImageDraw.Draw(canvas)
+        for index,page in enumerate(pages):
+            image=Image.open(last_images/f'slide-{index+1:03d}.png').convert('RGB');image.thumbnail((880,495));x=(index%2)*width+10;y=(index//2)*535+28;canvas.paste(image,(x,y));draw.text((x,y-20),str(index+1)+' / '+page['slideId'],fill='#18212B')
+        canvas.save(sheet)
+        image_files=[sheet]+[last_images/f'slide-{index:03d}.png' for index,page in enumerate(pages,1) if page['slideId'] in scope]
+        def critique():
+            context=dict(goal=ctx.request.goal,outline=outline,direction=direction,scope=sorted(scope),round=round_number,verificationOnly=round_number==3,previousReview=reviews,renderer=exported['renderer'],methods=dict(visualReview=reference('visual-review.md')))
+            images=['data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode() for file in image_files]
+            verdict=DeckVerdict.model_validate(invoke(ctx,'Return DeckVerdict JSON after inspecting the ACTUAL attached whole-deck contact sheet and target page images. Evaluate the communication job, factual relationships, professional visual construction, meaningful imagery, typographic hierarchy, whitespace, density and whole-deck rhythm. A clean but generic box-and-text page is not finished merely because it has no clipping. Prefer specific design improvements to a beauty score. Flag redesign when the actual construction needs it, with concrete, actionable instructions. Preserve title, numbers, sources, limitations and speaker notes. Return exactly the slideIds in context.scope; never request other-page modifications. Use full upstream review methods as design guidance, but our workbench handles execution and does not require human approvals or extra agents. On verificationOnly report remaining problems without requesting another redesign.',context,DeckVerdict.model_json_schema(),stage/'review-model',images))
+            if sorted(p.slideId for p in verdict.pages)!=sorted(scope):raise ValueError('复查页范围与本次目标不一致')
+            write_json(stage/'review.json',verdict.model_dump(mode='json'));return dict(path=str(stage/'review.json'))
+        saved=ctx.step('upstream-review-'+str(round_number),'保存全稿视觉诊断',critique,lambda r:[Path(r['path']),sheet]);verdict=read_json(saved['path'])
+        reviews={p['slideId']:p for p in verdict['pages']};targets=[p for p in verdict['pages'] if p['redesign'] and p['instruction'] and round_number<3]
+        if not targets:break
+        next_project=stage/'revised';(next_project/'svg_output').mkdir(parents=True,exist_ok=True);shutil.copytree(current/'notes',next_project/'notes',dirs_exist_ok=True)
+        for index,page in enumerate(pages,1):
+            target=next((t for t in targets if t['slideId']==page['slideId']),None);destination=next_project/'svg_output'/f'{index:03d}.svg'
+            if target:
+                progress('refinement',f'针对性重设计第 {index} 页',pageIndex=index,pageCount=len(pages),round=round_number)
+                previous=dict(currentSvg=(current/'svg_output'/f'{index:03d}.svg').read_text(encoding='utf-8'),review=target)
+                images=['data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode() for file in (sheet,last_images/f'slide-{index:03d}.png')]
+                repaired=ctx.step('upstream-redesign-'+str(round_number)+'-'+page['slideId'],'保存页面重设计',lambda:author(page,index,stage/'repairs'/page['slideId'],[],previous,images),lambda r:[Path(r['path'])])
+                shutil.copyfile(repaired['path'],destination);changes.append(dict(slideId=page['slideId'],round=round_number,operations=1,kind='native-page-redesign'))
+            else:shutil.copyfile(current/'svg_output'/f'{index:03d}.svg',destination)
+        current=next_project
+    token=sha256(ctx.root/'project.json');remaining=[dict(slideId=id,**issue) for id,review in reviews.items() for issue in review['issues'] if issue['severity']!='suggestion']
+    folder=root/'quality';folder.mkdir(exist_ok=True)
+    report=dict(status='needs_attention' if remaining else 'polished',projectToken=token,buildId=exported['buildId'],renderer=exported['renderer'],methods=[dict(ref='ppt-deck-editor@1',title='精修返修')],reviewSlides=sorted(scope) if ctx.request.reviewSlides else None,deckPages=len(pages),reviewedPages=len(reviews),repairedPages=len({c['slideId'] for c in changes}),changes=changes,reviews=reviews,remainingIssues=remaining,modelOpinions=True,engine='PPT-master official native DrawingML',wholeDeckImages=True)
+    write_json(folder/'polish-report.json',report)
+    write_json(ctx.root/'upstream-authoring/current.json',dict(projectToken=token,project=str(current.relative_to(ctx.root)),direction=direction,outline=outline,assets=assets))
+    progress('delivery',f'原生PPT已生成，检查 {len(reviews)} 页，返修 {report["repairedPages"]} 页，剩余 {len(remaining)} 项')
+    result=dict(status='generated',buildId=exported['buildId'],projectToken=token,reviewSlides=sorted(scope) if ctx.request.reviewSlides else None,officeReport=exported.get('officeReport'),polishReport=str((folder/'polish-report.json').relative_to(ctx.root)),polishStatus=report['status'],remainingIssues=len(remaining),reviewedPages=len(reviews),repairedPages=report['repairedPages'])
+    write_json(result_file,result)
+    return result

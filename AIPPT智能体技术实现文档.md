@@ -1,54 +1,32 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本 1.4.0 · 2026-12-01 · 当前交付版
+版本1.5.0 · 2026-12-01 · 当前交付
 
-## 1. 产品与操作流程
+## 1. 产品与架构
 
-平台是 Skill 和工作流驱动的轻量本机应用。内容策划、文稿、生成记录和设置分别成区；资料与大纲合并，左侧沟通内容、右侧管理参考资料；从主题或上传资料起稿，在大纲区与 AI 讨论或直接修改，再制作原生 PPT。制作阶段自动调用工具，不要求用户协助 Agent 执行。生成后可直接编辑对象或框选区域让 AI 修改。
+轻量本机Skill和工作流平台。网页分为内容策划、文稿、生成记录和设置；内容策划左侧沟通需求与大纲，右侧参考资料。制作自动执行，用户主要在需求沟通和成稿修改时参与。复杂排版在PowerPoint/WPS自由编辑后同步或导入。
 
-大纲讨论是用户主动改善内容的功能，不是每阶段都必须经过的审批。制作使用当前工作流声明的设计与看图精修闭环；配图和额外检查依据内容选择，不增加人工审批。旧高级协作方案和过期状态见 archive/。
+工作台为原生JavaScript/CSS；Python负责模型、资料、大纲、持久化任务与工具。DecisionDriver依据目标选择Skill，agent/tools.py调用实际实现。project.json保存当前对象，SQLite保存任务和步骤收据，ai-runs保存模型输入输出与设计源。凭据仅在服务内存中。
 
-## 2. 技术组成与边界
+## 2. 上游引入与实际执行
 
-| 层 | 实现 | 责任 |
+上游[hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)固定提交ecc52633e52b010b42cc74264500d5b8aadf170b，完整Skill目录放在app/vendor/ppt-master，包括参考、模板、图形、制作脚本及其许可。vendor-lock.json记录提交和下载包SHA256。旧方法快照保留在agent-skills/upstream/ppt-master，供旧任务恢复。
+
+agent/upstream_studio.py是当前制作适配器。它直接调用官方svg_quality_checker.py、svg_to_pptx.py，将设计SVG转换为可编辑的原生DrawingML。Quick Generate模式省去人工确认文件，不绕过导出器实际要求的SVG契约。模板样稿通过官方template_preview_pptx.py生成，包含20页、一个母版、20个版式。模板资源参与设计参考，当前不自动套用任意外部品牌PPTX。
+
+## 3. 五阶段方法
+
+默认presentation@12，productionProfile=ppt-master；早期工作流保留原方法恢复，不原地替换。
+
+| 阶段 | 核心Skill | 产物 |
 | --- | --- | --- |
-| 工作台 | 原生 JavaScript/CSS，web/views.js、outline.js、desktop.js、app.js | 路由分区、内容编辑、画布、设置、下载 |
-| 驱动器 | agent/drivers.py、goal.py | 依据目标和实际观察选择 Skill/工具 |
-| 方法层 | SkillSpec、WorkflowSpec、stage_methods.py | 按职责选择方法，可替换和独立版本化 |
-| 工具层 | agent/tools.py | 明确参数和产物的注册工具 |
-| 内容阶段 | planning/draft.py、draft_models.py | 大纲生成、聊天、保存和版本 |
-| 文稿制作 | planning、layouts、revision、PptxGenJS | 原生对象及项目规格、编译 |
-| Python 基础能力 | native.py，python-pptx | 独立创建/打开、增页、文本/图形/图片/表格、检查与保存 |
-| 模型适配 | providers/text.py、providers/images.py | 主模型、生图独立连接；兼容 Chat Completions/Responses |
-| 存储 | project.json、SQLite、版本目录 | 当前文稿、阶段输入、步骤收据与实际产物 |
+| planning | ppt-content-plan@1 | 资料定位、叙事和对话大纲 |
+| design | ppt-art-director@1 | 整稿视觉计划、逐页构图与素材需求 |
+| production | ppt-upstream-author@1 | 逐页设计SVG、原生PPTX和对象映射 |
+| refinement | ppt-deck-editor@1 | 全稿视觉诊断、针对性重设计与复查 |
+| delivery | ppt-deliver@1 | PPTX/PDF、实际页图及桌面往返 |
 
-网页只提交业务操作及 workflowRef，不把 PPT-master 目录或工具实现写进 UI。独立 Skill 方法包可通过运行配置的 skillRegistry 挂载；DecisionDriver 可替换，基础工具不依赖特定方法包。个人 Codex Skill 与平台运行时 Skill 是不同层。
-
-## 3. PPT-master 的拆分与使用
-
-上游为 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)，固定提交 `ecc52633e52b010b42cc74264500d5b8aadf170b`，MIT。入口、workflows 和 references 共 142 份 Markdown 与许可证保存在 app/agent-skills/upstream/ppt-master；source-manifest.json 保存路径和 SHA256。平台没有复制上游的阶段审批要求。
-
-当前默认工作流 `presentation@11`（v7/v8与@1方法快照仍保留历史任务兼容）：
-
-| 阶段 | 接入的小 Skill | 使用方式 |
-| --- | --- | --- |
-| intake | material-intake、material-understand | 资料解析记录方法，理解资料时注入内容阶段 |
-| outline | brief-to-story、outline-plan | 主模型读取相关方法、资料定位和 Brief，返回完整逐页大纲 |
-| outline-refine | outline-dialog、outline-finalize | 讨论、增删重排、手动保存，保留当前大纲版本 |
-| design | visual-system、page-layout | 模型产出实际配色、字体角色、逐页任务、关系与构图方向 |
-| draft | native-author、data-express、speaker-notes | 按当前大纲制作可编辑页面、数据与讲稿 |
-| polish | polish@2 | 根据真实页图诊断并应用当前页补丁 |
-| review | visual-review@2 | 重新渲染返修页，核对改善并记录剩余问题 |
-| visual | image-plan | 需要时通过独立生图工具生成单张图片 |
-| refine | local-refine | 单页或框选改稿，保留非目标对象 |
-| check | quality-draft | 依据具体问题选择结构/容量/实际页图检查 |
-| deliver | publish-export | 构建当前 PPTX/网页预览，需要时导出 PDF |
-
-| office | office-handoff | PowerPoint/WPS桌面编辑、修改稿导入与继续AI精修 |
-
-原有16个名称有 `ppt-` 前缀和 `@3` 版本；新增 `ppt-polish@2`、`ppt-visual-review@2`。模板工作区、参考页重建、动画旁白三个扩展 Skill 标为 reference-only，未进入默认执行。它们的说明不是已实现的工具能力。
-
-Skill 文件包括 YAML 元数据、可独立使用的阶段执行方法、输入输出、实际工具列表与上游出处；skill.json 用于运行时契约，provenance.json 记录来源。每阶段读取相关方法；制作任务冻结生产阶段方法包，避免夹带整套资料/大纲流程。模型可跳过、返回或只调用必要方法。通用上游 SVG 制作、复杂模板/动画脚本并未整体移植。
+五个核心方法并不要求固定顺序逐项执行。详细executor-base、native-shape-authoring、当前visual-style等完整参考直接进入本页上下文，图片和数据方法按需要加载。驱动器不反复携带所有专业文件；制作上下文与模型请求独立保存。个人Codex Skill与平台运行时方法分开管理。
 
 ## 4. 资料接入
 
@@ -64,31 +42,21 @@ outline-create 把相关阶段方法、资料块定位、主题与页数交给�
 
 大纲存为 outlines/000N/outline.json，current.json 指向当前版本；保存时校验 outlineRevision，避免覆盖另一窗口的修改。模型步骤使用固定请求和结果收据，保存步骤只对不可变版本文件记哈希。网页脏数据先保存再聊天/制作。
 
-## 6. 按当前大纲制作
+## 6. 共享整稿设计与逐页制作
 
-生成请求携带 outlineRevision、automatic=true 和配置的 workflowRef。服务读取并冻结当前大纲，Agent 的 context 包含 contentOutline。create_deck 把逐页内容及相关视觉/原生方法交给制作模型；页数不同会返回明确问题，不发布错误页数。输出按保存的大纲规范 ID、顺序、标题和已有讲稿。
+生成请求携带outlineRevision，冻结所选大纲；直接Agent制作没有大纲时，使用同一内容规划模块自动起草并保存版本。StudioDirection包含自由配色、字体角色、跨页motif，以及逐页visualBlueprint、信息关系、上游模板路径和imagePrompt。设计不局限于三套配色或13个旧预设，用户明确颜色偏好仍进入设计要求。
 
-布局使用平台实际支持的槽位和资源。无图片时可用 text-cover、text-content 或原生三步 flow-content，不虚构 SVG 资源。框架保留图表/表格/图片能力，模型根据内容选择。编译成功后生成网页预览，进入编辑区。不会自动宣称自然语言事实已核实。
+逐页模型读取完整设计计划、完整大纲、当前页材料、实际模板SVG、此前页面设计源，以及完整上游专业参考。输出完整1280×720 SVG，可自由组织整张画布；文字、路径、渐变、原生形状和独立图片参与构图，不再锁定正文y=174..488pt。重要事实、原标题、来源和限定保留，讲稿沿用大纲。已有图片通过真实asset ID解析并内嵌；生图需求调用工作台独立生图连接，不让模型虚构本地路径。
 
-## 7. 网页改稿与桌面编辑
+每页执行XML与外部资源检查、官方SVG契约检查；格式问题把实际错误反馈模型修正，不影响已成功页。官方整稿转换生成原生PPTX，office_bridge.import_pptx以稳定slideId/title/notes建立可映射对象，复杂对象仍保存在不可变PPTX。PptxGenJS和旧规划器保留给历史工作流及已有对象编辑。
 
-网页移除拖动、字体/字号、插入、对齐、表格数据等复杂手动编辑入口，相关旧前端已归档。保留对象/区域选择、删除、撤销重做和AI改稿。大纲仍可直接编辑，属于内容规划。
+## 7. 全稿看图重设计与恢复
 
-浏览器/PowerPoint-WPS切换位于预览下方。浏览器提供快速内容预览，PowerPoint模式在需要时生成真实页图，并显示桌面操作：应用选择、打开编辑副本、下载PPTX、同步保存、导入修改稿和刷新实景。
+实际PowerPoint导出PNG/PDF后，模型同时接收全稿缩略图和本次目标页图，结合原始大纲和设计计划检查构图、信息关系、字体层级、素材与跨页节奏。针对问题页可重新设计SVG，再经官方原生导出、重新导图和复查。最多两次返修机会，最后明确保留剩余问题，不输出虚构美观评分，不把结构通过等同于设计优秀。
 
-桌面打开在项目desktop-edit/<buildId>/中创建独立副本，不允许用户修改冻结构建文件。系统默认应用通过文件关联打开；显式PowerPoint/WPS查找注册的App Paths。未安装或未注册时，用户可下载文件自行打开。同步读取这一副本，上传导入适用于另存文件或其他设备。
+reviewSlides只限制本次诊断与重设计页，其他页复用已有SVG。upstream-authoring/current.json记录设计源及对应projectToken；用户手动、桌面或其他操作修改项目后，旧源失效，改用当前对象的改稿路径，防止覆盖新内容。此类稿件的复杂重设计可更新大纲后重新制作，当前不从任意编辑后的PPTX完整反推原始SVG。
 
-## 7.1 Office原稿与AI往返
-
-Office导入独立于“作为资料上传PPTX”。office-import把原文件保存为不可变输入，解析可识别文字、表格、图表、图片及分组内文字，建立原生shape ID路径和内容快照。officeSource记录源文件、快照及哈希；新导入产生新快照，支持撤销。
-
-未修改时导出直接复用原PPTX字节。修改时以原文件为底稿，python-pptx只编辑映射对象，再把受影响的slide XML/图表数据部件写回原ZIP；其他原生部件原样保留。不会用模板重新拼装整份文稿，也不把未知对象变成截图。解析不了的对象保留在原文件中，无法在网页选中。
-
-导入稿AI支持现有文字、位置、文字样式和删除；新增对象、图片替换、页面结构调整等继续在桌面完成再导入。复杂混合富文本的替换可能归并为首段/首运行样式。浏览器对主题背景、复杂形状和分组只作近似内容预览；原文件和实际Office页图才是排版依据。网页不会宣称任意PPTX都能完整编辑。
-
-## 7.2 设置中的阶段方法
-
-设置新增阶段Skill页，读取/api/agent/workflows并选择当前workflowRef，按阶段展示方法名称、版本、用途与实际工具。展开只读，不调用模型或运行工具。阶段无固定审批顺序；未启用的扩展参考不冒充当前执行方法。
+每页、设计、转换、发布、导图和诊断均有持久化步骤，完整模型响应与输入冻结；失败继续未完成步骤。输出SVG、上游日志、原生文件、contact-sheet、逐轮诊断及polish-report保存在ai-runs/<任务>/upstream-studio。原有Office不可用时的浏览器实际页图回退仍明确标注renderer，不能冒充PowerPoint。
 
 ## 8. 撤销重做与项目发布
 
@@ -138,7 +106,7 @@ Office导入独立于“作为资料上传PPTX”。office-import把原文件保
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包 dist/aippt-workbench-1.4.0/aippt-workbench-1.4.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包 dist/aippt-workbench-1.5.0/aippt-workbench-1.5.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
@@ -148,27 +116,8 @@ Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需�
 
 WPS通过标准PPTX导入导出和默认文件关联支持，具体版本、插件、动画及所有特殊对象不作完整兼容声明。真实PowerPoint修改和导图与WPS本体实测分开记录。未完整实现的动画/TTS/视频等仍在扩展参考中。
 
-## 14. 1.3.0生成恢复与方法升级
+## 14. 当前验证与范围
 
-主模型采用SSE增量接收，按大纲逐页精简上下文并缓存。1.2.0曾提供16个@2阶段方法与presentation@9，当前已升级至第15节的视觉制作策略；设置可展开完整方法与来源。顶部进度和任务详情读取持久化收据与流片段，不以模拟百分比代替实际进展。HTTP524、超时和断流可继续未完成步骤，缓存的完整页面复用。实现、目录、边界和故障归因见[生成恢复说明](app/docs/generation-recovery.md)。
+本轮同资料真实对照、实际PPTX和页图在experiments/upstream-studio-20261201；摘要随源码包提供。验证脚本使用网页已配置模型，不读取凭据。导出集成测试核对原生文字、自由轮廓、分组、稳定页ID、讲稿和过期设计源失效。内容聊天与Office往返做针对性回归；不默认增加全量测试或独立审批。
 
-## 15. 1.3.0视觉质量与自动返修
-
-详见[PPT-master深度剖析与改造](app/docs/ppt-master-analysis.md)。当前工作流通过productionProfile=visual-studio声明制作策略，界面不硬编码阶段或Skill内容。
-
-- design_library.py提供三套角色色、字体组合和13种预设原生构图；复杂关系可用freeform自由原生编排，生成该页专用的可编辑布局。预设不是强制内容容器。
-- planning/design.py调用网页主模型形成DesignDirection，保存pageJob、relationship、visualFocus、layoutId及实际theme/layouts。planning/pages.py逐页制作，冻结请求与产物；自由编排也进入同一缓存、编译和编辑链。
-- agent/polish.py实际渲染、逐页看图、生成局部补丁、应用并重新渲染复查。最多两轮针对性返修，随后报告未解决问题，不加人工审批、不伪造审美分数。完整诊断、补丁和图片哈希可追溯。
-- 新制作及AI精修整稿通过create_deck/build_preview进入闭环；区域修改保持轻量。PowerPoint不可用时可用浏览器实际页图诊断，报告明确区别渲染来源。
-- 风格库API为GET /api/design-library，样页资源为/design-library/<style>.png或.pptx。GoalRequest.designStyle选择auto/cobalt/clay/forest。任务trace的polish包含实际精修报告，execution显示polish/repair/review。
-- 旧v7—v9与@1/@2方法不原地覆盖；1.2.0源包及文档保存在archive/workbench-1.2.0-20261201。当前源码包仅附空白演示项目和公开样例，不复制用户上传目录。
-
-## 16. 1.4.0按目标与选页精修
-
-默认presentation@11，精修与复查方法升级为@2；v10及原方法保留恢复。网页“精修本页”提交mode=improve、reviewSlides=[当前slideId]；省略reviewSlides仍检查整稿。范围只适用于improve，拒绝空值、重复ID与不存在页面。预算按本次页数估算。驱动器在调用修改、生成图片和单页审核工具前核对范围；看图循环只诊断指定页及其返修页。编译仍生成完整PPTX以供继续编辑，精修不会重新生成其他页面。
-
-用户本次goal注入视觉诊断，并冻结与当前标题匹配的大纲页作为语义参照；生成过程使用本次大纲快照。检查主张与来源的层级、关键数字的视觉角色以及并列、因果、条件等关系，避免只检查溢出。补丁保持标题、数据、讲稿和非目标页，setText仅能用于footer且必须等于确定性compactFooter结果。报告保存reviewSlides、deckPages、实际reviewedPages、renderer和剩余问题；完成结果的selectedSlideId让网页回到目标页。
-
-新构图库声明footnotePolicy=compact：等价的草稿/初稿/待核对状态只出现一次，保留来源、数据口径与具体限定；无对应核验状态时保留草稿身份。footer采用两行32px槽位。旧布局默认preserve，其历史输入与渲染不隐式迁移。完整主张和讲稿不因页脚整理被截短。
-
-验证脚本workflow/check-scoped-polish-live.cjs通过网页API使用已连接模型，创建三页独立对照，再从浏览器选择第三页精修；workflow/collect-scoped-polish.py比较前两页PPTX XML和全部讲稿，收集PowerPoint实际页图。摘要在experiments/scoped-polish-20261201/delivery-summary.json。旧1.3源码包及文档在archive/workbench-1.3.0-20261201。
+上游动画、旁白和视频脚本已随固定版本保留，但尚未接入默认网页业务流程；库中存在不等于全部功能已实测。WPS本体与任意第三方插件未验证；新机器安装检查与本机复用依赖的包检查分开记录。完整旧版说明在archive/workbench-1.4.0-20261201。

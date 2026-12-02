@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-content-plan",
+  "revision": 1,
+  "title": "资料与大纲",
+  "description": "理解资料，与用户沟通目标并生成、修改逐页大纲。",
+  "tools": [
+    "read_materials",
+    "generate_outline",
+    "revise_outline",
+    "save_outline"
+  ]
+}

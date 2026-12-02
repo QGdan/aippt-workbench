@@ -1,13 +1,13 @@
 # Skill驱动接口
 
-当前默认presentation@11；阶段分配与方法文件见[方法接入](lightweight-skills.md)。旧@6接口说明归档至[1.1版历史](../../archive/workbench-1.1.0-20261201/app/docs/skill-driven-agent.md)。
+当前默认presentation@12；阶段分配与方法文件见[方法接入](lightweight-skills.md)。旧@6接口说明归档至[1.1版历史](../../archive/workbench-1.1.0-20261201/app/docs/skill-driven-agent.md)。
 
 ## 执行层
 
 DecisionDriver.decide(context, output_schema, directory)返回一个JSON决策。宿主负责缓存、状态及工具执行；更换驱动器不需改变文稿和编译器。
 
 ```json
-{"reason":"按当前大纲制作", "action":{"tool":"invoke_skill","stageId":"draft","skillRef":"ppt-native-author@3","action":{"tool":"create_deck","instruction":"保留大纲标题与顺序"}}}
+{"reason":"按当前大纲制作", "action":{"tool":"invoke_skill","stageId":"production","skillRef":"ppt-upstream-author@1","action":{"tool":"create_deck","instruction":"保留大纲标题与顺序"}}}
 ```
 
 工作流定义可选阶段及Skill版本，Skill定义已注册工具。每次实际调用记录stageId、skillRef和工具；生产方法不携带资料/大纲的整套流程。大纲接口独立使用内容方法。每页方法与输入冻结，成功页面和步骤复用；细节见[生成恢复](generation-recovery.md)。
@@ -18,8 +18,8 @@ DecisionDriver.decide(context, output_schema, directory)返回一个JSON决策�
 
 ## 当前读取接口
 
-GET /api/agent/workflows提供阶段索引；GET /api/agent/skills/ppt-native-author@3返回正文与来源。GET /api/state的execution以及GET /api/agent/runs/<id>/trace提供实际阶段、页面缓存、片段进度与调用记录。继续使用POST /api/agent/runs/<id>/control，body为action=resume、最新revision。项目路径前缀为/p/<id>。
+GET /api/agent/workflows提供阶段索引；GET /api/agent/skills/ppt-upstream-author@1返回正文与来源。GET /api/state的execution以及GET /api/agent/runs/<id>/trace提供实际阶段、页面缓存、片段进度与调用记录。继续使用POST /api/agent/runs/<id>/control，body为action=resume、最新revision。项目路径前缀为/p/<id>。
 
 阶段不是审批队列。普通任务自动制作；用户只在需求、大纲讨论和成稿修改时参与。
 
-当前工作流声明productionProfile=visual-studio，启用实际设计、原生构图与自动精修；其他工作流不会因版本号较大被强制切换策略。GET /api/design-library提供实际风格资源；create_deck/build_preview的当前实现会返回polishReport，trace展示真实检查与修改记录。
+当前工作流声明productionProfile=ppt-master，启用上游原生制作及全稿看图重设计；其他工作流不会因版本号较大被强制切换策略。GET /api/design-library提供实际风格资源；create_deck/build_preview的当前实现会返回polishReport，trace展示真实检查与修改记录。

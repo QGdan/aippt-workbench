@@ -55,7 +55,8 @@ def prepare_metadata(bench,action,request):
     if action!='outline-create' and prior is None:raise ValueError('请先生成大纲')
     methods=method_context('outline' if action=='outline-create' else 'outline-refine')
     if load_project(bench.root).sources:
-        methods['skills']=method_context('intake')['skills']+methods['skills']
+        known={s['ref'] for s in methods['skills']}
+        methods['skills']=[s for s in method_context('intake')['skills'] if s['ref'] not in known]+methods['skills']
     return dict(stageMethods=methods,outlineBase=prior)
 
 

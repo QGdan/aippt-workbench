@@ -1,5 +1,5 @@
-# 1.4.0 当前交付清单
+# 1.5.0 当前交付
 
-默认presentation@11，18个方法；资料与大纲沟通、实际视觉方向、原生制作与自由编排、逐页缓存、看图精修和返修复查、网页区域改稿与PowerPoint/WPS往返。
+默认presentation@12，五个核心Skill；官方上游原生制作引擎、完整专业参考、自由整页设计、共享视觉计划、全稿看图重设计与返修。保留逐页缓存、框选改稿、选页精修及PowerPoint/WPS往返。
 
-本版重点是按本次目标改善层级、只精修所选页面以及页脚状态去重。真实网页模型完成独立三页制作及选定第三页精修；导出的另外两页XML和全部讲稿保持。摘要在experiments/scoped-polish-20261201/delivery-summary.json，源码包在dist/aippt-workbench-1.4.0。1.3源包、文档和旧验证脚本在archive/workbench-1.3.0-20261201，旧方法保留供任务恢复。
+真实模型使用网页连接，同三页资料对照、第二页针对性返修及第三页选页精修完成；其他页PPTX XML与讲稿保持。验收摘要在experiments/upstream-studio-20261201/delivery-summary.json。源码包在dist/aippt-workbench-1.5.0，1.4已归档。当前技术、操作、方法、依赖及启动说明统一。

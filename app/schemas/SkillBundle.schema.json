@@ -108,7 +108,8 @@
           "default": "standard",
           "enum": [
             "standard",
-            "visual-studio"
+            "visual-studio",
+            "ppt-master"
           ],
           "title": "Productionprofile",
           "type": "string"

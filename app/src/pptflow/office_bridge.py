@@ -17,12 +17,13 @@ def rgb(color,fallback):
     except (ValueError,AttributeError,TypeError):return fallback
 
 
-def import_pptx(root,file,filename):
+def import_pptx(root,file,filename,*,page_identity=None):
     root=Path(root);file=Path(file)
     with project_lock(root):
         before=read_json(root/'project.json');candidate=deepcopy(before)
         presentation=Presentation(file);width=presentation.slide_width.pt;height=presentation.slide_height.pt
         if not presentation.slides:raise ValueError('PPTX 至少需要一页')
+        if page_identity is not None and len(page_identity)!=len(presentation.slides):raise ValueError('原生PPT页数与大纲不一致')
         from uuid import uuid4
         folder=root/'office-imports'/(sha256(file)[:16]+'_'+uuid4().hex[:8]);folder.mkdir(parents=True,exist_ok=True)
         original=folder/'original.pptx'
@@ -32,7 +33,8 @@ def import_pptx(root,file,filename):
         candidate.pop('officeSource',None);candidate['deck'].update(canvas=dict(widthPt=width,heightPt=height),slides=[],revision=before['deck']['revision']+1)
         mapping={};preserved=0
         for index,native in enumerate(presentation.slides):
-            slide_id='office_'+str(native.slide_id);elements=[];bindings={};used=set();first_text=True
+            identity=page_identity[index] if page_identity else None
+            slide_id=identity['slideId'] if identity else 'office_'+str(native.slide_id);elements=[];bindings={};used=set();first_text=True
             def walk(shapes,path=(),transform=(1,1,0,0)):
                 nonlocal preserved,first_text
                 sx,sy,ox,oy=transform
@@ -51,7 +53,7 @@ def import_pptx(root,file,filename):
                     ident=shape.name if re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]*',shape.name) and shape.name not in used else 'object_'+'_'.join(map(str,current))
                     element=dict(id=ident,boxPt=dict(x=x,y=y,w=w,h=h))
                     if shape.has_text_frame and shape.text.strip():
-                        if first_text and 'headline' not in used and shape.name.lower() not in ('label','footer','page'):ident='headline';element['id']=ident;first_text=False
+                        if first_text and 'headline' not in used and ((identity and shape.text.replace('\n','').strip()==identity['title'].replace('\n','').strip()) or (not identity and shape.name.lower() not in ('label','footer','page'))):ident='headline';element['id']=ident;first_text=False
                         paragraph=shape.text_frame.paragraphs[0];runs=list(paragraph.runs);font=runs[0].font if runs else paragraph.font
                         style_id='office_'+str(index)+'_'+'_'.join(map(str,current))
                         size=font.size or paragraph.font.size
@@ -80,8 +82,8 @@ def import_pptx(root,file,filename):
                     else:preserved+=1;continue
                     used.add(ident);elements.append(element);bindings[ident]=dict(path=list(current),transform=list(transform),name=shape.name)
             walk(native.shapes)
-            title=next((e['text'] for e in elements if e['id']=='headline'),'幻灯片 '+str(index+1))
-            notes=native.notes_slide.notes_text_frame.text if native.has_notes_slide else ''
+            title=identity['title'] if identity else next((e['text'] for e in elements if e['id']=='headline'),'幻灯片 '+str(index+1))
+            notes=identity.get('notes','') if identity else native.notes_slide.notes_text_frame.text if native.has_notes_slide else ''
             try:background=rgb(native.background.fill.fore_color,'paper')
             except (AttributeError,TypeError):background='paper'
             page=dict(slideId=slide_id,role='office',headline=title,background=background,notes=notes,claimIds=[],elements=elements)

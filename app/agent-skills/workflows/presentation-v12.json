@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 12,
+  "title": "完整设计与上游原生制作",
+  "guidance": "五个连贯阶段，按需求进入。共享整稿视觉计划，使用完整上游制作资源，自动看图重设计与返修，不要求人工审批。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "理解资料，与用户沟通目标并生成、修改逐页大纲。",
+      "skills": [
+        "ppt-content-plan@1"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "建立整稿视觉计划，选择上游视觉方法、模板参考和素材。",
+      "skills": [
+        "ppt-art-director@1"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "调用PPT-master官方SVG到DrawingML链路制作可编辑页面。",
+      "skills": [
+        "ppt-upstream-author@1"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "结合全稿缩略图和实际页图诊断，允许针对性重做构图。",
+      "skills": [
+        "ppt-deck-editor@1"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "导出PPTX/PDF，支持PowerPoint/WPS修改后继续AI改稿。",
+      "skills": [
+        "ppt-deliver@1"
+      ]
+    }
+  ]
+}

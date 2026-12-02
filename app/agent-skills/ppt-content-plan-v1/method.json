@@ -1,0 +1,13 @@
+{
+  "stage": "planning",
+  "inputs": [
+    "当前需求、来源及整稿设计上下文"
+  ],
+  "outputs": [
+    "理解资料，与用户沟通目标并生成、修改逐页大纲。"
+  ],
+  "references": [
+    "plan-core.md",
+    "strategist.md"
+  ]
+}

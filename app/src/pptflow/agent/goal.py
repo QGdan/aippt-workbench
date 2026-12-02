@@ -222,6 +222,7 @@ def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: Decisio
                 stages={'refine'} if request.mode=='improve' else {'design','draft'}
                 if any(h['observation'].get('status') in ('planned','generated','revised','exported') for h in history):stages={'deliver','check','refine'}
                 if studio_enabled(metadata):stages.update(('polish','review'))
+                if runtime.bundle.workflow.productionProfile=='ppt-master':stages={'design','production','refinement','delivery'}
                 if spec.get('officeSource'):stages.add('office')
                 if image_enabled and any(word in request.goal for word in ('图片','配图','插图','生图')):stages.add('visual')
                 context['workflowRuntime'] = runtime.context(include_schemas=metadata.get('decisionContextVersion') not in (1,2,3,4),method_stages=stages)
@@ -314,7 +315,8 @@ def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: Decisio
             lambda r: export_files(root,r) if r.get('status') in ('exported','visually_reviewed') else
                 [root / 'builds' / r['buildId'] / p for p in ('deck.pptx', 'preview/index.html')] if r.get('status')=='generated' else [])
         if observed.get('status') in ('generated','exported','visually_reviewed'):
-            built = observed
+            preserved={k:built[k] for k in ('polishReport','polishStatus','remainingIssues','reviewedPages','repairedPages') if k in built} if built and built.get('projectToken')==observed.get('projectToken') and built.get('buildId')==observed.get('buildId') else {}
+            built = {**preserved,**observed}
         if observed.get('status') in ('exported','visually_reviewed'):
             exported = observed
         if observed.get('polishReport') and observed.get('officeReport'):exported=observed

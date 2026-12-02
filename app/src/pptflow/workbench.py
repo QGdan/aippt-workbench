@@ -123,7 +123,7 @@ class Workbench(PersistentTasks):
             proposal = None
         from .editor import history_state
         from .agent.progress import execution_state
-        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@11'),editorHistory=history_state(self.root),
+        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@12'),editorHistory=history_state(self.root),
                     execution=execution_state(self.store,self.root,job['id']) if job else None,
                     officeSource=data.get('officeSource'),sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
                     catalog=catalog_ref, build=build, job=job, proposal=proposal,
@@ -370,7 +370,8 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     return self.respond(200,dict(workflows=registered_workflows()))
                 if path=='/api/design-library':
                     from .design_library import summary
-                    return self.respond(200,dict(styles=summary()))
+                    from .agent.upstream_studio import resource_catalog
+                    return self.respond(200,dict(styles=summary(),upstream=resource_catalog()))
                 skill_match=re.fullmatch(r'/api/agent/skills/([A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*)',path)
                 if skill_match:
                     from .agent.inspection import skill_detail
@@ -393,7 +394,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 name = None
                 if path in static:
                     file = WEB / static[path]
-                elif re.fullmatch(r'/design-library/(cobalt|clay|forest)\.(png|pptx)',path):
+                elif re.fullmatch(r'/design-library/(?:(cobalt|clay|forest)\.(png|pptx)|presentation-core\.pptx)',path):
                     file=WEB/path.lstrip('/')
                     if file.suffix=='.pptx':name=file.name
                 elif image_match:

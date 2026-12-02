@@ -63,9 +63,15 @@ def task_trace(store, root, run_id):
         trace['execution']=execution_state(store,root,run_id)
         return trace
     metadata, data = store.request(root, run_id)
-    if (run.get('result') or {}).get('polishReport'):
+    polish_path=(run.get('result') or {}).get('polishReport')
+    if not polish_path and run.get('result',{}).get('buildId'):
+        from pathlib import Path
+        for file in sorted((Path(root)/'ai-runs'/run_id).rglob('quality/polish-report.json')):
+            report=read_json(file)
+            if report['buildId']==run['result']['buildId'] and report['projectToken']==run['expectedToken']:polish_path=str(file.relative_to(root))
+    if polish_path:
         from ..contracts import contained
-        trace['polish']=read_json(contained(root,run['result']['polishReport']))
+        trace['polish']=read_json(contained(root,polish_path))
         from pathlib import Path
         history=[];changes={}
         for file in sorted((Path(root)/'ai-runs'/run_id).rglob('quality/polish-report.json')):

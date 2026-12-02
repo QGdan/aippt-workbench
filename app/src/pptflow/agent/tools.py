@@ -124,6 +124,10 @@ def read_conversation(ctx,action):
 def create_deck(ctx, action):
     if ctx.request.mode != 'create':
         raise ValueError('本次仅授权完善现有文稿，不能替换整稿')
+    from .production import upstream_enabled
+    if upstream_enabled(ctx.metadata):
+        from .upstream_studio import studio
+        return studio(ctx)
     if not ctx.catalog:
         raise ValueError('当前项目没有可用的布局目录')
     model_dir = ctx.root/'ai-runs'/ctx.job['id']/'page-compose' if ctx.metadata.get('outlineSnapshot') else ctx.folder/'compose'
@@ -149,12 +153,17 @@ def revise_slide(ctx, action):
     model_dir = ctx.folder / 'revise'
     ctx.step('candidate', '修改指定页面', lambda: suggest_patch(ctx.root, ctx.spec, edit,
         ctx.bench.store.get(ctx.root, ctx.job['id'])['expectedToken'], ctx.metadata['layouts'], ctx.metadata['model'], ctx.key_for(model_dir), model_dir,
-        **({'methods':dict(skills=[s for s in ctx.metadata['skillBundle']['skills'] if s['skillId'] in ('ppt-local-refine','ppt-office-handoff')])} if ctx.metadata.get('skillBundle') and ctx.metadata['skillBundle']['workflow']['revision']>=9 else {})),
+        **({'methods':dict(skills=[s for s in ctx.metadata['skillBundle']['skills'] if s['skillId'] in ('ppt-local-refine','ppt-office-handoff','ppt-deck-editor','ppt-deliver')])} if ctx.metadata.get('skillBundle') and ctx.metadata['skillBundle']['workflow']['revision']>=9 else {})),
         lambda r: [model_dir / 'patch.json', model_dir / 'selection.json', model_dir / 'output.json'])
     return ctx.step('publish', '保存页面修改', lambda: revise_project(ctx.root, model_dir / 'patch.json', ctx.catalog), mutates=True)
 
 
 def build_preview(ctx, action):
+    from .production import upstream_enabled
+    if upstream_enabled(ctx.metadata) and not ctx.metadata.get('_polishing'):
+        from .upstream_studio import studio,source_snapshot
+        source=source_snapshot(ctx)
+        if source:return studio(ctx,source)
     if studio_enabled(ctx.metadata) and not ctx.metadata.get('_polishing'):
         from .polish import polish_deck
         return polish_deck(ctx)

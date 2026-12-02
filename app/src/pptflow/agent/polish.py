@@ -93,7 +93,7 @@ def polish_deck(ctx):
         saved=read_json(file)
         if saved['projectToken']==token and saved.get('reviewSlides')==scope:return saved
     folder=ctx.folder/'quality';folder.mkdir(parents=True,exist_ok=True)
-    methods=[dict(ref=f"{s['skillId']}@{s['revision']}",**s) for s in (ctx.metadata.get('skillBundle') or {}).get('skills',[]) if s['skillId'] in ('ppt-polish','ppt-visual-review','ppt-quality-draft')]
+    methods=[dict(ref=f"{s['skillId']}@{s['revision']}",**s) for s in (ctx.metadata.get('skillBundle') or {}).get('skills',[]) if s['skillId'] in ('ppt-polish','ppt-visual-review','ppt-quality-draft','ppt-deck-editor')]
     refs=[dict(ref=m['ref'],title=m['title']) for m in methods];reviews={};changes=[];pending=None
     def progress(stage,message,**values):ctx.bench.store.update(ctx.root,ctx.job['id'],'stage.'+stage,stage=message,progress=dict(stageId=stage,skills=refs,**values))
     # Two repair opportunities, then report the final image without further edits.

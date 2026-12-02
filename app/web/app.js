@@ -123,8 +123,9 @@ function sourceList() {
 function drawPage() {
   const index = state.deck.slides.indexOf(slide());
   const build = currentBuild();
-  const preview = build && (mode === "office" ? build.office : build.preview);
-  const url = preview ? (prefix + "/artifacts/" + build.id + (mode === "office" ?
+  const actualOffice = mode === "office" || Boolean(state.officeSource && build?.office);
+  const preview = build && (actualOffice ? build.office : build.preview);
+  const url = preview ? (prefix + "/artifacts/" + build.id + (actualOffice ?
     "/slide-" + String(index + 1).padStart(3, "0") + ".png" : "/preview?slide=" + encodeURIComponent(selectedPage))) : "";
   el("progress").textContent = "第 " + (index + 1) + " 页 / 共 " + state.deck.slides.length + " 页";
   el("slide-title").textContent = slide().headline;
@@ -134,7 +135,7 @@ function drawPage() {
   el("placeholder-message").textContent = state.build ? "当前修订还没有预览。" : "到「内容策划」上传资料或描述需求，生成演示初稿。";
   el("build-preview").hidden = !state.build;
   for (const view of ["browser", "office"]) el(view).setAttribute("aria-pressed", String(mode === view));
-  el("preview-note").textContent = preview ? (mode === "office" ? "PowerPoint 实际导图 · " + (build.reviewed ? "已有审核记录" : "待目视检查")
+  el("preview-note").textContent = preview ? (actualOffice ? "PowerPoint 实际导图 · " + (build.reviewed ? "已有审核记录" : "可选择对象或区域继续 AI 修改")
     : "浏览器预览 · 放映效果以 PowerPoint 为准") : "";
   el("build-id").textContent = build ? "修订 " + build.revision : "";
   el("build-id").title = build?.id || "";
@@ -144,8 +145,8 @@ function drawPage() {
     visualKey = url;
     el("visual").replaceChildren();
     if (url) {
-      const visual = document.createElement(mode === "office" ? "img" : "iframe");
-      if (mode === "office") visual.alt = slide().headline + " · PowerPoint 导图";
+      const visual = document.createElement(actualOffice ? "img" : "iframe");
+      if (actualOffice) visual.alt = slide().headline + " · PowerPoint 导图";
       else visual.title = slide().headline + " · 浏览器预览";
       visual.src = url;
       visual.addEventListener("error", () => notice("预览加载失败，请重建当前版本。", "failed"));

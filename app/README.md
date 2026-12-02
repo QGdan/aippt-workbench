@@ -19,8 +19,4 @@
 
 [操作说明](docs/workbench.md) · [方法接入](docs/lightweight-skills.md)。旧高级任务/问答 API 为历史兼容，不是当前产品操作流程。
 
-1.1.0新增src/pptflow/office_bridge.py与web/desktop.js；旧网页手动编辑器已归档。当前原生修改往返与Skill展示见根交付说明。
-
-1.2.0新增providers/streaming.py、planning/pages.py、agent/progress.py与web/progress.js；默认presentation@9及16个@2方法。按页生成与恢复检查见[生成恢复说明](docs/generation-recovery.md)。
-
-当前1.4.0默认presentation@11。design_library.py、planning/design.py、agent/polish.py提供视觉方向、原生预设与自由编排、实际看图精修和返修；reviewSlides支持只精修所选页，诊断结合本次目标与匹配大纲。planning/footnotes.py合并等价页脚状态，保留限定。真实样页可在设置下载。方法剖析见[研究文档](docs/ppt-master-analysis.md)。
+当前1.5.0默认presentation@12，核心适配器为src/pptflow/agent/upstream_studio.py。app/vendor/ppt-master保存完整上游制作引擎、模板和许可；五阶段共享设计计划，官方原生导出及实际看图返修。旧编译器和方法保留支持历史任务与对象修改。
