@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-native-author",
+  "revision": 1,
+  "title": "原生制作",
+  "description": "将当前大纲转成可编辑原生页面，保留逐页ID、顺序、标题和关键要点。可调用平台编译工具或独立python-pptx基础工具。图片作为独立图片，文字、形状、表格和图表保持原生；不把预览截图当成最终对象。工具返回成功后再报告实际产物。",
+  "tools": [
+    "create_deck"
+  ]
+}

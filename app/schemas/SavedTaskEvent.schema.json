@@ -1,0 +1,31 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "seq": {
+      "minimum": 1,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "type": {
+      "title": "Type",
+      "type": "string"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    },
+    "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+    }
+  },
+  "required": [
+    "seq",
+    "type",
+    "payload",
+    "createdAt"
+  ],
+  "title": "SavedTaskEvent",
+  "type": "object"
+}

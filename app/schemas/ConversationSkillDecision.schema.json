@@ -1,0 +1,378 @@
+{
+  "$defs": {
+    "Ask": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "ask_user",
+          "title": "Tool",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "question"
+      ],
+      "title": "Ask",
+      "type": "object"
+    },
+    "Box": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
+    "BuildPreview": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "build_preview",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool"
+      ],
+      "title": "BuildPreview",
+      "type": "object"
+    },
+    "ConversationSkillInvocation": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "invoke_skill",
+          "title": "Tool",
+          "type": "string"
+        },
+        "stageId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Stageid",
+          "type": "string"
+        },
+        "skillRef": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*$",
+          "title": "Skillref",
+          "type": "string"
+        },
+        "action": {
+          "discriminator": {
+            "mapping": {
+              "build_preview": "#/$defs/BuildPreview",
+              "create_deck": "#/$defs/CreateDeck",
+              "generate_image": "#/$defs/GenerateImage",
+              "inspect_build": "#/$defs/InspectBuild",
+              "read_conversation": "#/$defs/ReadConversation",
+              "read_slide": "#/$defs/ReadSlide",
+              "render_office": "#/$defs/RenderOffice",
+              "revise_slide": "#/$defs/ReviseSlide"
+            },
+            "propertyName": "tool"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CreateDeck"
+            },
+            {
+              "$ref": "#/$defs/ReviseSlide"
+            },
+            {
+              "$ref": "#/$defs/ReadSlide"
+            },
+            {
+              "$ref": "#/$defs/BuildPreview"
+            },
+            {
+              "$ref": "#/$defs/InspectBuild"
+            },
+            {
+              "$ref": "#/$defs/RenderOffice"
+            },
+            {
+              "$ref": "#/$defs/GenerateImage"
+            },
+            {
+              "$ref": "#/$defs/ReadConversation"
+            }
+          ],
+          "title": "Action"
+        }
+      },
+      "required": [
+        "tool",
+        "stageId",
+        "skillRef",
+        "action"
+      ],
+      "title": "ConversationSkillInvocation",
+      "type": "object"
+    },
+    "CreateDeck": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "create_deck",
+          "title": "Tool",
+          "type": "string"
+        },
+        "instruction": {
+          "maxLength": 2500,
+          "minLength": 1,
+          "title": "Instruction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "instruction"
+      ],
+      "title": "CreateDeck",
+      "type": "object"
+    },
+    "Finish": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "finish",
+          "title": "Tool",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "summary"
+      ],
+      "title": "Finish",
+      "type": "object"
+    },
+    "GenerateImage": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "generate_image",
+          "title": "Tool",
+          "type": "string"
+        },
+        "slideId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Slideid",
+          "type": "string"
+        },
+        "elementId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Elementid",
+          "type": "string"
+        },
+        "prompt": {
+          "maxLength": 2500,
+          "minLength": 1,
+          "title": "Prompt",
+          "type": "string"
+        },
+        "boxPt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "tool",
+        "slideId",
+        "elementId",
+        "prompt"
+      ],
+      "title": "GenerateImage",
+      "type": "object"
+    },
+    "InspectBuild": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "inspect_build",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool"
+      ],
+      "title": "InspectBuild",
+      "type": "object"
+    },
+    "ReadConversation": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "read_conversation",
+          "title": "Tool",
+          "type": "string"
+        },
+        "roundNumber": {
+          "minimum": 1,
+          "title": "Roundnumber",
+          "type": "integer"
+        },
+        "answerOffset": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Answeroffset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tool",
+        "roundNumber"
+      ],
+      "title": "ReadConversation",
+      "type": "object"
+    },
+    "ReadSlide": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "read_slide",
+          "title": "Tool",
+          "type": "string"
+        },
+        "slideId": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Slideid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "slideId"
+      ],
+      "title": "ReadSlide",
+      "type": "object"
+    },
+    "RenderOffice": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "render_office",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool"
+      ],
+      "title": "RenderOffice",
+      "type": "object"
+    },
+    "ReviseSlide": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "revise_slide",
+          "title": "Tool",
+          "type": "string"
+        },
+        "slideId": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Slideid",
+          "type": "string"
+        },
+        "instruction": {
+          "maxLength": 2500,
+          "minLength": 1,
+          "title": "Instruction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "slideId",
+        "instruction"
+      ],
+      "title": "ReviseSlide",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "reason": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "action": {
+      "discriminator": {
+        "mapping": {
+          "ask_user": "#/$defs/Ask",
+          "finish": "#/$defs/Finish",
+          "invoke_skill": "#/$defs/ConversationSkillInvocation"
+        },
+        "propertyName": "tool"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ConversationSkillInvocation"
+        },
+        {
+          "$ref": "#/$defs/Finish"
+        },
+        {
+          "$ref": "#/$defs/Ask"
+        }
+      ],
+      "title": "Action"
+    }
+  },
+  "required": [
+    "reason",
+    "action"
+  ],
+  "title": "ConversationSkillDecision",
+  "type": "object"
+}

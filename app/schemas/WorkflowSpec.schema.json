@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "WorkflowStage": {
+      "additionalProperties": false,
+      "properties": {
+        "stageId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Stageid",
+          "type": "string"
+        },
+        "goal": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "skills": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Skills",
+          "type": "array"
+        }
+      },
+      "required": [
+        "stageId",
+        "goal",
+        "skills"
+      ],
+      "title": "WorkflowStage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "workflowId": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "title": "Workflowid",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "guidance": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Guidance",
+      "type": "string"
+    },
+    "stages": {
+      "items": {
+        "$ref": "#/$defs/WorkflowStage"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Stages",
+      "type": "array"
+    }
+  },
+  "required": [
+    "workflowId",
+    "revision",
+    "title",
+    "guidance",
+    "stages"
+  ],
+  "title": "WorkflowSpec",
+  "type": "object"
+}

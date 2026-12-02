@@ -1,0 +1,718 @@
+{
+  "repository": "https://github.com/hugohe3/ppt-master",
+  "commit": "ecc52633e52b010b42cc74264500d5b8aadf170b",
+  "license": "MIT",
+  "purpose": "reference material for adapted stage skills; not an automatically executed workflow",
+  "files": [
+    {
+      "upstreamPath": "skills/ppt-master/SKILL.md",
+      "file": "SKILL.md",
+      "sha256": "edb6b0c8a13767c4de7e1d72ee6fc8e869ab7c500ad9ab03c7c7ffb857fc56fd"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/ai-image-comparison/README.md",
+      "file": "references/ai-image-comparison/README.md",
+      "sha256": "bc21b0eeeae11c57a61e6992a28016253eb38b5b1a7d3bb42fd45917e74e3de6"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/ai-image-comparison/palette/_manifest.md",
+      "file": "references/ai-image-comparison/palette/_manifest.md",
+      "sha256": "80a0702c9d7c13cb46751f3107ae14126ee41f19a4781a4260e7feba57abb6d2"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/ai-image-comparison/palette/_subject.md",
+      "file": "references/ai-image-comparison/palette/_subject.md",
+      "sha256": "eb07497cb22fed4bba9aededda6c517bdacf0040bd83840218e0bf28d8adbb26"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/ai-image-comparison/rendering/_manifest.md",
+      "file": "references/ai-image-comparison/rendering/_manifest.md",
+      "sha256": "3f5ce8e6dcb0d442725529a3a1a7e62ef9b82ded09066b2bb14c5489089ced2a"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/ai-image-comparison/rendering/_subject.md",
+      "file": "references/ai-image-comparison/rendering/_subject.md",
+      "sha256": "eff91e57e1b624baa8abb4f127719d08806e09ce91952936b134792fe9942797"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/ai-image-comparison/type/_manifest.md",
+      "file": "references/ai-image-comparison/type/_manifest.md",
+      "sha256": "60fe9d0960fa9a89c17cbc5e40a54f3b23143e07c70c2452e8e2fc3aee781c09"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/ai-image-comparison/type/_subject.md",
+      "file": "references/ai-image-comparison/type/_subject.md",
+      "sha256": "98d626e6b020f22a9c5d122a0a86a0fd90d63a1dac0807852926f46867442142"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/animations.md",
+      "file": "references/animations.md",
+      "sha256": "7e89b3f3f4f3dac2261422de9802298d0a96acbfe0735b3d4b3cdd675e727013"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/artifact-ownership.md",
+      "file": "references/artifact-ownership.md",
+      "sha256": "df08dc893f31ce7b5ffa8583f3c5e9aa237ef08725971b039330747b875bfe6e"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/canvas-formats.md",
+      "file": "references/canvas-formats.md",
+      "sha256": "8bfde00935ea6747ba7904ecaea8401f828e6f76eb7576e2419d82b940ed32a1"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/confirm-surface.md",
+      "file": "references/confirm-surface.md",
+      "sha256": "5b0309a50c9ce2eaa7bbf1bcf429c3ed428fe706a6c7101108c679fec2f9a903"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/executor-base.md",
+      "file": "references/executor-base.md",
+      "sha256": "8a5d27948db62fa0c4830d2f52aa7555558f3c570c363cd9910b9743ac6bc843"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/executor-chart.md",
+      "file": "references/executor-chart.md",
+      "sha256": "060bbbd7d3d05f04b9cc77be4c3d79b93a9152ccd67a0f5bb6c1790c253d8214"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/executor-image.md",
+      "file": "references/executor-image.md",
+      "sha256": "cbaf98d2e92a23e1d81bed3871c249f897fbe1d6b2c7cc688a27eb003f8200b3"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/executor-notes.md",
+      "file": "references/executor-notes.md",
+      "sha256": "142d0429d88045002b3b34a993c83cb4aa679c9cb971adddadb7bda3a951bdad"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/executor-structure.md",
+      "file": "references/executor-structure.md",
+      "sha256": "16b749f5ebbc352186c2343eb476c1e459b9a97037759356f6532b066e8a89c6"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/executor-structured.md",
+      "file": "references/executor-structured.md",
+      "sha256": "c227facf21f6eff632c11057f15970439959a273af168bb264dc45e766cd11b8"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/executor-table.md",
+      "file": "references/executor-table.md",
+      "sha256": "0736ef0402cbe977db439c8c8a5aa41b20257bde38e381299e688873be897508"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/executor-visualization.md",
+      "file": "references/executor-visualization.md",
+      "sha256": "3fc8f2b6e066a6b88b23bbfdc89802dded83126e3523e2f1bd54388ffdb30451"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/executor-web-image.md",
+      "file": "references/executor-web-image.md",
+      "sha256": "55d8af3bce14499502ab7c2188efbb57078bdd540a4a658419c757abe562e8fb"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-base.md",
+      "file": "references/image-base.md",
+      "sha256": "1906b9414962b7db773e06d23664f15c5f48e7c916ea59be7903ab08fc8b3c1e"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-generator.md",
+      "file": "references/image-generator.md",
+      "sha256": "03e7c0a1b2824bc4371fa57bf5efd1c5582666db0927214368301d93f2634942"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-layout-patterns.md",
+      "file": "references/image-layout-patterns.md",
+      "sha256": "e702b2a83fc2d9dac317b8d6e932ca60b442413011d52f1810c619dfff14e0cd"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-layout-spec.md",
+      "file": "references/image-layout-spec.md",
+      "sha256": "028379a05009f6c7c6dcda3432abf7927609ea513438e3714bf717e1adfb7f8d"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/_index.md",
+      "file": "references/image-palettes/_index.md",
+      "sha256": "c7d93f9be1be0d305841820148609e1f58427cd8fea2c959f41de4d65d746861"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/cool-corporate.md",
+      "file": "references/image-palettes/cool-corporate.md",
+      "sha256": "48d291b9d44d6e5724a957485338b75ea6e2f9eb7d8ea6a9fe682af74507edf0"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/dark-cinematic.md",
+      "file": "references/image-palettes/dark-cinematic.md",
+      "sha256": "1bcf9ec69127bef8bc73811c1c8355d6b4a548d4908c25664ac6373ac909b2d2"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/duotone.md",
+      "file": "references/image-palettes/duotone.md",
+      "sha256": "c31aee3f1559ba36bf2f8c4260e2c2d76721f9bae5af6ed66aec35e5d2b3db4e"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/earthy-dusty.md",
+      "file": "references/image-palettes/earthy-dusty.md",
+      "sha256": "b9f46878d26df015720cb32f3141c5422c848ffcad32957728b3b6b73b2fc99c"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/editorial-classic.md",
+      "file": "references/image-palettes/editorial-classic.md",
+      "sha256": "6954695643aae4b7d027de7e370111b81fdaa87273fb2dcfd035d53edd0ac2b6"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/frost-ice.md",
+      "file": "references/image-palettes/frost-ice.md",
+      "sha256": "f001039b6e7a9663fe510c918ba44bee724051a21e171e1c4a7320ef99ca033a"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/jewel-tone.md",
+      "file": "references/image-palettes/jewel-tone.md",
+      "sha256": "509fe033f21665d333e899809dcf362c82b430e89e9a732c58d671d39d9fbf90"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/macaron.md",
+      "file": "references/image-palettes/macaron.md",
+      "sha256": "906c299ae2d5f7c2df074370d01a541ee50115329da3cd18b227699d2ca32464"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/mono-ink.md",
+      "file": "references/image-palettes/mono-ink.md",
+      "sha256": "6c9c50fc86996118c476b27ca2baae225d5f43764054e0303048876ca02266a1"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/nature-organic.md",
+      "file": "references/image-palettes/nature-organic.md",
+      "sha256": "5f06fa2ec47f484898782185b5b66f239d2c764880c3a32e894ab12178d219ff"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/sunset-gradient.md",
+      "file": "references/image-palettes/sunset-gradient.md",
+      "sha256": "dbba66a988abf6ac81b7a2cbc9eb5b6d5cf9e5dff76cea70cc60bbd02cf70bf7"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/tech-neon.md",
+      "file": "references/image-palettes/tech-neon.md",
+      "sha256": "6dafca7a188f099224e39bc649256b815563e2410629f71a98c492ffb4e611c2"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/vivid-launch.md",
+      "file": "references/image-palettes/vivid-launch.md",
+      "sha256": "5b40b6fd6eff9cb8075ea8c84fd2e8f8aa3fcf95e226df5acc1d0e8c250d8e09"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-palettes/warm-earth.md",
+      "file": "references/image-palettes/warm-earth.md",
+      "sha256": "e214da6bffedf4bed88e2c433540969b99f85f5b1817b0e98ba2e785b6c42171"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/3d-isometric.md",
+      "file": "references/image-renderings/3d-isometric.md",
+      "sha256": "ab1f0158fb0ff02443bd4489f772f4e70353b971c2cf075e46fc5c702c304cd4"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/_index.md",
+      "file": "references/image-renderings/_index.md",
+      "sha256": "fc7e921728767e80dbd0c52379321e1e26523b65a654304db819451c457b3829"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/blueprint.md",
+      "file": "references/image-renderings/blueprint.md",
+      "sha256": "5079c0de315e44a00dafaf4b88a99215c6fd2d524fbbb9c65f3b6b90f7ce0a71"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/chalkboard.md",
+      "file": "references/image-renderings/chalkboard.md",
+      "sha256": "cdfcd2aa75628ee2027b4e47b94dc6d3a16b45258168f1b18ebb67f79a9c65d2"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/corporate-photo.md",
+      "file": "references/image-renderings/corporate-photo.md",
+      "sha256": "855d553ee0d0b694d36a85d24be13d4f5148026cf5eebdf515fbe59e45504b5b"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/digital-dashboard.md",
+      "file": "references/image-renderings/digital-dashboard.md",
+      "sha256": "a02478f3afed9fbc48158d295834aff2821d2b10bbb4f1e26b5263634c154368"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/editorial.md",
+      "file": "references/image-renderings/editorial.md",
+      "sha256": "683beeddf6a199ea87a7fba7245b66705148675cdb7e90417e4fabe491c60011"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/fantasy-animation.md",
+      "file": "references/image-renderings/fantasy-animation.md",
+      "sha256": "13f070188434cd63b737271b4b6e8f31db12307b2283d4b7bfa8e11a00131835"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/flat.md",
+      "file": "references/image-renderings/flat.md",
+      "sha256": "09c7c6d066fa7886a7cd628dd6b862a1b631cfc53719269e178efc8ddbba1258"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/glassmorphism.md",
+      "file": "references/image-renderings/glassmorphism.md",
+      "sha256": "a321e171e1cf0f86d3575a6d7a9f2dd8ada46a59582af290190019d83cb44bc6"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/ink-notes.md",
+      "file": "references/image-renderings/ink-notes.md",
+      "sha256": "221f8e122d9376586c9bb235a02cfe651a4dd13a33bdeb3b2add781be1ca15b6"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/minimalist-swiss.md",
+      "file": "references/image-renderings/minimalist-swiss.md",
+      "sha256": "73d68098af447c80c08d10bdfb2873eb3f6693d64ac2be4624d4d5a4afb2662d"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/nature.md",
+      "file": "references/image-renderings/nature.md",
+      "sha256": "b1f5e7727eaf9a4994d84caf7a3bb32d19cdddf396cd0a72652424ab736883bb"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/paper-cut.md",
+      "file": "references/image-renderings/paper-cut.md",
+      "sha256": "c9b53d8adcf19a63814035da176404294f690d9f21c5a5d5afd24ffbe0c4e41b"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/pixel-art.md",
+      "file": "references/image-renderings/pixel-art.md",
+      "sha256": "2c051c634c276635ae245ac5f940fb66f3ec8cb8d9bee4db4b54afcb8d290de0"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/screen-print.md",
+      "file": "references/image-renderings/screen-print.md",
+      "sha256": "ec7025ede1f7efb230d3cd33fd2bf427c2578659b3082226fe9ba548854de306"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/sketch-notes.md",
+      "file": "references/image-renderings/sketch-notes.md",
+      "sha256": "d75ed2ae47dae7726113ac9d1f8aba145016c53458e0383dc8d027246c0667ef"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/vector-illustration.md",
+      "file": "references/image-renderings/vector-illustration.md",
+      "sha256": "c48c2adb70de7fa8755f60718c27e46108e911bbf85343c64866e2e42901b2d4"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/vintage-poster.md",
+      "file": "references/image-renderings/vintage-poster.md",
+      "sha256": "fb786e91ab8d38f1bba5dee0c249a2892a6ee030bc8732a809f94b9449717501"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/warm-scene.md",
+      "file": "references/image-renderings/warm-scene.md",
+      "sha256": "4150f3d0962b90f04fec03326c941ccbc36fc1a9990d1b8437b88e15decca7ec"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-renderings/watercolor.md",
+      "file": "references/image-renderings/watercolor.md",
+      "sha256": "abd6ebff80c41be95babd255c3e06f9f7cf5218a52c0e4da2e140ce032a39840"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-searcher.md",
+      "file": "references/image-searcher.md",
+      "sha256": "7e064b8a427b083ddcd9b523c3edd1ab60bfe1d23954f0aae4d7da9aa2582312"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/_index.md",
+      "file": "references/image-type-templates/_index.md",
+      "sha256": "6a576b2a5b4dd75a63737b3e26359b43a1be029b836e2fb9be7b735a2b402919"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/comparison.md",
+      "file": "references/image-type-templates/comparison.md",
+      "sha256": "3b2d1034893197bab33e43e8f489b831f5c4de867d35e5156896b4f1e24baff4"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/cycle.md",
+      "file": "references/image-type-templates/cycle.md",
+      "sha256": "d7da2ec1afd0b6fc2e41b4ff21fc386660fddb3e0cf4d2b7bb64009886b019a6"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/flowchart.md",
+      "file": "references/image-type-templates/flowchart.md",
+      "sha256": "3ed7ced001098a0f3502187a23133e9fc7e12003f4cf3da6c00c7f6591db3e4e"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/framework.md",
+      "file": "references/image-type-templates/framework.md",
+      "sha256": "ca1e130b216e28208cacd96a715c7e0c2f5fb57f2cb71d9f3d310e4cbce237cc"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/funnel.md",
+      "file": "references/image-type-templates/funnel.md",
+      "sha256": "76b7fe30df7e0d3504528955bb2ff4529dd7d5357cbec83d06356d926416fdcd"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/infographic.md",
+      "file": "references/image-type-templates/infographic.md",
+      "sha256": "0e0359ca4e82e1de76e7658672a8ac1fa69e7c1a4f8c81454742bce48f588a91"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/map.md",
+      "file": "references/image-type-templates/map.md",
+      "sha256": "e1ae4d9a754749663d28bc8fca6e49efaf138ec8d911bad530874886da9801c5"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/matrix.md",
+      "file": "references/image-type-templates/matrix.md",
+      "sha256": "462fe5f887edbfb9e1eab2c4a9356b5aafc404c1e8e2337bb6f2f9e592d85ccc"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/pyramid.md",
+      "file": "references/image-type-templates/pyramid.md",
+      "sha256": "086e3158b36b65081b767a0da26c47269b0e8c603d7e74a0eb1c607c55e5e114"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/scene.md",
+      "file": "references/image-type-templates/scene.md",
+      "sha256": "94a2499231774a7faab5ef4709e2243b8a6063f92d143cd2e9f568b69b38be58"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/image-type-templates/timeline.md",
+      "file": "references/image-type-templates/timeline.md",
+      "sha256": "55836f8012e207cded2f859b44da1542e56f66294d8af88439a53db4ba79dc71"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/modes/_index.md",
+      "file": "references/modes/_index.md",
+      "sha256": "caa597d6d403ad220044a40f7b262a1ac329a5ccba6fa5b2ccdcada15e023125"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/modes/briefing.md",
+      "file": "references/modes/briefing.md",
+      "sha256": "7d489b71d6f1808b3dfd1232e9a464bd8f681f97e1f1abce9d89d6a77afcf253"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/modes/instructional.md",
+      "file": "references/modes/instructional.md",
+      "sha256": "87b284c0f84e1834bc5ab84a33e97b777c53762f49cd5e0734ca218998df8303"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/modes/narrative.md",
+      "file": "references/modes/narrative.md",
+      "sha256": "a8e0fbc4f7d51893e62c80cc6ec7fd8682e99ceace79b20ba3ebb644f10bb6c8"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/modes/pyramid.md",
+      "file": "references/modes/pyramid.md",
+      "sha256": "ba63de25672c95fdb67299e1aecb55da67cd8b2b4c28c4fb4a24847fd88adc0f"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/modes/showcase.md",
+      "file": "references/modes/showcase.md",
+      "sha256": "cc01de6475402fc73d5265c95f4ba303bc7b51e31c08b429254f8033264a914f"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/native-data-interface.md",
+      "file": "references/native-data-interface.md",
+      "sha256": "32dfa3187bb7f1bd256c28661ec5cdc3116eff9c0e8c389751d9adb45af63be3"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/native-formula.md",
+      "file": "references/native-formula.md",
+      "sha256": "e94ec099231e1d72720c3276da5696d708ee54b0037d8c55ed1dc88c011c63b8"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/native-hyperlinks.md",
+      "file": "references/native-hyperlinks.md",
+      "sha256": "83dbe0367aeb73637a068b5dc4fe6635e4226b6509a7d43d971bb557967c33bd"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/native-shape-authoring.md",
+      "file": "references/native-shape-authoring.md",
+      "sha256": "20adf3abb37fcdd6e684e3ec85f3506b5276aeb4082d150d804ca654adac053a"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/plan-core.md",
+      "file": "references/plan-core.md",
+      "sha256": "d0563a29c384bf6c857dc644d28e3f8746e6e557b3de337f4a6933e0d5c778c2"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/pptx-structure-interface.md",
+      "file": "references/pptx-structure-interface.md",
+      "sha256": "19403f867223142d036d4df2597c5dc2ac7f9fc216181813b31670f94b81fd67"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/preset-shape-vocabulary.md",
+      "file": "references/preset-shape-vocabulary.md",
+      "sha256": "96e653b7b7a4af93b0948a633053bacb5492d7c6a6d139e4b60adee70a30ba80"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/semantic-svg.md",
+      "file": "references/semantic-svg.md",
+      "sha256": "18ea79e380060ec58b856260de79dde1145da2819eed5d262a323117e0664c1b"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/shared-standards-core.md",
+      "file": "references/shared-standards-core.md",
+      "sha256": "658bf3ede7e0d16ed28fa6722f3ba451ae6a83325e04f5c4fea4f72915f40770"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/shared-standards.md",
+      "file": "references/shared-standards.md",
+      "sha256": "f1b35318bee9f0fb2deacf53c831c6bf3bd0e6c55b876d085cae3f7e28249f87"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/strategist-image.md",
+      "file": "references/strategist-image.md",
+      "sha256": "24aa16ad4285b4e711963a90c9d02a8fe014c9da3f5bf7edf3c6d233059b1c2d"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/strategist-template.md",
+      "file": "references/strategist-template.md",
+      "sha256": "b1f16c722fdb1a5ea85f98bc46b8eb2d3b9b85f4087115f37cff28c1fd98536b"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/strategist.md",
+      "file": "references/strategist.md",
+      "sha256": "aab716df8ce2d555a93cadd8ac9c84b5b70e181d992d63de2c35908650b91b00"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/svg-effects.md",
+      "file": "references/svg-effects.md",
+      "sha256": "7336d8c1335757dcedd4957ff6b06d73ab4993ada9d566b8e8958e6d950ba489"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/svg-image-embedding.md",
+      "file": "references/svg-image-embedding.md",
+      "sha256": "3a45467f05308717c8d87225d93cf90bd2c7cc30cb54259f45c98648faef7b71"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/template-designer.md",
+      "file": "references/template-designer.md",
+      "sha256": "8b5e4d8192420f1f9af9de7de32b94ac29a73b1ef1211a1fd58046aa45378eb2"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/topology-assembly.md",
+      "file": "references/topology-assembly.md",
+      "sha256": "f279e4c44c6835285291cd7aed9550dea733ae675a5873599cd6e1a08971e198"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/video-design.md",
+      "file": "references/video-design.md",
+      "sha256": "3e85d371b222ffc6b6068632eb575b85af1c63a8380e41efd34d280c755c7184"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-review.md",
+      "file": "references/visual-review.md",
+      "sha256": "1eec5c31af0b8e9793af135daee7c1340bd9a411afd389187d46a897d2b01153"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/_index.md",
+      "file": "references/visual-styles/_index.md",
+      "sha256": "9f3c706c03a92af501e76fbbabde7475408657b7087940305e2838d596ece251"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/blueprint.md",
+      "file": "references/visual-styles/blueprint.md",
+      "sha256": "77f0f5d1f792a8dba06223d9c9f614e2235b5d2f18cf0533690fb5fb6baffd5c"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/brutalist.md",
+      "file": "references/visual-styles/brutalist.md",
+      "sha256": "30589cc55c46f55b4af3963b11cdb0045d43aa648943b7e555c5efba50fb3e78"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/chalkboard.md",
+      "file": "references/visual-styles/chalkboard.md",
+      "sha256": "b88b045f7018448fffbe886a231e398310005291213db470f4538fa251d0f3c4"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/dark-tech.md",
+      "file": "references/visual-styles/dark-tech.md",
+      "sha256": "4b05ab8289f611866ca3fd6d7dcf5de40074609fa26f352530a267509d7c027e"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/data-journalism.md",
+      "file": "references/visual-styles/data-journalism.md",
+      "sha256": "c184b218543ae6010595c52e192052f18381eae3be20a475499a34ef77a0c825"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/editorial.md",
+      "file": "references/visual-styles/editorial.md",
+      "sha256": "24596a50d1a30755382e0ac8599d0290d81bf59751ee54acff0cf6106afcf61c"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/glassmorphism.md",
+      "file": "references/visual-styles/glassmorphism.md",
+      "sha256": "b83ff4c2bc1c4ec4d700961c030bd0f4389f9250f4bf6ef221234ba72e39d522"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/ink-notes.md",
+      "file": "references/visual-styles/ink-notes.md",
+      "sha256": "a4fe6648375ae88e72c88b0d7a73d16f233f53c585bbf3868b02d4c17e69db73"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/ink-wash.md",
+      "file": "references/visual-styles/ink-wash.md",
+      "sha256": "c884a163e09f92086d494982252ada040de952c592291c297465d330f05054a7"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/memphis.md",
+      "file": "references/visual-styles/memphis.md",
+      "sha256": "991b35fcdf21ad81d84109d46db4f55586701bbc0b6e4bcd143b41d1184bfed3"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/paper-cut.md",
+      "file": "references/visual-styles/paper-cut.md",
+      "sha256": "515349c5863cee1b6ce9d32056b871809fd017c35e74075d017968efcec3e8e7"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/photo-editorial.md",
+      "file": "references/visual-styles/photo-editorial.md",
+      "sha256": "12978bb1d6ebfd7ae1f12cba128a005b1bff3b45e301c62ab9bbc57424cf0529"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/pixel-art.md",
+      "file": "references/visual-styles/pixel-art.md",
+      "sha256": "df9d3986dc21adddbe8f1c4c38745f64a4a55dd15c7b6b5487beb412148a3a32"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/sketch-notes.md",
+      "file": "references/visual-styles/sketch-notes.md",
+      "sha256": "d5c0ad865c059821482f06b62ffe26207c0621c5a978d49c50945b1678167d74"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/soft-rounded.md",
+      "file": "references/visual-styles/soft-rounded.md",
+      "sha256": "a18df3546bbb4920777342d4cb7846a469784b8d151b4efa2900cb2393e2d711"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/swiss-minimal.md",
+      "file": "references/visual-styles/swiss-minimal.md",
+      "sha256": "bb593bb8fa4da77cc525d6143a25d20e9480f14107bec85c7952996afc8faef1"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/vintage-poster.md",
+      "file": "references/visual-styles/vintage-poster.md",
+      "sha256": "4aeb8e6ac8cffe20da8f08f39c02e91388f0f44a2912fde603e214a2d38b2ab1"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/references/visual-styles/zine.md",
+      "file": "references/visual-styles/zine.md",
+      "sha256": "26c2348e82f71641a1c8b5e5f3038740aa29441539f38a964e41c0276ada6a54"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/create-template.md",
+      "file": "workflows/create-template.md",
+      "sha256": "588d7c8ce3600afd602ea8b5ae7dba6605bbf478533be812a439310eafa7d9f0"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/create-template/create-brand.md",
+      "file": "workflows/create-template/create-brand.md",
+      "sha256": "bd66b43bf88215f8c1b0585dfc56b4be657f4d24f41965eaab62eb6f699e0b12"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/create-template/create-deck.md",
+      "file": "workflows/create-template/create-deck.md",
+      "sha256": "cc76d17c3289ef56b52e074dd857f5a5e052e8d8280365570fe63cbe7a533315"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/create-template/create-layout.md",
+      "file": "workflows/create-template/create-layout.md",
+      "sha256": "83fd7ec1afe484bd283b98a8109a9eb35f41538b0f25f9541dcf982efd5e399d"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/create-template/create-style.md",
+      "file": "workflows/create-template/create-style.md",
+      "sha256": "64d3c0dc30ba2e9d3175113d45001b94eed4d6476d84e3d2b79808fa713c4414"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/edit-native-pptx.md",
+      "file": "workflows/edit-native-pptx.md",
+      "sha256": "7721802b91a5b2a12e2a50c5a85a7adb03960a19dbce1f17d7ba7309d3653763"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/generate-pptx.md",
+      "file": "workflows/generate-pptx.md",
+      "sha256": "ab30c3c0ff8b4351d31d99f5fad77285e37d6830ab185da82f38475347c2203f"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/governance/failure-recovery.md",
+      "file": "workflows/governance/failure-recovery.md",
+      "sha256": "40110e212df00840c7598bc60d25002d8d7d617eb5a9bb017c8e7b737683e391"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/index.md",
+      "file": "workflows/index.md",
+      "sha256": "73e2914328401079162bdda6e8dea71f18dd948b89f02831de9c53df9c245a08"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/profiles/beautify-pptx.md",
+      "file": "workflows/profiles/beautify-pptx.md",
+      "sha256": "0d6d516d66037d1576bf9902624ef197639e2d5d4a14c99051d6907231b6313f"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/profiles/image-to-pptx.md",
+      "file": "workflows/profiles/image-to-pptx.md",
+      "sha256": "3c6791b2f1a3964117c1306a0b7067e6e245eb1da8fdda14f815988733f144c2"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/profiles/quick-generate.md",
+      "file": "workflows/profiles/quick-generate.md",
+      "sha256": "566b41eb98fd7e23d49eaa86a703b59076c18b2debfb27a7f8c6ede79deaed9a"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/routing.md",
+      "file": "workflows/routing.md",
+      "sha256": "4a7495e3e0d8951b52970920f2a22a0a4fccc7ae5c77426c40b0b097690c8d3f"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/apply-template-workspace.md",
+      "file": "workflows/stages/apply-template-workspace.md",
+      "sha256": "0f921d9f159addc5ee765b94dc14401916e82dc100286ecf93dfe97dd454d1cc"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/customize-animations.md",
+      "file": "workflows/stages/customize-animations.md",
+      "sha256": "78a52776679a750e1931b3d1e69841aa2983dd0a9ccb71caa0a307dd897b282b"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/generate-audio.md",
+      "file": "workflows/stages/generate-audio.md",
+      "sha256": "aa3f819aec96647d1451221dbae6e86a70e4db2f93eef3825cce289b5e7e9134"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/live-preview.md",
+      "file": "workflows/stages/live-preview.md",
+      "sha256": "84e60fe3a4e3d6d3e4ceb6575f3601523a20a3d8ce96c06237653f3699e69bd9"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/refine-spec.md",
+      "file": "workflows/stages/refine-spec.md",
+      "sha256": "71ff3dc35c9fb23bdb2c31e82b3332d2763be250d050c0aaa71d319e85355868"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/resume-execute.md",
+      "file": "workflows/stages/resume-execute.md",
+      "sha256": "5d37fc0b4ba7859299150bb895018d727f98a2c15ea0d5a87150114d6458714a"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/topic-research.md",
+      "file": "workflows/stages/topic-research.md",
+      "sha256": "3be30ca5d5fccfac3c61cab08e5e1b05f6c7dbc03e35f2fef0834a2e5bf9aebf"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/verify-charts.md",
+      "file": "workflows/stages/verify-charts.md",
+      "sha256": "b3de519e370ba5e83200534f5824987f51a7909057c25d0fb201078d97dba919"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/visual-review.md",
+      "file": "workflows/stages/visual-review.md",
+      "sha256": "8ed66a195aec2e4452d700d91ef346fa2e4da5739064642be8e3dbedfdb12b0d"
+    },
+    {
+      "upstreamPath": "skills/ppt-master/workflows/stages/web-image-review.md",
+      "file": "workflows/stages/web-image-review.md",
+      "sha256": "7cc6721afecdb9bbe64c3cdb4185221c8c1f296a0caf488e3f27fa95a6ece1e0"
+    },
+    {
+      "upstreamPath": "LICENSE",
+      "file": "LICENSE",
+      "sha256": "80cefc234c1ec12a8cece4344f16300c634fa03df7891686fcf979e3828f0921"
+    }
+  ]
+}

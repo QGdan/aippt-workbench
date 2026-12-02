@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-reference-rebuild",
+  "revision": 1,
+  "title": "参考页与美化方法",
+  "description": "区分按参考图重建与保留原生文稿的局部美化。重建应分层表示文字、图片和几何，而不是仅贴整页图；美化应保留用户指定内容、页序和重点。仅在有参考材料且用户要求时使用，复杂未知对象说明保真边界。",
+  "tools": [
+    "create_deck",
+    "revise_slide"
+  ]
+}

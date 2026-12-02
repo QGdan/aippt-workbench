@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-outline-plan",
+  "revision": 1,
+  "title": "逐页大纲",
+  "description": "输出可直接制作的逐页大纲：标题、页面目标、3至6个必要要点、可选视觉建议、讲稿提示、资料来源。页数和重点遵循用户要求。标题清楚表达本页意思，内容不重复；封面和结尾也应服务叙事。不在本阶段硬编码像素坐标，不生成整套PPT。",
+  "tools": [
+    "generate_outline"
+  ]
+}

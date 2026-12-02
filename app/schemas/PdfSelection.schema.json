@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "PdfPage": {
+      "additionalProperties": false,
+      "properties": {
+        "pageIndex": {
+          "minimum": 0,
+          "title": "Pageindex",
+          "type": "integer"
+        },
+        "printedPage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Printedpage"
+        }
+      },
+      "required": [
+        "pageIndex"
+      ],
+      "title": "PdfPage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "sourceSha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Sourcesha256",
+      "type": "string"
+    },
+    "pages": {
+      "items": {
+        "$ref": "#/$defs/PdfPage"
+      },
+      "minItems": 1,
+      "title": "Pages",
+      "type": "array"
+    },
+    "inputPdfSha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Inputpdfsha256"
+    },
+    "resultSha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resultsha256"
+    }
+  },
+  "required": [
+    "sourceSha256",
+    "pages"
+  ],
+  "title": "PdfSelection",
+  "type": "object"
+}

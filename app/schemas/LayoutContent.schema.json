@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "ContentPage": {
+      "additionalProperties": false,
+      "properties": {
+        "slideId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Slideid",
+          "type": "string"
+        },
+        "layoutId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Layoutid",
+          "type": "string"
+        },
+        "headline": {
+          "minLength": 1,
+          "title": "Headline",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "footer": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Footer",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "claimIds": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "title": "Claimids",
+          "type": "array"
+        },
+        "slots": {
+          "patternProperties": {
+            "^[A-Za-z][A-Za-z0-9_.-]*$": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "title": "Slots",
+          "type": "object"
+        }
+      },
+      "required": [
+        "slideId",
+        "layoutId",
+        "headline",
+        "label",
+        "footer",
+        "slots"
+      ],
+      "title": "ContentPage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "catalogRef": {
+      "title": "Catalogref",
+      "type": "string"
+    },
+    "slides": {
+      "items": {
+        "$ref": "#/$defs/ContentPage"
+      },
+      "minItems": 1,
+      "title": "Slides",
+      "type": "array"
+    }
+  },
+  "required": [
+    "catalogRef",
+    "slides"
+  ],
+  "title": "LayoutContent",
+  "type": "object"
+}

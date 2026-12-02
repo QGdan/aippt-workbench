@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 2,
+  "title": "演示文稿制作与完善",
+  "guidance": "围绕目标选择所需技能，可以跳过、返回或直接交付。文件或容量检查按目标选用，不强制经过全部阶段。依据真实工具结果进行局部修改和复检；结构检查不等于视觉或事实审核。",
+  "stages": [
+    {"stageId": "draft", "goal": "需要整稿时，围绕已有材料组织清晰叙事。", "skills": ["deck-compose@1"]},
+    {"stageId": "refine", "goal": "针对与目标相关的页面改进内容表达和排版。", "skills": ["deck-revise@1"]},
+    {"stageId": "deliver", "goal": "编译当前成果并确认交付文件。", "skills": ["deck-deliver@1"]},
+    {"stageId": "check", "goal": "需要时检查容量与文件结构，把明确问题交回对应工具处理。", "skills": ["deck-inspect@1"]}
+  ]
+}

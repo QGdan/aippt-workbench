@@ -1,0 +1,150 @@
+{
+  "$defs": {
+    "Brief": {
+      "additionalProperties": false,
+      "properties": {
+        "scene": {
+          "enum": [
+            "research",
+            "competition",
+            "report",
+            "demo"
+          ],
+          "title": "Scene",
+          "type": "string"
+        },
+        "audience": {
+          "title": "Audience",
+          "type": "string"
+        },
+        "durationMinutes": {
+          "exclusiveMinimum": 0,
+          "title": "Durationminutes",
+          "type": "number"
+        },
+        "language": {
+          "default": "zh-CN",
+          "title": "Language",
+          "type": "string"
+        },
+        "targetSoftware": {
+          "default": "PowerPoint",
+          "title": "Targetsoftware",
+          "type": "string"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scene",
+        "audience",
+        "durationMinutes",
+        "purpose"
+      ],
+      "title": "Brief",
+      "type": "object"
+    },
+    "DraftPage": {
+      "additionalProperties": false,
+      "properties": {
+        "slideId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Slideid",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "objective": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "bullets": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Bullets",
+          "type": "array"
+        },
+        "visualSuggestion": {
+          "default": "",
+          "maxLength": 600,
+          "title": "Visualsuggestion",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "maxLength": 1800,
+          "title": "Notes",
+          "type": "string"
+        },
+        "sourceIds": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "title": "Sourceids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "slideId",
+        "title",
+        "objective"
+      ],
+      "title": "DraftPage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "brief": {
+      "$ref": "#/$defs/Brief"
+    },
+    "narrative": {
+      "maxLength": 1500,
+      "minLength": 1,
+      "title": "Narrative",
+      "type": "string"
+    },
+    "pages": {
+      "items": {
+        "$ref": "#/$defs/DraftPage"
+      },
+      "maxItems": 80,
+      "minItems": 1,
+      "title": "Pages",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "title",
+    "brief",
+    "narrative",
+    "pages"
+  ],
+  "title": "DraftContent",
+  "type": "object"
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-motion-narration",
+  "revision": 1,
+  "title": "动画与旁白扩展方法",
+  "description": "动画、旁白和视频是可选扩展，不影响默认PPT制作。先确定是否有具体表达需求，再准备时间线、讲稿、声音和输出约定。当前平台尚未接入完整动画、TTS与视频执行器，仅保留方法指导，不把参考方法当成已支持工具。",
+  "tools": [
+    "render_office"
+  ]
+}

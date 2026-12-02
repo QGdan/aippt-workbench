@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "skillId": "deck-export",
+  "revision": 1,
+  "title": "PDF 与 Office 导出",
+  "description": "按目标生成同版 PDF 与逐页 PNG，核对真实导出和已记录的文字边界，保留用户 Office 会话。",
+  "tools": ["render_office"]
+}

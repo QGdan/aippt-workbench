@@ -1,0 +1,38 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "sourceId": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "title": "Sourceid",
+      "type": "string"
+    },
+    "path": {
+      "title": "Path",
+      "type": "string"
+    },
+    "origin": {
+      "title": "Origin",
+      "type": "string"
+    },
+    "sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sha256"
+    }
+  },
+  "required": [
+    "sourceId",
+    "path",
+    "origin"
+  ],
+  "title": "SourceRef",
+  "type": "object"
+}

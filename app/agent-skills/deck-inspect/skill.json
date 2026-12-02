@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "skillId": "deck-inspect",
+  "revision": 1,
+  "title": "文稿与文件检查",
+  "description": "检查布局声明容量及最近 PPTX 的冻结输入、资源、对象映射和内嵌数据，返回可定位的问题。",
+  "tools": ["inspect_build"]
+}

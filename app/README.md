@@ -1,0 +1,20 @@
+# 安装与开发
+
+当前入口以 [根 README](../README.md)、[技术实现](../AIPPT智能体技术实现文档.md)和 [交付说明](../交付说明.md)为准。
+
+需要 Python 3.12+、Node、PowerShell 7、Microsoft YaHei、Edge；实际 PDF/页图需要 PowerPoint。在项目根执行 setup-aippt.ps1 安装，start-aippt.ps1 启动，打开 http://127.0.0.1:8080/。凭据在设置中保存到服务内存，服务重启后重新填写。
+
+| 路径 | 内容 |
+| --- | --- |
+| web | 五区工作台与增强画布编辑 |
+| src/pptflow/agent | 替换驱动、方法、工具和执行记录 |
+| src/pptflow/planning/draft* | 独立内容大纲和聊天 |
+| src/pptflow/editor.py | 历史与页面管理 |
+| src/pptflow/native.py | python-pptx 基础 SDK |
+| node/compiler、node/preview | 原生编译、网页预览 |
+| agent-skills | 分阶段方法和上游出处 |
+| schemas | 导出的接口契约 |
+
+开发验证按改动选取：test_stage_delivery.py、test_canvas_editing.py、test_revision.py；浏览器脚本位于根 workflow/check-stage-workbench-live.cjs、check-editor-multiselect.cjs 和 check-canvas-editing.cjs。真实模型脚本仅调用当前网页 API，不读取凭据。接口 Schema 用 app/pptflow.ps1 schemas 更新。
+
+[操作说明](docs/workbench.md) · [方法接入](docs/lightweight-skills.md)。旧高级任务/问答 API 为历史兼容，不是当前产品操作流程。

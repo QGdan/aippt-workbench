@@ -1,0 +1,22 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "outlineRevision": {
+      "minimum": 1,
+      "title": "Outlinerevision",
+      "type": "integer"
+    },
+    "message": {
+      "maxLength": 5000,
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    }
+  },
+  "required": [
+    "outlineRevision",
+    "message"
+  ],
+  "title": "OutlineChatRequest",
+  "type": "object"
+}

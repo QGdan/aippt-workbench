@@ -1,0 +1,57 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "slideId": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "title": "Slideid",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "objective": {
+      "maxLength": 600,
+      "minLength": 1,
+      "title": "Objective",
+      "type": "string"
+    },
+    "bullets": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Bullets",
+      "type": "array"
+    },
+    "visualSuggestion": {
+      "default": "",
+      "maxLength": 600,
+      "title": "Visualsuggestion",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "maxLength": 1800,
+      "title": "Notes",
+      "type": "string"
+    },
+    "sourceIds": {
+      "items": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+        "type": "string"
+      },
+      "title": "Sourceids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "slideId",
+    "title",
+    "objective"
+  ],
+  "title": "DraftPage",
+  "type": "object"
+}

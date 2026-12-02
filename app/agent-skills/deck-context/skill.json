@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "skillId": "deck-context",
+  "revision": 1,
+  "title": "此前要求与问答",
+  "description": "连续修改时按需读取较早轮次的完整要求和分页问答。",
+  "tools": ["read_conversation"]
+}

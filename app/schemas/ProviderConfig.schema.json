@@ -1,0 +1,54 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "default": "responses",
+      "enum": [
+        "responses",
+        "chat-completions"
+      ],
+      "title": "Protocol",
+      "type": "string"
+    },
+    "endpoint": {
+      "default": "https://api.openai.com/v1/responses",
+      "title": "Endpoint",
+      "type": "string"
+    },
+    "model": {
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+    },
+    "apiKeyEnv": {
+      "default": "OPENAI_API_KEY",
+      "title": "Apikeyenv",
+      "type": "string"
+    },
+    "timeoutSeconds": {
+      "default": 60,
+      "exclusiveMinimum": 0,
+      "maximum": 180,
+      "title": "Timeoutseconds",
+      "type": "number"
+    },
+    "maxOutputTokens": {
+      "default": 12000,
+      "exclusiveMinimum": 0,
+      "title": "Maxoutputtokens",
+      "type": "integer"
+    },
+    "maxAttempts": {
+      "default": 2,
+      "maximum": 3,
+      "minimum": 1,
+      "title": "Maxattempts",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "model"
+  ],
+  "title": "ProviderConfig",
+  "type": "object"
+}

@@ -1,0 +1,87 @@
+{
+  "$defs": {
+    "RevisionOperation": {
+      "additionalProperties": false,
+      "properties": {
+        "slideId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Slideid",
+          "type": "string"
+        },
+        "elementId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Elementid",
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "setText",
+            "setStyle",
+            "setBox",
+            "replaceAsset",
+            "updateData",
+            "replaceSlide",
+            "addElement",
+            "removeElement",
+            "setOrder"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "slideId",
+        "elementId",
+        "op",
+        "value"
+      ],
+      "title": "RevisionOperation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "baseRevision": {
+      "minimum": 1,
+      "title": "Baserevision",
+      "type": "integer"
+    },
+    "operations": {
+      "items": {
+        "$ref": "#/$defs/RevisionOperation"
+      },
+      "minItems": 1,
+      "title": "Operations",
+      "type": "array"
+    },
+    "manual": {
+      "default": false,
+      "title": "Manual",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "baseRevision",
+    "operations"
+  ],
+  "title": "RevisionPatch",
+  "type": "object"
+}

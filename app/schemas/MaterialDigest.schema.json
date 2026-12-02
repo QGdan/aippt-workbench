@@ -1,0 +1,56 @@
+{
+  "$defs": {
+    "MaterialTopic": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "blockIds": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Blockids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "blockIds"
+      ],
+      "title": "MaterialTopic",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "topics": {
+      "items": {
+        "$ref": "#/$defs/MaterialTopic"
+      },
+      "title": "Topics",
+      "type": "array"
+    },
+    "missingMaterials": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missingmaterials",
+      "type": "array"
+    }
+  },
+  "required": [
+    "topics"
+  ],
+  "title": "MaterialDigest",
+  "type": "object"
+}

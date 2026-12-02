@@ -1,0 +1,103 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "buildId": {
+      "title": "Buildid",
+      "type": "string"
+    },
+    "deckId": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "title": "Deckid",
+      "type": "string"
+    },
+    "revision": {
+      "title": "Revision",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "built",
+        "rendered",
+        "audited",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "inputSha256": {
+      "title": "Inputsha256",
+      "type": "string"
+    },
+    "startedAt": {
+      "title": "Startedat",
+      "type": "string"
+    },
+    "finishedAt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Finishedat"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "outputSha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Outputsha256"
+    },
+    "files": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Files",
+      "type": "object"
+    },
+    "fileHashes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Filehashes",
+      "type": "object"
+    }
+  },
+  "required": [
+    "buildId",
+    "deckId",
+    "revision",
+    "status",
+    "inputSha256",
+    "startedAt"
+  ],
+  "title": "BuildManifest",
+  "type": "object"
+}

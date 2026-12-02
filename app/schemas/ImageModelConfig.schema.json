@@ -1,0 +1,51 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": "openai-images",
+      "default": "openai-images",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "endpoint": {
+      "default": "https://api.openai.com/v1/images/generations",
+      "title": "Endpoint",
+      "type": "string"
+    },
+    "model": {
+      "default": "",
+      "title": "Model",
+      "type": "string"
+    },
+    "size": {
+      "default": "1024x1024",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Size",
+      "type": "string"
+    },
+    "quality": {
+      "default": "auto",
+      "enum": [
+        "auto",
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Quality",
+      "type": "string"
+    },
+    "enabled": {
+      "default": false,
+      "title": "Enabled",
+      "type": "boolean"
+    },
+    "apiKeyEnv": {
+      "default": "PPT_IMAGE_API_KEY",
+      "title": "Apikeyenv",
+      "type": "string"
+    }
+  },
+  "title": "ImageModelConfig",
+  "type": "object"
+}

@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "catalogRef": "research-editorial@1",
+  "slides": [
+    {
+      "slideId": "cover",
+      "layoutId": "cover",
+      "headline": "让科研表达\n清晰、可编辑、可复用",
+      "label": "PPTFLOW / 技术阶段验证",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "让科研表达\n清晰、可编辑、可复用",
+      "slots": {
+        "subtitle": {
+          "type": "text",
+          "text": "统一主题与角色模板\n连接原生数据图、SVG 方法图和研究影像"
+        },
+        "visual": {
+          "type": "svg",
+          "assetRef": "svg-microscope",
+          "conversionRef": {
+            "path": "assets/svg-microscope/conversions/20261125T085337-6c66b049/conversion.json",
+            "sha256": "c83053a2094ce305d6b5dc292832dc5ee64061e9b30a6a5574ec10aca1f36291"
+          }
+        }
+      }
+    },
+    {
+      "slideId": "section",
+      "layoutId": "section",
+      "headline": "一套主题，承接不同证据",
+      "label": "科研表达 / 混合视觉链",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "一套主题，承接不同证据",
+      "slots": {
+        "chapter": {
+          "type": "text",
+          "text": "01"
+        },
+        "scope": {
+          "type": "text",
+          "text": "先确定每页承担的表达任务，\n再选择数据图、方法图或研究影像。\n页面由同一规格生成，并在 PowerPoint 中回查。"
+        }
+      }
+    },
+    {
+      "slideId": "method-vector",
+      "layoutId": "method",
+      "headline": "方法图与正文各司其职",
+      "label": "科研表达 / 混合视觉链",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "显微镜为 Google Noto 矢量素材，25 个原生路径；右下流程使用 PowerPoint 绑定连线。",
+      "slots": {
+        "visual": {
+          "type": "svg",
+          "assetRef": "svg-microscope",
+          "conversionRef": {
+            "path": "assets/svg-microscope/conversions/20261125T085337-6c66b049/conversion.json",
+            "sha256": "c83053a2094ce305d6b5dc292832dc5ee64061e9b30a6a5574ec10aca1f36291"
+          }
+        },
+        "detailTitle": {
+          "type": "text",
+          "text": "结构先于装饰"
+        },
+        "detail": {
+          "type": "text",
+          "text": "方法图保留独立路径。\n正文解释输入、处理与输出。\n流程节点使用原生绑定连线。"
+        },
+        "step1": {
+          "type": "shape",
+          "text": "输入"
+        },
+        "step2": {
+          "type": "shape",
+          "text": "处理"
+        },
+        "step3": {
+          "type": "shape",
+          "text": "输出"
+        }
+      }
+    },
+    {
+      "slideId": "results-short",
+      "layoutId": "results",
+      "headline": "让数据成为结果页的视觉中心",
+      "label": "科研表达 / 混合视觉链",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "让数据成为结果页的视觉中心",
+      "slots": {
+        "chart": {
+          "type": "chart",
+          "chartType": "bar",
+          "dataRef": "demo-bars"
+        },
+        "metric": {
+          "type": "text",
+          "text": "4 项指标"
+        },
+        "insight": {
+          "type": "text",
+          "text": "每页用一句核心句\n解释图表的比较对象\n和需要关注的差异。"
+        },
+        "context": {
+          "type": "text",
+          "text": "左图全部数值为合成数据。\n仅验证数据替换和原生编辑。"
+        }
+      }
+    },
+    {
+      "slideId": "method-photo",
+      "layoutId": "method",
+      "headline": "研究影像与矢量图共享页面槽位",
+      "label": "科研表达 / 混合视觉链",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "用户提供 AI 河流 SVG 中提取的原始 JPEG，来源模型未独立核验；没有执行语义矢量化。",
+      "slots": {
+        "visual": {
+          "type": "image",
+          "assetRef": "river-overview",
+          "fit": "cover"
+        },
+        "detailTitle": {
+          "type": "text",
+          "text": "图像提供现场语境"
+        },
+        "detail": {
+          "type": "text",
+          "text": "同一布局可替换为研究影像。\n图片作为独立对象保留。\n图内细节仍是位图像素。"
+        },
+        "step1": {
+          "type": "shape",
+          "text": "观察"
+        },
+        "step2": {
+          "type": "shape",
+          "text": "分析"
+        },
+        "step3": {
+          "type": "shape",
+          "text": "解释"
+        }
+      }
+    },
+    {
+      "slideId": "results-long",
+      "layoutId": "results",
+      "headline": "当标题较长、数据包含负值时，\n仍保留清晰的阅读层级与对比空间",
+      "label": "科研表达 / 混合视觉链",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "当标题较长、数据包含负值时，\n仍保留清晰的阅读层级与对比空间",
+      "slots": {
+        "chart": {
+          "type": "chart",
+          "chartType": "line",
+          "dataRef": "demo-line"
+        },
+        "metric": {
+          "type": "text",
+          "text": "−8 → 18"
+        },
+        "insight": {
+          "type": "text",
+          "text": "负值与折线仍来自\n嵌入工作簿。\n图形与正文互相解释。"
+        },
+        "context": {
+          "type": "text",
+          "text": "数值仅为边界测试示例。\n不代表真实研究结论。"
+        }
+      }
+    },
+    {
+      "slideId": "comparison",
+      "layoutId": "comparison",
+      "headline": "按编辑需求选择合适的视觉对象",
+      "label": "科研表达 / 混合视觉链",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "按编辑需求选择合适的视觉对象",
+      "slots": {
+        "table": {
+          "type": "table",
+          "rows": [
+            [
+              "对象类型",
+              "主要用途",
+              "可编辑范围",
+              "使用边界"
+            ],
+            [
+              "原生图表",
+              "数据与比较",
+              "工作簿与样式",
+              "需要结构化数据"
+            ],
+            [
+              "受控 SVG",
+              "方法图与结构",
+              "文字、路径、填色",
+              "不支持的特性需处理"
+            ],
+            [
+              "独立图片",
+              "照片与复杂影像",
+              "移动、缩放、裁切",
+              "像素不能逐个编辑"
+            ]
+          ]
+        },
+        "conclusion": {
+          "type": "text",
+          "text": "用原生对象表达结构，用影像保留复杂细节。"
+        }
+      }
+    },
+    {
+      "slideId": "summary",
+      "layoutId": "summary",
+      "headline": "从可编辑样稿走向真实科研内容",
+      "label": "科研表达 / 混合视觉链",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "从可编辑样稿走向真实科研内容",
+      "slots": {
+        "point1": {
+          "type": "text",
+          "text": "主题与角色模板固定视觉秩序，\n内容替换仍保留一致的字号、对齐和留白。"
+        },
+        "point2": {
+          "type": "text",
+          "text": "原生数据图、绑定连线与 SVG 路径共存，\n在 PowerPoint 中实际修改并保存重开。"
+        },
+        "point3": {
+          "type": "text",
+          "text": "浏览器预览加快逐页检查，\n文字与图表的最终显示以 Office 导图为准。"
+        },
+        "next": {
+          "type": "text",
+          "text": "下一阶段 / 接入真实材料、来源定位与结构化数据。"
+        }
+      }
+    }
+  ]
+}

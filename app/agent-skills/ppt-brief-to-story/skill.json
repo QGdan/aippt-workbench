@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-brief-to-story",
+  "revision": 1,
+  "title": "目标与叙事",
+  "description": "从主题、受众、时长与用户要求确定听众最终应理解或采取的行动，提炼一条核心叙事。每页承担独立任务，先讲为什么，再讲依据、方案与收束；按实际场景调整而非套固定章数。未知偏好采用合理默认，不新增问卷或审批。",
+  "tools": [
+    "generate_outline"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "scene": {
+      "enum": [
+        "research",
+        "competition",
+        "report",
+        "demo"
+      ],
+      "title": "Scene",
+      "type": "string"
+    },
+    "audience": {
+      "title": "Audience",
+      "type": "string"
+    },
+    "durationMinutes": {
+      "exclusiveMinimum": 0,
+      "title": "Durationminutes",
+      "type": "number"
+    },
+    "language": {
+      "default": "zh-CN",
+      "title": "Language",
+      "type": "string"
+    },
+    "targetSoftware": {
+      "default": "PowerPoint",
+      "title": "Targetsoftware",
+      "type": "string"
+    },
+    "purpose": {
+      "title": "Purpose",
+      "type": "string"
+    }
+  },
+  "required": [
+    "scene",
+    "audience",
+    "durationMinutes",
+    "purpose"
+  ],
+  "title": "Brief",
+  "type": "object"
+}

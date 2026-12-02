@@ -1,0 +1,27 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "theme": {
+      "default": "system",
+      "enum": [
+        "system",
+        "light",
+        "dark"
+      ],
+      "title": "Theme",
+      "type": "string"
+    },
+    "accent": {
+      "default": "blue",
+      "enum": [
+        "blue",
+        "teal",
+        "amber"
+      ],
+      "title": "Accent",
+      "type": "string"
+    }
+  },
+  "title": "Appearance",
+  "type": "object"
+}

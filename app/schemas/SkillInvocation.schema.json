@@ -1,0 +1,144 @@
+{
+  "$defs": {
+    "BuildPreview": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "build_preview",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool"
+      ],
+      "title": "BuildPreview",
+      "type": "object"
+    },
+    "CreateDeck": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "create_deck",
+          "title": "Tool",
+          "type": "string"
+        },
+        "instruction": {
+          "maxLength": 2500,
+          "minLength": 1,
+          "title": "Instruction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "instruction"
+      ],
+      "title": "CreateDeck",
+      "type": "object"
+    },
+    "ReadSlide": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "read_slide",
+          "title": "Tool",
+          "type": "string"
+        },
+        "slideId": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Slideid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "slideId"
+      ],
+      "title": "ReadSlide",
+      "type": "object"
+    },
+    "ReviseSlide": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "const": "revise_slide",
+          "title": "Tool",
+          "type": "string"
+        },
+        "slideId": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Slideid",
+          "type": "string"
+        },
+        "instruction": {
+          "maxLength": 2500,
+          "minLength": 1,
+          "title": "Instruction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "slideId",
+        "instruction"
+      ],
+      "title": "ReviseSlide",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "tool": {
+      "const": "invoke_skill",
+      "title": "Tool",
+      "type": "string"
+    },
+    "stageId": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "title": "Stageid",
+      "type": "string"
+    },
+    "skillRef": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*$",
+      "title": "Skillref",
+      "type": "string"
+    },
+    "action": {
+      "discriminator": {
+        "mapping": {
+          "build_preview": "#/$defs/BuildPreview",
+          "create_deck": "#/$defs/CreateDeck",
+          "read_slide": "#/$defs/ReadSlide",
+          "revise_slide": "#/$defs/ReviseSlide"
+        },
+        "propertyName": "tool"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CreateDeck"
+        },
+        {
+          "$ref": "#/$defs/ReviseSlide"
+        },
+        {
+          "$ref": "#/$defs/ReadSlide"
+        },
+        {
+          "$ref": "#/$defs/BuildPreview"
+        }
+      ],
+      "title": "Action"
+    }
+  },
+  "required": [
+    "tool",
+    "stageId",
+    "skillRef",
+    "action"
+  ],
+  "title": "SkillInvocation",
+  "type": "object"
+}

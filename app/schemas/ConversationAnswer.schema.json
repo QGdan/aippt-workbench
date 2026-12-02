@@ -1,0 +1,19 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "question": {
+      "title": "Question",
+      "type": "string"
+    },
+    "answer": {
+      "title": "Answer",
+      "type": "string"
+    }
+  },
+  "required": [
+    "question",
+    "answer"
+  ],
+  "title": "ConversationAnswer",
+  "type": "object"
+}

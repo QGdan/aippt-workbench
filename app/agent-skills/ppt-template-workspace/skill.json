@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-template-workspace",
+  "revision": 1,
+  "title": "模板与品牌方法",
+  "description": "模板能力拆分为品牌、视觉风格、页面布局和整套文稿模板。按用户材料复用主题和可编辑对象，模板不能覆盖事实或强迫叙事。任意外部PPTX母版融合需专门适配，当前工具不支持时说明边界，不伪称已导入。",
+  "tools": [
+    "create_deck"
+  ]
+}

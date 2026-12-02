@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pptflow"
+version = "1.0.0"
+description = "Specification-driven editable PowerPoint workflow"
+requires-python = ">=3.12"
+dependencies = ["pydantic==2.12.5", "lxml==6.0.2", "Pillow==11.3.0", "openpyxl==3.1.5", "python-pptx==1.0.2"]
+
+[project.optional-dependencies]
+svg = []
+ingest = ["PyMuPDF==1.27.1"]
+
+[project.scripts]
+pptflow = "pptflow.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "runId": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Runid",
+      "type": "string"
+    },
+    "turn": {
+      "default": 1,
+      "maximum": 12,
+      "minimum": 1,
+      "title": "Turn",
+      "type": "integer"
+    },
+    "variant": {
+      "enum": [
+        "baseline",
+        "limit-512",
+        "no-json-mode",
+        "json-instruction"
+      ],
+      "title": "Variant",
+      "type": "string"
+    }
+  },
+  "required": [
+    "runId",
+    "variant"
+  ],
+  "title": "DiagnosticRequest",
+  "type": "object"
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "skillId": "deck-image",
+  "revision": 1,
+  "title": "生成与放置插图",
+  "description": "按目标使用独立生图模型生成插图，在指定页面新增或替换独立图片对象，保留文字、数据和其他页面。",
+  "tools": ["read_slide", "generate_image"]
+}

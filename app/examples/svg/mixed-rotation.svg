@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <style>.ink{fill:#162C48;font-family:'Microsoft YaHei';font-size:32px} .accent{fill:#087E8B;font-weight:700}</style>
+  <rect id="paper" width="1280" height="720" fill="#F4F7FB"/>
+  <text id="title" class="ink" x="64" y="90" font-weight="700">科研图形：文字完整性与旋转验证</text>
+  <text id="mixed" class="ink" x="64" y="165">直接文字：<tspan id="bold" class="accent">混合<tspan id="nested" fill="#A94523">嵌套</tspan>片段</tspan>，尾部文字完整。</text>
+  <text id="superscript" class="ink" x="64" y="230">能量 E = mc<tspan id="power" dy="-12" font-size="21">2</tspan><tspan id="baseline" dy="12">；结果保留。</tspan></text>
+  <g id="rotated-module" transform="translate(690 360) rotate(30)">
+    <rect id="rotated-stage" x="-170" y="-40" width="340" height="80" rx="12" fill="#087E8B"/>
+    <path id="rotated-pointer" d="M -170 -60 L -170 -110 L -80 -110" fill="none" stroke="#A94523" stroke-width="8"/>
+    <circle id="rotated-node" cx="170" cy="0" r="22" fill="#F0B553"/>
+    <text id="rotated-label" class="ink" x="-130" y="12" fill="#FFFFFF" font-size="28">旋转部件 / 30°</text>
+  </g>
+  <g id="nested-transform" transform="translate(160 425) scale(1.15)">
+    <g transform="rotate(-18 70 50)"><path id="curve" d="M0 80 Q70 -30 140 80 A24 20 0 0 1 188 80 Z" fill="#F0B553"/>
+    <text id="small-label" x="0" y="130" class="ink" font-size="22">嵌套变换与弧线</text></g>
+  </g>
+  <text id="footer" class="ink" x="64" y="660" font-size="20">合成测试素材 · 源 SVG / 规范化 SVG / PowerPoint 三方对照</text>
+</svg>

@@ -1,0 +1,19 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "capability": {
+      "enum": [
+        "visionInput",
+        "jsonSchema",
+        "toolCalling"
+      ],
+      "title": "Capability",
+      "type": "string"
+    }
+  },
+  "required": [
+    "capability"
+  ],
+  "title": "CapabilityTest",
+  "type": "object"
+}

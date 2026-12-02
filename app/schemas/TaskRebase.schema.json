@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "projectToken": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Projecttoken",
+      "type": "string"
+    }
+  },
+  "required": [
+    "revision",
+    "projectToken"
+  ],
+  "title": "TaskRebase",
+  "type": "object"
+}

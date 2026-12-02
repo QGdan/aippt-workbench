@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 5,
+  "title": "演示文稿制作与完善",
+  "guidance": "按目标和实际结果选择所需技能，可跳过或返回。仅在目标需要时生成插图、检查或导出 PDF，不增加固定步骤和审批。保持事实、数据、非目标页面及已有成果。",
+  "stages": [
+    {
+      "stageId": "recall",
+      "goal": "连续修改时按需找回此前轮次的完整要求和问答。",
+      "skills": [
+        "deck-context@1"
+      ]
+    },
+    {
+      "stageId": "draft",
+      "goal": "需要整稿时围绕已有材料组织叙事。",
+      "skills": [
+        "deck-compose@1"
+      ]
+    },
+    {
+      "stageId": "refine",
+      "goal": "改进与目标相关的页面。",
+      "skills": [
+        "deck-revise@1"
+      ]
+    },
+    {
+      "stageId": "visual",
+      "goal": "目标需要插图时生成并放到指定页，保持原生文字和数据。",
+      "skills": [
+        "deck-image@1"
+      ]
+    },
+    {
+      "stageId": "deliver",
+      "goal": "生成当前稿的 PPTX 与预览。",
+      "skills": [
+        "deck-deliver@1"
+      ]
+    },
+    {
+      "stageId": "check",
+      "goal": "按需检查容量与文件结构。",
+      "skills": [
+        "deck-inspect@1"
+      ]
+    },
+    {
+      "stageId": "export",
+      "goal": "需要时导出实际 PDF 和 Office 页图。",
+      "skills": [
+        "deck-export@1"
+      ]
+    }
+  ]
+}

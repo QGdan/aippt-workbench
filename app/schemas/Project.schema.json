@@ -1,0 +1,1446 @@
+{
+  "$defs": {
+    "Asset": {
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Assetid",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "image",
+            "svg"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sourceId": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sourceid"
+        },
+        "provenance": {
+          "title": "Provenance",
+          "type": "string"
+        },
+        "locator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Locator"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-fA-F0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        }
+      },
+      "required": [
+        "assetId",
+        "kind",
+        "path",
+        "provenance"
+      ],
+      "title": "Asset",
+      "type": "object"
+    },
+    "AssetManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/Asset"
+          },
+          "title": "Assets",
+          "type": "array"
+        }
+      },
+      "title": "AssetManifest",
+      "type": "object"
+    },
+    "Box": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
+    "Brief": {
+      "additionalProperties": false,
+      "properties": {
+        "scene": {
+          "enum": [
+            "research",
+            "competition",
+            "report",
+            "demo"
+          ],
+          "title": "Scene",
+          "type": "string"
+        },
+        "audience": {
+          "title": "Audience",
+          "type": "string"
+        },
+        "durationMinutes": {
+          "exclusiveMinimum": 0,
+          "title": "Durationminutes",
+          "type": "number"
+        },
+        "language": {
+          "default": "zh-CN",
+          "title": "Language",
+          "type": "string"
+        },
+        "targetSoftware": {
+          "default": "PowerPoint",
+          "title": "Targetsoftware",
+          "type": "string"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scene",
+        "audience",
+        "durationMinutes",
+        "purpose"
+      ],
+      "title": "Brief",
+      "type": "object"
+    },
+    "Canvas": {
+      "additionalProperties": false,
+      "properties": {
+        "widthPt": {
+          "default": 960,
+          "exclusiveMinimum": 0,
+          "title": "Widthpt",
+          "type": "number"
+        },
+        "heightPt": {
+          "default": 540,
+          "exclusiveMinimum": 0,
+          "title": "Heightpt",
+          "type": "number"
+        }
+      },
+      "title": "Canvas",
+      "type": "object"
+    },
+    "Chart": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "chart",
+          "title": "Type",
+          "type": "string"
+        },
+        "chartType": {
+          "enum": [
+            "bar",
+            "line"
+          ],
+          "title": "Charttype",
+          "type": "string"
+        },
+        "dataRef": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Dataref",
+          "type": "string"
+        },
+        "editability": {
+          "const": "data",
+          "default": "data",
+          "title": "Editability",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "chartType",
+        "dataRef"
+      ],
+      "title": "Chart",
+      "type": "object"
+    },
+    "Claim": {
+      "additionalProperties": false,
+      "properties": {
+        "claimId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Claimid",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "fact",
+            "calculation",
+            "inference",
+            "assumption",
+            "synthetic"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Locator"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "formula": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Formula"
+        },
+        "status": {
+          "default": "unverified",
+          "enum": [
+            "verified",
+            "unverified",
+            "disputed",
+            "synthetic"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "metric": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metric"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "datasetBinding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DatasetBinding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "inputs": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "precision": {
+          "default": 2,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Precision",
+          "type": "integer"
+        },
+        "reviewNote": {
+          "default": "",
+          "title": "Reviewnote",
+          "type": "string"
+        },
+        "qualifier": {
+          "default": "",
+          "title": "Qualifier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "claimId",
+        "text",
+        "kind"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "ClaimConflict": {
+      "additionalProperties": false,
+      "properties": {
+        "conflictId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Conflictid",
+          "type": "string"
+        },
+        "claimIds": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Claimids",
+          "type": "array"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "adoptedClaimId": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Adoptedclaimid"
+        },
+        "decisionNote": {
+          "default": "",
+          "title": "Decisionnote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "conflictId",
+        "claimIds",
+        "reason"
+      ],
+      "title": "ClaimConflict",
+      "type": "object"
+    },
+    "ClaimLedger": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/Claim"
+          },
+          "title": "Claims",
+          "type": "array"
+        },
+        "conflicts": {
+          "items": {
+            "$ref": "#/$defs/ClaimConflict"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        }
+      },
+      "title": "ClaimLedger",
+      "type": "object"
+    },
+    "Connector": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "connector",
+          "title": "Type",
+          "type": "string"
+        },
+        "sourceElementId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Sourceelementid",
+          "type": "string"
+        },
+        "targetElementId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Targetelementid",
+          "type": "string"
+        },
+        "color": {
+          "default": "accent",
+          "title": "Color",
+          "type": "string"
+        },
+        "widthPt": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "title": "Widthpt",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "sourceElementId",
+        "targetElementId"
+      ],
+      "title": "Connector",
+      "type": "object"
+    },
+    "ConversionRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "ConversionRef",
+      "type": "object"
+    },
+    "DataSeries": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "title": "DataSeries",
+      "type": "object"
+    },
+    "Dataset": {
+      "additionalProperties": false,
+      "properties": {
+        "datasetId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Datasetid",
+          "type": "string"
+        },
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Categories",
+          "type": "array"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/$defs/DataSeries"
+          },
+          "minItems": 1,
+          "title": "Series",
+          "type": "array"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "sourceRefs": {
+          "items": {
+            "$ref": "#/$defs/Locator"
+          },
+          "title": "Sourcerefs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "datasetId",
+        "categories",
+        "series",
+        "unit",
+        "synthetic"
+      ],
+      "title": "Dataset",
+      "type": "object"
+    },
+    "DatasetBinding": {
+      "additionalProperties": false,
+      "properties": {
+        "datasetId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Datasetid",
+          "type": "string"
+        },
+        "seriesIndex": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Seriesindex",
+          "type": "integer"
+        },
+        "categoryIndex": {
+          "minimum": 0,
+          "title": "Categoryindex",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "datasetId",
+        "categoryIndex"
+      ],
+      "title": "DatasetBinding",
+      "type": "object"
+    },
+    "DeckSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "deckId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Deckid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "canvas": {
+          "$ref": "#/$defs/Canvas"
+        },
+        "themeRef": {
+          "title": "Themeref",
+          "type": "string"
+        },
+        "slides": {
+          "items": {
+            "$ref": "#/$defs/SlideSpec"
+          },
+          "minItems": 1,
+          "title": "Slides",
+          "type": "array"
+        }
+      },
+      "required": [
+        "deckId",
+        "revision",
+        "canvas",
+        "themeRef",
+        "slides"
+      ],
+      "title": "DeckSpec",
+      "type": "object"
+    },
+    "DocBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "blockId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Blockid",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "text",
+            "table",
+            "image",
+            "formula"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rows"
+        },
+        "assetRef": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assetref"
+        },
+        "issues": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Issues",
+          "type": "array"
+        }
+      },
+      "required": [
+        "blockId",
+        "kind",
+        "locator"
+      ],
+      "title": "DocBlock",
+      "type": "object"
+    },
+    "DocIR": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "sourceId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Sourceid",
+          "type": "string"
+        },
+        "parser": {
+          "title": "Parser",
+          "type": "string"
+        },
+        "blocks": {
+          "items": {
+            "$ref": "#/$defs/DocBlock"
+          },
+          "title": "Blocks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sourceId",
+        "parser",
+        "blocks"
+      ],
+      "title": "DocIR",
+      "type": "object"
+    },
+    "Image": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "image",
+          "title": "Type",
+          "type": "string"
+        },
+        "assetRef": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Assetref",
+          "type": "string"
+        },
+        "fit": {
+          "default": "cover",
+          "enum": [
+            "contain",
+            "cover"
+          ],
+          "title": "Fit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "assetRef"
+      ],
+      "title": "Image",
+      "type": "object"
+    },
+    "Locator": {
+      "additionalProperties": false,
+      "properties": {
+        "sourceId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Sourceid",
+          "type": "string"
+        },
+        "pageIndex": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pageindex"
+        },
+        "printedPage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Printedpage"
+        },
+        "paragraph": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paragraph"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sheet"
+        },
+        "cell": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cell"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "sourceId"
+      ],
+      "title": "Locator",
+      "type": "object"
+    },
+    "Shape": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "shape",
+          "title": "Type",
+          "type": "string"
+        },
+        "shape": {
+          "default": "rect",
+          "enum": [
+            "rect",
+            "roundRect",
+            "ellipse"
+          ],
+          "title": "Shape",
+          "type": "string"
+        },
+        "fill": {
+          "title": "Fill",
+          "type": "string"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "style": {
+          "default": "body",
+          "title": "Style",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "fill"
+      ],
+      "title": "Shape",
+      "type": "object"
+    },
+    "SlideSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "slideId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Slideid",
+          "type": "string"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "layoutId": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Layoutid"
+        },
+        "headline": {
+          "title": "Headline",
+          "type": "string"
+        },
+        "background": {
+          "default": "paper",
+          "title": "Background",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "claimIds": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "title": "Claimids",
+          "type": "array"
+        },
+        "elements": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "chart": "#/$defs/Chart",
+                "connector": "#/$defs/Connector",
+                "image": "#/$defs/Image",
+                "shape": "#/$defs/Shape",
+                "svg": "#/$defs/Svg",
+                "table": "#/$defs/Table",
+                "text": "#/$defs/Text"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Text"
+              },
+              {
+                "$ref": "#/$defs/Table"
+              },
+              {
+                "$ref": "#/$defs/Chart"
+              },
+              {
+                "$ref": "#/$defs/Shape"
+              },
+              {
+                "$ref": "#/$defs/Image"
+              },
+              {
+                "$ref": "#/$defs/Connector"
+              },
+              {
+                "$ref": "#/$defs/Svg"
+              }
+            ]
+          },
+          "title": "Elements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "slideId",
+        "role",
+        "headline"
+      ],
+      "title": "SlideSpec",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "sourceId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Sourceid",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "origin": {
+          "title": "Origin",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-fA-F0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        }
+      },
+      "required": [
+        "sourceId",
+        "path",
+        "origin"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "Svg": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "svg",
+          "title": "Type",
+          "type": "string"
+        },
+        "assetRef": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Assetref",
+          "type": "string"
+        },
+        "conversionRef": {
+          "$ref": "#/$defs/ConversionRef"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "assetRef",
+        "conversionRef"
+      ],
+      "title": "Svg",
+      "type": "object"
+    },
+    "Table": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "table",
+          "title": "Type",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "minItems": 2,
+          "title": "Rows",
+          "type": "array"
+        },
+        "fontSize": {
+          "default": 17,
+          "exclusiveMinimum": 0,
+          "title": "Fontsize",
+          "type": "number"
+        },
+        "columnWidths": {
+          "anyOf": [
+            {
+              "items": {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Columnwidths"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "rows"
+      ],
+      "title": "Table",
+      "type": "object"
+    },
+    "Text": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "text",
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "textFrom": {
+          "anyOf": [
+            {
+              "const": "headline",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textfrom"
+        },
+        "style": {
+          "default": "body",
+          "title": "Style",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type"
+      ],
+      "title": "Text",
+      "type": "object"
+    },
+    "TextStyle": {
+      "additionalProperties": false,
+      "properties": {
+        "fontSize": {
+          "exclusiveMinimum": 0,
+          "title": "Fontsize",
+          "type": "number"
+        },
+        "color": {
+          "title": "Color",
+          "type": "string"
+        },
+        "bold": {
+          "default": false,
+          "title": "Bold",
+          "type": "boolean"
+        },
+        "align": {
+          "default": "left",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "title": "Align",
+          "type": "string"
+        },
+        "fontFamily": {
+          "default": "",
+          "title": "Fontfamily",
+          "type": "string"
+        },
+        "italic": {
+          "default": false,
+          "title": "Italic",
+          "type": "boolean"
+        },
+        "underline": {
+          "default": false,
+          "title": "Underline",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "fontSize",
+        "color"
+      ],
+      "title": "TextStyle",
+      "type": "object"
+    },
+    "ThemeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "themeId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Themeid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "fontFamily": {
+          "title": "Fontfamily",
+          "type": "string"
+        },
+        "colors": {
+          "additionalProperties": {
+            "pattern": "^[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "title": "Colors",
+          "type": "object"
+        },
+        "textStyles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TextStyle"
+          },
+          "title": "Textstyles",
+          "type": "object"
+        }
+      },
+      "required": [
+        "themeId",
+        "revision",
+        "fontFamily",
+        "colors",
+        "textStyles"
+      ],
+      "title": "ThemeSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "brief": {
+      "$ref": "#/$defs/Brief"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRef"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "documents": {
+      "items": {
+        "$ref": "#/$defs/DocIR"
+      },
+      "title": "Documents",
+      "type": "array"
+    },
+    "ledger": {
+      "$ref": "#/$defs/ClaimLedger"
+    },
+    "theme": {
+      "$ref": "#/$defs/ThemeSpec"
+    },
+    "assetManifest": {
+      "$ref": "#/$defs/AssetManifest"
+    },
+    "datasets": {
+      "items": {
+        "$ref": "#/$defs/Dataset"
+      },
+      "title": "Datasets",
+      "type": "array"
+    },
+    "deck": {
+      "$ref": "#/$defs/DeckSpec"
+    }
+  },
+  "required": [
+    "brief",
+    "theme",
+    "deck"
+  ],
+  "title": "Project",
+  "type": "object"
+}

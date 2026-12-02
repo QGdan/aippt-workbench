@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 1,
+  "title": "演示文稿制作与完善",
+  "guidance": "围绕用户目标选择需要的阶段。阶段不是审批清单，可以跳过、回到前一阶段或直接交付。根据工具结果调整行动，不要求调用所有 skill。完成前确认当前修订已有可编辑 PPTX 和网页预览；资料不足时说明缺口。",
+  "stages": [
+    {"stageId": "draft", "goal": "需要整稿时，围绕已有材料组织清晰叙事。", "skills": ["deck-compose@1"]},
+    {"stageId": "refine", "goal": "针对与目标相关的页面改进内容表达和排版。", "skills": ["deck-revise@1"]},
+    {"stageId": "deliver", "goal": "编译当前成果并检查是否具备交付文件。", "skills": ["deck-deliver@1"]}
+  ]
+}

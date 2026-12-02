@@ -1,0 +1,415 @@
+"""Durable execution of the workbench's existing actions."""
+from contextlib import nullcontext
+from hashlib import sha256 as hash_bytes
+import json
+from pathlib import Path
+from threading import Lock, Thread
+import subprocess
+
+from ..contracts import load_project
+from ..compiler import build_project, render_project, find_build
+from ..ingest import ingest_project
+from ..planning import plan_project
+from ..preview import preview_project
+from ..revision import revise_project
+from ..providers.text import ProviderFailure, saved_retryable_failure
+from ..runtime import read_json, write_json, sha256
+from ..workbench_ai import generate_plan_candidate, suggest_patch
+from .mutation import ProjectConflict, EnvironmentBusy, project_lock, operation, committed_result
+from .store import TaskStore, TaskStopped
+
+STAGES = {"upload":"解析资料", "plan":"生成大纲", "patch":"保存修改", "build":"编译 PPTX",
+          "render":"PowerPoint 导图", "ai-plan":"AI 正在规划整稿", "ai-revise":"AI 正在分析框选区域",
+          "ai-apply":"正在应用修改建议", "agent":"理解目标并选择行动"}
+STAGES.update({'outline-create':'生成内容大纲','outline-chat':'与AI修改大纲','outline-save':'保存大纲','editor-undo':'撤销编辑','editor-redo':'重做编辑','slide-edit':'修改页面'})
+
+
+class PersistentTasks:
+    def init_tasks(self, directory=None):
+        self.store = TaskStore(directory)
+        self.lock = Lock()
+        self.store.recover(self.root)
+
+    @property
+    def job(self):
+        return self.store.latest(self.root)
+
+    @property
+    def proposal(self):
+        return self.store.proposal(self.root)
+
+    @proposal.setter
+    def proposal(self, value):
+        self.store.proposal(self.root, value)
+
+    def submit(self, action, token, data, filename, source_id, origin, request_id=None):
+        if action not in STAGES:
+            raise ValueError("不支持的任务")
+        if action == 'agent':
+            from .goal import GoalRequest
+            request = GoalRequest.model_validate_json(data)
+            if not request.goal.strip():
+                raise ValueError('请描述要完成的目标')
+            if not self.model:
+                raise ValueError('请先在设置中配置主模型')
+        if request_id is not None and (not isinstance(request_id,str) or not 1<=len(request_id)<=100):
+            raise ValueError("请求 ID 需为 1–100 字")
+        from uuid import uuid4
+        request_id = request_id or uuid4().hex
+        fingerprint=hash_bytes(json.dumps([action,token,filename,source_id,origin,hash_bytes(data).hexdigest()],ensure_ascii=False).encode()).hexdigest()
+        with self.lock, project_lock(self.root):
+            previous=self.store.find_request(self.root,request_id)
+            if previous:
+                if previous[1]!=fingerprint:
+                    raise ProjectConflict("同一请求 ID 的内容已改变")
+                return previous[0]
+            if sha256(self.spec_path)!=token:
+                raise ProjectConflict("项目已更新。刷新后再提交操作")
+            catalog,_=self.catalog(load_project(self.root))
+            metadata=self.task_metadata(filename,source_id,origin,catalog)
+            if action == 'agent':
+                metadata.update(conversationVersion=1,toolsetVersion=6,decisionContextVersion=3,taskGoal=request.goal)
+                if request.automatic:metadata['decisionContextVersion']=4
+                if request.outlineRevision is not None:
+                    from ..planning.draft import read_outline
+                    draft=read_outline(self.root)
+                    if not draft or draft['revision']!=request.outlineRevision:raise ProjectConflict('大纲已更新，请刷新后按当前版本生成')
+                    metadata['outlineSnapshot']=draft
+            if action.startswith('outline-'):
+                from ..planning.draft_models import OutlineGenerateRequest,OutlineChatRequest,OutlineSaveRequest
+                from ..planning.draft import prepare_metadata
+                cls={'outline-create':OutlineGenerateRequest,'outline-chat':OutlineChatRequest,'outline-save':OutlineSaveRequest}[action]
+                outline_request=cls.model_validate_json(data)
+                if action!='outline-save' and not self.model:raise ValueError('请先设置主模型')
+                metadata.update(prepare_metadata(self,action,outline_request))
+            if action=='ai-revise':
+                from .stage_methods import method_context
+                metadata['stageMethods']=method_context('refine')
+            if action=='upload':
+                from .stage_methods import method_context
+                metadata['stageMethods']=method_context('intake')
+            if action=='ai-revise':
+                direct=json.loads(data).get('applyDirectly',False)
+                if not isinstance(direct,bool):raise ValueError('applyDirectly 必须为布尔值')
+                metadata['directRevision']=direct
+            if action == 'agent' and request.workflowRef:
+                from .skills import load_bundle
+                metadata.update(decisionDriver='json-skills-v1', skillBundle=load_bundle(request.workflowRef).model_dump(mode='json'))
+                if request.workflowRef=='presentation@7':
+                    from .stage_methods import production_bundle
+                    metadata['skillBundle']=production_bundle(request.workflowRef)
+            if action=='ai-apply':
+                proposal=self.proposal
+                if not proposal or proposal['token']!=token or json.loads(data).get('id')!=proposal['id']:
+                    raise ProjectConflict('修改建议基于旧版本，请重新框选')
+                metadata['proposal']=proposal
+            job,lease=self.store.create(self.root,request_id,fingerprint,action,token,data,metadata,STAGES[action])
+            self._launch(job,lease)
+            return job
+
+    def task_metadata(self,filename,source_id,origin,catalog):
+        model = None
+        if self.model:
+            with self.model.lock:
+                model = self.model.connection[0].model_dump(mode='json')
+        image_model=None
+        if getattr(self,'image_model',None):
+            with self.image_model.lock:image_model=self.image_model.config.model_dump(mode='json')
+        return dict(filename=filename,sourceId=source_id,origin=origin,config=self.config,
+                    layouts=read_json(catalog) if catalog else None,model=model,imageModel=image_model)
+
+    def followup_task(self,parent_id,request,request_id,*,continuation=False):
+        from .models import TaskFollowup
+        from .goal import GoalRequest
+        from .conversation import followup_context
+        request = TaskFollowup.model_validate(request)
+        if not isinstance(request_id,str) or not 1 <= len(request_id) <= 100:
+            raise ValueError('请求 ID 需为 1–100 字')
+        values=request.model_dump(mode='json')
+        if values['output']=='pptx': values.pop('output')
+        for name in ('visualReview','maxModelRequests','maxActiveSeconds'):
+            if values[name]==TaskFollowup.model_fields[name].default:values.pop(name)
+        fingerprint = hash_bytes(json.dumps(['continue-v1' if continuation else 'followup-v1',parent_id,values],
+            ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+        with self.lock, project_lock(self.root):
+            previous = self.store.find_request(self.root,request_id)
+            if previous:
+                if previous[1] != fingerprint:
+                    raise ProjectConflict('同一请求 ID 的后续要求已改变')
+                return previous[0]
+            parent = self.store.get(self.root,parent_id)
+            allowed=('paused','needs_reconcile') if continuation else ('completed',)
+            if parent['action'] != 'agent' or parent['status'] not in allowed:
+                raise ProjectConflict('只有已完成的智能体任务可开始下一轮；待回答问题请在原任务补充')
+            if request.revision != parent['revision']:
+                raise ProjectConflict('上一轮状态已更新，请刷新后重试')
+            if sha256(self.spec_path) != request.projectToken:
+                raise ProjectConflict('当前文稿已更新，请刷新确认后再开始下一轮')
+            if not self.model:
+                raise ValueError('请先设置主模型')
+            parent_meta,parent_data = self.store.request(self.root,parent_id)
+            parent_goal = GoalRequest.model_validate_json(parent_data)
+            conversation = followup_context(self.store,self.root,parent,parent_meta,parent_goal.goal)
+            self.store.get(self.root,conversation.rootRunId)
+            child = GoalRequest(goal=request.instruction,mode=request.mode,maxTurns=request.maxTurns,workflowRef=parent_goal.workflowRef,
+                output=request.output,visualReview=request.visualReview,maxModelRequests=request.maxModelRequests,maxActiveSeconds=request.maxActiveSeconds)
+            catalog,_ = self.catalog(load_project(self.root))
+            metadata = self.task_metadata('','','',catalog)
+            metadata.update(conversationVersion=1,toolsetVersion=6,decisionContextVersion=3,taskGoal=child.goal,parentRunId=parent_id,
+                            followupContext=conversation.model_dump(mode='json'))
+            prior_memory=self.store.step(self.root,parent_id,'memory')
+            if prior_memory:metadata['priorProjectMemory']=prior_memory
+            if continuation:
+                from .collaboration import changed_fields
+                baseline=self.store.folder(self.root,parent_id)/'working-baseline.json'
+                if not baseline.is_file():
+                    baseline=self.store.folder(self.root,parent_id)/'project.initial.json'
+                metadata['manualChanges']=changed_fields(read_json(baseline),load_project(self.root).model_dump(mode='json'))
+                metadata['continuedFrom']=parent_id
+            if child.workflowRef:
+                if not parent_meta.get('skillBundle'):
+                    raise ProjectConflict('上一轮缺少冻结的 Skill 工作流，请从任务入口重新提交')
+                metadata.update(decisionDriver='json-skills-v1',skillBundle=parent_meta['skillBundle'])
+            data = json.dumps(child.model_dump(mode='json'),ensure_ascii=False).encode()
+            job,lease = self.store.create(self.root,request_id,fingerprint,'agent',request.projectToken,data,metadata,'理解下一轮要求')
+            self._launch(job,lease)
+            return job
+
+    def rebase_task(self,run_id,request,request_id):
+        from .models import TaskRebase
+        from .goal import GoalRequest
+        request=TaskRebase.model_validate(request)
+        _,data=self.store.request(self.root,run_id)
+        goal=GoalRequest.model_validate_json(data)
+        return self.followup_task(run_id,dict(revision=request.revision,projectToken=request.projectToken,
+            instruction=goal.goal,mode=goal.mode,maxTurns=goal.maxTurns,output=goal.output,
+            visualReview=goal.visualReview,maxModelRequests=goal.maxModelRequests,maxActiveSeconds=goal.maxActiveSeconds),request_id,continuation=True)
+
+    def resume_task(self,run_id,extension=None):
+        with self.lock:
+            job,lease=self.store.resume(self.root,run_id,extension)
+            if lease is not None:
+                self._launch(job,lease)
+            return job
+
+    def control_task(self,run_id,request):
+        with self.lock:
+            return self.store.control(self.root,run_id,request)
+
+    def reply_task(self,run_id,reply,request_id):
+        with self.lock:
+            job,lease = self.store.reply(self.root,run_id,reply,request_id)
+            if lease is not None:
+                self._launch(job,lease)
+            return job
+
+    def _launch(self,job,lease):
+        try:
+            Thread(target=self.run,args=(job,lease),daemon=False).start()
+        except BaseException:
+            lease.close()
+            self.store.update(self.root,job['id'],status='interrupted',message='未能启动执行线程，可继续任务')
+            raise
+
+    def _step(self,job,name,title,action,files=lambda result:[],mutates=False):
+        from .usage import current_run
+        if current_run.get():current_run.get().check()
+        self.store.check_control(self.root,job['id'])
+        cached=self.store.step(self.root,job['id'],name)
+        if cached is not None:
+            return cached
+        with project_lock(self.root) if mutates else nullcontext():
+            current=self.store.get(self.root,job['id'])
+            if sha256(self.spec_path)!=current['expectedToken']:
+                raise ProjectConflict("项目已更新，任务停止写入；请基于当前版本建立新任务")
+            self.store.start_step(self.root,job['id'],name,title)
+            key=job['id']+':'+name
+            saved=committed_result(self.root,key)
+            context=operation.set(key)
+            try:
+                result=saved['result'] if saved else action()
+                if not mutates and sha256(self.spec_path)!=current['expectedToken']:
+                    raise ProjectConflict('模型生成期间项目已更新，候选已保留且未覆盖当前文稿')
+                if saved and result['status']=='composed':
+                    result={**result,'status':'planned'}
+                self.store.finish_step(self.root,job['id'],name,result,files(result))
+                self.store.check_control(self.root,job['id'])
+                return result
+            finally:
+                operation.reset(context)
+
+    def _model_key(self,metadata,directory):
+        if (directory/'request.json').exists() and not saved_retryable_failure(directory):
+            return None
+        if not self.model:
+            raise ProviderFailure('credentials','请先设置模型连接','填写模型和密钥后继续已保存任务。')
+        try:
+            provider,key=self.model.credentials()
+        except ValueError as exc:
+            raise ProviderFailure('credentials',str(exc),'填写模型和密钥后继续已保存任务。') from exc
+        if provider!=metadata['model']:
+            raise ProviderFailure('credentials','模型配置与保存任务不同','恢复原模型配置后继续，或从当前文稿建立新任务。')
+        return key
+
+    def build_task(self, job, name, config):
+        for path in (self.root/'builds').glob('*/task.json'):
+            if read_json(path).get('operation') == job['id'] + ':' + name:
+                receipt = read_json(path.parent/'build.json')
+                if receipt['status'] in ('built','rendered','audited') and sha256(path.parent/'deck.pptx') == receipt['outputSha256']:
+                    return dict(status='built', buildId=path.parent.name, file=str(path.parent/'deck.pptx'), projectToken=sha256(self.spec_path))
+        return {**build_project(self.root, config), 'projectToken': sha256(self.spec_path)}
+
+    def preview_task(self, build_id, config):
+        return preview_project(self.root, config, build_id)
+
+    def run(self,job,lease):
+        root=self.root
+        model_snapshot=None
+        from .usage import RunUsage,RunLimit,current_run
+        from .collaboration import protected_changes
+        usage_token=protection_token=None
+        usage=None
+        settlement={}
+        def settle(event,status,**fields):
+            settlement.update(event=event,status=status,**fields)
+        try:
+            self.store.check_control(root,job['id'])
+            metadata,data=self.store.request(root,job['id'])
+            if job['action']=='agent' or job['action'].startswith('outline-'):
+                from .goal import GoalRequest
+                usage=RunUsage(self.store,root,job,GoalRequest.model_validate_json(data) if job['action']=='agent' else GoalRequest(goal='大纲处理'))
+                usage_token=current_run.set(usage)
+                protection_token=protected_changes.set(metadata.get('manualChanges',[]))
+            folder=self.store.folder(root,job['id'])
+            catalog=folder/'layouts.json' if metadata['layouts'] else None
+            if catalog:
+                write_json(catalog,metadata['layouts'])
+            filename=metadata['filename'] if job['action']=='upload' else 'input.json'
+            if not filename or Path(filename).name!=filename or any(c in filename for c in '\\/:'):
+                raise ValueError('无效输入文件名')
+            input_file=folder/'inputs'/filename
+            from ..runtime import write_bytes
+            write_bytes(input_file,data)
+            initial=read_json(folder/'project.initial.json')
+            config=metadata['config']
+            action=job['action']
+            model_dir=root/'ai-runs'/job['id']
+            def model_key(directory=None):
+                nonlocal model_snapshot
+                directory = directory or model_dir
+                key=self._model_key(metadata,directory)
+                if not (directory/'request.json').exists() or saved_retryable_failure(directory):
+                    model_snapshot=(metadata['model'],key)
+                return key
+            step=lambda name,title,fn,files=lambda result:[],mutates=False:self._step(job,name,title,fn,files,mutates)
+            if action=='agent':
+                from .goal import GoalRequest, run_goal
+                result=run_goal(self,job,GoalRequest.model_validate_json(data),metadata,catalog,model_key)
+            elif action.startswith('outline-'):
+                from ..planning.draft_models import OutlineGenerateRequest,OutlineChatRequest,OutlineSaveRequest
+                from .tools import ToolContext,TOOLS
+                cls,tool={'outline-create':(OutlineGenerateRequest,'generate_outline'),'outline-chat':(OutlineChatRequest,'revise_outline'),'outline-save':(OutlineSaveRequest,'save_outline')}[action]
+                ctx=ToolContext(self,job,'outline',model_dir,cls.model_validate_json(data),initial['brief'],initial,metadata,catalog,model_key)
+                self.store.update(root,job['id'],'agent.skill',stage='执行技能：'+metadata['stageMethods']['goal'])
+                result=TOOLS[tool].handler(ctx,ctx.request)
+            elif action in ('editor-undo','editor-redo','slide-edit'):
+                from ..editor import replay_history,edit_slides
+                result=step('publish',STAGES[action],lambda:edit_slides(root,json.loads(data)) if action=='slide-edit' else replay_history(root,action=='editor-redo'),mutates=True)
+            elif action=='ai-plan':
+                request=json.loads(data)
+                instruction=request.get('instruction','').strip()
+                if len(instruction)>2500 or not catalog:
+                    raise ValueError('请使用匹配的布局，并将补充要求控制在 2500 字以内')
+                candidate=step('model','AI 正在规划整稿',lambda:generate_plan_candidate(root,initial,
+                    request['brief'],instruction,catalog,metadata['model'],model_key(),model_dir),
+                    lambda result:[Path(result['plan']),Path(result['theme']),model_dir/'output.json'])
+                result=step('publish','保存页面与大纲',lambda:plan_project(root,candidate['plan'],candidate['theme'],catalog,allow_drafts=True),mutates=True)
+            elif action=='ai-revise':
+                request=json.loads(data)
+                instruction=request.get('instruction','').strip()
+                if not 1<=len(instruction)<=2500:
+                    raise ValueError('请输入 1–2500 字的修改要求')
+                request['instruction']=instruction
+                suggestion=step('model','AI 正在分析框选区域',lambda:suggest_patch(root,initial,request,
+                    sha256(folder/'project.initial.json'),metadata['layouts'],metadata['model'],model_key(),model_dir,
+                    **({'methods':metadata['stageMethods']} if metadata.get('stageMethods') else {})),
+                    lambda result:[model_dir/'patch.json',model_dir/'selection.json',model_dir/'output.json'])
+                if metadata.get('directRevision'):
+                    result=step('publish','保存框选区域修改',lambda:revise_project(root,model_dir/'patch.json',catalog),mutates=True)
+                    self.proposal=None
+                else:
+                    self.proposal=suggestion
+                    result=dict(status='suggested')
+            elif action=='ai-apply':
+                request=json.loads(data)
+                proposal=metadata.get('proposal')
+                if not proposal or request['id']!=proposal['id']:
+                    raise ValueError('修改建议已失效，请重新生成')
+                patch=root/'ai-runs'/proposal['id']/'patch.json'
+                if read_json(patch)['operations']!=proposal['operations']:
+                    raise ValueError('建议文件已变更，请重新生成')
+                result=step('publish','保存局部修改',lambda:revise_project(root,patch,catalog),mutates=True)
+                self.proposal=None
+            elif action=='upload':
+                result=step('publish','解析并保存资料',lambda:ingest_project(root,input_file,metadata['sourceId'],metadata['origin']),mutates=True)
+            elif action=='plan':
+                if not catalog:
+                    raise ValueError('当前项目没有匹配的布局目录')
+                theme=folder/'theme.json';write_json(theme,initial['theme'])
+                result=step('publish','保存页面与大纲',lambda:plan_project(root,input_file,theme,catalog),mutates=True)
+            elif action=='patch':
+                result=step('publish','保存局部修改',lambda:revise_project(root,input_file,catalog),mutates=True)
+            elif action=='render':
+                build_id=json.loads(data)['buildId']
+                if read_json(find_build(root,build_id)/'project.json')!=load_project(root).model_dump(mode='json'):
+                    raise ProjectConflict('请先生成当前修订，再运行 PowerPoint 导图')
+                result=step('render','PowerPoint 导图',lambda:render_project(root,config,build_id),
+                    lambda result:[Path(result['render'])/a['file'] for a in read_json(Path(result['render'])/'office-result.json')['artifacts']],True)
+            else:
+                result=dict(status='build_requested')
+            if action=='build' or result['status'] in ('planned','revised'):
+                built=step('build','生成可编辑 PPTX',lambda:self.build_task(job,'build',config),lambda result:[Path(result['file'])],True)
+                preview=step('preview','刷新网页预览',lambda:preview_project(root,config,built['buildId']),
+                    lambda result:[root/'builds'/built['buildId']/'preview/index.html'],True)
+                result={**(preview if action=='build' else result),'buildId':built['buildId']}
+            messages={'parsed':'资料已导入','outline_ready':'大纲已生成，可与AI继续修改或生成PPT','outline_updated':result.get('summary','大纲已更新'),'planned':'大纲和页面已更新','revised':'局部修改已保存',
+                      'generated':'PPTX 和浏览器预览已生成','rendered':'PowerPoint 导图和 PDF 已生成','suggested':'修改建议已生成',
+                      'goal_completed':result.get('summary','目标已完成')}
+            status = 'waiting_input' if result['status']=='needs_input' else 'completed' if result['status'] in messages else 'attention'
+            settle('run.waiting_input' if status=='waiting_input' else 'run.completed',status=status,
+                message=messages.get(result['status'],result.get('summary') or {'needs_ocr':'PDF 需要 OCR 后才能发布资料','needs_materials':'大纲需要补齐材料'}.get(result['status'],result['status'])),result=result)
+            if model_snapshot and self.model:
+                self.model.succeeded(*model_snapshot)
+        except RunLimit as exc:
+            settle('run.limit_reached',status='attention',message=str(exc),
+                result=dict(status='request_limit',summary=str(exc)))
+        except TaskStopped:
+            settle('run.interrupted',status='interrupted',message='执行已停止，进度已保存')
+        except Exception as exc:
+            message=str(exc)
+            if isinstance(exc,subprocess.CalledProcessError):
+                message=(exc.stderr or exc.stdout or message).strip()
+            details=exc.details() if isinstance(exc,ProviderFailure) else None
+            if details and model_snapshot and self.model and getattr(exc,'scope',None)!='image':
+                self.model.failed(*model_snapshot,exc)
+            status='needs_reconcile' if isinstance(exc,ProjectConflict) else 'waiting_credentials' if details and details['code']=='credentials' else 'failed'
+            if isinstance(exc,EnvironmentBusy):
+                status='waiting_environment'
+            settle('run.failed',status=status,message=message[-2200:],error=details)
+        finally:
+            try:
+                if usage:
+                    import time
+                    self.store.update(root,job['id'],'run.usage_saved',activeSeconds=usage.elapsed+time.monotonic()-usage.started)
+                current=self.store.get(root,job['id'])
+                if sha256(self.spec_path)==current['expectedToken']:
+                    write_json(self.store.folder(root,job['id'])/'working-baseline.json',read_json(self.spec_path))
+            finally:
+                if usage_token is not None:current_run.reset(usage_token)
+                if protection_token is not None:protected_changes.reset(protection_token)
+                # Publish a resumable status only after its worker lease has been released.
+                try:
+                    self.store.settle(root,job['id'],lease=lease,**(settlement or dict(event='run.interrupted',status='interrupted',message='执行结束，进度已保存')))
+                finally:lease.close()
+            from .delivery import run_summary
+            run_summary(self.store,root,job['id'])

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-local-refine",
+  "revision": 1,
+  "title": "局部改稿",
+  "description": "读取目标页或选区后，按用户要求做最小必要改动。保留未选对象、其他页、样式体系和已有图表数据；字数、层级、位置可以按目标调整。不要为了改一句话重做整稿。修改直接应用到当前文稿，用户仍可手动编辑和撤销。",
+  "tools": [
+    "read_slide",
+    "revise_slide"
+  ]
+}

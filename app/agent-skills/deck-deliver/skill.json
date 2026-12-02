@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "skillId": "deck-deliver",
+  "revision": 1,
+  "title": "编译与交付",
+  "description": "生成当前修订的可编辑 PPTX 与网页预览，依据实际产物汇报。",
+  "tools": ["build_preview"]
+}

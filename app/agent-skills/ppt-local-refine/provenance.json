@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/hugohe3/ppt-master",
+  "commit": "ecc52633e52b010b42cc74264500d5b8aadf170b",
+  "license": "MIT",
+  "adapted": true,
+  "sources": [
+    "workflows/edit-native-pptx.md",
+    "workflows/generate-pptx.md"
+  ],
+  "status": "active",
+  "note": "Adapted guidance; not a claim of complete upstream script compatibility."
+}

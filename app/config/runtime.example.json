@@ -1,0 +1,12 @@
+{
+  "node": "node",
+  "powershell": "pwsh",
+  "edge": null,
+  "nodeModules": null,
+  "agentStateDir": null,
+  "fontFamily": "Microsoft YaHei",
+  "fontFiles": [
+    "msyh.ttc"
+  ],
+  "svgVendor": "../../PPT技术路线验证/fusion/vendor/svg2pptx"
+}

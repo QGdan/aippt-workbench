@@ -1,0 +1,287 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "action": {
+      "enum": [
+        "upload",
+        "plan",
+        "patch",
+        "build",
+        "render",
+        "ai-plan",
+        "ai-revise",
+        "ai-apply",
+        "agent",
+        "outline-create",
+        "outline-chat",
+        "outline-save",
+        "editor-undo",
+        "editor-redo",
+        "slide-edit"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "running",
+        "completed",
+        "attention",
+        "failed",
+        "interrupted",
+        "paused",
+        "cancelled",
+        "waiting_input",
+        "waiting_credentials",
+        "waiting_environment",
+        "needs_reconcile"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "stage": {
+      "title": "Stage",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "expectedToken": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Expectedtoken",
+      "type": "string"
+    },
+    "requestSha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Requestsha256",
+      "type": "string"
+    },
+    "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+    },
+    "updatedAt": {
+      "title": "Updatedat",
+      "type": "string"
+    },
+    "lastSeq": {
+      "minimum": 1,
+      "title": "Lastseq",
+      "type": "integer"
+    },
+    "activeStep": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Activestep"
+    },
+    "completedStep": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completedstep"
+    },
+    "message": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Message"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Result"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "controlRequested": {
+      "anyOf": [
+        {
+          "enum": [
+            "pause",
+            "cancel"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Controlrequested"
+    },
+    "pausedFrom": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pausedfrom"
+    },
+    "goal": {
+      "anyOf": [
+        {
+          "maxLength": 2500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Goal"
+    },
+    "parentRunId": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parentrunid"
+    },
+    "rootRunId": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rootrunid"
+    },
+    "roundNumber": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Roundnumber"
+    },
+    "turnLimit": {
+      "anyOf": [
+        {
+          "minimum": 2,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Turnlimit"
+    },
+    "requestLimit": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Requestlimit"
+    },
+    "activeLimit": {
+      "anyOf": [
+        {
+          "minimum": 30,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Activelimit"
+    },
+    "activeSeconds": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Activeseconds",
+      "type": "number"
+    }
+  },
+  "required": [
+    "id",
+    "action",
+    "status",
+    "stage",
+    "revision",
+    "expectedToken",
+    "requestSha256",
+    "createdAt",
+    "updatedAt",
+    "lastSeq"
+  ],
+  "title": "SavedTask",
+  "type": "object"
+}

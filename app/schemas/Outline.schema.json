@@ -1,0 +1,265 @@
+{
+  "$defs": {
+    "Box": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
+    "Locator": {
+      "additionalProperties": false,
+      "properties": {
+        "sourceId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Sourceid",
+          "type": "string"
+        },
+        "pageIndex": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pageindex"
+        },
+        "printedPage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Printedpage"
+        },
+        "paragraph": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paragraph"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sheet"
+        },
+        "cell": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cell"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "sourceId"
+      ],
+      "title": "Locator",
+      "type": "object"
+    },
+    "OutlinePage": {
+      "additionalProperties": false,
+      "properties": {
+        "slideId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Slideid",
+          "type": "string"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "headline": {
+          "title": "Headline",
+          "type": "string"
+        },
+        "objective": {
+          "title": "Objective",
+          "type": "string"
+        },
+        "section": {
+          "enum": [
+            "main",
+            "appendix"
+          ],
+          "title": "Section",
+          "type": "string"
+        },
+        "durationSeconds": {
+          "title": "Durationseconds",
+          "type": "number"
+        },
+        "claimIds": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "title": "Claimids",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Locator"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "bodyBlocks": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Bodyblocks",
+          "type": "array"
+        },
+        "speakerNotes": {
+          "title": "Speakernotes",
+          "type": "string"
+        },
+        "visualTaskIds": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "title": "Visualtaskids",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "slideId",
+        "role",
+        "headline",
+        "objective",
+        "section",
+        "durationSeconds",
+        "claimIds",
+        "evidence",
+        "bodyBlocks",
+        "speakerNotes",
+        "visualTaskIds",
+        "limitations"
+      ],
+      "title": "OutlinePage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "narrative": {
+      "title": "Narrative",
+      "type": "string"
+    },
+    "mainSeconds": {
+      "title": "Mainseconds",
+      "type": "number"
+    },
+    "appendixSeconds": {
+      "title": "Appendixseconds",
+      "type": "number"
+    },
+    "budgetSeconds": {
+      "title": "Budgetseconds",
+      "type": "number"
+    },
+    "slides": {
+      "items": {
+        "$ref": "#/$defs/OutlinePage"
+      },
+      "title": "Slides",
+      "type": "array"
+    },
+    "sourceReviewNotes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Sourcereviewnotes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "narrative",
+    "mainSeconds",
+    "appendixSeconds",
+    "budgetSeconds",
+    "slides",
+    "sourceReviewNotes"
+  ],
+  "title": "Outline",
+  "type": "object"
+}

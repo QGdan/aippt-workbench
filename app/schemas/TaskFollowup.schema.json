@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "projectToken": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Projecttoken",
+      "type": "string"
+    },
+    "instruction": {
+      "maxLength": 2500,
+      "minLength": 1,
+      "title": "Instruction",
+      "type": "string"
+    },
+    "mode": {
+      "default": "improve",
+      "enum": [
+        "improve",
+        "create"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "maxTurns": {
+      "default": 8,
+      "maximum": 12,
+      "minimum": 2,
+      "title": "Maxturns",
+      "type": "integer"
+    },
+    "output": {
+      "default": "pptx",
+      "enum": [
+        "pptx",
+        "pptx_pdf"
+      ],
+      "title": "Output",
+      "type": "string"
+    },
+    "visualReview": {
+      "default": false,
+      "title": "Visualreview",
+      "type": "boolean"
+    },
+    "maxModelRequests": {
+      "default": 16,
+      "maximum": 128,
+      "minimum": 1,
+      "title": "Maxmodelrequests",
+      "type": "integer"
+    },
+    "maxActiveSeconds": {
+      "default": 1800,
+      "maximum": 86400,
+      "minimum": 30,
+      "title": "Maxactiveseconds",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "revision",
+    "projectToken",
+    "instruction"
+  ],
+  "title": "TaskFollowup",
+  "type": "object"
+}

@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "title": "Code",
+      "type": "string"
+    },
+    "detector": {
+      "enum": [
+        "layout_capacity",
+        "build_structure",
+        "office"
+      ],
+      "title": "Detector",
+      "type": "string"
+    },
+    "severity": {
+      "default": "error",
+      "enum": [
+        "error",
+        "warning"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "message": {
+      "title": "Message",
+      "type": "string"
+    },
+    "slideId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Slideid"
+    },
+    "elementId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Elementid"
+    },
+    "suggestedAction": {
+      "enum": [
+        "revise_slide",
+        "build_preview",
+        "render_office"
+      ],
+      "title": "Suggestedaction",
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "detector",
+    "message",
+    "suggestedAction"
+  ],
+  "title": "QualityIssue",
+  "type": "object"
+}

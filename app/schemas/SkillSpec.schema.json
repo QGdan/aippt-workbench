@@ -1,0 +1,73 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "skillId": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "title": "Skillid",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "description": {
+      "maxLength": 600,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "instructions": {
+      "maxLength": 64000,
+      "minLength": 1,
+      "title": "Instructions",
+      "type": "string"
+    },
+    "tools": {
+      "items": {
+        "enum": [
+          "create_deck",
+          "revise_slide",
+          "read_slide",
+          "build_preview",
+          "inspect_build",
+          "render_office",
+          "generate_image",
+          "read_conversation",
+          "review_slide",
+          "read_materials",
+          "generate_outline",
+          "revise_outline",
+          "save_outline"
+        ],
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Tools",
+      "type": "array"
+    }
+  },
+  "required": [
+    "skillId",
+    "revision",
+    "title",
+    "description",
+    "instructions",
+    "tools"
+  ],
+  "title": "SkillSpec",
+  "type": "object"
+}

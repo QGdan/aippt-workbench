@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "TextStyle": {
+      "additionalProperties": false,
+      "properties": {
+        "fontSize": {
+          "exclusiveMinimum": 0,
+          "title": "Fontsize",
+          "type": "number"
+        },
+        "color": {
+          "title": "Color",
+          "type": "string"
+        },
+        "bold": {
+          "default": false,
+          "title": "Bold",
+          "type": "boolean"
+        },
+        "align": {
+          "default": "left",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "title": "Align",
+          "type": "string"
+        },
+        "fontFamily": {
+          "default": "",
+          "title": "Fontfamily",
+          "type": "string"
+        },
+        "italic": {
+          "default": false,
+          "title": "Italic",
+          "type": "boolean"
+        },
+        "underline": {
+          "default": false,
+          "title": "Underline",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "fontSize",
+        "color"
+      ],
+      "title": "TextStyle",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "themeId": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "title": "Themeid",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "fontFamily": {
+      "title": "Fontfamily",
+      "type": "string"
+    },
+    "colors": {
+      "additionalProperties": {
+        "pattern": "^[0-9A-Fa-f]{6}$",
+        "type": "string"
+      },
+      "title": "Colors",
+      "type": "object"
+    },
+    "textStyles": {
+      "additionalProperties": {
+        "$ref": "#/$defs/TextStyle"
+      },
+      "title": "Textstyles",
+      "type": "object"
+    }
+  },
+  "required": [
+    "themeId",
+    "revision",
+    "fontFamily",
+    "colors",
+    "textStyles"
+  ],
+  "title": "ThemeSpec",
+  "type": "object"
+}

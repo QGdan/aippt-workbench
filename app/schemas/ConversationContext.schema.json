@@ -1,0 +1,83 @@
+{
+  "$defs": {
+    "ConversationAnswer": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "answer": {
+          "title": "Answer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "answer"
+      ],
+      "title": "ConversationAnswer",
+      "type": "object"
+    },
+    "ConversationRound": {
+      "additionalProperties": false,
+      "properties": {
+        "runId": {
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Runid",
+          "type": "string"
+        },
+        "goal": {
+          "title": "Goal",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "answers": {
+          "items": {
+            "$ref": "#/$defs/ConversationAnswer"
+          },
+          "title": "Answers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "runId",
+        "goal",
+        "summary"
+      ],
+      "title": "ConversationRound",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "rootRunId": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Rootrunid",
+      "type": "string"
+    },
+    "rounds": {
+      "items": {
+        "$ref": "#/$defs/ConversationRound"
+      },
+      "minItems": 1,
+      "title": "Rounds",
+      "type": "array"
+    }
+  },
+  "required": [
+    "rootRunId",
+    "rounds"
+  ],
+  "title": "ConversationContext",
+  "type": "object"
+}

@@ -1,0 +1,33 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "stageId": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "title": "Stageid",
+      "type": "string"
+    },
+    "goal": {
+      "maxLength": 1200,
+      "minLength": 1,
+      "title": "Goal",
+      "type": "string"
+    },
+    "skills": {
+      "items": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*$",
+        "type": "string"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Skills",
+      "type": "array"
+    }
+  },
+  "required": [
+    "stageId",
+    "goal",
+    "skills"
+  ],
+  "title": "WorkflowStage",
+  "type": "object"
+}

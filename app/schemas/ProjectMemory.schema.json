@@ -1,0 +1,43 @@
+{
+  "$defs": {
+    "MemoryItem": {
+      "additionalProperties": false,
+      "properties": {
+        "requirement": {
+          "maxLength": 350,
+          "minLength": 1,
+          "title": "Requirement",
+          "type": "string"
+        },
+        "sourceRounds": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Sourcerounds",
+          "type": "array"
+        }
+      },
+      "required": [
+        "requirement",
+        "sourceRounds"
+      ],
+      "title": "MemoryItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/MemoryItem"
+      },
+      "maxItems": 10,
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "title": "ProjectMemory",
+  "type": "object"
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "skillId": "deck-compose",
+  "revision": 1,
+  "title": "整稿制作",
+  "description": "结合主题、受众和已注册材料组织演示初稿。只有任务明确授权时才替换整稿。",
+  "tools": ["read_slide", "create_deck"]
+}

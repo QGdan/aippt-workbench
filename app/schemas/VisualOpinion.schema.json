@@ -1,0 +1,67 @@
+{
+  "$defs": {
+    "VisualIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "elementId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Elementid"
+        },
+        "severity": {
+          "pattern": "^(suggestion|warning)$",
+          "title": "Severity",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "suggestedAction": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Suggestedaction",
+          "type": "string"
+        }
+      },
+      "required": [
+        "severity",
+        "description",
+        "suggestedAction"
+      ],
+      "title": "VisualIssue",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "summary": {
+      "maxLength": 900,
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/VisualIssue"
+      },
+      "maxItems": 12,
+      "title": "Issues",
+      "type": "array"
+    }
+  },
+  "required": [
+    "summary"
+  ],
+  "title": "VisualOpinion",
+  "type": "object"
+}

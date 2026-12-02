@@ -1,0 +1,9 @@
+{
+  "protocol": "responses",
+  "endpoint": "https://api.openai.com/v1/responses",
+  "model": "REPLACE_WITH_AVAILABLE_MODEL",
+  "apiKeyEnv": "OPENAI_API_KEY",
+  "timeoutSeconds": 60,
+  "maxOutputTokens": 12000,
+  "maxAttempts": 2
+}

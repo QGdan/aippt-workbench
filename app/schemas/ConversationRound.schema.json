@@ -1,0 +1,53 @@
+{
+  "$defs": {
+    "ConversationAnswer": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "answer": {
+          "title": "Answer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "answer"
+      ],
+      "title": "ConversationAnswer",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "runId": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Runid",
+      "type": "string"
+    },
+    "goal": {
+      "title": "Goal",
+      "type": "string"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "answers": {
+      "items": {
+        "$ref": "#/$defs/ConversationAnswer"
+      },
+      "title": "Answers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "runId",
+    "goal",
+    "summary"
+  ],
+  "title": "ConversationRound",
+  "type": "object"
+}

@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "Brief": {
+      "additionalProperties": false,
+      "properties": {
+        "scene": {
+          "enum": [
+            "research",
+            "competition",
+            "report",
+            "demo"
+          ],
+          "title": "Scene",
+          "type": "string"
+        },
+        "audience": {
+          "title": "Audience",
+          "type": "string"
+        },
+        "durationMinutes": {
+          "exclusiveMinimum": 0,
+          "title": "Durationminutes",
+          "type": "number"
+        },
+        "language": {
+          "default": "zh-CN",
+          "title": "Language",
+          "type": "string"
+        },
+        "targetSoftware": {
+          "default": "PowerPoint",
+          "title": "Targetsoftware",
+          "type": "string"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scene",
+        "audience",
+        "durationMinutes",
+        "purpose"
+      ],
+      "title": "Brief",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "brief": {
+      "$ref": "#/$defs/Brief"
+    },
+    "instruction": {
+      "default": "",
+      "maxLength": 5000,
+      "title": "Instruction",
+      "type": "string"
+    },
+    "pageCount": {
+      "default": 8,
+      "maximum": 80,
+      "minimum": 1,
+      "title": "Pagecount",
+      "type": "integer"
+    },
+    "outlineRevision": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Outlinerevision",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "brief"
+  ],
+  "title": "OutlineGenerateRequest",
+  "type": "object"
+}

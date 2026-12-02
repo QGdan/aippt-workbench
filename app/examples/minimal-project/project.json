@@ -1,0 +1,535 @@
+{
+  "schemaVersion": 1,
+  "brief": {
+    "scene": "demo",
+    "audience": "项目开发与验收",
+    "durationMinutes": 5,
+    "language": "zh-CN",
+    "targetSoftware": "PowerPoint",
+    "purpose": "M1 编译、渲染与编辑回查；图表数值为合成示例"
+  },
+  "sources": [],
+  "documents": [],
+  "ledger": {
+    "schemaVersion": 1,
+    "claims": [
+      {
+        "claimId": "synthetic-note",
+        "text": "所有图表数据为技术演示的合成示例，不代表研究效果。",
+        "kind": "synthetic",
+        "status": "synthetic",
+        "evidence": []
+      }
+    ]
+  },
+  "theme": {
+    "schemaVersion": 1,
+    "themeId": "research",
+    "revision": 1,
+    "fontFamily": "Microsoft YaHei",
+    "colors": {
+      "paper": "F5F5EF",
+      "white": "FFFFFF",
+      "ink": "163C35",
+      "muted": "60756E",
+      "accent": "187B68",
+      "gold": "BD8F4B",
+      "line": "D4DFD9",
+      "soft": "E7EFE9",
+      "dark": "153B34"
+    },
+    "textStyles": {
+      "title": {
+        "fontSize": 42,
+        "color": "ink",
+        "bold": true
+      },
+      "heading": {
+        "fontSize": 30,
+        "color": "ink",
+        "bold": true
+      },
+      "body": {
+        "fontSize": 19,
+        "color": "ink"
+      },
+      "muted": {
+        "fontSize": 14,
+        "color": "muted"
+      },
+      "small": {
+        "fontSize": 11,
+        "color": "muted"
+      },
+      "number": {
+        "fontSize": 74,
+        "color": "accent",
+        "bold": true
+      },
+      "whiteTitle": {
+        "fontSize": 46,
+        "color": "white",
+        "bold": true
+      },
+      "whiteBody": {
+        "fontSize": 19,
+        "color": "white"
+      },
+      "node": {
+        "fontSize": 18,
+        "color": "ink",
+        "bold": true,
+        "align": "center"
+      }
+    }
+  },
+  "assetManifest": {
+    "schemaVersion": 1,
+    "assets": [
+      {
+        "assetId": "village",
+        "kind": "image",
+        "path": "assets/village.png",
+        "provenance": "用户提供照片，生成来源未验证；用于独立图片对象验证"
+      }
+    ]
+  },
+  "datasets": [
+    {
+      "datasetId": "demo-comparison",
+      "categories": [
+        "资料整理",
+        "内容规划",
+        "页面制作",
+        "效果回查"
+      ],
+      "series": [
+        {
+          "name": "方案 A",
+          "values": [
+            24,
+            36,
+            32,
+            48
+          ]
+        },
+        {
+          "name": "方案 B",
+          "values": [
+            20,
+            29,
+            39,
+            44
+          ]
+        }
+      ],
+      "unit": "示例分值",
+      "synthetic": true,
+      "sourceRefs": []
+    }
+  ],
+  "deck": {
+    "schemaVersion": 1,
+    "deckId": "m1-native",
+    "revision": 1,
+    "canvas": {
+      "widthPt": 960,
+      "heightPt": 540
+    },
+    "themeRef": "research@1",
+    "slides": [
+      {
+        "slideId": "cover",
+        "role": "cover",
+        "headline": "让每一页\n经得起修改",
+        "background": "dark",
+        "notes": "这是一套用于验证编译与编辑链的合成样稿。照片来自用户提供素材，图表为合成数据。",
+        "claimIds": [
+          "synthetic-note"
+        ],
+        "elements": [
+          {
+            "id": "cover-photo",
+            "type": "image",
+            "assetRef": "village",
+            "fit": "cover",
+            "boxPt": {
+              "x": 500,
+              "y": 0,
+              "w": 460,
+              "h": 540
+            }
+          },
+          {
+            "id": "cover-eyebrow",
+            "type": "text",
+            "text": "PPTFLOW / 原生编译",
+            "boxPt": {
+              "x": 48,
+              "y": 48,
+              "w": 420,
+              "h": 26
+            },
+            "style": "whiteBody"
+          },
+          {
+            "id": "cover-title",
+            "type": "text",
+            "text": "让每一页\n经得起修改",
+            "boxPt": {
+              "x": 48,
+              "y": 146,
+              "w": 410,
+              "h": 160
+            },
+            "style": "whiteTitle"
+          },
+          {
+            "id": "cover-subtitle",
+            "type": "text",
+            "text": "文字、图表与连线保留编辑能力\n实际导图确认最终效果",
+            "boxPt": {
+              "x": 48,
+              "y": 356,
+              "w": 402,
+              "h": 72
+            },
+            "style": "whiteBody"
+          },
+          {
+            "id": "cover-footer",
+            "type": "text",
+            "text": "M1 阶段样稿 · 合成数据 · 2026.11",
+            "boxPt": {
+              "x": 48,
+              "y": 477,
+              "w": 420,
+              "h": 28
+            },
+            "style": "whiteBody"
+          }
+        ]
+      },
+      {
+        "slideId": "data",
+        "role": "results",
+        "headline": "图表保留数据与编辑入口",
+        "notes": "两组数值均为合成示例。编辑回查修改 B2 和 C2 后检查工作簿、缓存及实际显示。",
+        "claimIds": [
+          "synthetic-note"
+        ],
+        "elements": [
+          {
+            "id": "data-title",
+            "type": "text",
+            "text": "图表保留数据与编辑入口",
+            "boxPt": {
+              "x": 48,
+              "y": 38,
+              "w": 864,
+              "h": 52
+            },
+            "style": "heading"
+          },
+          {
+            "id": "data-subtitle",
+            "type": "text",
+            "text": "同一规格提供数据、配色、标签和源工作簿",
+            "boxPt": {
+              "x": 48,
+              "y": 99,
+              "w": 864,
+              "h": 30
+            },
+            "style": "muted"
+          },
+          {
+            "id": "data-number",
+            "type": "text",
+            "text": "48",
+            "boxPt": {
+              "x": 48,
+              "y": 176,
+              "w": 240,
+              "h": 96
+            },
+            "style": "number"
+          },
+          {
+            "id": "data-description",
+            "type": "text",
+            "text": "页面中的数据图表\n可直接修改工作簿",
+            "boxPt": {
+              "x": 48,
+              "y": 292,
+              "w": 240,
+              "h": 70
+            },
+            "style": "body"
+          },
+          {
+            "id": "data-footnote",
+            "type": "text",
+            "text": "数值为合成示例\n不代表真实研究效果",
+            "boxPt": {
+              "x": 48,
+              "y": 409,
+              "w": 240,
+              "h": 50
+            },
+            "style": "muted"
+          },
+          {
+            "id": "evidence-chart",
+            "type": "chart",
+            "chartType": "bar",
+            "dataRef": "demo-comparison",
+            "editability": "data",
+            "boxPt": {
+              "x": 326,
+              "y": 154,
+              "w": 586,
+              "h": 310
+            }
+          },
+          {
+            "id": "page-2",
+            "type": "text",
+            "text": "PPTFLOW / 原生编译阶段验证       02",
+            "boxPt": {
+              "x": 48,
+              "y": 500,
+              "w": 800,
+              "h": 20
+            },
+            "style": "small"
+          }
+        ]
+      },
+      {
+        "slideId": "table",
+        "role": "comparison",
+        "headline": "表格与照片可分别修改",
+        "notes": "表格为原生对象，照片独立保留。验收复制稿修改第一条数据单元格，并替换照片后保存重开。",
+        "claimIds": [],
+        "elements": [
+          {
+            "id": "table-title",
+            "type": "text",
+            "text": "表格与照片可分别修改",
+            "boxPt": {
+              "x": 48,
+              "y": 38,
+              "w": 864,
+              "h": 52
+            },
+            "style": "heading"
+          },
+          {
+            "id": "table-intro",
+            "type": "text",
+            "text": "内容与视觉各自保留合适的编辑方式",
+            "boxPt": {
+              "x": 48,
+              "y": 104,
+              "w": 864,
+              "h": 32
+            },
+            "style": "muted"
+          },
+          {
+            "id": "capabilities-table",
+            "type": "table",
+            "boxPt": {
+              "x": 48,
+              "y": 172,
+              "w": 504,
+              "h": 240
+            },
+            "fontSize": 17,
+            "columnWidths": [
+              140,
+              364
+            ],
+            "rows": [
+              [
+                "对象",
+                "修改方式"
+              ],
+              [
+                "文字",
+                "替换正文与标题"
+              ],
+              [
+                "表格",
+                "修改原生单元格"
+              ],
+              [
+                "图表",
+                "更改数据源与配色"
+              ],
+              [
+                "照片",
+                "独立裁切与替换"
+              ]
+            ]
+          },
+          {
+            "id": "table-photo",
+            "type": "image",
+            "assetRef": "village",
+            "fit": "cover",
+            "boxPt": {
+              "x": 600,
+              "y": 170,
+              "w": 312,
+              "h": 240
+            }
+          },
+          {
+            "id": "table-note",
+            "type": "text",
+            "text": "照片保留原始像素细节",
+            "boxPt": {
+              "x": 600,
+              "y": 429,
+              "w": 312,
+              "h": 32
+            },
+            "style": "muted"
+          },
+          {
+            "id": "page-3",
+            "type": "text",
+            "text": "PPTFLOW / 原生编译阶段验证       03",
+            "boxPt": {
+              "x": 48,
+              "y": 500,
+              "w": 800,
+              "h": 20
+            },
+            "style": "small"
+          }
+        ]
+      },
+      {
+        "slideId": "flow",
+        "role": "method",
+        "headline": "移动节点，连线保持绑定",
+        "notes": "节点与连接线均为原生对象。编辑回查将中间节点下移 24 pt，执行 RerouteConnections，检查连接端点并保存重开。",
+        "claimIds": [],
+        "elements": [
+          {
+            "id": "flow-title",
+            "type": "text",
+            "text": "移动节点，连线保持绑定",
+            "boxPt": {
+              "x": 48,
+              "y": 38,
+              "w": 864,
+              "h": 52
+            },
+            "style": "heading"
+          },
+          {
+            "id": "flow-intro",
+            "type": "text",
+            "text": "节点 ID 与边的关系进入页面规格",
+            "boxPt": {
+              "x": 48,
+              "y": 103,
+              "w": 864,
+              "h": 32
+            },
+            "style": "muted"
+          },
+          {
+            "id": "source-node",
+            "type": "shape",
+            "shape": "roundRect",
+            "boxPt": {
+              "x": 48,
+              "y": 224,
+              "w": 224,
+              "h": 80
+            },
+            "fill": "soft",
+            "line": "line",
+            "text": "资料与证据",
+            "style": "node"
+          },
+          {
+            "id": "target-node",
+            "type": "shape",
+            "shape": "roundRect",
+            "boxPt": {
+              "x": 368,
+              "y": 224,
+              "w": 224,
+              "h": 80
+            },
+            "fill": "soft",
+            "line": "line",
+            "text": "规划与编译",
+            "style": "node"
+          },
+          {
+            "id": "output-node",
+            "type": "shape",
+            "shape": "roundRect",
+            "boxPt": {
+              "x": 688,
+              "y": 224,
+              "w": 224,
+              "h": 80
+            },
+            "fill": "soft",
+            "line": "line",
+            "text": "实际回查",
+            "style": "node"
+          },
+          {
+            "id": "source-to-target",
+            "type": "connector",
+            "sourceElementId": "source-node",
+            "targetElementId": "target-node",
+            "color": "accent",
+            "widthPt": 2
+          },
+          {
+            "id": "target-to-output",
+            "type": "connector",
+            "sourceElementId": "target-node",
+            "targetElementId": "output-node",
+            "color": "accent",
+            "widthPt": 2
+          },
+          {
+            "id": "flow-note",
+            "type": "text",
+            "text": "连线记录实际端点\n后续精修可按对象定位",
+            "boxPt": {
+              "x": 48,
+              "y": 380,
+              "w": 864,
+              "h": 68
+            },
+            "style": "body"
+          },
+          {
+            "id": "page-4",
+            "type": "text",
+            "text": "PPTFLOW / 原生编译阶段验证       04",
+            "boxPt": {
+              "x": 48,
+              "y": 500,
+              "w": 800,
+              "h": 20
+            },
+            "style": "small"
+          }
+        ]
+      }
+    ]
+  }
+}

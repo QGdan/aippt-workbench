@@ -1,0 +1,708 @@
+{
+  "$defs": {
+    "Box": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
+    "Canvas": {
+      "additionalProperties": false,
+      "properties": {
+        "widthPt": {
+          "default": 960,
+          "exclusiveMinimum": 0,
+          "title": "Widthpt",
+          "type": "number"
+        },
+        "heightPt": {
+          "default": 540,
+          "exclusiveMinimum": 0,
+          "title": "Heightpt",
+          "type": "number"
+        }
+      },
+      "title": "Canvas",
+      "type": "object"
+    },
+    "Capacity": {
+      "additionalProperties": false,
+      "properties": {
+        "maxChars": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxchars"
+        },
+        "maxLines": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxlines"
+        },
+        "maxRows": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxrows"
+        },
+        "maxColumns": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxcolumns"
+        },
+        "maxCellChars": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxcellchars"
+        },
+        "maxCategories": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxcategories"
+        },
+        "maxSeries": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxseries"
+        },
+        "maxLabelChars": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxlabelchars"
+        }
+      },
+      "title": "Capacity",
+      "type": "object"
+    },
+    "Chart": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "chart",
+          "title": "Type",
+          "type": "string"
+        },
+        "chartType": {
+          "enum": [
+            "bar",
+            "line"
+          ],
+          "title": "Charttype",
+          "type": "string"
+        },
+        "dataRef": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Dataref",
+          "type": "string"
+        },
+        "editability": {
+          "const": "data",
+          "default": "data",
+          "title": "Editability",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "chartType",
+        "dataRef"
+      ],
+      "title": "Chart",
+      "type": "object"
+    },
+    "Connector": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "connector",
+          "title": "Type",
+          "type": "string"
+        },
+        "sourceElementId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Sourceelementid",
+          "type": "string"
+        },
+        "targetElementId": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Targetelementid",
+          "type": "string"
+        },
+        "color": {
+          "default": "accent",
+          "title": "Color",
+          "type": "string"
+        },
+        "widthPt": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "title": "Widthpt",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "sourceElementId",
+        "targetElementId"
+      ],
+      "title": "Connector",
+      "type": "object"
+    },
+    "ConversionRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "ConversionRef",
+      "type": "object"
+    },
+    "Image": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "image",
+          "title": "Type",
+          "type": "string"
+        },
+        "assetRef": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Assetref",
+          "type": "string"
+        },
+        "fit": {
+          "default": "cover",
+          "enum": [
+            "contain",
+            "cover"
+          ],
+          "title": "Fit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "assetRef"
+      ],
+      "title": "Image",
+      "type": "object"
+    },
+    "RoleLayout": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "cover",
+            "section",
+            "method",
+            "results",
+            "comparison",
+            "summary"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "background": {
+          "default": "paper",
+          "title": "Background",
+          "type": "string"
+        },
+        "elements": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "chart": "#/$defs/Chart",
+                "connector": "#/$defs/Connector",
+                "image": "#/$defs/Image",
+                "shape": "#/$defs/Shape",
+                "svg": "#/$defs/Svg",
+                "table": "#/$defs/Table",
+                "text": "#/$defs/Text"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Text"
+              },
+              {
+                "$ref": "#/$defs/Table"
+              },
+              {
+                "$ref": "#/$defs/Chart"
+              },
+              {
+                "$ref": "#/$defs/Shape"
+              },
+              {
+                "$ref": "#/$defs/Image"
+              },
+              {
+                "$ref": "#/$defs/Connector"
+              },
+              {
+                "$ref": "#/$defs/Svg"
+              }
+            ]
+          },
+          "title": "Elements",
+          "type": "array"
+        },
+        "slots": {
+          "patternProperties": {
+            "^[A-Za-z][A-Za-z0-9_.-]*$": {
+              "$ref": "#/$defs/Slot"
+            }
+          },
+          "title": "Slots",
+          "type": "object"
+        }
+      },
+      "required": [
+        "role",
+        "slots"
+      ],
+      "title": "RoleLayout",
+      "type": "object"
+    },
+    "Shape": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "shape",
+          "title": "Type",
+          "type": "string"
+        },
+        "shape": {
+          "default": "rect",
+          "enum": [
+            "rect",
+            "roundRect",
+            "ellipse"
+          ],
+          "title": "Shape",
+          "type": "string"
+        },
+        "fill": {
+          "title": "Fill",
+          "type": "string"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "style": {
+          "default": "body",
+          "title": "Style",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "fill"
+      ],
+      "title": "Shape",
+      "type": "object"
+    },
+    "Slot": {
+      "additionalProperties": false,
+      "properties": {
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "types": {
+          "items": {
+            "enum": [
+              "text",
+              "shape",
+              "chart",
+              "table",
+              "image",
+              "svg"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Types",
+          "type": "array"
+        },
+        "defaults": {
+          "additionalProperties": true,
+          "title": "Defaults",
+          "type": "object"
+        },
+        "capacity": {
+          "$ref": "#/$defs/Capacity"
+        }
+      },
+      "required": [
+        "boxPt",
+        "types"
+      ],
+      "title": "Slot",
+      "type": "object"
+    },
+    "Svg": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "svg",
+          "title": "Type",
+          "type": "string"
+        },
+        "assetRef": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Assetref",
+          "type": "string"
+        },
+        "conversionRef": {
+          "$ref": "#/$defs/ConversionRef"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "assetRef",
+        "conversionRef"
+      ],
+      "title": "Svg",
+      "type": "object"
+    },
+    "Table": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "table",
+          "title": "Type",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "minItems": 2,
+          "title": "Rows",
+          "type": "array"
+        },
+        "fontSize": {
+          "default": 17,
+          "exclusiveMinimum": 0,
+          "title": "Fontsize",
+          "type": "number"
+        },
+        "columnWidths": {
+          "anyOf": [
+            {
+              "items": {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Columnwidths"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type",
+        "rows"
+      ],
+      "title": "Table",
+      "type": "object"
+    },
+    "Text": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "boxPt": {
+          "$ref": "#/$defs/Box"
+        },
+        "type": {
+          "const": "text",
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "textFrom": {
+          "anyOf": [
+            {
+              "const": "headline",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Textfrom"
+        },
+        "style": {
+          "default": "body",
+          "title": "Style",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "boxPt",
+        "type"
+      ],
+      "title": "Text",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "catalogId": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "title": "Catalogid",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "themeRef": {
+      "title": "Themeref",
+      "type": "string"
+    },
+    "canvas": {
+      "$ref": "#/$defs/Canvas"
+    },
+    "overflowPolicy": {
+      "const": "rewrite-or-split",
+      "title": "Overflowpolicy",
+      "type": "string"
+    },
+    "layouts": {
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_.-]*$": {
+          "$ref": "#/$defs/RoleLayout"
+        }
+      },
+      "title": "Layouts",
+      "type": "object"
+    }
+  },
+  "required": [
+    "catalogId",
+    "revision",
+    "themeRef",
+    "canvas",
+    "overflowPolicy",
+    "layouts"
+  ],
+  "title": "LayoutCatalog",
+  "type": "object"
+}

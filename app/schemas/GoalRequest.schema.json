@@ -1,0 +1,150 @@
+{
+  "$defs": {
+    "Brief": {
+      "additionalProperties": false,
+      "properties": {
+        "scene": {
+          "enum": [
+            "research",
+            "competition",
+            "report",
+            "demo"
+          ],
+          "title": "Scene",
+          "type": "string"
+        },
+        "audience": {
+          "title": "Audience",
+          "type": "string"
+        },
+        "durationMinutes": {
+          "exclusiveMinimum": 0,
+          "title": "Durationminutes",
+          "type": "number"
+        },
+        "language": {
+          "default": "zh-CN",
+          "title": "Language",
+          "type": "string"
+        },
+        "targetSoftware": {
+          "default": "PowerPoint",
+          "title": "Targetsoftware",
+          "type": "string"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scene",
+        "audience",
+        "durationMinutes",
+        "purpose"
+      ],
+      "title": "Brief",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "goal": {
+      "maxLength": 2500,
+      "minLength": 1,
+      "title": "Goal",
+      "type": "string"
+    },
+    "mode": {
+      "default": "improve",
+      "enum": [
+        "improve",
+        "create"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "brief": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Brief"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "maxTurns": {
+      "default": 8,
+      "maximum": 12,
+      "minimum": 2,
+      "title": "Maxturns",
+      "type": "integer"
+    },
+    "maxModelRequests": {
+      "default": 16,
+      "maximum": 128,
+      "minimum": 1,
+      "title": "Maxmodelrequests",
+      "type": "integer"
+    },
+    "maxActiveSeconds": {
+      "default": 1800,
+      "maximum": 86400,
+      "minimum": 30,
+      "title": "Maxactiveseconds",
+      "type": "integer"
+    },
+    "workflowRef": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Workflowref"
+    },
+    "output": {
+      "default": "pptx",
+      "enum": [
+        "pptx",
+        "pptx_pdf"
+      ],
+      "title": "Output",
+      "type": "string"
+    },
+    "visualReview": {
+      "default": false,
+      "title": "Visualreview",
+      "type": "boolean"
+    },
+    "automatic": {
+      "default": false,
+      "title": "Automatic",
+      "type": "boolean"
+    },
+    "outlineRevision": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Outlinerevision"
+    }
+  },
+  "required": [
+    "goal"
+  ],
+  "title": "GoalRequest",
+  "type": "object"
+}

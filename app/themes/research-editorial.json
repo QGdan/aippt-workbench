@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "themeId": "research-editorial",
+  "revision": 1,
+  "fontFamily": "Microsoft YaHei",
+  "colors": {
+    "paper": "F6F7F3",
+    "white": "FFFFFF",
+    "ink": "193D36",
+    "muted": "60736D",
+    "accent": "157A68",
+    "gold": "B98A43",
+    "line": "D4DFD9",
+    "soft": "E8F0EB",
+    "dark": "173C35",
+    "pale": "C3D7CF"
+  },
+  "textStyles": {
+    "title": {
+      "fontSize": 40,
+      "color": "white",
+      "bold": true,
+      "align": "left"
+    },
+    "heading": {
+      "fontSize": 30,
+      "color": "ink",
+      "bold": true,
+      "align": "left"
+    },
+    "body": {
+      "fontSize": 20,
+      "color": "ink",
+      "bold": false,
+      "align": "left"
+    },
+    "muted": {
+      "fontSize": 13,
+      "color": "muted",
+      "bold": false,
+      "align": "left"
+    },
+    "small": {
+      "fontSize": 11,
+      "color": "muted",
+      "bold": false,
+      "align": "left"
+    },
+    "number": {
+      "fontSize": 54,
+      "color": "accent",
+      "bold": true,
+      "align": "left"
+    },
+    "whiteTitle": {
+      "fontSize": 34,
+      "color": "white",
+      "bold": true,
+      "align": "left"
+    },
+    "whiteBody": {
+      "fontSize": 19,
+      "color": "white",
+      "bold": false,
+      "align": "left"
+    },
+    "node": {
+      "fontSize": 14,
+      "color": "ink",
+      "bold": true,
+      "align": "center"
+    },
+    "label": {
+      "fontSize": 12,
+      "color": "accent",
+      "bold": true,
+      "align": "left"
+    },
+    "whiteLabel": {
+      "fontSize": 12,
+      "color": "pale",
+      "bold": true,
+      "align": "left"
+    },
+    "whiteSmall": {
+      "fontSize": 11,
+      "color": "pale",
+      "bold": false,
+      "align": "left"
+    },
+    "aside": {
+      "fontSize": 18,
+      "color": "ink",
+      "bold": false,
+      "align": "left"
+    },
+    "metric": {
+      "fontSize": 38,
+      "color": "accent",
+      "bold": true,
+      "align": "left"
+    },
+    "subheading": {
+      "fontSize": 20,
+      "color": "ink",
+      "bold": true,
+      "align": "left"
+    },
+    "sectionTitle": {
+      "fontSize": 36,
+      "color": "ink",
+      "bold": true,
+      "align": "left"
+    },
+    "page": {
+      "fontSize": 11,
+      "color": "muted",
+      "bold": false,
+      "align": "center"
+    },
+    "whitePage": {
+      "fontSize": 11,
+      "color": "pale",
+      "bold": false,
+      "align": "center"
+    }
+  }
+}

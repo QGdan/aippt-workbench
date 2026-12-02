@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "deck-vision",
+  "revision": 1,
+  "title": "页面视觉意见",
+  "description": "主模型检查实际 Office 页图，返回绑定版本和图像哈希的可定位意见。",
+  "tools": [
+    "review_slide"
+  ]
+}
