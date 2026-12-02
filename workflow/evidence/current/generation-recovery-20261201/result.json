@@ -1,0 +1,81 @@
+{
+  "status": "passed",
+  "runId": "b1647b61a65a4618b97506efeb11ed5d",
+  "model": "gpt-6.1-sol",
+  "realConfiguredModel": true,
+  "pages": 10,
+  "cachedPages": 10,
+  "outlineIdsAndTitlesPreserved": true,
+  "pptxValid": true,
+  "buildId": "20261201T083733-63bbe510",
+  "pptxSha256": "7e0dc0bdb368f21047c585de0c569799484760eca4238401f5395ecdeaf10e36",
+  "originalFailure": {
+    "httpStatus": 524,
+    "requestBytes": 180911,
+    "contextChars": 126183,
+    "elapsedSeconds": 126.555
+  },
+  "pageRequests": [
+    {
+      "page": "page-001",
+      "bytes": 46247,
+      "stream": true,
+      "contextChars": 32893
+    },
+    {
+      "page": "page-002",
+      "bytes": 143784,
+      "stream": true,
+      "contextChars": 108765
+    },
+    {
+      "page": "page-003",
+      "bytes": 141209,
+      "stream": true,
+      "contextChars": 107230
+    },
+    {
+      "page": "page-004",
+      "bytes": 143768,
+      "stream": true,
+      "contextChars": 108761
+    },
+    {
+      "page": "page-005",
+      "bytes": 144208,
+      "stream": true,
+      "contextChars": 109127
+    },
+    {
+      "page": "page-006",
+      "bytes": 143758,
+      "stream": true,
+      "contextChars": 108761
+    },
+    {
+      "page": "page-007",
+      "bytes": 140932,
+      "stream": true,
+      "contextChars": 106929
+    },
+    {
+      "page": "page-008",
+      "bytes": 141728,
+      "stream": true,
+      "contextChars": 107625
+    },
+    {
+      "page": "page-009",
+      "bytes": 143926,
+      "stream": true,
+      "contextChars": 108835
+    },
+    {
+      "page": "page-010",
+      "bytes": 143821,
+      "stream": true,
+      "contextChars": 108780
+    }
+  ],
+  "stepCount": 23
+}

@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "url": "http://127.0.0.1:8080/p/546a138588fb405590b517b0230bf03c/",
+  "version": "1.5.0",
+  "workflow": "presentation@12",
+  "model": "gpt-6.1-sol",
+  "realConfiguredModel": true,
+  "pages": 3,
+  "reviewedPages": 3,
+  "repairedPages": 1,
+  "remainingIssues": 0,
+  "renderer": "Microsoft PowerPoint",
+  "wholeDeckImages": true,
+  "engine": "PPT-master official native DrawingML",
+  "originalProjectUnchanged": true,
+  "buildId": "20261201T121202-667de1a8"
+}

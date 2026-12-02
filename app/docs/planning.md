@@ -1,5 +1,7 @@
 # 证据台账、逐页大纲与素材任务
 
+旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+
 WF09 将明确编写的 `PlanningInput` 校验为可编译项目，供人工或后续模型共同使用。`plan` 本身不调用语言模型，也不从文档自动推导科学结论；WF10的 `model/run` 可将模型候选接到本接口。
 
 在项目根目录使用现有真实材料示例：
@@ -51,4 +53,4 @@ WF09 将明确编写的 `PlanningInput` 校验为可编译项目，供人工或�
 
 每次候选保存在 `work/plans/<runId>/`，包含输入、台账、大纲、素材任务、布局内容和结果。成功时通过现有组合发布逻辑创建 `work/revisions/<revision>/`，冻结以上产物及主题、模板、前置项目、最终项目，`composition.json` 绑定所有文件哈希。最后替换 `project.json`，同步根目录 `claims.json`、`layout-content.json`；根目录 `planning-input.json` 是当前人工可编辑输入。失败不替换项目或可用构建指针。`build`、`render`、逐页目视记录及 `audit` 沿用原流程；只有最终审核通过才推进 `currentBuild`。
 
-实际样例有 9 项事实、3 项计算、3 项带限定的解释，主文 280 秒，附录 40 秒。CSV/XLSX 是同一官方段落的人工校对转录；PM2.5 年度原始序列缺失，保留报告图像。`30.2%` 对应 2016–2024 报告口径，未另核跨年样本一致性。完整结果见 [阶段报告](../../workflow/evidence/WF09-review.md) 和 [可读大纲](../../workflow/evidence/WF09-outline.md)。
+实际样例有 9 项事实、3 项计算、3 项带限定的解释，主文 280 秒，附录 40 秒。CSV/XLSX 是同一官方段落的人工校对转录；PM2.5 年度原始序列缺失，保留报告图像。`30.2%` 对应 2016–2024 报告口径，未另核跨年样本一致性。完整结果见 阶段报告（归档原路径：`workflow/evidence/WF09-review.md`） 和 可读大纲（归档原路径：`workflow/evidence/WF09-outline.md`）。

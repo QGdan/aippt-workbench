@@ -1,10 +1,12 @@
 """Extract the source release and check startup and compilation with installed dependencies."""
 from pathlib import Path
-import hashlib,json,os,posixpath,re,subprocess,sys,tempfile,time,urllib.request,zipfile
+import hashlib,json,os,posixpath,re,subprocess,sys,tempfile,time,tomllib,urllib.request,zipfile
 
 
 def main():
-    root=Path(__file__).resolve().parents[1];release=root/'dist/aippt-workbench-1.7.0'
+    root=Path(__file__).resolve().parents[1]
+    version=tomllib.loads((root/'app/pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    release=root/f'dist/aippt-workbench-{version}'
     manifest=json.loads((release/'manifest.json').read_text(encoding='utf-8'))
     archive=release/manifest['archive'];assert hashlib.sha256(archive.read_bytes()).hexdigest()==manifest['sha256']
     (root/'tmp').mkdir(exist_ok=True);destination=Path(tempfile.mkdtemp(prefix='release-check-',dir=root/'tmp'))

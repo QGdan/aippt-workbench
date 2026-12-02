@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-02",
   "kind": "delivery-state",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "defaultWorkflow": "presentation@14",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
@@ -83,26 +83,31 @@
     {
       "id": "themed-template-packs",
       "status": "completed"
+    },
+    {
+      "id": "git-history-and-archive-cleanup",
+      "status": "completed"
     }
   ],
   "evidence": [
-    "experiments/office-workbench-20261201/result.json",
-    "experiments/office-workbench-20261201/native-preservation.json",
-    "experiments/office-workbench-20261201/sync-check.json",
-    "experiments/generation-recovery-20261201/result.json",
-    "experiments/generation-recovery-20261201/stage-live.json",
-    "experiments/generation-recovery-20261201/browser-check.json",
-    "experiments/visual-studio-20261201/delivery-summary.json",
-    "experiments/visual-studio-20261201/browser-check.json",
-    "experiments/scoped-polish-20261201/delivery-summary.json",
-    "experiments/upstream-studio-20261201/delivery-summary.json",
-    "experiments/upstream-studio-20261201/browser-check.json",
-    "experiments/template-studio-20261201/delivery-summary.json",
-    "experiments/template-studio-20261201/browser-check.json",
-    "experiments/template-gallery-20261201/browser-check.json",
-    "experiments/themed-studio-20261201/result.json",
-    "experiments/themed-studio-20261201/delivery-summary.json",
-    "experiments/template-packs-20261201/render-summary.json"
+    "workflow/evidence/current/themed-studio-20261201/delivery-summary.json",
+    "workflow/evidence/current/themed-studio-20261201/result.json",
+    "workflow/evidence/current/template-gallery-20261201/browser-check.json",
+    "workflow/evidence/current/template-packs-20261201/render-summary.json",
+    "workflow/evidence/current/template-studio-20261201/delivery-summary.json",
+    "workflow/evidence/current/template-studio-20261201/browser-check.json",
+    "workflow/evidence/current/template-studio-20261201/result.json",
+    "workflow/evidence/current/upstream-studio-20261201/delivery-summary.json",
+    "workflow/evidence/current/upstream-studio-20261201/browser-check.json",
+    "workflow/evidence/current/upstream-studio-20261201/result.json",
+    "workflow/evidence/current/scoped-polish-20261201/delivery-summary.json",
+    "workflow/evidence/current/scoped-polish-20261201/result.json",
+    "workflow/evidence/current/visual-studio-20261201/delivery-summary.json",
+    "workflow/evidence/current/visual-studio-20261201/browser-check.json",
+    "workflow/evidence/current/visual-studio-20261201/result.json",
+    "workflow/evidence/current/office-workbench-20261201/result.json",
+    "workflow/evidence/current/generation-recovery-20261201/browser-check.json",
+    "workflow/evidence/current/generation-recovery-20261201/result.json"
   ],
   "limitations": [
     "WPS application not live-tested",

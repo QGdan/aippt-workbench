@@ -1,5 +1,7 @@
 > 历史接口与验证说明：相应高级流程不在当前轻量网页中暴露。当前产品范围见 [技术文档](../../AIPPT智能体技术实现文档.md)。
 
+旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+
 # 连续修改的历史预览与按轮找回 AG03d
 
 日期：2026-11-30。完成任务后继续修改，原始要求、补充问答与公开结果仍完整保存在子任务的冻结上下文中。新任务不再每次把所有前轮文本都发给模型，而是先提供有限预览，需要细节时按轮读取。
@@ -26,8 +28,8 @@ presentation@5 增加可选 recall 阶段与 deck-context@1。原 v1–v4 工作
 
 读取结果与其他工具一样保存为步骤观察，任务中断后复用已有记录。完整实现见 [conversation.py](../src/pptflow/agent/conversation.py)、[工具注册](../src/pptflow/agent/tools.py)和 [运行时方法](../agent-skills/deck-context/SKILL.md)。
 
-[测试与网页证据](../../experiments/agent-conversation-20261130/README.md)覆盖长记录预览、分页问答、被省略轮次找回、旧工具范围和恢复；通过本机接口夹具实际运行第七轮找回第二轮、改单页和 PPTX 编译。本轮未调用外部模型、生图或 Office。
+测试与网页证据（归档原路径：`experiments/agent-conversation-20261130/README.md`）覆盖长记录预览、分页问答、被省略轮次找回、旧工具范围和恢复；通过本机接口夹具实际运行第七轮找回第二轮、改单页和 PPTX 编译。本轮未调用外部模型、生图或 Office。
 
-后续 [真实业务首轮验证](../../experiments/agent-conversation-live-20261130/README.md)曾遇连续 502；现已定位主 Agent 启用 JSON mode 却缺少明确 JSON 指令的问题，修复后 [七轮真实修改全部通过](../../experiments/provider-compatibility-20261130/README.md)，不再仅以夹具结果作为验收。
+后续 真实业务首轮验证（归档原路径：`experiments/agent-conversation-live-20261130/README.md`）曾遇连续 502；现已定位主 Agent 启用 JSON mode 却缺少明确 JSON 指令的问题，修复后 七轮真实修改全部通过（归档原路径：`experiments/provider-compatibility-20261130/README.md`），不再仅以夹具结果作为验收。
 
 decisionContextVersion: 1 从工作流目录移除重复 inputSchema；当前新任务固定 v2，继续精简并增加明确 JSON 输出指令。参数 Schema、方法、工具范围和本地校验保留。无标记和 v1 的旧请求保持原形态，已保存记录不改写。目录精简本身没有解决 502，补齐 JSON mode 的必要指令后真实业务已验证通过。

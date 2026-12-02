@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "provider": "provider.local.json",
+  "seedPlan": "../../work/planning-input.json",
+  "instruction": "保持已核实主张、来源、数据和模板，优化五页主文与一页附录的叙事、标题和讲稿。用主张绑定数值，不新增事实或年度数据。",
+  "imports": [],
+  "theme": null,
+  "layouts": null,
+  "stopAfter": "audit",
+  "editProbe": true
+}

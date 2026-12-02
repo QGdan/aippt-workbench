@@ -1,0 +1,26 @@
+# 当前开发与交付入口
+
+启动、业务流程和限制见[项目入口](../README.md)及[技术实现](../AIPPT智能体技术实现文档.md)。默认工作流为presentation@14，任务状态记录在[development-workflow.json](development-workflow.json)。
+
+| 入口 | 用途 |
+| --- | --- |
+| `package-aippt.py` | 按项目版本生成干净源码包与逐文件哈希，不复制用户文稿或运行数据 |
+| `check-release-package.py` | 解压源码包，核对文档链接、编译、启动和模板资源，复用本机依赖 |
+| `build-design-library.py` | 构建设计样稿 |
+| `build-template-library.py` | 构建模板库；`--refresh-previews`通过PowerPoint刷新真实页图 |
+| `build-template-packs.py` | 整理模板包清单与原型 |
+| `check-template-library-browser.cjs` | 浏览器验证模板浏览与选择 |
+| `check-template-studio-live.cjs`、`check-themed-studio-live.cjs` | 通过网页模型连接验证原生制作、主题与指定页精修 |
+| `collect-template-studio.py`、`collect-themed-studio.py` | 收集对应真实任务的实际文件验收摘要 |
+| `check-desktop-save.ps1` | 检查桌面保存往返 |
+
+根目录执行：
+
+```powershell
+python -B -X utf8 workflow/package-aippt.py
+python -B -X utf8 workflow/check-release-package.py
+```
+
+真实模型脚本使用正在运行的网页工作台API与内存中的连接，不读取凭据或替换模型。`check-*-live.cjs`会实际调用模型并写入本地`experiments/`；重复执行前先检查目标目录及已有任务。常规清理无需重新生成PPT。
+
+[当前验收摘要](evidence/current/)随源码保存；完整文稿、页图和请求记录仅保留本机。旧脚本及技术路线产物已进入[本地恢复包](../archive/README.md)。

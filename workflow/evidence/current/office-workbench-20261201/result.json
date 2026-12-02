@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "projectUrl": "http://127.0.0.1:8080/p/4f64f4a11160448f829b6cf69dbc1ec1/",
+  "workflow": "presentation@8",
+  "model": "gpt-6.1-sol",
+  "realPowerPointSave": true,
+  "importedSource": true,
+  "aiContinued": true,
+  "stageCount": 10,
+  "manualRibbonRemoved": true,
+  "mergedPlanning": true,
+  "layoutWidths": [
+    1440,
+    1024,
+    768,
+    390
+  ],
+  "browserErrors": [],
+  "runs": {
+    "url": "http://127.0.0.1:8080/p/4f64f4a11160448f829b6cf69dbc1ec1/",
+    "upload": "ade30e41c90c45798aa5a36876c1ffdf",
+    "outline": "0d63051a04dd48fe9e94b908f1a390e0",
+    "chat": "5b3d49e45677457fb6a069d6365ac803",
+    "compose": "ab7546b280364a7f81bc9ce84c9cd689",
+    "desktopSaved": true,
+    "import": "d94f593c5eae4fe0beb398227cd51ff7",
+    "revise": "09a7ece440654760b8cb7609575fd4bc",
+    "render": "84b71e88a87640ae956147ddedfe0d7d"
+  },
+  "buildId": "20261201T071814-b2df5b9a"
+}

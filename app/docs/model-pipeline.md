@@ -1,10 +1,12 @@
 > 历史与兼容接口记录。当前产品流程和范围以 [交付说明](../../交付说明.md) 及 [技术文档](../../AIPPT智能体技术实现文档.md) 为准。以下旧界面或人工审核步骤不作为当前使用要求。
 
+旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+
 # 模型接口与可恢复任务执行
 
 当前兼容服务的协议与参数核对见 [官方文档接入核对](provider-integration.md)，真实 Agent 制作与恢复见该页的证据链接。下文保留 WF10 的 CLI 流水线契约。
 
-WF10 已完成文本提供方、模型输出契约和可恢复阶段执行。真实兼容接口 `gpt168.app` 的 `gpt-6.1-sol` 已完成六页规划、Office及浏览器验证；实际供应商回传用量与范围见[阶段报告](../../workflow/evidence/WF10-review.md)。真实稿在 `experiments/wf10-real-model/`，本地故障夹具在 `experiments/wf10-pipeline-smoke/`；`work/`保留WF09比较基线。
+WF10 已完成文本提供方、模型输出契约和可恢复阶段执行。真实兼容接口 `gpt168.app` 的 `gpt-6.1-sol` 已完成六页规划、Office及浏览器验证；实际供应商回传用量与范围见阶段报告（归档原路径：`workflow/evidence/WF10-review.md`）。真实稿在 `experiments/wf10-real-model/`，本地故障夹具在 `experiments/wf10-pipeline-smoke/`；`work/`保留WF09比较基线。
 
 提供方使用 Python 标准库 HTTP，不增加 SDK。`app/config/provider.example.json` 提供完整模板，复制为同目录 `provider.local.json`，填写模型名、请求地址和密钥环境变量名。配置只保存环境变量名，密钥来自运行进程的环境。新设的用户/系统环境变量需让运行进程重新继承；不要把密钥写进 JSON、参数或聊天。
 
@@ -64,4 +66,4 @@ $env:PPT_MODEL_API_KEY = [System.Net.NetworkCredential]::new('', $pptCredential)
 
 `run` 返回 `failed/needs_visual_review` 时退出码为1；命令输入错误为2；达到指定阶段为0。阶段失败不代表来源文件已回滚：已成功的导入和计划修订保留，可用构建指针保持原稿。
 
-真实模型与本地恢复接线见 [阶段报告](../../workflow/evidence/WF10-review.md)。`workflow/run-wf10-local-smoke.py` 是显式本地模拟服务器加实际 Office 的一次性实验；结果可按隔离项目 run ID 继续验证，不能用于证明外部模型可用。WF10 当时未配置 image provider，使用已有图片和图表；当前网页 Agent 的独立生图配置与真实接入见 [生图说明](agent-images.md)。文档与JSON Schema定义提供方/流水线配置，图像生成不与文本接口混用。
+真实模型与本地恢复接线见 阶段报告（归档原路径：`workflow/evidence/WF10-review.md`）。`workflow/run-wf10-local-smoke.py` 是显式本地模拟服务器加实际 Office 的一次性实验；结果可按隔离项目 run ID 继续验证，不能用于证明外部模型可用。WF10 当时未配置 image provider，使用已有图片和图表；当前网页 Agent 的独立生图配置与真实接入见 [生图说明](agent-images.md)。文档与JSON Schema定义提供方/流水线配置，图像生成不与文本接口混用。

@@ -1,0 +1,43 @@
+{
+  "status": "passed",
+  "version": "1.6.0",
+  "workflow": "presentation@13",
+  "model": "gpt-6.1-sol",
+  "imageModel": "gpt-image-2.6",
+  "realConfiguredModel": true,
+  "syntheticBusinessData": true,
+  "pages": 3,
+  "renderer": "Microsoft PowerPoint",
+  "templateWorkspace": true,
+  "nativeToolKinds": [
+    "chart",
+    "table",
+    "icon"
+  ],
+  "reviewedPages": 3,
+  "repairedPages": 2,
+  "remainingIssues": 0,
+  "pptxSha256": "406d55661e7736800593c92703c23edba83d3b8a9be944c9988fba86ec6ab952",
+  "masters": 2,
+  "layouts": 3,
+  "nativeChartValues": [
+    [
+      32.0,
+      51.0,
+      68.0,
+      87.0
+    ],
+    [
+      40.0,
+      50.0,
+      65.0,
+      80.0
+    ]
+  ],
+  "nativeDataLabels": true,
+  "sourceDatasetBound": true,
+  "picturePlaceholderMapped": true,
+  "reportPeriodColumnPreserved": true,
+  "notesUnchanged": true,
+  "realGeneratedCoverImage": true
+}

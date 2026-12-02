@@ -1,5 +1,7 @@
 # 科研主题、角色模板与离线预览
 
+旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+
 当前主题是 `research-editorial@1`，画布 960×540 pt。主题定义微软雅黑、深绿/浅纸色、两色数据系列和固定字号；布局库 `research-editorial@1` 定义六种角色。布局模板实例化为已有的 DeckSpec，继续使用同一个 PPTX 编译器。
 
 | 角色 | 内容槽位 | 主要容量约束 |
@@ -61,6 +63,6 @@ node app/node/preview/check.cjs workflow/evidence/WF07-browser-input.json
 
 配置中的 `html`、`spec`、`output` 和 `edge` 需要指向目标构建与本机工具。脚本回查对象 ID、类型、顺序、pt 坐标、图片解码、导航、手机比例及横向边界，测量文字并输出截图。`browser-check.json` 绑定 HTML、规格和检查器哈希；不是最终 PPT 的视觉签字。实际 Office PNG、PDF、编辑副本及逐页检查仍使用原来的 render/audit 流程。
 
-本阶段交付和限制见 [WF07 检查报告](../../workflow/evidence/WF07-review.md)。当前WF08资料解析、WF09证据规划、WF10模型调用和WF12完整交付已验证；自动拆页仍未实现。
+本阶段交付和限制见 WF07 检查报告（归档原路径：`workflow/evidence/WF07-review.md`）。当前WF08资料解析、WF09证据规划、WF10模型调用和WF12完整交付已验证；自动拆页仍未实现。
 
-compose会把页面实际`layoutId`保存到DeckSpec，后续revise使用同一目录的相应槽位容量；role仍表示封面、方法、结果等页面角色。见[WF12实例](../../experiments/wf12-complete-report/README.md)。
+compose会把页面实际`layoutId`保存到DeckSpec，后续revise使用同一目录的相应槽位容量；role仍表示封面、方法、结果等页面角色。见WF12实例（归档原路径：`experiments/wf12-complete-report/README.md`）。

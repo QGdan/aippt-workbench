@@ -1,0 +1,30 @@
+[
+  {
+    "id": "business-review",
+    "pptxSha256": "958723cce52bff944b9757f4bb455314bb9710a50186737a139a65a52920150b",
+    "renderer": "Microsoft PowerPoint COM",
+    "status": "completed",
+    "pages": 10
+  },
+  {
+    "id": "editorial-story",
+    "pptxSha256": "b57b5251cad8ad1ea9efb565d5f055b66a80f06dde63773179b4a40190ecd9f8",
+    "renderer": "Microsoft PowerPoint COM",
+    "status": "completed",
+    "pages": 10
+  },
+  {
+    "id": "product-proposal",
+    "pptxSha256": "c3a76064df58e241c8937954079267812891a2943907c206c6bb6906a74de9cf",
+    "renderer": "Microsoft PowerPoint COM",
+    "status": "completed",
+    "pages": 10
+  },
+  {
+    "id": "research-defense",
+    "pptxSha256": "e10f4f67e4fdacdeacc6d3e4aea73a8ca4f6e35ae2bddab2552016f30757eccd",
+    "renderer": "Microsoft PowerPoint COM",
+    "status": "completed",
+    "pages": 10
+  }
+]

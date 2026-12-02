@@ -1,0 +1,15 @@
+{
+  "version": "1.7.1",
+  "scope": "source organization and local archive cleanup",
+  "historicalSourceSnapshots": 9,
+  "historicalSnapshotsReconstructedFromReleaseArchives": true,
+  "localRecoveryBundleVerified": true,
+  "recoveryBundleTrackedInGit": false,
+  "retiredFilesRemoved": 61923,
+  "retiredBytesRemoved": 5428357648,
+  "localRecoveryBundleBytes": 742188340,
+  "protectedProjectSpecsUnchanged": 30,
+  "runtimeServiceRestarted": false,
+  "modelCallsRepeated": false,
+  "credentialsTrackedInGit": false
+}

@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "styleCount": 3,
+  "stages": 12,
+  "fullPolishMethodVisible": true,
+  "layoutWidths": [
+    1440,
+    1024,
+    768,
+    390
+  ],
+  "errors": []
+}

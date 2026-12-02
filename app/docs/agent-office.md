@@ -1,5 +1,7 @@
 > 历史与兼容接口记录。当前产品流程和范围以 [交付说明](../../交付说明.md) 及 [技术文档](../../AIPPT智能体技术实现文档.md) 为准。以下旧界面或人工审核步骤不作为当前使用要求。
 
+旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+
 # Agent 按需导出 PDF 与 Office 检查 AG04b
 
 日期：2026-11-30。任务现在可在同一 Agent / Skill 执行器中生成当前稿的实际 PDF 和逐页 PNG，复用已有编译、PowerPoint 脚本、桌面互斥及恢复机制。普通 PPTX 任务无需运行 Office。
@@ -45,6 +47,6 @@ Office 已产生完整结果，但服务尚未登记构建或步骤时退出，`
 
 ## 验证与限制
 
-[9 项导出定向测试](../tests/test_agent_office.py)覆盖最低交付要求、文件复用、登记前中断恢复、环境等待、修改后 PDF 失效、Office 文字问题定位、篡改证据、旧工具范围、幂等兼容及外部人工修改保护。相关测试和真实浏览器 / PowerPoint 记录见 [本轮证据](../../experiments/agent-office-20261130/README.md)。
+[9 项导出定向测试](../tests/test_agent_office.py)覆盖最低交付要求、文件复用、登记前中断恢复、环境等待、修改后 PDF 失效、Office 文字问题定位、篡改证据、旧工具范围、幂等兼容及外部人工修改保护。相关测试和真实浏览器 / PowerPoint 记录见 本轮证据（归档原路径：`experiments/agent-office-20261130/README.md`）。
 
 实际导出使用 Microsoft PowerPoint COM，需要可用的 Windows 桌面环境。本次真实验证生成了三页 PDF 与 PNG，没有调用外部模型；Office 编辑回查、视觉审核和自然语言事实独立核实未在本工具执行。文字边界只检查报告已记录的对象，不覆盖审美、所有 SVG 子对象或全部字体兼容性。正式 audit 继续沿用原条件，导出不会自动生成审核通过记录或推进 currentBuild。

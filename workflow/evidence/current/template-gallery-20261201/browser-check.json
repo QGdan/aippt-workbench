@@ -1,0 +1,43 @@
+{
+  "status": "passed",
+  "version": "1.7.0",
+  "templates": 6,
+  "previewPages": 70,
+  "checks": [
+    {
+      "width": 1440,
+      "noOverflow": true,
+      "overview": true,
+      "pageNavigation": true,
+      "escapeReturnsFocus": true
+    },
+    {
+      "width": 1024,
+      "noOverflow": true,
+      "overview": true,
+      "pageNavigation": true,
+      "escapeReturnsFocus": true
+    },
+    {
+      "width": 768,
+      "noOverflow": true,
+      "overview": true,
+      "pageNavigation": true,
+      "escapeReturnsFocus": true
+    },
+    {
+      "width": 390,
+      "noOverflow": true,
+      "overview": true,
+      "pageNavigation": true,
+      "escapeReturnsFocus": true
+    }
+  ],
+  "allPageImagesServed": true,
+  "selectionPersisted": true,
+  "downloadsAvailable": true,
+  "outlineRequestTemplateId": "research-defense",
+  "businessModelInvoked": false,
+  "jobSubmissionAbortedBeforeServer": true,
+  "browserErrors": []
+}

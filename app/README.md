@@ -15,11 +15,11 @@
 | agent-skills | 分阶段方法和上游出处 |
 | schemas | 导出的接口契约 |
 
-开发验证按改动选取：test_stage_delivery.py、test_office_bridge.py、test_revision.py；当前界面脚本为workflow/check-studio-ui.cjs，真实业务脚本为workflow/check-visual-studio-live.cjs；旧Office流程脚本已归档。真实模型脚本仅调用当前网页 API，不读取凭据。接口 Schema 用 app/pptflow.ps1 schemas 更新。
+开发验证按改动选取：test_stage_delivery.py、test_office_bridge.py、test_revision.py；当前界面脚本为workflow/check-template-library-browser.cjs，真实业务脚本为workflow/check-themed-studio-live.cjs；旧Office流程脚本已归档。真实模型脚本仅调用当前网页 API，不读取凭据。接口 Schema 用 app/pptflow.ps1 schemas 更新。
 
 [操作说明](docs/workbench.md) · [方法接入](docs/lightweight-skills.md)。旧高级任务/问答 API 为历史兼容，不是当前产品操作流程。
 
-当前1.7.0默认presentation@14，核心适配器为src/pptflow/agent/upstream_studio.py。app/vendor/ppt-master保存完整上游制作引擎、模板和许可；五阶段共享设计计划，官方原生导出及实际看图返修。旧编译器和方法保留支持历史任务与对象修改。
+当前1.7.1默认presentation@14，核心适配器为src/pptflow/agent/upstream_studio.py。app/vendor/ppt-master保存完整上游制作引擎、模板和许可；五阶段共享设计计划，官方原生导出及实际看图返修。旧编译器和方法保留支持历史任务与对象修改。
 
 1.6.1曾补充模板卡片、原生预览弹窗、整套总览及30张实际内页。build-template-library.py --refresh-previews可从当前模板PPTX刷新导图；这不是成套设计主题生成器。后续方向见docs/template-library-roadmap.md。
 

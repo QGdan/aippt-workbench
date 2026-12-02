@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "version": "1.6.0",
+  "templates": 2,
+  "layouts": 30,
+  "viewports": [
+    1440,
+    390
+  ],
+  "overviewImagesLoaded": true,
+  "selectionPersisted": true,
+  "downloadsAvailable": true,
+  "browserErrors": []
+}

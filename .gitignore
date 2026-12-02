@@ -1,0 +1,45 @@
+# Reproducible local caches and temporary files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+node_modules/
+.venv/
+/tmp/
+/.aippt/
+.pptflow.lock
+.pptflow/
+
+# Local configuration and credentials
+/app/config/*.local.json
+.env
+.env.local
+.env.*
+!.env.example
+
+# User-created workbench projects; retain on disk
+/aippt-projects/
+/examples/
+/work/
+/experiments/
+/AI_PPT研究交付/
+
+# Local recovery bundles and release downloads are not source history.
+/archive/*
+!/archive/README.md
+!/archive/HISTORY.md
+/dist/*
+!/dist/README.md
+
+# Keep only the converter still used by the current application.
+/PPT技术路线验证/*
+!/PPT技术路线验证/README.md
+!/PPT技术路线验证/fusion/
+/PPT技术路线验证/fusion/*
+!/PPT技术路线验证/fusion/vendor/
+/PPT技术路线验证/fusion/vendor/*
+!/PPT技术路线验证/fusion/vendor/svg2pptx/
+
+# Publish concise validation evidence, not old project copies or request logs.
+/workflow/evidence/*
+!/workflow/evidence/current/

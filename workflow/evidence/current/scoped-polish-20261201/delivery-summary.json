@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "workflow": "presentation@11",
+  "model": "gpt-6.1-sol",
+  "realConfiguredModel": true,
+  "pages": 3,
+  "reviewedPages": 1,
+  "repairedPages": 1,
+  "remainingIssues": 0,
+  "otherPagesUnchanged": true,
+  "selectedPageRestored": true,
+  "originalProjectUnchanged": true,
+  "browserErrors": [],
+  "version": "1.4.0",
+  "renderer": "Microsoft PowerPoint",
+  "untouchedPptxPages": [
+    1,
+    2
+  ],
+  "notesUnchanged": true,
+  "pptxSha256": "a606fde9f125ec23354117a4b32fa377a0c723eda0f4b6168e619f92d0fa35dc"
+}

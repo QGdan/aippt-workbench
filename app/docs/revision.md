@@ -1,8 +1,10 @@
 > 历史与兼容接口记录。当前产品流程和范围以 [交付说明](../../交付说明.md) 及 [技术文档](../../AIPPT智能体技术实现文档.md) 为准。以下旧界面或人工审核步骤不作为当前使用要求。
 
+旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+
 # 页级与对象级修订
 
-WF11使用 `RevisionPatch` 在当前 `project.json` 上发布新修订。它复用原生编译、Office渲染和审核，旧PPTX与当前可用构建指针保持到新稿审核通过。真实六页改稿、合成数据稿及范围见[阶段报告](../../workflow/evidence/WF11-review.md)。
+WF11使用 `RevisionPatch` 在当前 `project.json` 上发布新修订。它复用原生编译、Office渲染和审核，旧PPTX与当前可用构建指针保持到新稿审核通过。真实六页改稿、合成数据稿及范围见阶段报告（归档原路径：`workflow/evidence/WF11-review.md`）。
 
 ## 当前运行方式
 
@@ -58,8 +60,8 @@ WF11使用 `RevisionPatch` 在当前 `project.json` 上发布新修订。它复�
 
 updateData后复核现有主张绑定与计算，数值不一致会拒绝发布。自由文字、表格措辞及没有绑定的数值仍需人工事实审阅，结构校验不能证明自然语言正确。本轮真实报告数值保持不变，数据更新用明确标注的合成样例测试。
 
-可用构建切换复用已有命令：`audit --project PROJECT --build OLD_BUILD_ID`。只有旧稿的冻结文件、Office和视觉证据仍通过时才切换 `manifest.currentBuild`，当前 `project.json`仍保留最新编辑规格；这不是编辑状态回滚。再次对新build执行audit即可返回新稿。两次切换实测见[记录](../../experiments/wf11-revision/real/build-switch.json)。
+可用构建切换复用已有命令：`audit --project PROJECT --build OLD_BUILD_ID`。只有旧稿的冻结文件、Office和视觉证据仍通过时才切换 `manifest.currentBuild`，当前 `project.json`仍保留最新编辑规格；这不是编辑状态回滚。再次对新build执行audit即可返回新稿。两次切换实测见记录（归档原路径：`experiments/wf11-revision/real/build-switch.json`）。
 
 当前每次重新编译整套PPTX，记录影响页并比较非目标页；不声称已实现页级增量ZIP写出。SVG补丁作用于模块整体，图内子路径仍需通过转换源或PowerPoint编辑。并发写入和跨文件发布时强制终止尚无事务恢复保证，保留快照后核对再继续。
 
-WF12补充：compose生成的页面保存可选`layoutId`；后续补丁优先用实际布局检查容量，避免把三栏变体按默认行式布局误判。旧页面未带layoutId时仍按role检查；如需可靠续改旧变体，应通过正确内容和目录重新compose/plan，或使用replaceSlide明确指定实际布局，不能仅凭role推断变体。见[完整案例](../../experiments/wf12-complete-report/README.md)。
+WF12补充：compose生成的页面保存可选`layoutId`；后续补丁优先用实际布局检查容量，避免把三栏变体按默认行式布局误判。旧页面未带layoutId时仍按role检查；如需可靠续改旧变体，应通过正确内容和目录重新compose/plan，或使用replaceSlide明确指定实际布局，不能仅凭role推断变体。见完整案例（归档原路径：`experiments/wf12-complete-report/README.md`）。

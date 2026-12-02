@@ -1,6 +1,8 @@
 # AIPPT 网页工作台实现技术文档
 
-2026-11-30 更新：当前界面分为文稿、资料、任务、设置，设计见 [模块化前端](aippt-frontend-design.md)。主智能体已接通 JSON 决策、制作改稿、编译预览、恢复、原任务补充续接、安全边界暂停/取消、完成后的关联修改轮次及可选结构检查与局部修复，实际接口与边界见 [执行实现说明](agent-execution.md)。AG04b 进一步接通 Agent 内按需 PDF 导出、Office 证据检查与恢复，见 [导出说明](agent-office.md)。AG05a 将独立生图配置接入生成与单页放置工具；AG05b 已接入真实模型完成两页制作与插图，实际协议及验证边界见 [生图说明](agent-images.md)和 [真实记录](../../experiments/agent-live-models-20261130/README.md)。
+旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+
+2026-11-30 更新：当前界面分为文稿、资料、任务、设置，设计见 [模块化前端](aippt-frontend-design.md)。主智能体已接通 JSON 决策、制作改稿、编译预览、恢复、原任务补充续接、安全边界暂停/取消、完成后的关联修改轮次及可选结构检查与局部修复，实际接口与边界见 [执行实现说明](agent-execution.md)。AG04b 进一步接通 Agent 内按需 PDF 导出、Office 证据检查与恢复，见 [导出说明](agent-office.md)。AG05a 将独立生图配置接入生成与单页放置工具；AG05b 已接入真实模型完成两页制作与插图，实际协议及验证边界见 [生图说明](agent-images.md)和 真实记录（归档原路径：`experiments/agent-live-models-20261130/README.md`）。
 
 Skill 扩展已提供驱动接口、方法包与冻结工作流；任务页可选择工作流、预览技能，并查看当前及历史任务实际使用的技能与工具，见 [Skill 接入说明](skill-driven-agent.md)。
 
@@ -49,15 +51,15 @@ flowchart LR
 
 ## 交付与验证
 
-通过 [启动与操作指南](workbench.md) 打开工作台。2026-11-26 的旧版验证覆盖 320、390、768、820、1024、1440 像素宽度和减少动态效果设置。Edge 与 PowerPoint 16.0 完成资料导入、三页生成、鉴权错误恢复、跨页建议拦截、换选区隐藏旧建议、空白处新增对象和文件下载。另以六页空气质量样稿完成手动编辑后自动重建、旧版本写入拦截及 Office 读回。[浏览器生成与改稿验证](../../experiments/aippt-connection-final/browser-flow/result.json) · [手动编辑验证](../../archive/maintenance-2026-11-28/experiments/aippt-manual-final/browser-check.json)
+通过 [启动与操作指南](workbench.md) 打开工作台。2026-11-26 的旧版验证覆盖 320、390、768、820、1024、1440 像素宽度和减少动态效果设置。Edge 与 PowerPoint 16.0 完成资料导入、三页生成、鉴权错误恢复、跨页建议拦截、换选区隐藏旧建议、空白处新增对象和文件下载。另以六页空气质量样稿完成手动编辑后自动重建、旧版本写入拦截及 Office 读回。浏览器生成与改稿验证（归档原路径：`experiments/aippt-connection-final/browser-flow/result.json`） · 手动编辑验证（归档原路径：`archive/maintenance-2026-11-28/experiments/aippt-manual-final/browser-check.json`）
 
-真实 gpt-6.1-sol 返回的两页规划首次因重复填写编译器管理字段失败。新增规范化函数只移除与页面字段完全一致的重复项；真实响应经此函数恢复并编排，随后由真实模型完成局部改字，应用后导出 PowerPoint/PDF，并由 Office 读回原生文字。原始模型输出保留。[真实模型记录](../../experiments/aippt-connection-final/live-result.json) · [详细检查报告](aippt-review-2026-11-26.md)
+真实 gpt-6.1-sol 返回的两页规划首次因重复填写编译器管理字段失败。新增规范化函数只移除与页面字段完全一致的重复项；真实响应经此函数恢复并编排，随后由真实模型完成局部改字，应用后导出 PowerPoint/PDF，并由 Office 读回原生文字。原始模型输出保留。真实模型记录（归档原路径：`experiments/aippt-connection-final/live-result.json`） · [详细检查报告](aippt-review-2026-11-26.md)
 
 「保存并测试」调用 `POST /api/model-test`，最多等待 20 秒，请求只包含简短 JSON 指令。模型状态区分配置可用和测试通过；HTTP 状态、错误分类和恢复提示独立返回。失败模型请求不会自动绕过代理。连接参数变更后，旧请求的成功或失败状态不得覆盖新配置的状态。并发保存时校验连接快照。
 
-[前轮工作台截图](../../experiments/aippt-usability-20261126/workbench-1440.png) · [前轮框选改稿截图](../../experiments/aippt-usability-20261126/browser-flow/proposal.png) · [旧版端到端脚本](../../archive/frontend-before-modules-20261129/workflow/run-aippt-web.cjs) · [前轮布局检查](../../experiments/aippt-usability-20261126/design-check.json)
+前轮工作台截图（归档原路径：`experiments/aippt-usability-20261126/workbench-1440.png`） · 前轮框选改稿截图（归档原路径：`experiments/aippt-usability-20261126/browser-flow/proposal.png`） · 旧版端到端脚本（归档原路径：`archive/frontend-before-modules-20261129/workflow/run-aippt-web.cjs`） · 前轮布局检查（归档原路径：`experiments/aippt-usability-20261126/design-check.json`）
 
 当前 SVG 资产以已转换的模块为工作台选择单位。[SVG 支持范围](svg-support.md) 记录编译路径。通用 PPTX 导入到工作台、任意图像分割和图像修补、跨主题的模板选择以及 WPS 实际导图属于后续接入项。真实模型的本次两页实测验证了链路可行性；更多内容类型和复杂版式仍需逐稿检查。
 
 
-当前模块版的页面与设置验证见 [效果图](../../experiments/workbench-modules-20261129/README.md)，恢复链路见 [本机夹具结果](../../experiments/agent-execution-20261129/README.md)。原单页界面脚本已归档；当前入口为 `workflow/run-agent-persistence.cjs` 和 `workflow/check-aippt-design.cjs`。
+当前模块版的页面与设置验证见 效果图（归档原路径：`experiments/workbench-modules-20261129/README.md`），恢复链路见 本机夹具结果（归档原路径：`experiments/agent-execution-20261129/README.md`）。原单页界面脚本已归档；当前入口为 `workflow/run-agent-persistence.cjs` 和 `workflow/check-aippt-design.cjs`。

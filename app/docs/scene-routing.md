@@ -1,5 +1,7 @@
 # 场景与素材路线：WF13实测结论
 
+旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+
 当前路线是证据规划、原生元素为主体、受控SVG按模块补充，再用实际PowerPoint导图和编辑结果确认。两类各6页的同稿比较没有显示简单流程图使用SVG有稳定视觉收益；原生版的文字修改步骤更少，作为本阶段推荐稿。复杂插画的适用性继续依据已有SVG支持表逐项判断，不能由本次小样本推导所有图形的质量排名。
 
 | 内容或素材 | 当前处理 | 依据与限制 |
@@ -22,4 +24,4 @@
 
 SVG里的文字可在PowerPoint直接改，但当前工程修订API只定位整个SVG模块。需要让当前project.json继续作为真值时，本轮采用修改源SVG后重新转换的方式。SVG箭头是路径，不会获得原生节点的连接语义。Office直接修改后的文件仍需作为外部修订重新接入。
 
-当前两个主题及四套同版本布局保存在[实验目录](../../experiments/wf13-scenes/README.md)及各自交付包，使用现有plan/build/preview/render/revise/audit接口。场景差异没有增加第二套编译器或新依赖。复现与证据见[WF13报告](../../workflow/evidence/WF13-review.md)和[交付入口](../../dist/wf13-scenes/README.md)。
+当前两个主题及四套同版本布局保存在实验目录（归档原路径：`experiments/wf13-scenes/README.md`）及各自交付包，使用现有plan/build/preview/render/revise/audit接口。场景差异没有增加第二套编译器或新依赖。复现与证据见WF13报告（归档原路径：`workflow/evidence/WF13-review.md`）和交付入口（归档原路径：`dist/wf13-scenes/README.md`）。

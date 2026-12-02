@@ -1,5 +1,7 @@
 # AIPPT 代码、接口与工作流检查
 
+旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+
 检查日期：2026-11-26。当前入口为本机 8080 端口。检查覆盖模型适配层、网页状态、规划器契约、局部修订、构建、预览、PowerPoint 导图和下载。
 
 ## 发现与修复
@@ -17,14 +19,14 @@
 
 ## 本次证据
 
-- [连接层测试](../../experiments/aippt-connection-final/connection-tests.log)：9 项通过，含两种实际 HTTP 协议、模型错误恢复、代理信息不泄漏、连接并发、规范化和实际规划器集成。
-- [模型执行器测试](../../experiments/aippt-connection-final/provider-pipeline-tests.log)：5 项通过，含重试、密钥脱敏、不完整响应和构建断点恢复。
-- [网页全流程](../../experiments/aippt-connection-final/browser-flow/result.json)：创建项目、导入 CSV、连接失败后恢复、生成三页、越界拒绝、选区改字、切换选区隐藏建议、空白新增文字，以及 PowerPoint/PDF 下载。模型响应来自本机测试服务。
-- [六页手动流程](../../archive/maintenance-2026-11-28/experiments/aippt-manual-final/browser-check.json)：修改后自动重建，非目标五页规格不变，旧版本写入被拒绝，Office 读回修改文字，文件下载哈希对应构建清单。
-- [真实模型](../../experiments/aippt-connection-final/live-result.json)：用户在网页配置的 gpt-6.1-sol 参与两次业务请求。首次规划输出因重复字段失败；规范化同一份真实响应后，编排与构建恢复，真实局部改字、建议应用、PowerPoint/PDF 导出和原生文字读回通过。未为恢复整稿额外调用模型。
-- [布局检查](../../experiments/aippt-connection-final/layout-review.json)：1440、1024、820、768、390、320 像素宽度无页面横向溢出、无重复 ID，导出菜单可见，减少动态效果生效。未出现浏览器脚本异常。
+- 连接层测试（归档原路径：`experiments/aippt-connection-final/connection-tests.log`）：9 项通过，含两种实际 HTTP 协议、模型错误恢复、代理信息不泄漏、连接并发、规范化和实际规划器集成。
+- 模型执行器测试（归档原路径：`experiments/aippt-connection-final/provider-pipeline-tests.log`）：5 项通过，含重试、密钥脱敏、不完整响应和构建断点恢复。
+- 网页全流程（归档原路径：`experiments/aippt-connection-final/browser-flow/result.json`）：创建项目、导入 CSV、连接失败后恢复、生成三页、越界拒绝、选区改字、切换选区隐藏建议、空白新增文字，以及 PowerPoint/PDF 下载。模型响应来自本机测试服务。
+- 六页手动流程（归档原路径：`archive/maintenance-2026-11-28/experiments/aippt-manual-final/browser-check.json`）：修改后自动重建，非目标五页规格不变，旧版本写入被拒绝，Office 读回修改文字，文件下载哈希对应构建清单。
+- 真实模型（归档原路径：`experiments/aippt-connection-final/live-result.json`）：用户在网页配置的 gpt-6.1-sol 参与两次业务请求。首次规划输出因重复字段失败；规范化同一份真实响应后，编排与构建恢复，真实局部改字、建议应用、PowerPoint/PDF 导出和原生文字读回通过。未为恢复整稿额外调用模型。
+- 布局检查（归档原路径：`experiments/aippt-connection-final/layout-review.json`）：1440、1024、820、768、390、320 像素宽度无页面横向溢出、无重复 ID，导出菜单可见，减少动态效果生效。未出现浏览器脚本异常。
 
-真实项目保存在网页项目列表，名称为「AIPPT 工作台流程演示」。[真实 PPTX](../../experiments/aippt-connection-final/live-deck.pptx) · [真实 PDF](../../experiments/aippt-connection-final/live-deck.pdf) · [实际工作台](../../experiments/aippt-connection-final/live-workbench.png)
+真实项目保存在网页项目列表，名称为「AIPPT 工作台流程演示」。真实 PPTX（归档原路径：`experiments/aippt-connection-final/live-deck.pptx`） · 真实 PDF（归档原路径：`experiments/aippt-connection-final/live-deck.pdf`） · 实际工作台（归档原路径：`experiments/aippt-connection-final/live-workbench.png`）
 
 ## Taste 界面调整
 
@@ -36,4 +38,4 @@
 
 真实模型本次验证的是两页无来源的概念稿，并未替代科研事实核验、复杂模板和长稿视觉审查。图像分割、任意 PPTX 的工作台导入、跨主题模板选择和 WPS 实际导图仍按实现文档记录为后续能力。
 
-启动方式见 [操作指南](workbench.md)。本轮浏览器脚本为 [run-aippt-web.cjs](../../archive/frontend-before-modules-20261129/workflow/run-aippt-web.cjs)、[run-wf14.cjs](../../archive/frontend-before-modules-20261129/workflow/run-wf14.cjs)。针对已配置的本机工作台，可以使用 [真实链路复现脚本](../../workflow/run-aippt-live-review.py)，需设置 PYTHONPATH 为 app/src；会新建独立项目并实际调用模型。密钥从运行中的工作台使用，不从脚本读取或落盘。
+启动方式见[操作指南](workbench.md)。本轮浏览器脚本run-aippt-web.cjs、run-wf14.cjs及真实链路复现脚本run-aippt-live-review.py均为历史脚本，原文件可从本地恢复包中的archive/frontend-before-modules-20261129/workflow/及workflow/按需提取。当前验证入口见[工作流说明](../../workflow/README.md)，真实模型通过运行中工作台的内存连接使用。

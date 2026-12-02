@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "url": "http://127.0.0.1:8080/p/128397abdb7c49068e0a1548d7623438/",
+  "workflow": "presentation@11",
+  "model": "gpt-6.1-sol",
+  "realConfiguredModel": true,
+  "pages": 3,
+  "selectedSlideId": "slide_09",
+  "reviewedPages": 1,
+  "repairedPages": 1,
+  "remainingIssues": 0,
+  "otherPagesUnchanged": true,
+  "selectedPageRestored": true,
+  "originalProjectUnchanged": true,
+  "browserErrors": [],
+  "buildId": "20261201T102809-e96cf43f",
+  "initialBuildId": "20261201T102715-b6e7d2c7",
+  "runs": {
+    "url": "http://127.0.0.1:8080/p/128397abdb7c49068e0a1548d7623438/",
+    "sourceToken": "1e2ae7ae41762c96808eb25daef9a74d5bb96a466186b4e2b02674573442054f",
+    "upload_source_0f9030ce-6c4": "538447c668ce451f88f43a5ff68ed6c7",
+    "upload_source_320230d2-bc5": "db937d305bba45dbbfceaa8f78d3a8ae",
+    "upload_source_41470c92-9d9": "1ce07f5ab95e488aaa27d7bbc04db45c",
+    "upload_source_aa3c4054-19b": "eb54edcae516431e9a2882f44fd4c826",
+    "upload_source_44cbe1a1-bce": "dbbbddff5a7742c6a02cbdeefddcdfe2",
+    "upload_source_b6ba1d8e-512": "18864ecf7c564573943d0b761c11b8bb",
+    "initialOutline": "fd507573fb3947248698e364544895ae",
+    "savedOutline": "b0becf9ec214401196d9ffc74fc6a85c",
+    "compose": "04d078dd60eb476fb64548d0b8c4b42f",
+    "requestScope": [
+      "slide_09"
+    ],
+    "polish": "d2dd8dba2a2e4c748012c751712ae102"
+  }
+}
