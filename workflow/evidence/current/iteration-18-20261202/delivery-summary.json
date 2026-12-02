@@ -36,5 +36,8 @@
   "nonTargetSlideXmlUnchanged": true,
   "textAndNotesUnchanged": true,
   "desktopSaveSimulated": true,
-  "officeProjectUrl": "http://127.0.0.1:8080/p/5e6eee4d93b9443ea49d67387e8f2ab6/"
+  "officeProjectUrl": "http://127.0.0.1:8080/p/5e6eee4d93b9443ea49d67387e8f2ab6/",
+  "quarkAuthorizationSucceeded": true,
+  "folderSearchMatches": 0,
+  "userTemplateFilesProcessed": 0
 }

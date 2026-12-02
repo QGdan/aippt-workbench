@@ -52,7 +52,7 @@ python workflow/process-template-index.py label --query 商务 --journal tmp/bus
 
 授权存储留在官方客户端，由客户端管理；项目不读取或复制Token文件。官方Skill是个人工具，平台运行时的五阶段Skill仍独立管理，不把个人Skill安装状态当作服务端已连接状态。
 
-本次已安装官方CLI 1.0.26并验证Windows原生Node能够进入登录检查；WSL子进程不能识别当前Codex环境，因此当前连接使用原生Node。可用`workflow/quark-client.py --session-input "在ppt这个文件夹里面" search --keyword ppt --search-type dir --stdout-only`发起限定目录定位；未授权时须先通过官方login完成OAuth。脚本不模拟其他Agent身份。官方个人Skill可在下轮对话发现，平台外部索引不依赖它才能启动。
+本次已安装官方CLI 1.0.26并通过Windows原生Node完成官方网页授权；定位ppt目录时搜索返回0项，实际资源范围仍待核对；WSL子进程不能识别当前Codex环境，因此当前连接使用原生Node。可用`workflow/quark-client.py --session-input "在ppt这个文件夹里面" search --keyword ppt --search-type dir --stdout-only`发起限定目录定位；未授权时须先通过官方login完成OAuth。脚本不模拟其他Agent身份。官方个人Skill可在下轮对话发现，平台外部索引不依赖它才能启动。
 
 ## 与制作链路的关系
 

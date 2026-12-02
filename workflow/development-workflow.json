@@ -6,7 +6,7 @@
   "defaultWorkflow": "presentation@14",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "长资料分段读取、缓存与上游规划正文；完整阶段事件；预览索引、视觉标注与实际精修对照。真实模型链路通过，夸克用户目录待授权。",
+  "productState": "长资料分段读取、缓存与上游规划正文；完整阶段事件；预览索引、视觉标注与实际精修对照。真实模型链路通过，夸克已授权，用户ppt目录待定位。",
   "tasks": [
     {
       "id": "office-handoff",
@@ -102,6 +102,10 @@
     },
     {
       "id": "quark-ppt-folder-authentication",
+      "status": "completed"
+    },
+    {
+      "id": "quark-ppt-folder-identification",
       "status": "pending"
     }
   ],

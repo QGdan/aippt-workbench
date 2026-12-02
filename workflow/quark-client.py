@@ -20,7 +20,7 @@ def main():
         runtime=json.loads((state/'node-runtime.json').read_text(encoding='utf-8'))
         command=['wsl','-d','Ubuntu','--',linux(runtime['node']),linux(cli),*values]
     else:command=['node',str(cli),*values]
-    result=subprocess.run(command,capture_output=True)
+    result=subprocess.run(command,capture_output=True,cwd=state)
     # Official business output is NDJSON. WSL's unrelated UTF-16 startup warnings stay out of it.
     output=result.stdout.decode('utf-8',errors='replace')
     print(output,end='')
