@@ -19,10 +19,12 @@ git clone --branch archive .\archive\local-artifacts-20261202.bundle .\tmp\legac
 
 v1.8.0已发布的Git标签保持不变；其本机源码ZIP及校验文件归档在`archive/workbench-1.8.0-20261202/`，当前发行输出以dist/README.md为准。
 
-v1.8.2源码ZIP及其校验记录归档在`archive/workbench-1.8.2-20261202/`；Git标签保持不变，当前发行版为1.9.0。
+v1.8.2源码ZIP及其校验记录归档在`archive/workbench-1.8.2-20261202/`；Git标签保持不变，当前发行版为1.10.1，入口见[发行说明](../dist/README.md)。
 
-1.9.0绿金重构方案被用户否决，其私有包、旧脚本、对应测试和源码ZIP在本机`archive/rejected-green-gold-1.9.0-20261202/`保留。v1.9.0标签不改写；当前1.9.1使用原版PPTX文字对象填充。
+1.9.0绿金重构方案被用户否决，其私有包、旧脚本、对应测试和源码ZIP在本机`archive/rejected-green-gold-1.9.0-20261202/`保留。v1.9.0标签不改写；1.9.1引入的原版PPTX文字对象填充路径继续保留，当前1.10.1同时支持SVG设计重构，能力及验证边界见[技术交接报告](../技术交接报告.md)。
 
 1.10.0恢复允许有目的的SVG设计重构，并优化生成记录。1.9.1发行ZIP在`archive/workbench-1.9.1-20261202/`保留；清理了7份可从版本ZIP重建的临时解压副本（384,830,338字节），没有删除用户文稿、私有模板或原始模型记录。
 
 当前发行版1.10.1补齐技术交接与状态一致性；1.10.0原始ZIP及其校验文件保留在`archive/workbench-1.10.0-20261202/`，对应Git标签不变。
+
+本轮文档校准前的1.10.1源码ZIP及校验文件保留在本机`archive/workbench-1.10.1-before-doc-sync-20261202/`。当前`dist/aippt-workbench-1.10.1/`重新打包并核对文档，ZIP哈希以相邻manifest.json及package-check.json为准；Git标签未改写。

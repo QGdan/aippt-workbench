@@ -6,13 +6,15 @@ PPT-master固定提交ecc52633e52b010b42cc74264500d5b8aadf170b，完整Skill与�
 
 productionProfile=ppt-master选择upstream_studio适配器；create_deck会执行共享视觉计划、按需生图、逐页SVG创作、官方检查、官方原生导出、导入对象映射及全稿看图返修。SVG是设计源；交付的是原生文字、图形、路径、图片等对象，不是整页位图。完整executor-base及需要的视觉风格、图形、图片或数据方法直接进入当前页面上下文，不只传来源链接。
 
+上述为SVG重构路径。明确选择mode=native-pptx包时，同一适配器转入native_template.py，冻结原PPTX并仅填已有文字对象，不经过SVG重建或主题替换。当前1.10.1保留两种路径，原版保持与重构质量分别验证，详见[技术交接报告](../../技术交接报告.md)。
+
 build_preview对具有匹配设计源的稿件使用同一看图重设计链路；用户已修改稿件时，旧SVG失效，改用当前Office对象的修改路径，保留用户修改。reviewSlides限制返修页。已有create_deck结果不需要再次生成。
 
 ## 替换与扩展
 
 运行配置skillRegistry可登记defaultWorkflow、workflows和skills；Skill声明的工具必须在agent/tools.py实际注册。DecisionDriver与制作适配器分别负责决策与执行。核心工具包括read_materials、generate_outline/revise_outline/save_outline、create_deck/read_slide/revise_slide、generate_image、build_preview/inspect_build/review_slide/render_office。独立pptflow.native提供python-pptx基础创建与检查能力。
 
-上游动画、TTS和视频脚本随版本保留，未接入默认网页流程；模板库提供两套30种原生版式，实际执行母版/版式/槽位契约，不宣称自动套用任意外部品牌母版。
+上游动画、TTS和视频脚本随版本保留，未接入默认网页流程；模板库提供四套设计包和两套结构版式，共70张内置预览。SVG路径实际执行母版/版式/槽位契约；本机私有原版包单独管理，不宣称自动套用任意外部品牌母版。
 
 ## 模板与数据工具
 
