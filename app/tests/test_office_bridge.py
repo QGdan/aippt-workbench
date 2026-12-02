@@ -12,6 +12,15 @@ from pptflow.audit import inspect_structure
 
 
 class OfficeBridge(GoalFixture):
+    def test_source_footer_before_title_is_not_used_as_slide_headline(self):
+        deck=native.create();page=native.add_slide(deck)
+        footer=native.add_text(page,'来源：合成演示',[40,490,600,25],size=12);footer.name='source-footer'
+        title=native.add_text(page,'外部修改后的实际标题',[40,70,700,70],size=36);title.name='main-heading'
+        native.add_text(page,'正文内容',[40,220,600,100],size=22)
+        file=native.save(deck,self.base/'footer-first.pptx');import_pptx(self.root,file,'footer-first.pptx')
+        spec=read_json(self.root/'project.json');self.assertEqual(spec['deck']['slides'][0]['headline'],'外部修改后的实际标题')
+        self.assertEqual(next(e for e in spec['deck']['slides'][0]['elements'] if e['id']=='headline')['text'],'外部修改后的实际标题')
+        self.assertEqual(sha256(file),sha256(build_project(self.root,self.config)['file']))
     def test_import_and_ai_patch_preserve_native_source_and_other_parts(self):
         deck=native.create();page=native.add_slide(deck)
         from pptx.dml.color import RGBColor

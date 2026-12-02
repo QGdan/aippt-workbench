@@ -29,7 +29,8 @@
         "editor-undo",
         "editor-redo",
         "slide-edit",
-        "office-import"
+        "office-import",
+        "template-analyze"
       ],
       "title": "Action",
       "type": "string"

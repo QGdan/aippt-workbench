@@ -23,6 +23,7 @@ STAGES = {"upload":"解析资料", "plan":"生成大纲", "patch":"保存修改"
           "ai-apply":"正在应用修改建议", "agent":"理解目标并选择行动"}
 STAGES.update({'outline-create':'生成内容大纲','outline-chat':'与AI修改大纲','outline-save':'保存大纲','editor-undo':'撤销编辑','editor-redo':'重做编辑','slide-edit':'修改页面'})
 STAGES['office-import']='导入PowerPoint/WPS修改稿'
+STAGES['template-analyze']='标注外部模板预览'
 
 
 class PersistentTasks:
@@ -68,6 +69,13 @@ class PersistentTasks:
                 raise ProjectConflict("项目已更新。刷新后再提交操作")
             catalog,_=self.catalog(load_project(self.root))
             metadata=self.task_metadata(filename,source_id,origin,catalog)
+            if action=='template-analyze':
+                ids=json.loads(data).get('ids')
+                if not isinstance(ids,list) or not ids or len(ids)>100 or any(not isinstance(id,str) or len(id)!=32 for id in ids):raise ValueError('请选择1至100条预览索引')
+                from ..template_index import TemplateIndex,directory
+                index=TemplateIndex(directory(metadata['config']))
+                metadata['templateEntries']=[index.get(id) for id in dict.fromkeys(ids)]
+                if any(not entry.get('previewFile') and not entry.get('previewUrl') for entry in metadata['templateEntries']):raise ValueError('所选模板缺少预览图，请先同步对应图片')
             if action == 'agent':
                 if request.reviewSlides:
                     ids={p.slideId for p in load_project(self.root).deck.slides}
@@ -113,7 +121,8 @@ class PersistentTasks:
                     metadata['skillBundle']=production_bundle(request.workflowRef)
                 if metadata['skillBundle']['workflow'].get('templateThemes') and request.mode=='create':
                     from ..template_library import snapshot
-                    metadata['templatePackages']=snapshot(request.templateId)
+                    outline=metadata.get('outlineSnapshot',{}).get('outline',{})
+                    metadata['templatePackages']=snapshot(request.templateId,request.goal+' '+json.dumps(outline.get('brief',{}),ensure_ascii=False)+' '+outline.get('title',''))
             if action=='ai-apply':
                 proposal=self.proposal
                 if not proposal or proposal['token']!=token or json.loads(data).get('id')!=proposal['id']:
@@ -291,9 +300,9 @@ class PersistentTasks:
         try:
             self.store.check_control(root,job['id'])
             metadata,data=self.store.request(root,job['id'])
-            if job['action']=='agent' or job['action'].startswith('outline-'):
+            if job['action']=='agent' or job['action'].startswith('outline-') or job['action']=='template-analyze':
                 from .goal import GoalRequest
-                usage=RunUsage(self.store,root,job,GoalRequest.model_validate_json(data) if job['action']=='agent' else GoalRequest(goal='大纲处理'))
+                usage=RunUsage(self.store,root,job,GoalRequest.model_validate_json(data) if job['action']=='agent' else GoalRequest(goal='模板预览标注' if job['action']=='template-analyze' else '大纲处理',maxModelRequests=max(16,len(metadata.get('templateEntries',[]))),maxActiveSeconds=max(1800,len(metadata.get('templateEntries',[]))*180)))
                 usage_token=current_run.set(usage)
                 protection_token=protected_changes.set(metadata.get('manualChanges',[]))
             folder=self.store.folder(root,job['id'])
@@ -321,6 +330,12 @@ class PersistentTasks:
             if action=='agent':
                 from .goal import GoalRequest, run_goal
                 result=run_goal(self,job,GoalRequest.model_validate_json(data),metadata,catalog,model_key)
+            elif action=='template-analyze':
+                from ..template_index import analyze
+                from .tools import ToolContext
+                from .goal import GoalRequest
+                ctx=ToolContext(self,job,'template-index',model_dir,GoalRequest(goal='标注模板预览'),initial['brief'],initial,metadata,catalog,model_key)
+                result=analyze(ctx,[entry['id'] for entry in metadata['templateEntries']])
             elif action.startswith('outline-'):
                 from ..planning.draft_models import OutlineGenerateRequest,OutlineChatRequest,OutlineSaveRequest
                 from .tools import ToolContext,TOOLS
@@ -392,7 +407,7 @@ class PersistentTasks:
                     lambda result:[root/'builds'/built['buildId']/'preview/index.html'],True)
                 result={**(preview if action=='build' else result),'buildId':built['buildId']}
             messages={'parsed':'资料已导入','outline_ready':'大纲已生成，可与AI继续修改或生成PPT','outline_updated':result.get('summary','大纲已更新'),'planned':'大纲和页面已更新','revised':'局部修改已保存',
-                      'generated':'PPTX 和浏览器预览已生成','rendered':'PowerPoint 导图和 PDF 已生成','suggested':'修改建议已生成',
+                      'generated':'PPTX 和浏览器预览已生成','rendered':'PowerPoint 导图和 PDF 已生成','suggested':'修改建议已生成','templates_indexed':'模板预览标签已保存',
                       'goal_completed':result.get('summary','目标已完成')}
             status = 'waiting_input' if result['status']=='needs_input' else 'completed' if result['status'] in messages else 'attention'
             settle('run.waiting_input' if status=='waiting_input' else 'run.completed',status=status,
@@ -400,7 +415,7 @@ class PersistentTasks:
             if model_snapshot and self.model:
                 self.model.succeeded(*model_snapshot)
         except RunLimit as exc:
-            settle('run.limit_reached',status='attention',message=str(exc),
+            settle('run.limit_reached',status='attention' if job['action']=='agent' else 'interrupted',message=str(exc),
                 result=dict(status='request_limit',summary=str(exc)))
         except TaskStopped:
             settle('run.interrupted',status='interrupted',message='执行已停止，进度已保存')

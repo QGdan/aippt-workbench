@@ -62,7 +62,8 @@ function activateView(view, updateURL = true) {
 }
 
 function showSetting(name) {
-  if (!["main", "image", "appearance", "skills", "design", "templates"].includes(name)) name = "main";
+  if (!["main", "image", "appearance", "skills", "design", "templates", "template-index"].includes(name)) name = "main";
+  if(name==='template-index'&&typeof loadTemplateIndex==='function')loadTemplateIndex();
   if(name==='templates'&&typeof loadTemplateLibrary==='function')loadTemplateLibrary();
   if(name==='design'&&typeof loadDesignLibrary==='function')loadDesignLibrary();
   if(name==='skills'&&typeof loadStageSkills==='function')loadStageSkills();
@@ -123,7 +124,7 @@ function updateTaskNavigation(message, kind) {
 }
 
 function taskRow(task, open = false) {
-  const names = {agent:"AI 制作", "ai-plan":"生成初稿", "ai-revise":"AI 框选修改", "ai-apply":"应用修改建议", patch:"删除对象", build:"构建预览", render:"导出 PDF", upload:"导入资料", plan:"载入规划",'outline-create':'生成大纲','outline-chat':'讨论大纲','outline-save':'保存大纲','office-import':'导入桌面修改稿','editor-undo':'撤销修改','editor-redo':'重做修改'};
+  const names = {agent:"AI 制作", "ai-plan":"生成初稿", "ai-revise":"AI 框选修改", "ai-apply":"应用修改建议", patch:"删除对象", build:"构建预览", render:"导出 PDF", upload:"导入资料", plan:"载入规划",'outline-create':'生成大纲','outline-chat':'讨论大纲','outline-save':'保存大纲','office-import':'导入桌面修改稿','editor-undo':'撤销修改','editor-redo':'重做修改','template-analyze':'模板预览标注'};
   const statuses = {running:"执行中", completed:"已完成", paused:"已暂停", cancelled:"已取消",waiting_input:"等待补充", attention:"待处理", failed:"未完成", interrupted:"已中断", waiting_credentials:"等待模型", waiting_environment:"等待环境", needs_reconcile:"版本已变化"};
     const row = node("details", undefined, "task-row");
     row.dataset.runId = task.id;
@@ -189,7 +190,17 @@ function renderTaskTrace(trace,target) {
     if(report.reviewSlides)detail.append(node('p','本次仅精修选定的 '+report.reviewSlides.length+' 页，整稿共 '+report.deckPages+' 页。'));
     detail.append(node('p','已根据'+(report.renderer==='Microsoft PowerPoint'?'实际 PowerPoint 页图':'浏览器预览页图（Office 效果未验证）')+'诊断并复查；'+(report.remainingIssues.length?'仍有 '+report.remainingIssues.length+' 项待改善。':'本轮未记录未解决的错误或警告。')));
     const list=node('ul');for(const change of trace.polishChanges||report.changes)list.append(node('li',change.slideId+' · 第 '+change.round+' 轮 · '+change.operations+' 项局部操作'));detail.append(list);
-    for(const issue of report.remainingIssues)detail.append(node('p',issue.slideId+' / '+(issue.elementId||'页面')+'：'+issue.problem+' → '+issue.fix));target.append(detail);
+    for(const issue of report.remainingIssues)detail.append(node('p',issue.slideId+' / '+(issue.elementId||'页面')+'：'+issue.problem+' → '+issue.fix));
+    const rounds=(report.visualRounds||[]).filter(round=>round.images?.length);
+    if(rounds.length>1){
+      const compare=node('details',undefined,'polish-comparison');compare.append(node('summary','查看修改前后实际页图'));
+      const first=rounds[0],last=rounds.at(-1),scope=new Set(report.reviewSlides||last.images.map(p=>p.slideId)),select=node('select');select.setAttribute('aria-label','选择要比较的页面');
+      for(const image of last.images.filter(p=>scope.has(p.slideId))){const option=node('option',image.title||image.slideId);option.value=image.slideId;select.append(option);}
+      const panels=node('div',undefined,'polish-comparison-grid');
+      const render=()=>{panels.replaceChildren();for(const [label,round] of [['修改前',first],['修改后',last]]){const page=round.images.find(p=>p.slideId===select.value);if(!page)continue;const panel=node('div');panel.append(node('h4',label));const image=node('img');image.src=prefix+page.url;image.alt=label+'：'+(page.title||page.slideId);image.loading='lazy';panel.append(image);panels.append(panel);}};
+      select.addEventListener('change',render);compare.addEventListener('toggle',()=>{if(compare.open)render();});compare.append(select,panels,node('p','来自各轮实际PowerPoint导图，可对照检查；存在对照图不代表所有问题均已解决。','muted'));detail.append(compare);
+    }
+    target.append(detail);
   }
   if (trace.buildId) {
     const download=node('a','下载 PPTX','text-link');download.href=prefix+'/artifacts/'+encodeURIComponent(trace.buildId)+'/deck.pptx';target.append(download);

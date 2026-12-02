@@ -108,6 +108,13 @@ class TaskStore:
             value = dict(id=run_id, action=action, status="running", stage=title, revision=1,
                          expectedToken=token, requestSha256=sha256(folder/'request.json'),
                          createdAt=now(), updatedAt=now(), lastSeq=1)
+            if action in ('outline-create','outline-chat','template-analyze'):
+                if action=='template-analyze':count=len(metadata.get('templateEntries',[]))
+                else:
+                    from math import ceil
+                    original=read_json(Path(root)/'project.json')
+                    count=sum(ceil(sum(len(b.get('text','')) for b in document['blocks'])/12000) for document in original['documents'])+8
+                value.update(requestLimit=max(16,count),activeLimit=max(1800,count*180))
             if metadata.get('taskGoal'):
                 value['goal'] = metadata['taskGoal']
             if action=='agent':
@@ -357,6 +364,8 @@ class TaskStore:
                 raise ProjectConflict("项目已更新，不能直接应用旧任务")
             metadata, data = self.request(root, run_id)
             fields = {}
+            if job['action']!='agent' and (job.get('result') or {}).get('status')=='request_limit':
+                fields.update(requestLimit=(job.get('requestLimit') or 16)*2,activeLimit=(job.get('activeLimit') or 1800)*2)
             if job['action']=='agent':
                 parameters=json.loads(data)
                 if parameters.get('automatic') and 'maxModelRequests' not in parameters and (metadata.get('outlineSnapshot') or studio_enabled(metadata)):

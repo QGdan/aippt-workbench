@@ -11,7 +11,7 @@ from ..contracts import Model,load_project,contained
 from ..runtime import APP,read_json,write_json,write_bytes,sha256,run
 from ..providers.text import generate,ProviderConfig
 from ..planning.pages import page_materials
-from .polish import rendered_pages
+from .polish import rendered_pages,visual_round
 from .native_workspace import NativeObject,object_catalog,template_contract,apply_template,materialize_objects,export_bindings
 from ..template_library import prototype,summary as pack_summary,install_theme
 
@@ -318,6 +318,7 @@ def studio(ctx,source=None,revisions=None):
             shutil.copyfile(saved['path'],destination);authored.append(dict(slideId=page['slideId'],svg=design_svg(destination.read_text(encoding='utf-8'),assets)))
         (initial/'notes'/f'{index:03d}.md').write_text(page.get('notes',''),encoding='utf-8')
     current=initial;reviews={};changes=requested_changes;exported=None;last_images=None
+    visual_rounds=[visual_round(before,pages,0)] if before else []
     for round_number in range(1,4):
         stage=root/f'round-{round_number:02d}';stage.mkdir(exist_ok=True)
         def convert():
@@ -331,6 +332,7 @@ def studio(ctx,source=None,revisions=None):
         local=replace(ctx,name=ctx.name+':upstream-render-'+str(round_number),folder=stage,spec=load_project(ctx.root).model_dump(mode='json'),metadata={**ctx.metadata,'_polishing':True})
         progress('refinement','查看全稿构图与实际PowerPoint页图',round=round_number)
         exported=rendered_pages(local);last_images=Path(exported['images'])
+        visual_rounds.append(visual_round(exported,pages,round_number))
         sheet=stage/'contact-sheet.png';width=900;columns=2;rows=(len(pages)+1)//2
         canvas=Image.new('RGB',(width*columns,rows*535),'#E8EBEF');draw=ImageDraw.Draw(canvas)
         for index,page in enumerate(pages):
@@ -367,6 +369,7 @@ def studio(ctx,source=None,revisions=None):
     report.update(templateWorkspace=workspace,templates=[dict(slideId=p['slideId'],path=p['template']) for p in direction['pages']],nativeToolCalls=native_calls)
     if theme_pack:report['templatePackage']={k:theme_pack[k] for k in ('id','title','revision','resourceHash')}
     report['methods']=[dict(ref=f"{s['skillId']}@{s['revision']}",title=s['title']) for s in ctx.metadata.get('skillBundle',{}).get('skills',[]) if s['skillId']=='ppt-deck-editor'] or report['methods']
+    report['visualRounds']=visual_rounds
     write_json(folder/'polish-report.json',report)
     snapshot=dict(projectToken=token,project=str(current.relative_to(ctx.root)),direction=direction,outline=outline,assets=assets,templateWorkspace=workspace,datasetBindings=dataset_bindings)
     if theme_pack:snapshot['templatePack']=theme_pack

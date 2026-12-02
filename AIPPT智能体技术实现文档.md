@@ -1,6 +1,6 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本1.7.1 · 2026-12-02 · 当前交付
+版本1.8.0 · 2026-12-02 · 当前交付
 
 ## 1. 产品与架构
 
@@ -106,7 +106,7 @@ reviewSlides只限制本次诊断与重设计页，其他页复用已有SVG。up
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包 dist/aippt-workbench-1.7.1/aippt-workbench-1.7.1.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包 dist/aippt-workbench-1.8.0/aippt-workbench-1.8.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
@@ -157,3 +157,14 @@ native_workspace.py为原生图表和表格接收主题，统一系列、表头�
 ## 1.7.1源码与归档整理
 
 历史源码发行包重建为v1.0.0至v1.7.0的Git提交与标签，导入时间不冒充原始开发时间。旧实验、早期技术路线和原发行包经过文件对象校验后纳入本地去重恢复包；不上传材料、请求记录、凭据和用户文稿。当前摘要统一在workflow/evidence/current，完整近期验收文件保留本地experiments。源码克隆首次启动创建干净默认文稿，保留运行中的内存连接与用户项目。打包与解压检查从pyproject.toml读取版本。
+
+
+## 1.8资料理解、预览索引与精修对照
+
+长段落先按字符位置分段，不再丢失8,000字符以后的结尾。可解析文字超过单次上下文时逐段生成带原文引用的笔记，保存收据与源内容缓存；全部段落读取后再合并。笔记按源内容和模型配置复用，聊天时另取相关原文片段。摘要是压缩表达，不声明保留全部细节；materialReading记录可解析字符覆盖和full/summarized模式。长资料任务按实际规模分配请求和执行时间，达到限制后保留进度继续。
+
+planning方法冻结加载plan-core.md与strategist.md正文及SHA256；上游确认服务器、人工审批与多Agent交接不进入平台流程。阶段事件读取所有stage.*，补齐production/refinement/delivery名称与Skill关联。
+
+外部预览索引与制作包分离，详见app/docs/external-template-index.md。索引使用SQLite和独立缩略图，不保存整套外部PPT。按标准化像素哈希共享标注，视觉标签由当前网页主模型基于实际图片生成。JSONL增量导入和待处理队列支持较大清单；云端处理节点可导出标签与HTTPS预览引用。本轮尚未对用户100GB夸克目录完成授权或全库处理，不据此声称外部模板已适配制作。
+
+精修报告visualRounds记录各轮实际Office图片和哈希，网页按目标页显示修改前后对照。导入外部PPT时优先使用标题对象，再从页面上部选择展示标题，避免把文件绘制顺序中的页脚误作标题；原PPT仍是导出权威。

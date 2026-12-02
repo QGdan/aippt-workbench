@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "desktop": true,
+  "mobile": true,
+  "searchByVisualLabel": true,
+  "emptyState": true,
+  "previewDialogKeyboard": true,
+  "noHorizontalOverflow": true,
+  "modelCalls": false,
+  "pageErrors": []
+}

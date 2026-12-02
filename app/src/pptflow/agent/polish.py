@@ -29,6 +29,16 @@ def rendered_pages(ctx):
     return ctx.step('page-images','保存用于精修的实际页图',render,lambda r:list(Path(r['images']).glob('slide-*.png')))
 
 
+def visual_round(exported,pages,number):
+    value=dict(round=number,buildId=exported['buildId'],renderer=exported['renderer'],images=[])
+    if exported['renderer']!='Microsoft PowerPoint' or not exported.get('officeReport'):return value
+    render_id=Path(exported['officeReport']).parent.name
+    for index,page in enumerate(pages,1):
+        name=f'slide-{index:03d}.png';file=Path(exported['images'])/name
+        if file.is_file():value['images'].append(dict(slideId=page['slideId'],title=page.get('title') or page.get('headline',''),sha256=sha256(file),url=f"/artifacts/{exported['buildId']}/{name}?render={render_id}"))
+    return value
+
+
 class VisualFinding(Model):
     elementId:str|None=None
     severity:str=Field(pattern='^(error|warning|suggestion)$')
@@ -97,6 +107,7 @@ def polish_deck(ctx):
     refs=[dict(ref=m['ref'],title=m['title']) for m in methods];reviews={};changes=[];pending=None
     def progress(stage,message,**values):ctx.bench.store.update(ctx.root,ctx.job['id'],'stage.'+stage,stage=message,progress=dict(stageId=stage,skills=refs,**values))
     # Two repair opportunities, then report the final image without further edits.
+    visual_rounds=[]
     for round_number in range(1,4):
         round_folder=folder/f'round-{round_number:02d}';spec=load_project(ctx.root).model_dump(mode='json')
         catalog_path,_=ctx.bench.catalog(load_project(ctx.root));catalog=read_json(catalog_path) if catalog_path else ctx.metadata['layouts']
@@ -104,6 +115,7 @@ def polish_deck(ctx):
         progress('polish' if round_number==1 else 'review','渲染初稿，准备逐页精修' if round_number==1 else '重新渲染并核对返修页面',status='running',round=round_number)
         exported=rendered_pages(run_ctx);build_folder=ctx.root/'builds'/exported['buildId']
         baseline=read_json(build_folder/'project.json');pages=baseline['deck']['slides'];target_ids=pending if pending is not None else set(scope or [p['slideId'] for p in pages]);changed=set();scope_index=0
+        visual_rounds.append(visual_round(exported,pages,round_number))
         for index,page in enumerate(pages,1):
             if page['slideId'] not in target_ids:continue
             scope_index+=1
@@ -148,6 +160,7 @@ def polish_deck(ctx):
     final_token=sha256(ctx.root/'project.json');remaining=[dict(slideId=id,**issue) for id,r in reviews.items() for issue in r['issues'] if issue['severity']!='suggestion']
     report=dict(status='needs_attention' if remaining else 'polished',projectToken=final_token,buildId=exported['buildId'],renderer=exported['renderer'],renderLimitation=exported.get('renderLimitation'),methods=refs,reviewSlides=scope,deckPages=len(pages),
         reviewedPages=len(reviews),repairedPages=len({c['slideId'] for c in changes}),repairPasses=max((c['round'] for c in changes),default=0),changes=changes,reviews=reviews,remainingIssues=remaining,modelOpinions=True)
+    report['visualRounds']=visual_rounds
     write_json(folder/'polish-report.json',report)
     result=dict(status='generated',buildId=exported['buildId'],projectToken=final_token,reviewSlides=scope,**(dict(officeReport=exported['officeReport']) if exported.get('officeReport') else {}),polishReport=str((folder/'polish-report.json').relative_to(ctx.root)),polishStatus=report['status'],remainingIssues=len(remaining),reviewedPages=len(reviews),repairedPages=report['repairedPages'])
     write_json(folder/'result.json',result)

@@ -14,6 +14,7 @@
   <script src="/outline.js" defer></script>
   <script src="/desktop.js" defer></script>
   <script src="/templates.js" defer></script>
+  <script src="/template-index.js" defer></script>
   <script src="/progress.js" defer></script>
 </head>
 <body>
@@ -168,9 +169,17 @@
     <button type="button" data-setting="image">生图模型</button>
     <button type="button" data-setting="appearance">外观</button>
     <button type="button" data-setting="templates">模板库</button>
+    <button type="button" data-setting="template-index">外部模板索引</button>
     <button type="button" data-setting="design">风格与版式</button>
     <button type="button" data-setting="skills">阶段 Skill</button>
-  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>模板库</h2><p class="muted" id="template-library-count">选择适合内容的版式，查看封面与完整内页。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">让 AI 自动选择</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="design" aria-pressed="false">成套设计</button><button type="button" data-template-filter="layout" aria-pressed="false">结构版式</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><a class="template-return text-link" href="#outline">返回大纲制作 →</a><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">配色、字体层级与原生构图共同服务内容。生成后会自动看图精修和复查。</p></div><div id="design-library"></div></section><section id="model-dialog" class="settings-content" data-settings-panel="main">
+  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>模板库</h2><p class="muted" id="template-library-count">选择适合内容的版式，查看封面与完整内页。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">让 AI 自动选择</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="design" aria-pressed="false">成套设计</button><button type="button" data-template-filter="layout" aria-pressed="false">结构版式</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><a class="template-return text-link" href="#outline">返回大纲制作 →</a><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">配色、字体层级与原生构图共同服务内容。生成后会自动看图精修和复查。</p></div><div id="design-library"></div></section><section class="settings-content" data-settings-panel="template-index" hidden>
+  <div class="settings-heading"><h2>外部模板索引</h2><p class="muted">按预览寻找合适的设计。原始PPT保留在网盘或外部目录。</p></div>
+  <p id="external-template-count" class="muted"></p>
+  <div class="external-template-toolbar"><label><span class="sr-only">搜索模板标签</span><input id="external-template-search" type="search" placeholder="搜索场景、风格或配色，用空格组合"></label><button id="external-template-refresh" type="button" class="secondary">刷新</button><button id="external-template-label-page" type="button" class="secondary" disabled>标注本页待处理预览</button><label class="secondary external-template-import-label">导入索引清单<input id="external-template-import" type="file" accept=".json,.jsonl" class="sr-only"></label></div>
+  <div id="external-template-list" aria-live="polite"></div>
+  <div class="external-template-pagination"><button id="external-template-previous" type="button" class="secondary">上一页</button><p id="external-template-status" class="muted" role="status"></p><button id="external-template-next" type="button" class="secondary">下一页</button></div>
+  <details class="external-template-help"><summary>如何接入网盘中的模板？</summary><p>先通过官方网盘连接取得文件清单和所需预览，由处理节点生成JSON或JSONL索引。这里只导入索引与小预览，不导入整套PPT。尚未取得预览的条目会单独标记。</p><p>AI标注依据实际图片判断场景、风格、配色和页型；可编辑性、母版、动画和素材授权需要检查原件。索引标签不等于已适配制作。</p></details>
+</section><section id="model-dialog" class="settings-content" data-settings-panel="main">
   <div class="settings-heading"><h2>主模型</h2><p class="muted">用于生成演示文稿和修改框选区域。</p></div>
   <form id="model-connect">
     <p id="model-info" class="muted"></p>
@@ -251,6 +260,7 @@
   </form>
 </dialog>
 
+<dialog id="external-template-preview-dialog"><div class="template-preview-heading"><h2 id="external-template-preview-title"></h2><button id="external-template-preview-close" type="button" class="quiet-button">关闭 ×</button></div><img id="external-template-preview-image" alt=""></dialog>
 <dialog id="template-preview-dialog" aria-labelledby="template-preview-title" aria-describedby="template-preview-description">
   <div class="template-preview-heading"><div><p class="eyebrow">版式预览</p><h2 id="template-preview-title"></h2><p id="template-preview-description" class="muted"></p></div><button id="template-preview-close" type="button" class="quiet-button" aria-label="关闭模板预览">关闭 ×</button></div>
   <div class="template-preview-toolbar"><div class="segmented"><button id="template-preview-single" type="button" aria-pressed="true">逐页查看</button><button id="template-preview-overview" type="button" aria-pressed="false">整套总览</button></div><div class="template-page-controls"><button id="template-preview-previous" type="button" aria-label="预览上一版式">‹</button><span id="template-preview-count" role="status"></span><button id="template-preview-next" type="button" aria-label="预览下一版式">›</button></div></div>

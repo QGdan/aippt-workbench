@@ -375,6 +375,10 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 if path=='/api/template-library':
                     from .template_library import catalog as template_catalog
                     return self.respond(200,template_catalog())
+                if path=='/api/template-index':
+                    from .template_index import TemplateIndex,directory
+                    query=parse_qs(urlsplit(self.path).query)
+                    return self.respond(200,TemplateIndex(directory(config)).search(query.get('q',[''])[0],max(0,int(query.get('offset',['0'])[0])),min(60,max(1,int(query.get('limit',['24'])[0]))),query.get('status',['all'])[0]))
                 skill_match=re.fullmatch(r'/api/agent/skills/([A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*)',path)
                 if skill_match:
                     from .agent.inspection import skill_detail
@@ -393,7 +397,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                         events=active.store.events(active.root,run_id,after)
                         return self.respond(200,dict(events=events))
                     return self.respond(200,active.store.get(active.root,run_id))
-                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/templates.js":"templates.js", "/progress.js":"progress.js", "/style.css": "style.css"}
+                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/templates.js":"templates.js", "/template-index.js":"template-index.js", "/progress.js":"progress.js", "/style.css": "style.css"}
                 name = None
                 if path in static:
                     file = WEB / static[path]
@@ -409,6 +413,10 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     from .template_library import public_file
                     file=public_file(path)
                     if file.suffix=='.pptx':name=file.name
+                elif re.fullmatch(r'/api/template-index/[0-9a-f]{32}/preview',path):
+                    from .template_index import TemplateIndex,directory
+                    data=TemplateIndex(directory(config)).preview_bytes(path.split('/')[3])
+                    self.headers_for(200,'image/jpeg',len(data));self.wfile.write(data);return
                 elif image_match:
                     file,expected=active.generated_image(*image_match.groups())
                     if sha256(file)!=expected:raise ValueError('生成图片已改变')
@@ -443,7 +451,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 control=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/control',path)
                 followup=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/(followups|continue)',path)
                 if not path.startswith("/api/") or action not in {
-                    "upload", "plan", "patch", "build", "render", "ai-plan", "ai-revise", "ai-apply", "agent", "outline-create", "outline-chat", "outline-save", "editor-undo", "editor-redo", "slide-edit", "office-import", "office-open", "office-sync", "new-project", "model", "model-test", "model-diagnostics", "model-capability", "image-model", "settings/appearance"
+                    "upload", "plan", "patch", "build", "render", "ai-plan", "ai-revise", "ai-apply", "agent", "outline-create", "outline-chat", "outline-save", "editor-undo", "editor-redo", "slide-edit", "office-import", "office-open", "office-sync", "new-project", "model", "model-test", "model-diagnostics", "model-capability", "image-model", "settings/appearance", "template-index/import", "template-analyze"
                 } and not control and not followup:
                     return self.respond(404, {"error": "操作不存在"})
                 length = int(self.headers.get("Content-Length", "0"))
@@ -497,6 +505,11 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     return self.respond(202,active.resume_task(control[1]))
                 if action == "model":
                     return self.respond(200, model.connect(data))
+                if action=='template-index/import':
+                    from .template_index import TemplateIndex,directory
+                    entries=json.loads(data).get('entries')
+                    if not isinstance(entries,list) or len(entries)>1000 or any(not isinstance(entry,dict) for entry in entries):raise ValueError('请提供不超过1000条的索引清单')
+                    return self.respond(200,TemplateIndex(directory(config)).import_records(entries))
                 if action == "model-test":
                     return self.respond(200, model.test())
                 if action == 'model-capability':

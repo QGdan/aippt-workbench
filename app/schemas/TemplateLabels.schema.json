@@ -1,0 +1,62 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "description": {
+      "maxLength": 1200,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "scenes": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "styles": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Styles",
+      "type": "array"
+    },
+    "colors": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Colors",
+      "type": "array"
+    },
+    "layouts": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Layouts",
+      "type": "array"
+    },
+    "density": {
+      "pattern": "^(简洁|适中|密集|混合|无法判断)$",
+      "title": "Density",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "description",
+    "density"
+  ],
+  "title": "TemplateLabels",
+  "type": "object"
+}

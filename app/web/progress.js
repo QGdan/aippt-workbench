@@ -14,8 +14,9 @@ function progressContent(execution,compact=false){
   if(skills.length)box.append(node('p','当前方法：'+skills.map(s=>s.title+' '+s.ref).join(' · '),'execution-methods'));
   if(!compact){
     const stages=new Map();for(const stage of execution.stages||[])stages.set(stage.stageId,stage);
-    const names={intake:'资料理解',outline:'生成大纲','outline-refine':'讨论与保存大纲',design:'视觉与布局',draft:'页面制作',refine:'页面修改',polish:'看图精修',repair:'针对性返修',review:'返修复查',check:'质量检查',deliver:'编译与导出',office:'桌面编辑往返',visual:'插图'};
-    const list=node('div',undefined,'execution-stages');for(const stage of stages.values()){const row=node('div');row.append(node('strong',(names[stage.stageId]||stage.stageId)+' · '+({completed:'已完成',running:'执行中',reused:'已复用',error:'需调整'}[stage.status]||stage.status)),node('p',stage.message||stage.status),node('small',(stage.skills||[]).map(s=>s.title+' · '+s.ref).join(' / ')));list.append(row);}box.append(list);
+    const names={planning:'资料与大纲',production:'原生页面制作',refinement:'精修与返修',delivery:'交付与导出',intake:'资料理解',outline:'生成大纲','outline-refine':'讨论与保存大纲',design:'视觉与布局',draft:'页面制作',refine:'页面修改',polish:'看图精修',repair:'针对性返修',review:'返修复查',check:'质量检查',deliver:'编译与导出',office:'桌面编辑往返',visual:'插图'};
+    names['template-index']='模板视觉标注';
+    const list=node('div',undefined,'execution-stages');for(const stage of stages.values()){const row=node('div');row.append(node('strong',(names[stage.stageId]||stage.stageId)+' · '+({completed:'已完成',running:'执行中',reused:'已复用',error:'需调整',paused:'已暂停',interrupted:'已中断',waiting_credentials:'等待模型连接',waiting_environment:'等待运行环境'}[stage.status]||stage.status)),node('p',stage.message||stage.status),node('small',(stage.skills||[]).map(s=>s.title+' · '+s.ref).join(' / ')));list.append(row);}box.append(list);
     if(execution.pages?.length){const detail=node('details');detail.append(node('summary','查看已保存页面（'+execution.cachedPages+'）'));const pages=node('ol');for(const page of execution.pages)pages.append(node('li',page.index+'. '+page.title+' · 已缓存'));detail.append(pages);box.append(detail);}
     box.append(node('p','页面内容与布局在本机保存；接收片段不等于完整页面。继续时复用完成结果，只处理未完成步骤。','muted'));
   }

@@ -420,6 +420,8 @@ def export_schemas():
     from ..agent.goal import GoalRequest, Decision, InspectionDecision, ExportDecision, ImageDecision, ConversationDecision
     from ..agent.skills import SkillSpec, WorkflowStage, WorkflowSpec, SkillBundle, SkillInvocation, SkillDecision, InspectionSkillInvocation, InspectionSkillDecision, ExportSkillInvocation, ExportSkillDecision, ImageSkillInvocation, ImageSkillDecision, ConversationSkillInvocation, ConversationSkillDecision
     from ..agent.quality import QualityIssue, QualityCheck, QualityReport
+    from ..template_index import TemplateLabels
+    from ..planning.materials import ReadingNotes,CondensedNotes
     from ..settings import Appearance, ImageModelConfig
     for cls in (Brief, SourceRef, DocIR, ClaimLedger, ThemeSpec, DeckSpec,
                 AssetManifest, BuildManifest, RevisionPatch, OfficeSource, Project, LayoutCatalog, LayoutContent, PdfSelection, DataSelections,
@@ -428,5 +430,5 @@ def export_schemas():
                 TaskFollowup, TaskExtend, TaskRebase,MemoryItem,ProjectMemory,VisualIssue,VisualOpinion,CapabilityTest,VisualDecision,VisualSkillInvocation,VisualSkillDecision,ConversationAnswer, ConversationRound, ConversationContext,
                 InspectionDecision, InspectionSkillInvocation, InspectionSkillDecision, QualityIssue, QualityCheck, QualityReport,
                 ExportDecision, ExportSkillInvocation, ExportSkillDecision,ImageDecision,ImageSkillInvocation,ImageSkillDecision,
-                ConversationDecision,ConversationSkillInvocation,ConversationSkillDecision,DiagnosticRequest,DraftPage,DraftContent,OutlineResponse,OutlineGenerateRequest,OutlineChatRequest,OutlineSaveRequest,OutlineSnapshot):
+                ConversationDecision,ConversationSkillInvocation,ConversationSkillDecision,DiagnosticRequest,TemplateLabels,ReadingNotes,CondensedNotes,DraftPage,DraftContent,OutlineResponse,OutlineGenerateRequest,OutlineChatRequest,OutlineSaveRequest,OutlineSnapshot):
         write_json(APP / "schemas" / (cls.__name__ + ".schema.json"), cls.model_json_schema())

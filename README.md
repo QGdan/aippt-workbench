@@ -1,6 +1,6 @@
 # AIPPT 智能体工作台
 
-当前1.7.1。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。
+当前1.8.0。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。
 
 [私有源码仓库](https://github.com/QGdan/aippt-workbench) · [版本提交树](https://github.com/QGdan/aippt-workbench/commits/main/) · [版本标签](https://github.com/QGdan/aippt-workbench/tags)
 
@@ -37,4 +37,7 @@
 
 源码仓库只保存程序、内置模板、许可、当前文档和验收摘要。`aippt-projects/`、`examples/`、`work/`、`.aippt/`、`experiments/`及恢复包仅保留本机，不提交Git。首次启动会创建干净的默认文稿，已有文稿保持原位。
 
-1.7.1整理旧版本为Git标签，清理重复归档和早期依赖，统一发行脚本与当前文档。此版本不改变PPT制作流程，也未重新进行模型质量验收。
+1.7.1完成源码与归档整理；1.8.0继续改善资料理解、预览检索和精修对照。
+
+
+1.8新增长资料分段读取与缓存、上游规划正文、完整阶段记录，以及设置中的[外部模板预览索引](app/docs/external-template-index.md)。外部资源按预览建立标签与检索，不导入整套PPT；原生精修报告可以查看各轮实际页图对照。夸克账号授权和实际模板库处理另行记录，不与内置样稿验证混淆。

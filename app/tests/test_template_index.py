@@ -1,0 +1,50 @@
+"""Preview deduplication, incremental imports and resumable visual labels."""
+import json
+from io import BytesIO
+from PIL import Image
+from test_agent_goal import GoalFixture
+from pptflow.template_index import TemplateIndex,directory
+from pptflow.runtime import sha256
+
+
+class TemplateIndexTests(GoalFixture):
+    def test_duplicate_previews_share_labels_and_changed_preview_is_pending(self):
+        image=self.base/'preview.png';Image.new('RGB',(320,180),'#285f75').save(image)
+        index=TemplateIndex(self.base/'index');items=[dict(title='商务模板',pptRef='quark:ppt-'+str(i),previewFile=str(image),previewRef='quark:preview-'+str(i)) for i in range(2)]
+        self.assertEqual(index.import_records(items)['changed'],2)
+        self.assertEqual(index.import_records(items)['changed'],0)
+        records=index.search()['items'];self.assertEqual(len({r['previewHash'] for r in records}),1)
+        labels=dict(description='浅色背景的商务汇报总览',scenes=['工作汇报'],styles=['极简'],colors=['蓝白'],layouts=['流程图'],density='适中',limitations=['仅判断预览，原生编辑性未验证'])
+        index.save_labels(records[0]['previewHash'],labels,'fixture')
+        result=index.search('极简 蓝白');self.assertEqual(result['total'],2);self.assertEqual(result['stats']['tagged'],2)
+        self.assertEqual(index.search(status='pending')['total'],0)
+        self.assertEqual(index.search('%')['total'],0)
+        Image.new('RGB',(320,180),'#975323').save(image);index.import_records([items[0]])
+        changed=index.search('商务')['items'];self.assertEqual(sorted(r['status'] for r in changed),['pending','tagged'])
+
+    def test_actual_task_uses_one_preview_and_second_task_reuses_labels(self):
+        image=self.base/'preview.png';Image.new('RGB',(320,180),'#285f75').save(image)
+        index=TemplateIndex(directory(self.config));index.import_records([dict(title='预览样例',pptRef='quark:example',previewFile=str(image))]);id=index.search()['items'][0]['id']
+        labels=dict(description='合成纯色图，无可辨认模板页面',scenes=[],styles=[],colors=['蓝色'],layouts=[],density='无法判断',limitations=['不能据此判断可编辑性'])
+        bench=self.bench()
+        from unittest.mock import patch
+        def reply(config,payload,key,timeout):
+            self.assertEqual(payload['messages'][1]['content'][1]['type'],'image_url')
+            return json.dumps(dict(choices=[dict(finish_reason='stop',message=dict(content=json.dumps(labels)))])),200,'fixture'
+        with patch('pptflow.providers.text.send_model',side_effect=reply) as send:
+            bench.submit('template-analyze',sha256(self.root/'project.json'),json.dumps(dict(ids=[id])).encode(),'','','');result=self.wait(bench)
+        self.assertEqual(result['status'],'completed',result)
+        self.assertEqual(send.call_count,1)
+        with self.send([]) as send:
+            bench.submit('template-analyze',sha256(self.root/'project.json'),json.dumps(dict(ids=[id])).encode(),'','','');result=self.wait(bench)
+        self.assertEqual(result['status'],'completed',result);self.assertEqual(send.call_count,0)
+        self.assertEqual(index.get(id)['labels'],labels)
+
+    def test_inventory_pairs_preview_names_without_reading_ppt_files(self):
+        from pptflow.template_inventory import pair_inventory,local_inventory,quark_inventory
+        folder=self.base/'library';folder.mkdir();(folder/'商务方案.pptx').write_bytes(b'Not opened as a PowerPoint')
+        Image.new('RGB',(20,20),'white').save(folder/'商务方案_预览图.png')
+        values=list(pair_inventory(local_inventory(folder)))
+        self.assertEqual(len(values),1);self.assertTrue(values[0]['pptRef'].endswith('.pptx'))
+        cloud=[dict(fid='ppt',parent_fid='folder',filename='商务方案.pptx',category=4),dict(fid='image',parent_fid='folder',filename='商务方案_预览图.jpg',category=3,big_thumbnail='https://example.com/preview.jpg')]
+        value=list(pair_inventory(quark_inventory(cloud)))[0];self.assertEqual(value['pptRef'],'quark:ppt');self.assertEqual(value['previewUrl'],'https://example.com/preview.jpg')

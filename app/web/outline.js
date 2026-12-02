@@ -26,6 +26,7 @@ function renderOutlineView() {
   const deckTitle=node('input');deckTitle.value=content.title;deckTitle.maxLength=200;deckTitle.setAttribute('aria-label','大纲总标题');deckTitle.addEventListener('input',()=>{content.title=deckTitle.value;dirtyOutline();});
   const narrative=node('textarea');narrative.value=content.narrative;narrative.rows=2;narrative.maxLength=1500;narrative.setAttribute('aria-label','叙事主线');narrative.addEventListener('input',()=>{content.narrative=narrative.value;dirtyOutline();});
   el('outline-summary').append(deckTitle,labeled('叙事主线',narrative),node('p',content.pages.length+' 页 · 大纲版本 '+outlineDraft.revision,'outline-version'));
+  if(outlineDraft.materialReading?.documents.length){const reading=outlineDraft.materialReading,characters=reading.documents.reduce((n,d)=>n+(d.readCharacters||0),0);el('outline-summary').append(node('p','已读取 '+reading.documents.length+' 份资料的可解析文字，共 '+characters.toLocaleString()+' 字符'+(reading.mode==='summarized'?'；分段笔记已缓存，大纲使用压缩摘要，可按原文核对细节。':'。'),'muted'));}
   for(const [index,page] of content.pages.entries()) {
     const card=node('article',undefined,'outline-card');card.dataset.slideId=page.slideId;
     const heading=node('div',undefined,'outline-card-heading');heading.append(node('span',String(index+1).padStart(2,'0'),'outline-index'));

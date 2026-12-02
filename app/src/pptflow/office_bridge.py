@@ -53,7 +53,8 @@ def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None):
                     ident=shape.name if re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]*',shape.name) and shape.name not in used else 'object_'+'_'.join(map(str,current))
                     element=dict(id=ident,boxPt=dict(x=x,y=y,w=w,h=h))
                     if shape.has_text_frame and shape.text.strip():
-                        if first_text and 'headline' not in used and ((identity and shape.text.replace('\n','').strip()==identity['title'].replace('\n','').strip()) or (not identity and shape.name.lower() not in ('label','footer','page'))):ident='headline';element['id']=ident;first_text=False
+                        native_title=shape.name.lower() in ('headline','title') or (shape.is_placeholder and int(shape.placeholder_format.type) in (1,3))
+                        if first_text and 'headline' not in used and ((identity and shape.text.replace('\n','').strip()==identity['title'].replace('\n','').strip()) or (not identity and native_title)):ident='headline';element['id']=ident;first_text=False
                         paragraph=shape.text_frame.paragraphs[0];runs=list(paragraph.runs);font=runs[0].font if runs else paragraph.font
                         style_id='office_'+str(index)+'_'+'_'.join(map(str,current))
                         size=font.size or paragraph.font.size
@@ -87,6 +88,12 @@ def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None):
                     else:preserved+=1;continue
                     used.add(ident);elements.append(element);bindings[ident]=dict(path=list(current),transform=list(transform),name=shape.name)
             walk(native.shapes)
+            if not identity and 'headline' not in used:
+                # Export paint order can put the source footer first; prefer an upper-page display title.
+                titles=[e for e in elements if e['type']=='text' and e['boxPt']['y']<height*.35 and not re.search(r'footer|source|label|page|caption|note',e['id'],re.I)]
+                if titles:
+                    headline=max(titles,key=lambda e:(candidate['theme']['textStyles'][e['style']]['fontSize'],-e['boxPt']['y']))
+                    old_id=headline['id'];headline['id']='headline';bindings['headline']=bindings.pop(old_id);used.add('headline')
             title=identity['title'] if identity else next((e['text'] for e in elements if e['id']=='headline'),'幻灯片 '+str(index+1))
             notes=identity.get('notes','') if identity else native.notes_slide.notes_text_frame.text if native.has_notes_slide else ''
             try:background=rgb(native.background.fill.fore_color,'paper')

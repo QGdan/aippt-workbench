@@ -57,3 +57,4 @@ class OutlineSnapshot(Model):
     updatedAt: str
     runId: str
     skills: list[str]
+    materialReading: dict | None = None

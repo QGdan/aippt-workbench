@@ -1,5 +1,6 @@
 """Select only relevant methods from a replaceable workflow, then freeze them."""
 from .skills import load_bundle
+from ..runtime import APP,sha256
 
 
 def method_context(stage,workflow='presentation@14'):
@@ -7,8 +8,13 @@ def method_context(stage,workflow='presentation@14'):
     if bundle.workflow.productionProfile=='ppt-master':
         stage={'intake':'planning','outline':'planning','outline-refine':'planning','draft':'production','visual':'production','refine':'refinement','polish':'refinement','review':'refinement','check':'refinement','deliver':'delivery','office':'delivery'}.get(stage,stage)
     selected=next(s for s in bundle.workflow.stages if s.stageId==stage)
-    return dict(workflowRef=workflow,stageId=stage,goal=selected.goal,
+    value=dict(workflowRef=workflow,stageId=stage,goal=selected.goal,
         skills=[dict(ref=s.ref,**s.model_dump(mode='json')) for s in bundle.skills if s.ref in selected.skills])
+    if stage=='planning' and bundle.workflow.productionProfile=='ppt-master':
+        base=APP/'vendor/ppt-master/references'
+        value['upstreamReferences']=[dict(path='references/'+name,sha256=sha256(base/name),text=(base/name).read_text(encoding='utf-8')) for name in ('plan-core.md','strategist.md')]
+        value['executionMode']='Automatic content planning; upstream confirmation servers and approval steps do not apply.'
+    return value
 
 
 def production_bundle(workflow):

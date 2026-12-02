@@ -8,7 +8,7 @@ from ..contracts import Model
 class SavedTask(Model):
     schemaVersion: Literal[1] = 1
     id: str = Field(pattern=r'^[0-9a-f]{32}$')
-    action: Literal['upload','plan','patch','build','render','ai-plan','ai-revise','ai-apply','agent','outline-create','outline-chat','outline-save','editor-undo','editor-redo','slide-edit','office-import']
+    action: Literal['upload','plan','patch','build','render','ai-plan','ai-revise','ai-apply','agent','outline-create','outline-chat','outline-save','editor-undo','editor-redo','slide-edit','office-import','template-analyze']
     status: Literal['running','completed','attention','failed','interrupted','paused','cancelled','waiting_input','waiting_credentials','waiting_environment','needs_reconcile']
     stage: str
     revision: int = Field(ge=1)

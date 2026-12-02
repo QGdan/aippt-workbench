@@ -42,12 +42,16 @@ def public_file(path):
     return contained(APP/'web',path.lstrip('/'))
 
 
-def snapshot(selected='auto'):
+def snapshot(selected='auto',query=''):
     if selected in LEGACY:return []
     packs=manifests()
     if selected!='auto':
         packs=[p for p in packs if p['id']==selected]
         if not packs:raise ValueError('所选模板不存在，请刷新模板库')
+    elif query:
+        from .planning.pages import terms
+        wanted=terms(query)
+        packs=sorted(packs,key=lambda p:len(wanted & terms(' '.join([p['title'],p['description'],*p['categories']]))),reverse=True)[:3]
     result=[]
     for pack in packs:
         value={**pack,'layouts':[]}
