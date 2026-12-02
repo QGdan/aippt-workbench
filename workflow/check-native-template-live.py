@@ -1,9 +1,9 @@
-"""Round-five private template business check using only the running workbench model connection."""
+"""Original private template business check using only the running workbench model connection."""
 import json,time,urllib.request,urllib.parse
 from pathlib import Path
 
 def main():
-    out=Path('experiments/round5-20261202');out.mkdir(parents=True,exist_ok=True);file=out/'journal.json'
+    out=Path('experiments/template-fidelity-20261202');out.mkdir(parents=True,exist_ok=True);file=out/'journal.json'
     journal=json.loads(file.read_text(encoding='utf-8')) if file.exists() else {}
     def save():file.write_text(json.dumps(journal,ensure_ascii=False,indent=2),encoding='utf-8')
     def req(url,body=None,token=None,headers=None):
@@ -11,7 +11,7 @@ def main():
         with urllib.request.urlopen(request,timeout=60) as response:return json.load(response)
     origin='http://127.0.0.1:8080'
     assert req(origin+'/api/settings')['mainModel']['ready']
-    if 'url' not in journal:journal['url']=origin+req(origin+'/api/new-project',{'title':'第五轮私有绿金模板制作验证'})['url'];save()
+    if 'url' not in journal:journal['url']=origin+req(origin+'/api/new-project',{'title':'原版绿金模板忠实套用验证'})['url'];save()
     url=journal['url']
     def action(name,route,body,headers=None):
         if name not in journal:
@@ -26,7 +26,7 @@ def main():
     brief=dict(scene='report',purpose='社区阅读空间试点方案',audience='方案讨论团队',durationMinutes=3)
     action('outline','outline-create',dict(brief=brief,instruction='生成五页：方案封面、访谈与效果证据边界、滨河园2027年3月试点安排、135万元预算与下一步、讨论收束。忠实保留文末事实与尚未实施限定。',pageCount=5,outlineRevision=0))
     draft=req(url+'api/outline')['draft']
-    result=action('compose','agent',dict(goal='按保存的五页大纲制作。重点改善跨页构图、阅读关系和重复表述；来源使用可理解的文件名，必要限制简洁保留。预算没有明细，不能虚构占比。无需生图，使用绿金模板的真实照片封面或章节背景，正文按内容用原生结构表达。来源必须用上传的真实文件名和段落，纯文字资料没有页码，禁止编造第1页。制作后实际导图、看图精修并复查。',mode='create',automatic=True,workflowRef='presentation@14',templateId='green-gold-report',outlineRevision=draft['revision'],brief=brief,maxTurns=12,maxModelRequests=56))
+    result=action('compose','agent',dict(goal='按保存的五页大纲制作。重点改善跨页构图、阅读关系和重复表述；来源使用可理解的文件名，必要限制简洁保留。预算没有明细，不能虚构占比。无需生图。忠实套用原版绿金PPTX的实际页面与图形，只替换原有文字。禁止新增大面积纯色框、标题横栏、卡片或页脚底板来遮盖原模板。标题与正文应精简到原文字区域，原版渐变、照片裁切、字体和图形保持。来源必须用上传的真实文件名和段落，纯文字资料没有页码，禁止编造第1页。制作后实际导图、看图精修并复查。',mode='create',automatic=True,workflowRef='presentation@14',templateId='green-gold-report',outlineRevision=draft['revision'],brief=brief,maxTurns=12,maxModelRequests=56))
     final_key='finalReview' if 'finalReview' in journal else 'recoveryReview' if 'recoveryReview' in journal else 'compose'
     active=journal[final_key]
     if final_key!='compose':result=action(final_key,'agent',{})

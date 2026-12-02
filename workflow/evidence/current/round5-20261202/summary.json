@@ -1,7 +1,7 @@
 {
   "version": "1.9.0",
   "date": "2026-12-02",
-  "status": "delivered",
+  "status": "rejected_by_user",
   "round": 5,
   "actualPages": 5,
   "templatePackage": {
@@ -71,5 +71,7 @@
     "WPS application and full native-object edit audit not tested in this round.",
     "Cloud-wide tagging remains paused."
   ],
-  "nextRound": "6: outline/chat workspace, source categories, actual desktop save/import and scoped AI edit"
+  "nextRound": "6: outline/chat workspace, source categories, actual desktop save/import and scoped AI edit",
+  "qualityConclusionWithdrawn": true,
+  "rejectionReason": "Only reused source photos and rebuilt layouts; added opaque panels obscured original template design. Technical flow completion did not establish template fidelity or user acceptance."
 }

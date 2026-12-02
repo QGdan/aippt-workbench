@@ -61,7 +61,9 @@ def snapshot(selected='auto',query=''):
     if selected!='auto':
         packs=[p for p in packs if p['id']==selected]
         if not packs:raise ValueError('所选模板不存在，请刷新模板库')
-    elif query:
+    else:
+        packs=[p for p in packs if p.get('mode')!='native-pptx']
+    if selected=='auto' and query:
         from .planning.pages import terms
         wanted=terms(query)
         packs=sorted(packs,key=lambda p:len(wanted & terms(' '.join([p['title'],p['description'],*p['categories']]))),reverse=True)[:3]
@@ -71,6 +73,8 @@ def snapshot(selected='auto',query=''):
         for layout in pack['layouts']:
             svg=contained(pack_folder(pack['id']),layout['file']).read_text(encoding='utf-8')
             value['layouts'].append({**layout,'path':f'workbench/{pack["id"]}/{layout["file"]}','svg':svg})
+        if pack.get('mode')=='native-pptx':
+            value['nativePptxData']=base64.b64encode(contained(pack_folder(pack['id']),pack['nativePptx']).read_bytes()).decode()
         overview=public_folder(pack['id'])/'overview.png'
         value['overviewData']='data:image/png;base64,'+base64.b64encode(overview.read_bytes()).decode()
         value['resourceHash']=sha256(json.dumps(value,sort_keys=True,ensure_ascii=False).encode()).hexdigest()

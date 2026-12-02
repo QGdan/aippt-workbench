@@ -53,6 +53,8 @@ class PagePolish(Model):
 
 
 def visual_generate(ctx,system,context,directory,image):
+    from .production import DESIGN_POLICY
+    system+='\n'+DESIGN_POLICY
     schema=PagePolish.model_json_schema();request_file=directory/'request.json'
     if request_file.is_file():
         saved=read_json(request_file)['payload']

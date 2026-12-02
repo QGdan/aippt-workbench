@@ -1,0 +1,66 @@
+{
+  "version": "1.9.1",
+  "status": "original_template_fidelity_verified",
+  "previousVisualConclusion": "1.9.0 rejected by user and withdrawn",
+  "businessFlowCompleted": true,
+  "actualPages": 5,
+  "templateRevision": 4,
+  "sourceSlides": [
+    1,
+    5,
+    9,
+    13,
+    25
+  ],
+  "designVerification": {
+    "status": "original_design_preserved",
+    "sourceSlides": [
+      1,
+      5,
+      9,
+      13,
+      25
+    ],
+    "actualPages": 5,
+    "addedShapes": 0,
+    "originalGeometryAndFillsUnchanged": true,
+    "untouchedParts": 136,
+    "mediaThemesRelationshipsByteIdentical": true,
+    "sourceSha256": "9d94dfcd85579a6cdc12a4d08b9b16c5ce36fd01be813e65e008f45ea280cc85",
+    "outputSha256": "5eacc2e32bfd1b9c07d4c1bebfa1d4da8baaefd3ed660441e80529e666fd5dce",
+    "modelVisualRemainingIssues": 0,
+    "modelVisualRounds": 2,
+    "userVisualApproval": false
+  },
+  "visualVerification": {
+    "model": "gpt-6.1-sol",
+    "connection": "running workbench in-memory connection",
+    "credentialFilesReadByTest": false,
+    "rounds": 2,
+    "actualTextRepair": "P04 title shortened from 预算待细化 to 预算细化, preserving font and geometry",
+    "finalModelRemainingIssues": 0,
+    "officeWarnings": 0,
+    "pageImagesViewed": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "userApproval": false
+  },
+  "scope": {
+    "privateOriginal": "25-page original PPTX, not rebuilt template",
+    "automaticSelection": false,
+    "newMaskingShapesForbidden": true,
+    "privateAssetsDistributed": false,
+    "cloudTaggingResumed": false
+  },
+  "limitations": [
+    "Text must fit existing original regions; no automatic duplicate page or data-chart reconstruction.",
+    "Unselected original parts remain inside PPTX package.",
+    "Original Office fonts depend on desktop availability.",
+    "WPS and animation outcomes not validated in this correction.",
+    "Source-detail citations remain available in platform; speaker-note rewriting is not part of this path."
+  ]
+}

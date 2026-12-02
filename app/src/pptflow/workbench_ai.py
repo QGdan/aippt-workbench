@@ -153,7 +153,8 @@ def suggest_patch(root, spec, request, token, catalog, config, key, directory=No
         context['allowedOperations']=['setText','setStyle','setBox','removeElement']
         context['officeEditing']='This deck preserves its original Office file. Modify existing mapped objects only; no added or replaced objects. Keep original formatting unless explicitly requested.'
     directory = Path(directory) if directory else root / "ai-runs" / uuid4().hex
-    response = generate(config, EDIT_PROMPT, context, task_schema("revise"), directory, api_key=key, resume=True)
+    from .agent.production import DESIGN_POLICY
+    response = generate(config, EDIT_PROMPT+'\n'+DESIGN_POLICY, context, task_schema("revise"), directory, api_key=key, resume=True)
     response={**response,'manual':False}
     patch = scoped_patch(spec, request, response, catalog)
     write_json(directory / "selection.json", request)

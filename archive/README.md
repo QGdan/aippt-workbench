@@ -20,3 +20,5 @@ git clone --branch archive .\archive\local-artifacts-20261202.bundle .\tmp\legac
 v1.8.0已发布的Git标签保持不变；其本机源码ZIP及校验文件归档在`archive/workbench-1.8.0-20261202/`，当前发行输出以dist/README.md为准。
 
 v1.8.2源码ZIP及其校验记录归档在`archive/workbench-1.8.2-20261202/`；Git标签保持不变，当前发行版为1.9.0。
+
+1.9.0绿金重构方案被用户否决，其私有包、旧脚本、对应测试和源码ZIP在本机`archive/rejected-green-gold-1.9.0-20261202/`保留。v1.9.0标签不改写；当前1.9.1使用原版PPTX文字对象填充。

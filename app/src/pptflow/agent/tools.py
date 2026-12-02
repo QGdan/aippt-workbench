@@ -153,7 +153,7 @@ def revise_slide(ctx, action):
     if upstream_enabled(ctx.metadata):
         from .upstream_studio import source_snapshot,studio
         source=source_snapshot(ctx)
-        if source and source.get('templatePack'):
+        if source and source.get('templatePack') and not source.get('nativeTemplate'):
             request=ctx.request.model_copy(update=dict(mode='improve',reviewSlides=[action.slideId],goal=ctx.request.goal+'\n本次指定页修改：'+action.instruction))
             return studio(replace(ctx,request=request),source,revisions={action.slideId:action.instruction})
     canvas = ctx.spec['deck']['canvas']

@@ -85,6 +85,8 @@ def reference(name):
 
 
 def invoke(ctx,system,context,schema,folder,images=None):
+    from .production import DESIGN_POLICY
+    system+='\n'+DESIGN_POLICY
     # Frozen prompts and saved provider responses remain authoritative on resume.
     file=folder/'request.json'
     if file.is_file():
@@ -211,6 +213,8 @@ def source_snapshot(ctx):
 
 
 def studio(ctx,source=None,revisions=None):
+    if source and source.get('nativeTemplate'):
+        return read_json(contained(ctx.root,source['result']))
     root=ctx.root/'ai-runs'/ctx.job['id']/'upstream-studio';root.mkdir(parents=True,exist_ok=True)
     checkpoint=root/'run-source.json'
     if source:write_json(checkpoint,dict(projectToken=sha256(ctx.root/'project.json'),source=source))
@@ -232,6 +236,12 @@ def studio(ctx,source=None,revisions=None):
     pages=outline['pages'];scope=set(ctx.request.reviewSlides or [p['slideId'] for p in pages]);config=ctx.metadata['config']
     workspace=source.get('templateWorkspace',False) if source else ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('templateWorkspace',False)
     packs=[source['templatePack']] if source and source.get('templatePack') else ctx.metadata.get('templatePackages',[])
+    if any(p['id']=='green-gold-report' and p['revision']<=3 for p in packs):
+        raise ValueError('旧绿金重构包已因遮盖原模板设计撤回；请重新选择原版模板制作。原任务与缓存保留。')
+    native=next((p for p in packs if p.get('mode')=='native-pptx'),None)
+    if native:
+        from .native_template import create
+        return create(ctx,native,outline,root/'native-template')
     if workspace and not source:
         from .data_mapping import register
         register(ctx,invoke,root/'data')
