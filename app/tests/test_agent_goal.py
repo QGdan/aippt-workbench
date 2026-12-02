@@ -5,6 +5,7 @@ import tempfile
 import sys
 import time
 import unittest
+from threading import Thread
 from io import BytesIO
 from urllib.error import HTTPError
 from unittest.mock import patch
@@ -22,6 +23,12 @@ class GoalFixture(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
+        self.workers=[]
+        def worker(*args,**kwargs):
+            thread=Thread(*args,**kwargs);self.workers.append(thread);return thread
+        factory=patch('pptflow.agent.workbench.Thread',side_effect=worker)
+        factory.start();self.addCleanup(factory.stop)
+        self.addCleanup(self.join_workers)
         self.base = Path(self.temp.name)
         self.root = self.base / 'project'
         start_project(self.root)
@@ -32,11 +39,16 @@ class GoalFixture(unittest.TestCase):
     def bench(self):
         return Workbench(self.root, self.config, None, self.model)
 
+    def join_workers(self):
+        for thread in self.workers:
+            thread.join(timeout=30)
+            self.assertFalse(thread.is_alive(),'Goal worker did not finish cleanup')
+
     def wait(self, bench):
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline:
             if bench.job['status'] != 'running':
-                time.sleep(.05)
+                self.join_workers()
                 return bench.job
             time.sleep(.03)
         self.fail('Goal did not stop')
@@ -44,7 +56,8 @@ class GoalFixture(unittest.TestCase):
     def send(self, outputs, seen=None):
         values = iter(outputs)
         def reply(config, payload, key, timeout):
-            context = json.loads(payload['messages'][1]['content'])['context']
+            from pptflow.providers.prompts import request_parts
+            _,context,_=request_parts(payload,config.protocol)
             if seen is not None:
                 seen.append(context)
             value = next(values)

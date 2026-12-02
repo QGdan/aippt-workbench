@@ -207,17 +207,12 @@ def retry_delay(headers,body):
     return max(0,seconds) if math.isfinite(seconds) else 0
 
 
-def generate(config,system,context,schema,destination,*,api_key=None,resume=False,images=None):
+def generate(config,system,context,schema,destination,*,api_key=None,resume=False,images=None,prompt_layout='legacy'):
     """Persist each attempt, including invalid model text, without persisting auth headers."""
     from ..agent.usage import RunLimit
     config=ProviderConfig.model_validate(config);dest=Path(destination);dest.mkdir(parents=True,exist_ok=True)
-    prompt=json.dumps(dict(context=context,outputSchema=schema),ensure_ascii=False)
-    payload = model_payload(config, system, prompt, config.maxOutputTokens)
-    if images:
-        if config.protocol=='responses':
-            payload['input']=[dict(role='user',content=[dict(type='input_text',text=prompt)]+[dict(type='input_image',image_url=url) for url in images])]
-        else:
-            payload['messages'][1]['content']=[dict(type='text',text=prompt)]+[dict(type='image_url',image_url=dict(url=url)) for url in images]
+    from .prompts import build_payload,cache_usage
+    payload=build_payload(config,system,context,schema,config.maxOutputTokens,layout=prompt_layout,images=images)
     if config.streaming:
         payload['stream']=True
         if config.protocol=='chat-completions':payload['stream_options']=dict(include_usage=True)
@@ -227,6 +222,15 @@ def generate(config,system,context,schema,destination,*,api_key=None,resume=Fals
         saved=read_json(dest/'request.json')
         legacy={**payload};legacy.pop('stream',None);legacy.pop('stream_options',None)
         if saved==dict(endpoint=config.endpoint,protocol=config.protocol,payload=legacy):payload=legacy;request_value=saved
+        elif saved!=request_value and prompt_layout!='legacy':
+            previous=build_payload(config,system,context,schema,config.maxOutputTokens,layout='legacy',images=images)
+            if config.streaming:
+                previous['stream']=True
+                if config.protocol=='chat-completions':previous['stream_options']=dict(include_usage=True)
+            candidates=[previous,{k:v for k,v in previous.items() if k not in ('stream','stream_options')}]
+            for candidate in candidates:
+                if saved==dict(endpoint=config.endpoint,protocol=config.protocol,payload=candidate):
+                    payload=candidate;request_value=saved;prompt_layout='legacy';break
     first_attempt=1
     if resume and (dest/'request.json').exists():
         from ..runtime import read_json
@@ -251,6 +255,12 @@ def generate(config,system,context,schema,destination,*,api_key=None,resume=Fals
     key=api_key or (os.environ.get(config.apiKeyEnv) if config.apiKeyEnv else None)
     if config.apiKeyEnv and not key:raise ValueError('Missing model credential environment variable: '+config.apiKeyEnv)
     write_json(dest/'request.json',request_value)
+    from hashlib import sha256
+    messages=payload.get('messages') or (payload.get('input') if isinstance(payload.get('input'),list) else [])
+    write_json(dest/'prompt-metrics.json',dict(layout=prompt_layout,
+        messages=[dict(role=m.get('role'),characters=len(json.dumps(m.get('content'),ensure_ascii=False)),
+            sha256=sha256(json.dumps(m,ensure_ascii=False,sort_keys=True).encode()).hexdigest()) for m in messages],
+        sharedPrefixSha256=sha256(json.dumps(messages[:-1],ensure_ascii=False,sort_keys=True).encode()).hexdigest() if messages else None))
     for number in range(first_attempt,first_attempt+config.maxAttempts):
         attempt=dest/f'attempt-{number:02d}';attempt.mkdir()
         started=time.perf_counter();metadata=dict(attempt=number,status='running',model=config.model,protocol=config.protocol)
@@ -285,7 +295,7 @@ def generate(config,system,context,schema,destination,*,api_key=None,resume=Fals
             except (TypeError,AttributeError,IndexError) as exc:
                 raise ValueError('Invalid provider response structure: '+str(exc)) from exc
             write_json(dest/'output.json',output);metadata.update(status='completed',errorKind=None)
-            write_json(dest/'usage.json',dict(model=config.model,returnedModel=raw.get('model'),usage=raw.get('usage'),
+            write_json(dest/'usage.json',dict(model=config.model,returnedModel=raw.get('model'),usage=raw.get('usage'),cache=cache_usage(raw.get('usage')),promptLayout=prompt_layout,
                 responseId=raw.get('id'),requestId=metadata.get('requestId'),attempts=number,elapsedSeconds=time.perf_counter()-started,
                 cost=None,costNote='Provider usage retained as returned; no price or currency inferred.'))
             return output

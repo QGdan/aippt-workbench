@@ -27,7 +27,7 @@ class Recorder:
 
 def receive(response,protocol):
     from .text import ProviderFailure
-    recorder=active_stream.get();parts=[];choice_finish=None;response_value=None;completed=False;metadata={};usage=None
+    recorder=active_stream.get();parts=[];tool_calls={};choice_finish=None;response_value=None;completed=False;metadata={};usage=None
     def consume(value):
         nonlocal choice_finish,response_value,completed,usage
         if recorder:recorder.event(value)
@@ -43,6 +43,14 @@ def receive(response,protocol):
                 if choice.get('index',0)!=0:continue
                 delta=choice.get('delta',{})
                 if isinstance(delta.get('content'),str):parts.append(delta['content'])
+                for fragment in delta.get('tool_calls',[]):
+                    index=fragment.get('index',0)
+                    call=tool_calls.setdefault(index,dict(type='function',function=dict(name='',arguments='')))
+                    for key in ('id','type'):
+                        if fragment.get(key):call[key]=fragment[key]
+                    function=fragment.get('function',{})
+                    for key in ('name','arguments'):
+                        if isinstance(function.get(key),str):call['function'][key]+=function[key]
                 if choice.get('finish_reason') is not None:choice_finish=choice['finish_reason'];completed=True
         else:
             if value.get('type')=='response.output_text.delta':parts.append(value.get('delta',''))
@@ -72,7 +80,10 @@ def receive(response,protocol):
         if protocol=='responses':
             if not response_value:raise ProviderFailure('stream_interrupted','Responses流缺少完成事件','片段已保存，可继续未完成步骤。')
             raw=response_value
-        else:raw=dict(**metadata,choices=[dict(index=0,finish_reason=choice_finish or 'stop',message=dict(role='assistant',content=''.join(parts)))],usage=usage)
+        else:
+            message=dict(role='assistant',content=''.join(parts) if parts or not tool_calls else None)
+            if tool_calls:message['tool_calls']=[tool_calls[index] for index in sorted(tool_calls)]
+            raw=dict(**metadata,choices=[dict(index=0,finish_reason=choice_finish or 'stop',message=message)],usage=usage)
         if recorder:recorder.flush('completed',True)
         return json.dumps(raw,ensure_ascii=False)
     except BaseException:

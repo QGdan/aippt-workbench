@@ -17,7 +17,9 @@ class ModelDecisionDriver:
     config: dict
     key_for: Callable[[Path], str | None]
     system: str
+    stable_prefix: bool = False
 
     def decide(self, context, output_schema, directory):
         return generate(self.config, self.system, context, output_schema, directory,
-                        api_key=self.key_for(directory), resume=True)
+                        api_key=self.key_for(directory), resume=True,
+                        prompt_layout='segmented' if self.stable_prefix else 'legacy')

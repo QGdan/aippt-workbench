@@ -1,0 +1,134 @@
+{
+  "kind": "controlled synthetic business comparison",
+  "credentialFilesRead": false,
+  "newModelRequests": 0,
+  "controls": [
+    "same uploaded bytes",
+    "same saved outline",
+    "same model",
+    "same template pack",
+    "same task goal"
+  ],
+  "limits": [
+    "single paired run, not a statistical benchmark",
+    "model generation is stochastic",
+    "no image generation or WPS application validation",
+    "planning requests are excluded from compose comparison"
+  ],
+  "phases": {
+    "before": {
+      "projectUrl": "http://127.0.0.1:8080/p/5043a123f83d439081e600c5c823c1a2/",
+      "runId": "2d24aae2426e46688e78635382eac673",
+      "buildId": "20261202T153857-7f021a4f",
+      "model": "gpt-6.1-sol",
+      "pages": 4,
+      "renderer": "Microsoft PowerPoint",
+      "composeWallSeconds": 950.02,
+      "providerSeconds": 877.89,
+      "requests": 27,
+      "returnedUsage": {
+        "prompt_tokens": 862111,
+        "completion_tokens": 35633,
+        "total_tokens": 897744
+      },
+      "authoringPromptMedianCharacters": 135303,
+      "authoringMethodsMedianCharacters": 102610,
+      "visualRounds": 3,
+      "repairedPages": 2,
+      "remainingModelIssues": 1,
+      "nativeChartParts": 1,
+      "chartAndEmbeddedWorkbookMatchSource": true,
+      "outlineNotesPreserved": true,
+      "officeWarnings": 0,
+      "originalPassages": 0,
+      "reportedCachedInputTokens": 37376,
+      "cacheFieldPresent": 7,
+      "cacheFieldMissing": 20,
+      "structuredBlueprintPages": 0,
+      "pptxSha256": "4e393428604297dfbc90b3cdf317e806ec139f1c2d25351d611f7463d8e92787",
+      "actualOfficePagesVerified": true,
+      "inputHashes": {
+        "brief": "2e32356a73791e2838caa0f5e213f079b101058fd7fdb66ddcf30df9de77ffc4",
+        "ops": "1cee1f28bab599ea186184df2be60bc3bf1ebc731990629e33eaa4bc3fd11bf1"
+      },
+      "endpointSha256": "0a0d44c9f336ad6586e45b02133efd85b881e8ab6bb4c5b304d7c5f15a2abbcd",
+      "outlineSha256": "63340f52d2b0194940f515f856e9e7eca6c964b96ffa6f734da008dd09db3e98",
+      "goalSha256": "08a68057a8ba16b2d2abd4bffa46d3fba91abecba1f6c5ae634bb842655b096e"
+    },
+    "after": {
+      "projectUrl": "http://127.0.0.1:8080/p/ba445cc28f7d4a7fa416b9640c97cd28/",
+      "runId": "7d9e8aae906b46998d4328fb9f090ecd",
+      "buildId": "20261202T155707-88f2450a",
+      "model": "gpt-6.1-sol",
+      "pages": 4,
+      "renderer": "Microsoft PowerPoint",
+      "composeWallSeconds": 547.73,
+      "providerSeconds": 521.59,
+      "requests": 14,
+      "returnedUsage": {
+        "prompt_tokens": 331414,
+        "completion_tokens": 21960,
+        "total_tokens": 353374
+      },
+      "authoringPromptMedianCharacters": 69188,
+      "authoringMethodsMedianCharacters": 45958,
+      "visualRounds": 1,
+      "repairedPages": 0,
+      "remainingModelIssues": 0,
+      "nativeChartParts": 1,
+      "chartAndEmbeddedWorkbookMatchSource": true,
+      "outlineNotesPreserved": true,
+      "officeWarnings": 0,
+      "originalPassages": 3,
+      "reportedCachedInputTokens": 10752,
+      "cacheFieldPresent": 2,
+      "cacheFieldMissing": 12,
+      "structuredBlueprintPages": 4,
+      "pptxSha256": "78aef81f95053aac1da38f2d03e7d4d3646120a43a71c52208ad832c139c661d",
+      "actualOfficePagesVerified": true,
+      "inputHashes": {
+        "brief": "2e32356a73791e2838caa0f5e213f079b101058fd7fdb66ddcf30df9de77ffc4",
+        "ops": "1cee1f28bab599ea186184df2be60bc3bf1ebc731990629e33eaa4bc3fd11bf1"
+      },
+      "endpointSha256": "0a0d44c9f336ad6586e45b02133efd85b881e8ab6bb4c5b304d7c5f15a2abbcd",
+      "outlineSha256": "63340f52d2b0194940f515f856e9e7eca6c964b96ffa6f734da008dd09db3e98",
+      "goalSha256": "08a68057a8ba16b2d2abd4bffa46d3fba91abecba1f6c5ae634bb842655b096e"
+    }
+  },
+  "comparisonInputsVerified": true,
+  "changePercent": {
+    "composeWallSeconds": -42.35,
+    "providerSeconds": -40.59,
+    "requests": -48.15,
+    "authoringPromptMedianCharacters": -48.86,
+    "authoringMethodsMedianCharacters": -55.21,
+    "totalTokens": -60.64
+  },
+  "supplementalRefinement": {
+    "runId": "194941dbadfa45a3b90e2af17b1b4962",
+    "buildId": "20261202T160416-233a145b",
+    "target": "P03",
+    "reviewScopes": [
+      [
+        "P03"
+      ]
+    ],
+    "nonTargetSvgPagesPreserved": [
+      1,
+      2,
+      4
+    ],
+    "nonTargetOfficePixelsIdentical": true,
+    "frozenEvidenceReused": true,
+    "actualDeepPathExportCompleted": true,
+    "requests": 6,
+    "returnedUsage": {
+      "prompt_tokens": 121026,
+      "completion_tokens": 3767,
+      "total_tokens": 124793
+    },
+    "wallSeconds": 119.32,
+    "includedInPairedMetrics": false,
+    "remainingModelIssues": 0
+  }
+}

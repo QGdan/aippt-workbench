@@ -15,11 +15,17 @@ from .text import ProviderConfig,send_model,extract_output,http_failure,transpor
 class DiagnosticRequest(Model):
     runId: str = Field(pattern=r'^[0-9a-f]{32}$')
     turn: int = Field(default=1,ge=1,le=12)
-    variant: Literal['baseline','limit-512','no-json-mode','json-instruction']
+    variant: Literal['baseline','limit-512','no-json-mode','json-instruction','cache-layout']
+    layout: Literal['legacy','ordered','segmented','native-tools']='legacy'
+    group: str=Field(default='cache-probe',pattern=r'^[A-Za-z0-9_-]{1,40}$')
+    sample: int=Field(default=0,ge=0,le=20)
 
 
 def diagnose(session,bench,data):
     args=DiagnosticRequest.model_validate_json(data)
+    if args.variant=='cache-layout':
+        from .cache_probe import diagnose_cache
+        return diagnose_cache(session,bench,args)
     task=bench.store.get(bench.root,args.runId)
     metadata,_=bench.store.request(bench.root,args.runId)
     source=bench.root/'ai-runs'/args.runId/f'turn-{args.turn:02d}'/'decision/request.json'

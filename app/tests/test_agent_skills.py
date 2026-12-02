@@ -101,9 +101,9 @@ class SkillExecution(GoalFixture):
 
     def test_workflow_catalog_exposes_skills_and_tools_without_method_text(self):
         workflows = registered_workflows()
-        self.assertEqual([w['ref'] for w in workflows], ['presentation@6'])
+        self.assertEqual([w['ref'] for w in workflows], ['presentation@14'])
         skills = [s for stage in workflows[0]['stages'] for s in stage['skills']]
-        self.assertEqual({s['ref'] for s in skills}, {'deck-compose@1','deck-revise@1','deck-deliver@1','deck-inspect@1','deck-export@1','deck-image@1','deck-context@1','deck-vision@1'})
+        self.assertEqual({s['ref'] for s in skills}, {'ppt-art-director@3','ppt-content-plan@1','ppt-deck-editor@3','ppt-deliver@3','ppt-upstream-author@3'})
         self.assertNotIn('instructions', json.dumps(workflows))
         self.assertNotIn('inputSchema', json.dumps(workflows))
 

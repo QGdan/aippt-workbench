@@ -140,7 +140,7 @@ class PersistentTasks:
         image_model=None
         if getattr(self,'image_model',None):
             with self.image_model.lock:image_model=self.image_model.config.model_dump(mode='json')
-        return dict(filename=filename,sourceId=source_id,origin=origin,config=self.config,
+        return dict(filename=filename,sourceId=source_id,origin=origin,config=self.config,studioContextVersion=2,promptLayoutVersion=1,
                     layouts=read_json(catalog) if catalog else None,model=model,imageModel=image_model)
 
     def followup_task(self,parent_id,request,request_id,*,continuation=False):

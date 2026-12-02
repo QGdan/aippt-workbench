@@ -28,3 +28,7 @@ python -B -X utf8 workflow/check-release-package.py
 当前记录页定向核对：`check-records-browser.cjs`使用真实历史任务；`check-records-chain-live.py`使用网页内存连接验证SVG制作及恢复。原始资料和完整运行日志不进入源码包，操作入口见[生成记录说明](../app/docs/generation-records.md)。
 
 交接维护入口：[技术交接报告](../技术交接报告.md)。1.10.1同步状态清单并把报告纳入干净源码发行，功能验证沿用1.10.0证据，发行解压检查单独记录。
+
+1.11.0本地候选的设计蓝图、冻结原文与上下文优化见[实现说明](../app/docs/studio-context.md)。`check-studio-optimization-live.py --phase before|after`通过正在运行的工作台连接建立独立对照，固定同一份大纲；`collect-studio-optimization.py`只读收集实际Office图、PPTX/PDF、模型收据和耗时。原始资料和完整journal留在本机experiments，不读模型凭据，不用本地夹具代替业务模型。
+
+稳定前缀及原生工具传输见[缓存对照报告](prefix-cache-report.md)。`check-prefix-cache-live.py`通过工作台内存连接执行四组小规模交错对照，原始usage与缺失字段分别保留；`check-prefix-business-live.py`另行验证一次指定页改稿和实际Office交付，不混入诊断指标。默认复用本机journal，新测试请换目录并提供存在的项目/任务。

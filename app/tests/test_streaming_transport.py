@@ -6,6 +6,18 @@ from pptflow.runtime import read_json
 
 
 class StreamingTransport(unittest.TestCase):
+    def test_native_tool_call_fragments_and_cache_usage_survive_streaming(self):
+        from pptflow.providers.text import send_model,ProviderConfig
+        first=dict(choices=[dict(index=0,delta=dict(tool_calls=[dict(index=0,id='call_one',type='function',function=dict(name='echo_code',arguments='{"code":'))]),finish_reason=None)])
+        second=dict(choices=[dict(index=0,delta=dict(tool_calls=[dict(index=0,function=dict(arguments='"1234"}'))]),finish_reason='tool_calls')])
+        usage=dict(prompt_tokens=4096,prompt_tokens_details=dict(cached_tokens=3072))
+        config,_=self.serve([[first,second,dict(choices=[],usage=usage),'[DONE]']])
+        body,_,_=send_model(ProviderConfig.model_validate(config),dict(stream=True),None,10)
+        raw=json.loads(body);message=raw['choices'][0]['message']
+        self.assertIsNone(message['content'])
+        self.assertEqual(message['tool_calls'][0],dict(id='call_one',type='function',function=dict(name='echo_code',arguments='{"code":"1234"}')))
+        self.assertEqual(raw['usage'],usage)
+
     def test_sse_queue_rejection_is_classified_as_known_quota(self):
         config,_=self.serve([[dict(error=dict(code='gateway_concurrency_limit',type='rate_limit_error',message='queue full'))]])
         with tempfile.TemporaryDirectory() as temp:

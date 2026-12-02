@@ -1,7 +1,7 @@
 """Full upstream authoring resources and native export, with workbench checkpoints."""
 from pathlib import Path
 from dataclasses import replace
-import base64,json,re,shutil
+import base64,json,re,shutil,tempfile
 from hashlib import sha256 as digest
 import subprocess
 from lxml import etree as E
@@ -26,12 +26,23 @@ def resource_catalog():
         shapePresets=187,templateDownload='/design-library/presentation-core.pptx')
 
 
+class PageBlueprint(Model):
+    readerQuestion:str=Field(min_length=1,max_length=400)
+    takeaway:str=Field(min_length=1,max_length=600)
+    dominantVisual:str=Field(min_length=1,max_length=800)
+    mustKeepFacts:list[str]=Field(default_factory=list,max_length=12)
+    evidencePlacement:str=Field(min_length=1,max_length=500)
+    assetNeeds:list[str]=Field(default_factory=list,max_length=8)
+    adjacentContrast:str=Field(min_length=1,max_length=400)
+
+
 class DirectionPage(Model):
     slideId:str
     visualBlueprint:str=Field(min_length=1,max_length=2400)
     relationship:str
     template:str=''
     imagePrompt:str=''
+    blueprint:PageBlueprint|None=None
 
 
 class StudioDirection(Model):
@@ -57,12 +68,19 @@ class Issue(Model):
     fix:str
 
 
+class SourceQuery(Model):
+    sourceId:str=Field(min_length=1,max_length=80)
+    blockId:str|None=None
+    query:str=Field(min_length=1,max_length=400)
+
+
 class PageVerdict(Model):
     slideId:str
     summary:str
     redesign:bool
     instruction:str
     issues:list[Issue]=Field(default_factory=list)
+    sourceQueries:list[SourceQuery]=Field(default_factory=list,max_length=4)
 
 
 class DeckVerdict(Model):
@@ -90,13 +108,16 @@ def invoke(ctx,system,context,schema,folder,images=None):
     # Frozen prompts and saved provider responses remain authoritative on resume.
     file=folder/'request.json'
     if file.is_file():
-        saved=read_json(file)['payload']
-        if 'messages' in saved:
-            system=saved['messages'][0]['content'];content=saved['messages'][1]['content'];prompt=content if isinstance(content,str) else content[0]['text']
-        else:system=saved['instructions'];content=saved['input'];prompt=content if isinstance(content,str) else content[0]['content'][0]['text']
-        frozen=json.loads(prompt);context=frozen['context'];schema=frozen['outputSchema']
+        from ..providers.prompts import request_parts
+        saved=read_json(file)
+        system,context,schema=request_parts(saved['payload'],saved.get('protocol','chat-completions' if 'messages' in saved['payload'] else 'responses'))
     config=ProviderConfig.model_validate(ctx.metadata['model']).model_copy(update={'maxOutputTokens':14000})
-    return generate(config,system,context,schema,folder,api_key=ctx.key_for(folder),resume=True,images=images)
+    if ctx.metadata.get('studioContextVersion',1)>=2:
+        write_json(folder/'context-metrics.json',dict(version=2,
+            characters={key:len(json.dumps(value,ensure_ascii=False)) for key,value in context.items()},
+            attachedImages=len(images or [])))
+    return generate(config,system,context,schema,folder,api_key=ctx.key_for(folder),resume=True,images=images,
+        prompt_layout='segmented' if ctx.metadata.get('promptLayoutVersion')==1 else 'legacy')
 
 
 def validate_svg(text):
@@ -141,14 +162,19 @@ def preserve_page_number_format(pptx,project):
 
 
 def export_native(project,config,*,native=False,theme=None):
-    commands=([['stamp_native_fallbacks.py',project/'svg_output','--write']] if native else [])+[['svg_quality_checker.py',project,'--quick-generate','--canonical-authoring','--stage','final','--json'],['svg_to_pptx.py',project,'--quick-generate','--with-notes','--no-animations','--primary-language','zh-CN','-o',project/'deck.pptx']+(['--native-charts-and-tables'] if native else [])]
-    for args in commands:
-        try:completed=run([config['python'],'-X','utf8',VENDOR/'scripts'/args[0],*args[1:]],cwd=VENDOR,timeout=180)
-        except subprocess.CalledProcessError as exc:
-            message=(exc.stdout or '')+(exc.stderr or '')
-            (project/(args[0]+'.log')).write_text(message,encoding='utf-8')
-            raise ValueError('PPT-master原生导出未完成：'+message[-7000:]) from exc
-        (project/(args[0]+'.log')).write_text(completed.stdout+completed.stderr,encoding='utf-8')
+    # The exporter extracts OOXML beside its output; nested edit runs exceed Windows path limits.
+    temporary=APP.parent/'tmp';temporary.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='pptx-',dir=temporary) as short:
+        output=Path(short)/'deck.pptx'
+        commands=([['stamp_native_fallbacks.py',project/'svg_output','--write']] if native else [])+[['svg_quality_checker.py',project,'--quick-generate','--canonical-authoring','--stage','final','--json'],['svg_to_pptx.py',project,'--quick-generate','--with-notes','--no-animations','--primary-language','zh-CN','-o',output]+(['--native-charts-and-tables'] if native else [])]
+        for args in commands:
+            try:completed=run([config['python'],'-X','utf8',VENDOR/'scripts'/args[0],*args[1:]],cwd=VENDOR,timeout=180)
+            except subprocess.CalledProcessError as exc:
+                message=(exc.stdout or '')+(exc.stderr or '')
+                (project/(args[0]+'.log')).write_text(message,encoding='utf-8')
+                raise ValueError('PPT-master原生导出未完成：'+message[-7000:]) from exc
+            (project/(args[0]+'.log')).write_text(completed.stdout+completed.stderr,encoding='utf-8')
+        shutil.copyfile(output,project/'deck.pptx')
     if theme:install_theme(project/'deck.pptx',theme)
     preserve_page_number_format(project/'deck.pptx',project)
     return project/'deck.pptx'
@@ -234,6 +260,7 @@ def studio(ctx,source=None,revisions=None):
         saved=create_outline(child,OutlineGenerateRequest(brief=ctx.brief,instruction=ctx.request.goal,outlineRevision=baseline['revision'] if baseline else 0))
         outline=read_json(ctx.root/'outlines'/f'{saved["outlineRevision"]:04d}'/'outline.json')['outline']
     pages=outline['pages'];scope=set(ctx.request.reviewSlides or [p['slideId'] for p in pages]);config=ctx.metadata['config']
+    focused=ctx.metadata.get('studioContextVersion',1)>=2
     workspace=source.get('templateWorkspace',False) if source else ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('templateWorkspace',False)
     packs=[source['templatePack']] if source and source.get('templatePack') else ctx.metadata.get('templatePackages',[])
     if any(p['id']=='green-gold-report' and p['revision']<=3 for p in packs):
@@ -246,6 +273,20 @@ def studio(ctx,source=None,revisions=None):
         from .data_mapping import register
         register(ctx,invoke,root/'data')
         ctx=replace(ctx,spec=load_project(ctx.root).model_dump(mode='json'))
+    evidence=None
+    if focused:
+        def freeze_evidence():
+            if source and source.get('evidenceFile'):
+                file=contained(ctx.root,source['evidenceFile'])
+                if sha256(file)!=source['evidenceSha256']:raise ValueError('制作证据快照已变化，不能覆盖原文证据')
+                value=read_json(file)
+            else:
+                value=dict(sources=ctx.spec['sources'],documents=ctx.spec['documents'],
+                    pages={p['slideId']:page_materials(ctx.spec,p) for p in pages})
+            file=root/'evidence.json';write_json(file,value)
+            return dict(path=str(file),sha256=sha256(file))
+        frozen=ctx.step('upstream-evidence','冻结逐页制作证据与原文',freeze_evidence,lambda r:[Path(r['path'])])
+        evidence=read_json(frozen['path'])
     def progress(stage,message,**values):ctx.bench.store.update(ctx.root,ctx.job['id'],'stage.'+stage,stage=message,progress=dict(stageId=stage,status='running',**values))
     template_paths=sorted(p.relative_to(VENDOR).as_posix() for p in (VENDOR/'templates/layouts').rglob('*.svg') if '/presentation_core/' in p.as_posix() or '/editorial_bleed/' in p.as_posix())
     if packs:template_paths=[layout['path'] for pack in packs for layout in pack['layouts']]
@@ -260,6 +301,14 @@ def studio(ctx,source=None,revisions=None):
         system+=' For each visualBlueprint state the reader question, single takeaway, dominant visual construction, evidence placement and how the composition differs from adjacent pages. Consolidate repeated statements rather than giving the same claim several display blocks. Use typography, whitespace and relevant imagery together; a blank layout is useful when its construction is specific to the content. Never invent data to create a chart.'
         system+=' The user permits visual reconstruction. If an existing layout forces generic colored panels or decoration unrelated to the message, choose that family\'s blank layout and design a stronger original composition. Keep palette/type coherence, but do not confuse preserving a weak sample layout with design quality. Use meaningful images, crop, type scale and open compositions where appropriate; never add rectangles just to fill space.'
         schema=StudioDirection.model_json_schema();images=None
+        if focused:
+            schema['$defs']['DirectionPage']['required'].append('blueprint')
+            schema['$defs']['DirectionPage']['properties']['blueprint']={'$ref':'#/$defs/PageBlueprint'}
+            schema['$defs']['PageBlueprint']['required']=list(schema['$defs']['PageBlueprint']['properties'])
+            system+=' Each page MUST provide a structured blueprint: readerQuestion, takeaway, dominantVisual, mustKeepFacts (exact task facts and qualifications), evidencePlacement, assetNeeds, adjacentContrast. Use these fields as an executable communication brief. visualBlueprint is a short readable summary, not a substitute for these fields. Do not introduce facts in the design stage.'
+            if workspace:
+                context['nativeObjectSchema']=NativeObject.model_json_schema()
+                system+=' Plan native objects using nativeObjectSchema. Do not promise chart styling controls absent from that schema; axis maximum, legend and point-marker appearance are currently renderer-managed.'
         context['sources']=[dict(sourceId=s['sourceId'],sourceName=Path(s['path']).name) for s in ctx.spec.get('sources',[])]
         if packs:
             context['templatePackages']=[pack_summary(p) for p in packs]
@@ -267,7 +316,9 @@ def studio(ctx,source=None,revisions=None):
             schema['properties']['templatePack']={'type':'string','enum':[p['id'] for p in packs]};schema['required'].append('templatePack')
             images=[p['overviewData'] for p in packs]
             system+=' A project-owned template package is supplied: select its exact ID and keep its palette and typography. Choose page roles that express the outline, never copy example contents.'
+        frozen_design=(root/'design/model/request.json').is_file()
         value=StudioDirection.model_validate(invoke(ctx,system,context,schema,root/'design/model',images))
+        if focused and not frozen_design and any(p.blueprint is None for p in value.pages):raise ValueError('新设计缺少结构化页面蓝图')
         if [p.slideId for p in value.pages]!=[p['slideId'] for p in pages]:raise ValueError('设计方案页序与大纲不一致')
         if value.visualStyle not in style_names:raise ValueError('设计引用了不存在的上游视觉方法')
         if any(p.template and p.template not in template_paths for p in value.pages):raise ValueError('设计引用了不存在的上游模板')
@@ -312,11 +363,18 @@ def studio(ctx,source=None,revisions=None):
             context.update(templateContract=template_contract(plan['template'],template),nativeTools=object_catalog())
             context['methods']['structure']=reference('pptx-structure-interface.md')
         if theme_pack:context['templateDesign']=pack_summary(theme_pack)
+        if focused:
+            from .studio_context import authoring_methods,page_direction,deck_outline,previous_pages
+            context.update(outline=deck_outline(outline),direction=page_direction(direction,page['slideId']),
+                materials=evidence['pages'][page['slideId']],previousPages=previous_pages(previous),
+                methods=authoring_methods(direction['visualStyle'],workspace=workspace,
+                    images=bool(plan['imagePrompt'] or assets),data=bool(ctx.spec['datasets'])))
         system='''Return AuthoredPage JSON. Author the actual complete 1280x720 SVG slide using the full upstream methods in context. It will be converted by the official PPT-master exporter to editable native DrawingML. This is a designed slide, not a web page. Use the WHOLE canvas; choose your own title position, scale, information field and composition. Preserve all important facts, numbers, source limitations, and the exact currentPage.title (manual line breaks allowed). Put full explanations in existing speaker notes, not every sentence on screen. Distinguish display typography, statement, body and source. Use visual weight, meaningful geometry, actual images and carefully chosen local emphasis, not just rectangles around every bullet. Follow direction and previousPages for deck continuity but vary page construction with its job. Background, title and page field are not fixed slots. Use native SVG paths, gradients, text/tspan and shapes. Root viewBox="0 0 1280 720", lang="zh-CN", font-family with an installed CJK face, and data-pptx-page-role="content" (cover/section/closing when appropriate). Explicit text line breaks through positioned tspan; no CSS, script or foreignObject. All text remains native, never an entire-slide image. Image href="asset:ID" uses a supplied asset ID; never invent URLs or local paths. Icons may use upstream <use data-icon="..."> only if resolvable. SVG prototypes are references; remove prototype placeholders and master/layout/placeholder metadata unless implementing their complete contract. Group logical objects with stable IDs. When revision is supplied, solve its actual design problem; redesign composition when needed while preserving facts, title and limitations. Return only JSON, no markdown fences.'''
         system+=' Use the visualBlueprint as a communication plan: make its main relationship visible, remove redundant restatements while retaining distinct facts and qualifications, and vary the information field with the page task. Display sources using the exact materials.sourceName and actual locator values. Plain text is located by paragraphs or characterOffset; never invent a page number when pageIndex is absent. Do not print internal source IDs. keep internal source IDs and retrieval implementation notes in speaker notes. Keep only essential source qualifications on the slide. Use consistent two-digit page numbering throughout the deck.'
         system+='\nCanonical authoring: every root-level g module declares data-pptx-bounds="x y width height" in root coordinates enclosing its content. Every background/decoration element with data-pptx-role also has a stable id. Keep labels inside declared module bounds. Do not omit these exporter contracts.'
         if workspace:system+='\nACTUAL TEMPLATE WORKSPACE: override the reference-only instruction. Reproduce EVERY context.templateContract slot as a DIRECT root g with its exact id, data-pptx-placeholder and bounds, and exactly one DIRECT child with data-pptx-carrier="true" of the required tag. Fill it with actual content; no sample data or {{placeholders}}. The host preserves the real prototype Master/Layout layers, so do not redraw or cover them. Compose only in its intended content fields. For every chart/table use nativeObjects with a real dataRef; insert a g marker data-workbench-object="ID" at the correct paint position. The host builds actual native objects using the dataset, not numbers invented in SVG. A typed chart/table slot contains this marker as its sole direct carrier child with data-pptx-carrier="true". Presets/icons use the same mechanism with nativeObjects kind=preset/icon, id, box={x,y,w,h}, preset/icon exact catalog value, fill,stroke. Use those real tools for meaningful symbols, not guessed icon paths or shape metadata. Return nativeObjects=[] only when no such object is useful. Text and image carriers retain their correct direct SVG tags.'
         if theme_pack:system+='\nUse templateDesign.theme colors and typography across text, diagrams, icons and images. Native chart/table styles are supplied by the host from this same theme. The template is a design system, never source facts. In a text placeholder use ONE text carrier, with x/dy-stacked tspans for multiple lines, never independently y-positioned text fragments. Keep title complete and use the source footer slot for source/limitations when relevant, not production logs. The exact frozen template and theme remain authoritative during revision.'
+        if focused:system+='\nMethods contain selected, hash-recorded upstream sections relevant to this task; the actual converter contracts above remain mandatory. Make the structured blueprint readerQuestion, takeaway and dominantVisual visible in the composition. Preserve every mustKeepFacts qualification; evidencePlacement guides concise visible citations and full notes. Use adjacentContrast to avoid repeating the neighboring construction. Previous pages are geometry/text summaries for continuity, not templates to copy.'
         value=None
         attempts=3 if workspace else 2
         for attempt in range(attempts):
@@ -372,6 +430,7 @@ def studio(ctx,source=None,revisions=None):
             shutil.copyfile(saved['path'],destination);authored.append(dict(slideId=page['slideId'],svg=design_svg(destination.read_text(encoding='utf-8'),assets)))
         (initial/'notes'/f'{index:03d}.md').write_text(page.get('notes',''),encoding='utf-8')
     current=initial;reviews={};changes=requested_changes;exported=None;last_images=None
+    review_scope=set(scope);source_reads={}
     visual_rounds=[visual_round(before,pages,0)] if before else []
     for round_number in range(1,4):
         stage=root/f'round-{round_number:02d}';stage.mkdir(exist_ok=True)
@@ -393,17 +452,54 @@ def studio(ctx,source=None,revisions=None):
         for index,page in enumerate(pages):
             image=Image.open(last_images/f'slide-{index+1:03d}.png').convert('RGB');image.thumbnail((880,495));x=(index%2)*width+10;y=(index//2)*535+28;canvas.paste(image,(x,y));draw.text((x,y-20),str(index+1)+' / '+page['slideId'],fill='#18212B')
         canvas.save(sheet)
-        image_files=[sheet]+[last_images/f'slide-{index:03d}.png' for index,page in enumerate(pages,1) if page['slideId'] in scope]
+        image_files=[sheet]+[last_images/f'slide-{index:03d}.png' for index,page in enumerate(pages,1) if page['slideId'] in (review_scope if focused else scope)]
         def critique():
-            context=dict(goal=ctx.request.goal,outline=outline,direction=direction,scope=sorted(scope),round=round_number,verificationOnly=round_number==3,previousReview=reviews,renderer=exported['renderer'],comparisonFocus='Compare the result with the prior review and the intended reader task. Identify repeated claims, weak visual relationships, ineffective changes, source clutter and inconsistent numbering. A useful sparse page can remain sparse; do not add decorative visuals or invent facts.',methods=dict(visualReview=reference('visual-review.md')))
+            active_scope=review_scope if focused else scope
+            context=dict(goal=ctx.request.goal,outline=outline,direction=direction,scope=sorted(active_scope),round=round_number,verificationOnly=round_number==3,previousReview=reviews,renderer=exported['renderer'],comparisonFocus='Compare the result with the prior review and the intended reader task. Identify repeated claims, weak visual relationships, ineffective changes, source clutter and inconsistent numbering. A useful sparse page can remain sparse; do not add decorative visuals or invent facts.',methods=dict(visualReview=reference('visual-review.md')))
             if theme_pack:context['templateDesign']=pack_summary(theme_pack)
             context['sourceContext']=[dict(slideId=p['slideId'],documents=page_source_context(ctx.spec,p)) for p in pages if p['slideId'] in scope]
+            if focused:
+                from .studio_context import review_methods,source_lookup
+                context['methods']=review_methods()
+                context['direction']={**direction,'pages':[p for p in direction['pages'] if p['slideId'] in active_scope]}
+                context['sourceContext']=[dict(slideId=ident,documents=[dict(sourceId=d['sourceId'],sourceName=d['sourceName'],
+                    blocks=[{k:b[k] for k in ('blockId','locator','characterOffset')} for b in d['blocks']])
+                    for d in evidence['pages'][ident]]) for ident in sorted(active_scope)]
+                context['sourceLookups']={ident:source_reads.get(ident,[]) for ident in sorted(active_scope)}
+                if workspace:context['nativeChartCapabilities']=dict(requestFields=['chartType','showValues','majorUnit','axisTitle','categoryLabel','includePeriod','fill','stroke'],rendererManaged=['axis maximum','legend','point markers'])
             images=['data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode() for file in image_files]
-            verdict=DeckVerdict.model_validate(invoke(ctx,'Return DeckVerdict JSON after inspecting the ACTUAL attached whole-deck contact sheet and target page images. Evaluate the communication job, factual relationships, professional visual construction, meaningful imagery, typographic hierarchy, whitespace, density and whole-deck rhythm. A clean but generic box-and-text page is not finished merely because it has no clipping. Prefer specific design improvements to a beauty score. Flag redesign when the actual construction needs it, with concrete, actionable instructions. Preserve title, numbers, sources, limitations and speaker notes. Return exactly the slideIds in context.scope; never request other-page modifications. Use full upstream review methods as design guidance, but our workbench handles execution and does not require human approvals or extra agents. On verificationOnly report remaining problems without requesting another redesign.',context,DeckVerdict.model_json_schema(),stage/'review-model',images))
-            if sorted(p.slideId for p in verdict.pages)!=sorted(scope):raise ValueError('复查页范围与本次目标不一致')
+            system='Return DeckVerdict JSON after inspecting the ACTUAL attached whole-deck contact sheet and target page images. Evaluate the communication job, factual relationships, professional visual construction, meaningful imagery, typographic hierarchy, whitespace, density and whole-deck rhythm. A clean but generic box-and-text page is not finished merely because it has no clipping. Prefer specific design improvements to a beauty score. Flag redesign when the actual construction needs it, with concrete, actionable instructions. Preserve title, numbers, sources, limitations and speaker notes. Return exactly the slideIds in context.scope; never request other-page modifications. Use supplied upstream review methods as design guidance, but our workbench handles execution and does not require human approvals or extra agents. On verificationOnly report remaining problems without requesting another redesign.'
+            if focused:system+=' Compare the actual page with each structured blueprint field, especially the dominant visual and mustKeepFacts. Source names and locators alone do NOT verify facts. Before certifying numeric/date/causal claims or alleging a factual error, request the needed original passage through sourceQueries (sourceId, optional blockId, query), unless an existing sourceLookups passage already resolves it. Do not ask for unrelated sources or repeatedly reread resolved passages. Keep factual conclusions provisional until the host returns exact source text. After round one, unchanged pages retain their earlier review; inspect the whole contact sheet for continuity and only return scope pages.'
+            if focused and workspace:system+=' Respect nativeChartCapabilities: optional renderer-managed styling preferences are suggestions when the data and reading remain clear. Continue to flag real misrepresentation, overlap, clipping or unreadability; do not repeatedly request unsupported styling changes.'
+            verdict=DeckVerdict.model_validate(invoke(ctx,system,context,DeckVerdict.model_json_schema(),stage/'review-model',images))
+            if sorted(p.slideId for p in verdict.pages)!=sorted(active_scope):raise ValueError('复查页范围与本次目标不一致')
+            if focused and any(p.sourceQueries for p in verdict.pages):
+                lookup_scope={p.slideId for p in verdict.pages if p.sourceQueries}
+                for page_verdict in verdict.pages:
+                    queries=[q.model_dump(mode='json') for q in page_verdict.sourceQueries]
+                    if not queries:continue
+                    allowed={d['sourceId'] for d in evidence['pages'][page_verdict.slideId]}
+                    source_reads.setdefault(page_verdict.slideId,[]).extend(source_lookup(evidence,queries,allowed))
+                write_json(stage/'source-lookups.json',source_reads)
+                context.update(scope=sorted(lookup_scope),sourceLookups={ident:source_reads.get(ident,[]) for ident in sorted(lookup_scope)},
+                    provisionalReview=dict(overall=verdict.overall,pages=[p.model_dump(mode='json') for p in verdict.pages if p.slideId in lookup_scope]))
+                lookup_images=['data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode() for file in
+                    [sheet]+[last_images/f'slide-{index:03d}.png' for index,page in enumerate(pages,1) if page['slideId'] in lookup_scope]]
+                confirmed=DeckVerdict.model_validate(invoke(ctx,system+' Exact original passages are now supplied in sourceLookups with source hashes and offsets. Resolve the provisional factual doubts for ONLY context.scope using those passages; preserve prior visual findings unless resolved. Distinguish an actual contradiction from unavailable evidence. Do not rewrite correct facts. Return sourceQueries=[]; unavailable evidence remains an explicit warning, never a fabricated fact or citation.',context,DeckVerdict.model_json_schema(),stage/'source-review-model',lookup_images))
+                if sorted(p.slideId for p in confirmed.pages)!=sorted(lookup_scope):raise ValueError('原文复核页范围与本次目标不一致')
+                for page_verdict in confirmed.pages:
+                    unresolved=[v for v in source_reads.get(page_verdict.slideId,[]) if v['status']!='found']
+                    if page_verdict.sourceQueries or unresolved:
+                        page_verdict.issues.append(Issue(severity='warning',problem='部分事实原文尚未取得或仍需回查；保留当前事实与限定，核对原始资料后再修改',fix=''))
+                confirmations={p.slideId:p for p in confirmed.pages}
+                verdict.pages=[confirmations.get(p.slideId,p) for p in verdict.pages]
             write_json(stage/'review.json',verdict.model_dump(mode='json'));return dict(path=str(stage/'review.json'))
-        saved=ctx.step('upstream-review-'+str(round_number),'保存全稿视觉诊断',critique,lambda r:[Path(r['path']),sheet]);verdict=read_json(saved['path'])
-        reviews={p['slideId']:p for p in verdict['pages']};targets=repair_targets(verdict,round_number)
+        saved=ctx.step('upstream-review-'+str(round_number),'保存全稿视觉诊断',critique,
+            lambda r:[Path(r['path']),sheet]+([stage/'source-lookups.json'] if (stage/'source-lookups.json').is_file() else []));verdict=read_json(saved['path'])
+        if focused and (stage/'source-lookups.json').is_file():source_reads=read_json(stage/'source-lookups.json')
+        if focused:reviews.update({p['slideId']:p for p in verdict['pages']})
+        else:reviews={p['slideId']:p for p in verdict['pages']}
+        targets=repair_targets(verdict,round_number)
         if not targets:break
         next_project=stage/'revised';(next_project/'svg_output').mkdir(parents=True,exist_ok=True);shutil.copytree(current/'notes',next_project/'notes',dirs_exist_ok=True)
         for index,page in enumerate(pages,1):
@@ -419,6 +515,7 @@ def studio(ctx,source=None,revisions=None):
                 shutil.copyfile(repaired['path'],destination);changes.append(dict(slideId=page['slideId'],round=round_number,operations=1,kind='native-page-redesign'))
             else:shutil.copyfile(current/'svg_output'/f'{index:03d}.svg',destination)
         current=next_project
+        if focused:review_scope={p['slideId'] for p in targets}
     token=sha256(ctx.root/'project.json');remaining=[dict(slideId=id,**issue) for id,review in reviews.items() for issue in review['issues'] if issue['severity']!='suggestion']
     folder=root/'quality';folder.mkdir(exist_ok=True)
     report=dict(status='needs_attention' if remaining else 'polished',projectToken=token,buildId=exported['buildId'],renderer=exported['renderer'],methods=[dict(ref='ppt-deck-editor@1',title='精修返修')],reviewSlides=sorted(scope) if ctx.request.reviewSlides else None,deckPages=len(pages),reviewedPages=len(reviews),repairedPages=len({c['slideId'] for c in changes}),changes=changes,reviews=reviews,remainingIssues=remaining,modelOpinions=True,engine='PPT-master official native DrawingML',wholeDeckImages=True)
@@ -427,8 +524,12 @@ def studio(ctx,source=None,revisions=None):
     if theme_pack:report['templatePackage']={k:theme_pack[k] for k in ('id','title','revision','resourceHash')}
     report['methods']=[dict(ref=f"{s['skillId']}@{s['revision']}",title=s['title']) for s in ctx.metadata.get('skillBundle',{}).get('skills',[]) if s['skillId']=='ppt-deck-editor'] or report['methods']
     report['visualRounds']=visual_rounds
+    if focused:report.update(contextVersion=2,sourceLookups=source_reads,
+        factualEvidenceStatus='needs_attention' if any(v['status']!='found' for reads in source_reads.values() for v in reads) else 'passages_returned' if source_reads else 'not_requested',
+        evidenceFile=str(Path(frozen['path']).relative_to(ctx.root)))
     write_json(folder/'polish-report.json',report)
     snapshot=dict(projectToken=token,project=str(current.relative_to(ctx.root)),direction=direction,outline=outline,assets=assets,templateWorkspace=workspace,datasetBindings=dataset_bindings)
+    if focused:snapshot.update(evidenceFile=str(Path(frozen['path']).relative_to(ctx.root)),evidenceSha256=frozen['sha256'])
     if theme_pack:snapshot['templatePack']=theme_pack
     write_json(ctx.root/'upstream-authoring/current.json',snapshot)
     progress('delivery',f'原生PPT已生成，检查 {len(reviews)} 页，返修 {report["repairedPages"]} 页，剩余 {len(remaining)} 项')

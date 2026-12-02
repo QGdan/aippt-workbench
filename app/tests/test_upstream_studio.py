@@ -25,6 +25,15 @@ class NativeStudio(unittest.TestCase):
         for value in [SVG.replace('</svg>','<script>bad()</script></svg>'),SVG.replace('</svg>','<image href="https://example.com/a.png"/></svg>')]:
             with self.assertRaises(ValueError):validate_svg(value)
 
+    def test_nested_edit_export_uses_short_ooxml_workspace(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            author=Path(temporary)/('a'*65)/('b'*55);(author/'svg_output').mkdir(parents=True)
+            (author/'svg_output/001.svg').write_text(SVG,encoding='utf-8')
+            (author/'notes').mkdir();(author/'notes/001.md').write_text('保留讲稿',encoding='utf-8')
+            file=export_native(author,runtime())
+            self.assertEqual(len(Presentation(file).slides),1)
+            self.assertIn(str(Path(__file__).resolve().parents[2]/'tmp'),(author/'svg_to_pptx.py.log').read_text(encoding='utf-8'))
+
     def test_official_export_remains_editable_and_retains_page_identity(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);author=root/'author';(author/'svg_output').mkdir(parents=True);(author/'svg_output/001.svg').write_text(SVG,encoding='utf-8');(author/'notes').mkdir();(author/'notes/001.md').write_text('保留来源与限制',encoding='utf-8')
@@ -39,7 +48,7 @@ class NativeStudio(unittest.TestCase):
             page=read_json(project/'project.json')['deck']['slides'][0]
             self.assertEqual((page['slideId'],page['headline'],page['notes']),('stable_slide','原生制作','保留来源与限制'))
             class Context:pass
-            ctx=Context();ctx.root=project
+            ctx=Context();ctx.root=project;ctx.job={'id':'run'}
             write_json(project/'upstream-authoring/current.json',dict(projectToken=sha256(project/'project.json'),project='author'))
             self.assertIsNotNone(source_snapshot(ctx))
             value=read_json(project/'project.json');value['deck']['slides'][0]['notes']='用户新修改';write_json(project/'project.json',value)

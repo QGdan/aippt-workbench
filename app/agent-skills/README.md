@@ -14,4 +14,4 @@
 
 旧presentation@1—13及其方法目录保留恢复历史任务，不是当前默认流程。agent-skills/upstream/ppt-master是早期方法快照，当前执行引擎使用vendor/ppt-master。
 
-自1.7.0起production/refinement/delivery相关方法为@3，设计包来自app/template-packs，任务使用资源快照，旧@2与presentation@13继续支持历史记录。当前1.10.1同时保留SVG重构与明确选用的原版PPTX文字填充路径，交接状态见[技术交接报告](../../技术交接报告.md)。
+自1.7.0起production/refinement/delivery相关方法为@3，设计包来自app/template-packs，任务使用资源快照，旧@2与presentation@13继续支持历史记录。当前1.11.0同时保留SVG重构与明确选用的原版PPTX文字填充路径；新SVG任务增加结构化蓝图、原文回查及参考章节选择，见[实现说明](../docs/studio-context.md)。

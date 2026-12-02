@@ -18,10 +18,35 @@
         "baseline",
         "limit-512",
         "no-json-mode",
-        "json-instruction"
+        "json-instruction",
+        "cache-layout"
       ],
       "title": "Variant",
       "type": "string"
+    },
+    "layout": {
+      "default": "legacy",
+      "enum": [
+        "legacy",
+        "ordered",
+        "segmented",
+        "native-tools"
+      ],
+      "title": "Layout",
+      "type": "string"
+    },
+    "group": {
+      "default": "cache-probe",
+      "pattern": "^[A-Za-z0-9_-]{1,40}$",
+      "title": "Group",
+      "type": "string"
+    },
+    "sample": {
+      "default": 0,
+      "maximum": 20,
+      "minimum": 0,
+      "title": "Sample",
+      "type": "integer"
     }
   },
   "required": [

@@ -70,7 +70,8 @@ def execute_outline(ctx,request,kind):
                 'Follow user requirements and page count. When pageCount is null, derive the page count from the user request and content. Chat changes affect the existing outline; preserve unrelated content and stable slideIds. '
                 'If a message is a question, answer it and keep the outline unless a change was requested. '
                 'Every page needs a meaningful title, objective and usable bullets. Keep prose concise and references tied to uploaded source IDs.',
-                context,OutlineResponse.model_json_schema(),directory,api_key=ctx.key_for(directory),resume=True)
+                context,OutlineResponse.model_json_schema(),directory,api_key=ctx.key_for(directory),resume=True,
+                prompt_layout='segmented' if metadata.get('promptLayoutVersion')==1 else 'legacy')
             result=OutlineResponse.model_validate(raw);check_sources(result.outline,ctx.spec)
             if kind=='create' and request.pageCount is not None and len(result.outline.pages)!=request.pageCount:raise ValueError('生成的大纲页数与要求不同，结果已保留；请重新生成')
             write_json(directory/'candidate.json',result.model_dump(mode='json'))
