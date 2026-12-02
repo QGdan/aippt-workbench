@@ -3,6 +3,11 @@ from pathlib import Path
 import re
 
 
+def quark_identity(fid):
+    """Compare official FIDs by their stable identity, retaining full FIDs for calls."""
+    return fid.rsplit('|',1)[-1] if '|' in fid and fid.rsplit('|',1)[-1] else fid
+
+
 def stem(name):
     value=Path(name).stem.lower()
     value=re.sub(r'\.pptx?$','',value)
@@ -37,6 +42,11 @@ def quark_inventory(rows):
     # Official browse artifacts preserve these fields; cloud paths are not local filenames.
     for row in rows:
         if not row.get('fid') or not row.get('filename') or str(row.get('file_type'))=='0' or row.get('category')==0:continue
-        value=dict(name=row['filename'],parent=str(row.get('parent_fid','')),ref='quark:'+row['fid'],source='quark')
+        # The official client returns signed FIDs: signatures can differ for the
+        # same parent within one listing. Its final pipe component is identity;
+        # retain full file FIDs for subsequent official API calls.
+        parent=str(row.get('parent_fid',''))
+        parent=quark_identity(parent)
+        value=dict(name=row['filename'],parent=parent,ref='quark:'+row['fid'],source='quark')
         if row.get('big_thumbnail'):value['previewUrl']=row['big_thumbnail']
         yield value

@@ -52,8 +52,26 @@ python workflow/process-template-index.py label --query 商务 --journal tmp/bus
 
 授权存储留在官方客户端，由客户端管理；项目不读取或复制Token文件。官方Skill是个人工具，平台运行时的五阶段Skill仍独立管理，不把个人Skill安装状态当作服务端已连接状态。
 
-本次已安装官方CLI 1.0.26并通过Windows原生Node完成官方网页授权；定位ppt目录时搜索返回0项，实际资源范围仍待核对；WSL子进程不能识别当前Codex环境，因此当前连接使用原生Node。可用`workflow/quark-client.py --session-input "在ppt这个文件夹里面" search --keyword ppt --search-type dir --stdout-only`发起限定目录定位；未授权时须先通过官方login完成OAuth。脚本不模拟其他Agent身份。官方个人Skill可在下轮对话发现，平台外部索引不依赖它才能启动。
+已安装官方CLI 1.0.26并通过Windows原生Node完成官方网页授权，已进入确认的ppt目录。Windows原生CLI实际提供download命令与--output-dir，文档中的read-file在此版本不可用；预览同步工具使用实际支持的命令，仅取得预览，不读取PPT。官方个人Skill与平台五阶段Skill分别管理；项目不模拟其他Agent身份，不读取或复制官方授权文件。
 
 ## 与制作链路的关系
 
 内置已适配包仍由模板库选择并实际制作。自动选型先按需求检索少量候选，再冻结候选原型和总览；不将整个外部资源库装进模型上下文。外部索引当前提供检索和视觉标注，其原生页型适配需在拿到真实资源后进行；不会把外部PPT直接当作现有结构包调用。
+
+## 已授权目录的增量处理
+
+在官方Skill安装检查成功、账号已授权，并取得指定资源根目录的完整browse产物后执行。`--session-input`传用户原始请求；路径参数引用官方返回的真实文件，不自行构造网盘FID。
+
+```powershell
+# 只读取目录元数据。每次默认25个子目录，重复命令继续，--max-folders 0只导出已有断点。
+python workflow/inventory-quark-templates.py --seed-artifact ROOT_BROWSE.jsonl --session-input "用户原始请求"
+# 按已有配对读取小批预览，重复运行跳过已有缓存；不读取任何PPT。
+python workflow/sync-quark-previews.py --manifest .aippt/quark-client/template-inventory/manifest.jsonl --session-input "用户原始请求" --limit 20
+# 导入后由网页当前连接生成标签；只标注需要的范围。
+python workflow/process-template-index.py import --manifest .aippt/quark-client/preview-sync/manifest.jsonl
+python workflow/process-template-index.py label --query 工作汇报 --journal .aippt/quark-client/labels.json
+```
+
+目录签名与文件签名变化时，使用稳定身份比较，调用官方客户端仍保留完整引用。当前只按同目录名称精确配对，多个候选不自动决定；独立预览文件夹的跨目录对应关系及压缩包尚待系统整理，图片数不等于模板数。上述个人工具脚本不创建云服务器，也不代表网页可直接控制已登录的桌面客户端。
+
+当前真实接入的无敏感统计见[接入摘要](../../workflow/evidence/current/iteration-18-20261202/quark-connection-summary.json)。按用户要求，全库系统标注暂缓；已有目录断点、14张已导入预览和8张标签保留，标注任务处于暂停状态。

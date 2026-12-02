@@ -8,6 +8,15 @@ from pptflow.runtime import sha256
 
 
 class TemplateIndexTests(GoalFixture):
+    def test_quark_signatures_do_not_duplicate_resources_or_clear_cached_preview(self):
+        image=self.base/'preview.png';Image.new('RGB',(20,20),'white').save(image)
+        index=TemplateIndex(self.base/'index')
+        index.import_records([dict(title='模板',pptRef='quark:signature-a|ppt',previewRef='quark:signature-a|image',previewFile=str(image))])
+        before=index.search()['items'][0]
+        index.import_records([dict(title='模板',pptRef='quark:signature-b|ppt',previewRef='quark:signature-b|image')])
+        after=index.search();self.assertEqual(after['total'],1);self.assertEqual(before['id'],after['items'][0]['id'])
+        self.assertEqual(before['previewHash'],after['items'][0]['previewHash']);self.assertTrue(after['items'][0]['previewFile'])
+
     def test_duplicate_previews_share_labels_and_changed_preview_is_pending(self):
         image=self.base/'preview.png';Image.new('RGB',(320,180),'#285f75').save(image)
         index=TemplateIndex(self.base/'index');items=[dict(title='商务模板',pptRef='quark:ppt-'+str(i),previewFile=str(image),previewRef='quark:preview-'+str(i)) for i in range(2)]
@@ -48,3 +57,7 @@ class TemplateIndexTests(GoalFixture):
         self.assertEqual(len(values),1);self.assertTrue(values[0]['pptRef'].endswith('.pptx'))
         cloud=[dict(fid='ppt',parent_fid='folder',filename='商务方案.pptx',category=4),dict(fid='image',parent_fid='folder',filename='商务方案_预览图.jpg',category=3,big_thumbnail='https://example.com/preview.jpg')]
         value=list(pair_inventory(quark_inventory(cloud)))[0];self.assertEqual(value['pptRef'],'quark:ppt');self.assertEqual(value['previewUrl'],'https://example.com/preview.jpg')
+        cloud[0]['parent_fid']='signature-a|folder';cloud[1]['parent_fid']='signature-b|folder'
+        value=list(pair_inventory(quark_inventory(cloud)))[0];self.assertEqual(value['pptRef'],'quark:ppt')
+        cloud[1]['parent_fid']='signature-c|other-folder'
+        self.assertEqual(list(pair_inventory(quark_inventory(cloud)))[0]['pptRef'],'')

@@ -16,3 +16,5 @@ git clone --branch archive .\archive\local-artifacts-20261202.bundle .\tmp\legac
 恢复目录内的`_RECOVERY_MANIFEST.json`记录原路径、字节数、SHA256和修改时间。按需复制指定文件，避免覆盖当前项目。恢复包SHA256：`e08a87acd78000a32380984c094a75e0862f3da5818eae7ecad894b463c77412`。
 
 恢复包可能包含旧模型请求、材料与文稿，只在本机保存；跨设备保留这些资料时，单独备份该文件和当前用户项目目录。GitHub源码仓库不能替代用户资料备份。
+
+v1.8.0已发布的Git标签保持不变；其本机源码ZIP及校验文件归档在`archive/workbench-1.8.0-20261202/`，当前发行输出以dist/README.md为准。

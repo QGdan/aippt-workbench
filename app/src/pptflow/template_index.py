@@ -9,6 +9,12 @@ from PIL import Image,ImageOps
 from pydantic import Field
 from .contracts import Model
 from .runtime import APP,write_bytes
+from .template_inventory import quark_identity
+
+
+def resource_id(ref):
+    stable='quark:'+quark_identity(ref[6:]) if ref.startswith('quark:') else ref
+    return sha256(stable.encode()).hexdigest()[:32]
 
 
 class TemplateLabels(Model):
@@ -45,8 +51,14 @@ class TemplateIndex:
                 ref=str(item.get('pptRef') or item.get('previewRef') or '').strip()
                 title=str(item.get('title') or '').strip()
                 if not ref or not title or len(title)>300:raise ValueError('每条索引需要title和pptRef或previewRef')
-                id=sha256(ref.encode()).hexdigest()[:32]
+                id=resource_id(ref)
                 row=db.execute('SELECT record FROM resources WHERE id=?',(id,)).fetchone();old=json.loads(row[0]) if row else {}
+                legacy=sha256(ref.encode()).hexdigest()[:32]
+                if not row and legacy!=id:
+                    previous=db.execute('SELECT record FROM resources WHERE id=?',(legacy,)).fetchone()
+                    if previous:
+                        old=json.loads(previous[0]);old['id']=id
+                        db.execute('DELETE FROM resources WHERE id=?',(legacy,))
                 record=dict(id=id,title=title,pptRef=str(item.get('pptRef') or ''),previewRef=str(item.get('previewRef') or ''),source=str(item.get('source') or 'external'),folder=str(item.get('folder') or ''),
                     matchStatus='matched' if item.get('pptRef') else 'unmatched',candidateRefs=item.get('candidateRefs',[]),editable=None,adapted=False,
                     previewHash=old.get('previewHash'),previewFile=old.get('previewFile'),previewUrl=str(item.get('previewUrl') or ''))
@@ -64,12 +76,12 @@ class TemplateIndex:
                     path=self.root/'previews'/f'{fingerprint}.jpg'
                     if not path.exists():write_bytes(path,buffer.getvalue())
                     record.update(previewHash=fingerprint,previewFile=path.name)
-                elif old.get('previewRef')!=record['previewRef']:record.update(previewHash=item.get('previewHash'),previewFile=None)
+                elif resource_id(old.get('previewRef',''))!=resource_id(record['previewRef']):record.update(previewHash=item.get('previewHash'),previewFile=None)
                 if item.get('labels'):
                     if not record.get('previewHash'):raise ValueError('外部标注需要对应的预览哈希')
                     labels=TemplateLabels.model_validate(item['labels']).model_dump(mode='json')
                     db.execute('INSERT INTO labels VALUES(?,?,?,?) ON CONFLICT(hash) DO UPDATE SET result=excluded.result,model=excluded.model,updated=excluded.updated',(record['previewHash'],json.dumps(labels,ensure_ascii=False),str(item.get('labelModel') or 'external-import'),time.time()))
-                if record==old:continue
+                if record==old and row:continue
                 db.execute('INSERT INTO resources VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET record=excluded.record,updated=excluded.updated',(id,json.dumps(record,ensure_ascii=False),time.time()));changed+=1
         return dict(imported=len(records),changed=changed)
 

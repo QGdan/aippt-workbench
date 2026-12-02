@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-02",
   "kind": "delivery-state",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "defaultWorkflow": "presentation@14",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "长资料分段读取、缓存与上游规划正文；完整阶段事件；预览索引、视觉标注与实际精修对照。真实模型链路通过，夸克已授权，用户ppt目录待定位。",
+  "productState": "三轮平台功能与真实模型验证已完成；夸克官方授权、ppt目录定位及首批真实预览标注通过。按用户要求暂缓全库系统标注。",
   "tasks": [
     {
       "id": "office-handoff",
@@ -106,7 +106,15 @@
     },
     {
       "id": "quark-ppt-folder-identification",
-      "status": "pending"
+      "status": "completed"
+    },
+    {
+      "id": "quark-real-preview-validation",
+      "status": "completed"
+    },
+    {
+      "id": "quark-full-library-labeling",
+      "status": "deferred_by_user"
     }
   ],
   "evidence": [
@@ -129,7 +137,8 @@
     "workflow/evidence/current/generation-recovery-20261201/browser-check.json",
     "workflow/evidence/current/generation-recovery-20261201/result.json",
     "workflow/evidence/current/iteration-18-20261202/delivery-summary.json",
-    "workflow/evidence/current/iteration-18-20261202/browser-check.json"
+    "workflow/evidence/current/iteration-18-20261202/browser-check.json",
+    "workflow/evidence/current/iteration-18-20261202/quark-connection-summary.json"
   ],
   "limitations": [
     "WPS application not live-tested",
