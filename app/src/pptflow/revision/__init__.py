@@ -40,6 +40,11 @@ def prepare_revision(spec, patch, catalog=None):
         at = op.slideId + '/' + op.elementId
         if page is None or (element is None and op.op != 'addElement'):
             raise ValueError('Patch references unknown object: ' + at)
+        if spec.get('officeSource'):
+            if op.op in ('addElement','replaceAsset','replaceSlide','setOrder') or op.op=='setStyle' and element['type']!='text':
+                raise ValueError('导入稿的新增、替换和复杂格式请在PowerPoint/WPS中完成后再导入；当前稿未改变')
+            if op.op=='updateData' and element['type']=='table' and isinstance(op.value,dict) and (len(op.value.get('rows',[]))!=len(element['rows']) or any(len(r)!=len(element['rows'][0]) for r in op.value.get('rows',[]))):
+                raise ValueError('导入稿的表格结构请在PowerPoint/WPS中调整后再导入；当前稿未改变')
         before = deepcopy(element)
         typography_changed=False
         affected = [op.slideId]

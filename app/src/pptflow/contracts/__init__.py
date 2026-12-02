@@ -282,6 +282,14 @@ def contained(project, relative):
         raise ValueError(f"Missing project resource: {relative}")
     return target
 
+class OfficeSource(Model):
+    path: str
+    sha256: str
+    snapshot: str
+    snapshotSha256: str
+    filename: str
+    preservedObjects: int = 0
+
 class Project(Model):
     schemaVersion: Literal[1] = 1
     brief: Brief
@@ -292,6 +300,7 @@ class Project(Model):
     assetManifest: AssetManifest = Field(default_factory=AssetManifest)
     datasets: list[Dataset] = Field(default_factory=list)
     deck: DeckSpec
+    officeSource: OfficeSource | None = Field(default=None,exclude_if=lambda value:value is None)
 
     @model_validator(mode="after")
     def references(self):
@@ -381,6 +390,9 @@ class Project(Model):
 def load_project(project):
     root = Path(project).resolve()
     spec = Project.model_validate(read_json(root / "project.json"))
+    if spec.officeSource:
+        for path,digest in [(spec.officeSource.path,spec.officeSource.sha256),(spec.officeSource.snapshot,spec.officeSource.snapshotSha256)]:
+            if sha256(contained(root,path))!=digest:raise ValueError('Office 来源文件已改变，请重新导入')
     for item in [*spec.sources, *spec.assetManifest.assets]:
         path = contained(root, item.path)
         if item.sha256 and sha256(path) != item.sha256.lower():
@@ -409,7 +421,7 @@ def export_schemas():
     from ..agent.quality import QualityIssue, QualityCheck, QualityReport
     from ..settings import Appearance, ImageModelConfig
     for cls in (Brief, SourceRef, DocIR, ClaimLedger, ThemeSpec, DeckSpec,
-                AssetManifest, BuildManifest, RevisionPatch, Project, LayoutCatalog, LayoutContent, PdfSelection, DataSelections,
+                AssetManifest, BuildManifest, RevisionPatch, OfficeSource, Project, LayoutCatalog, LayoutContent, PdfSelection, DataSelections,
                 PlanningInput, Outline, AssetPlan, ProviderConfig, MaterialDigest, PipelineInput, SavedTask, SavedTaskEvent, Appearance, ImageModelConfig, GoalRequest, Decision,
                 SkillSpec, WorkflowStage, WorkflowSpec, SkillBundle, SkillInvocation, SkillDecision, TaskReply, TaskControl,
                 TaskFollowup, TaskExtend, TaskRebase,MemoryItem,ProjectMemory,VisualIssue,VisualOpinion,CapabilityTest,VisualDecision,VisualSkillInvocation,VisualSkillDecision,ConversationAnswer, ConversationRound, ConversationContext,

@@ -6,7 +6,8 @@ function outlineControls() {
   el('compose-outline').disabled=busy||!outlineDraft;
   el('outline-add-page').hidden=!outlineDraft;
   el('outline-add-page').disabled=busy;
-  el('outline-chat').querySelector('button').disabled=busy||!outlineDraft;
+  el('outline-chat').querySelector('button').disabled=busy;
+  el('outline-chat').querySelector('button').textContent=outlineDraft?'修改大纲':'生成大纲';
   for(const input of document.querySelectorAll('#outline-pages input,#outline-pages textarea,#outline-pages button,#outline-summary input,#outline-summary textarea'))input.disabled=busy||input.dataset.boundary==='true';
 }
 
@@ -20,7 +21,7 @@ async function loadOutlineView() {
 
 function renderOutlineView() {
   const target=el('outline-pages');target.replaceChildren();el('outline-summary').replaceChildren();
-  if(!outlineDraft){target.append(node('p','先上传资料或填写主题，生成可讨论的大纲。','outline-empty'));outlineControls();return;}
+  if(!outlineDraft){const welcome=node('div',undefined,'planning-welcome');welcome.append(node('span','01','welcome-index'),node('h2','先说说你想讲什么'),node('p','主题、听众、使用场景，或任何还没想清楚的想法。'),node('p','右侧可添加资料；没有资料也能从主题开始。','muted'));target.append(welcome);outlineControls();return;}
   const content=outlineDraft.outline;
   const deckTitle=node('input');deckTitle.value=content.title;deckTitle.maxLength=200;deckTitle.setAttribute('aria-label','大纲总标题');deckTitle.addEventListener('input',()=>{content.title=deckTitle.value;dirtyOutline();});
   const narrative=node('textarea');narrative.value=content.narrative;narrative.rows=2;narrative.maxLength=1500;narrative.setAttribute('aria-label','叙事主线');narrative.addEventListener('input',()=>{content.narrative=narrative.value;dirtyOutline();});
@@ -72,10 +73,15 @@ el('new-outline').addEventListener('click',()=>el('open-generate').click());
 el('save-outline').addEventListener('click',()=>saveOutlineEdits().catch(error=>{el('outline-status').textContent=error.message;}));
 el('outline-add-page').addEventListener('click',()=>{outlineDraft.outline.pages.push({slideId:'slide_'+crypto.randomUUID().slice(0,10),title:'新页面',objective:'说明本页重点',bullets:['待完善的内容'],visualSuggestion:'',notes:'',sourceIds:[]});dirtyOutline();renderOutlineView();});
 el('outline-chat').addEventListener('submit',async event=>{
-  event.preventDefault();if(busy||!outlineDraft)return;
+  event.preventDefault();if(busy)return;
   if(!state.model.ready){openSettings('main');return;}
   const message=el('outline-message').value.trim();if(!message)return;
   try {
+    if(!outlineDraft){
+      el('outline-status').textContent='正在理解需求与资料，整理大纲…';
+      const done=await submit('outline-create',JSON.stringify({brief:{scene:'report',purpose:message.slice(0,160),audience:'相关听众',durationMinutes:5},instruction:message,pageCount:null,outlineRevision:0}));
+      if(done?.status==='completed'){el('outline-message').value='';await loadOutlineView();}else el('outline-status').textContent=done?.message||'暂未生成大纲，请检查模型连接。';return;
+    }
     await saveOutlineEdits();el('outline-status').textContent='AI 正在调整当前大纲…';
     const done=await submit('outline-chat',JSON.stringify({outlineRevision:outlineDraft.revision,message}));
     if(done?.status==='completed'){el('outline-message').value='';await loadOutlineView();el('outline-messages').scrollTop=el('outline-messages').scrollHeight;}

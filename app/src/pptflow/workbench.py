@@ -92,7 +92,8 @@ class Workbench(PersistentTasks):
         for source in spec.sources:
             document = next((d for d in spec.documents if d.sourceId == source.sourceId), None)
             blocks = document.blocks if document else []
-            sources.append(dict(id=source.sourceId, name=Path(source.path).name, origin=source.origin,
+            display_name=data['officeSource']['filename'] if data.get('officeSource') and source.path==data['officeSource']['path'] else Path(source.path).name
+            sources.append(dict(id=source.sourceId, name=display_name, origin=source.origin,
                                 count=len(blocks), blocks=[
                                     dict(id=b.blockId, kind=b.kind, text=b.text[:1100],
                                          locator=b.locator.model_dump(exclude_none=True), issues=b.issues)
@@ -121,8 +122,8 @@ class Workbench(PersistentTasks):
         if proposal and proposal["token"] != token:
             proposal = None
         from .editor import history_state
-        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@7'),editorHistory=history_state(self.root),
-                    sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
+        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@8'),editorHistory=history_state(self.root),
+                    officeSource=data.get('officeSource'),sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
                     catalog=catalog_ref, build=build, job=job, proposal=proposal,
                     model=self.model.status() if self.model else None,
                     imageModel=self.image_model.status() if self.image_model else None,
@@ -378,7 +379,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                         events=active.store.events(active.root,run_id,after)
                         return self.respond(200,dict(events=events))
                     return self.respond(200,active.store.get(active.root,run_id))
-                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/editor.js":"editor.js", "/style.css": "style.css"}
+                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/style.css": "style.css"}
                 name = None
                 if path in static:
                     file = WEB / static[path]
@@ -416,7 +417,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 control=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/control',path)
                 followup=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/(followups|continue)',path)
                 if not path.startswith("/api/") or action not in {
-                    "upload", "plan", "patch", "build", "render", "ai-plan", "ai-revise", "ai-apply", "agent", "outline-create", "outline-chat", "outline-save", "editor-undo", "editor-redo", "slide-edit", "new-project", "model", "model-test", "model-diagnostics", "model-capability", "image-model", "settings/appearance"
+                    "upload", "plan", "patch", "build", "render", "ai-plan", "ai-revise", "ai-apply", "agent", "outline-create", "outline-chat", "outline-save", "editor-undo", "editor-redo", "slide-edit", "office-import", "office-open", "office-sync", "new-project", "model", "model-test", "model-diagnostics", "model-capability", "image-model", "settings/appearance"
                 } and not control and not followup:
                     return self.respond(404, {"error": "操作不存在"})
                 length = int(self.headers.get("Content-Length", "0"))
@@ -434,6 +435,16 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 data = self.rfile.read(length)
                 if len(data) != length:
                     raise ValueError("文件上传不完整")
+                if action=='office-open':
+                    from .office_bridge import open_in_desktop
+                    request=json.loads(data)
+                    return self.respond(200,open_in_desktop(active.root,request['buildId'],request.get('application','default')))
+                if action=='office-sync':
+                    request=json.loads(data);build_id=request['buildId'];find_build(active.root,build_id)
+                    edited=contained(active.root,'desktop-edit/'+build_id+'/演示文稿.pptx')
+                    data=edited.read_bytes();action='office-import';filename='桌面修改稿.pptx'
+                if action=='office-import' and (Path(filename).suffix.lower()!='.pptx' or Path(filename).name!=filename or re.search(r'[\\/:*?"<>|\x00-\x1f]',filename)):
+                    raise ValueError('请选择修改后的 .pptx 文件')
                 if followup:
                     if followup[2]=='continue':
                         return self.respond(202,active.rebase_task(followup[1],json.loads(data),self.headers.get('X-Request-ID') or uuid4().hex))

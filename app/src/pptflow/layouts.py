@@ -94,6 +94,7 @@ def compose(spec, content, theme, catalog):
     if catalog.themeRef != f'{theme.themeId}@{theme.revision}':
         raise ValueError('Layout catalog themeRef does not match the selected theme')
     result = deepcopy(spec)
+    result.pop('officeSource',None)
     result['theme'] = theme.model_dump(mode='json')
     result['deck'].update(revision=spec['deck']['revision'] + 1, themeRef=catalog.themeRef, canvas=catalog.canvas.model_dump())
     datasets = {d['datasetId']: d for d in spec['datasets']}

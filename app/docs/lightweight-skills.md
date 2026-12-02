@@ -1,8 +1,8 @@
 # 阶段 Skill 与工作流接入
 
-当前默认 presentation@7，见 [完整技术文档](../../AIPPT智能体技术实现文档.md)。运行时方法与个人 Codex Skill 分开。
+当前默认 presentation@8，见 [完整技术文档](../../AIPPT智能体技术实现文档.md)。运行时方法与个人 Codex Skill 分开。
 
-PPT-master 来源 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)，固定提交 ecc52633e52b010b42cc74264500d5b8aadf170b、MIT。上游快照与哈希在 agent-skills/upstream/ppt-master，改编的方法在各 ppt-* 文件夹，清单为 stage-catalog.json。15 个当前方法覆盖资料、叙事、大纲、对话、视觉、原生制作、数据、图片、讲稿、局部改稿、检查和导出；另有模板、参考重建、动画旁白三个 reference-only 方法，不宣称这些工具已接入。
+PPT-master 来源 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)，固定提交 ecc52633e52b010b42cc74264500d5b8aadf170b、MIT。上游快照与哈希在 agent-skills/upstream/ppt-master，改编的方法在各 ppt-* 文件夹，清单为 stage-catalog.json。16 个当前方法覆盖资料、叙事、大纲、对话、视觉、原生制作、数据、图片、讲稿、局部改稿、检查和导出，包含新增桌面编辑与往返方法；另有模板、参考重建、动画旁白三个 reference-only 方法，不宣称这些工具已接入。
 
 每个包有 SKILL.md、skill.json 和 provenance.json。stage_methods.method_context 选择阶段方法；production_bundle 排除内容规划阶段，供制作 Agent 使用。大纲/区域修改将相关方法放入模型上下文，Agent 的 invoke_skill 把 stageId、skillRef 与一个实际工具绑定。阶段可跳过或回返，没有固定审批顺序。
 
@@ -20,3 +20,7 @@ PPT-master 来源 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)，
 - pptflow.native：独立 python-pptx SDK，不需要启动 Agent；可 create/open_deck、add_slide/add_text/add_shape/add_image/add_table、inspect/save，坐标 pt。
 
 本实现移植制作方法并绑定现有工具，没有整体运行上游 SVG、模板、动画及视频脚本。新增工具时再扩展契约与注册表；不要让 Skill 调用不存在的能力。
+
+## 桌面往返
+
+ppt-office-handoff@1绑定现有读页、改页、编译和Office导图工具。原稿保存/导入由office_bridge与工作台端点处理，officeSource保留不可变原文件和映射；制作新稿时才清除这个来源。阶段信息在设置中只读展示，不给网页增加审批链。

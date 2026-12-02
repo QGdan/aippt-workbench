@@ -35,7 +35,7 @@ class OutlineResponse(Model):
 class OutlineGenerateRequest(Model):
     brief: Brief
     instruction: str = Field(default='',max_length=5000)
-    pageCount: int = Field(default=8,ge=1,le=80)
+    pageCount: int | None = Field(default=None,ge=1,le=80)
     outlineRevision: int = Field(default=0,ge=0)
 
 

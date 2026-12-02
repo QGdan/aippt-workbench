@@ -1,0 +1,210 @@
+"""Import editable objects while retaining the original PPTX as the export authority."""
+from copy import deepcopy
+from hashlib import sha256 as hash_bytes
+from io import BytesIO
+from pathlib import Path
+import os,re,shutil,zipfile
+from pptx import Presentation
+from pptx.util import Pt
+from pptx.dml.color import RGBColor
+from .runtime import read_json,write_json,write_bytes,sha256
+from .contracts import Project,contained
+from .agent.mutation import project_lock,commit_project
+
+
+def rgb(color,fallback):
+    try:return str(color.rgb) if color.rgb else fallback
+    except (ValueError,AttributeError,TypeError):return fallback
+
+
+def import_pptx(root,file,filename):
+    root=Path(root);file=Path(file)
+    with project_lock(root):
+        before=read_json(root/'project.json');candidate=deepcopy(before)
+        presentation=Presentation(file);width=presentation.slide_width.pt;height=presentation.slide_height.pt
+        if not presentation.slides:raise ValueError('PPTX 至少需要一页')
+        from uuid import uuid4
+        folder=root/'office-imports'/(sha256(file)[:16]+'_'+uuid4().hex[:8]);folder.mkdir(parents=True,exist_ok=True)
+        original=folder/'original.pptx'
+        if not original.exists():write_bytes(original,file.read_bytes())
+        source_id='office_source_'+uuid4().hex[:12]
+        candidate['sources'].append(dict(sourceId=source_id,path=original.relative_to(root).as_posix(),origin='PowerPoint/WPS修改稿：'+filename,sha256=sha256(original)))
+        candidate.pop('officeSource',None);candidate['deck'].update(canvas=dict(widthPt=width,heightPt=height),slides=[],revision=before['deck']['revision']+1)
+        mapping={};preserved=0
+        for index,native in enumerate(presentation.slides):
+            slide_id='office_'+str(native.slide_id);elements=[];bindings={};used=set();first_text=True
+            def walk(shapes,path=(),transform=(1,1,0,0)):
+                nonlocal preserved,first_text
+                sx,sy,ox,oy=transform
+                for shape in shapes:
+                    current=(*path,shape.shape_id)
+                    if shape.shape_type==6:
+                        xfrm=shape._element.grpSpPr.xfrm
+                        if xfrm is not None and xfrm.chExt is not None:
+                            gx=xfrm.ext.cx/max(1,xfrm.chExt.cx);gy=xfrm.ext.cy/max(1,xfrm.chExt.cy)
+                            walk(shape.shapes,current,(sx*gx,sy*gy,ox+sx*(xfrm.off.x-gx*xfrm.chOff.x)/12700,oy+sy*(xfrm.off.y-gy*xfrm.chOff.y)/12700))
+                        else:preserved+=1
+                        continue
+                    x=ox+shape.left.pt*sx;y=oy+shape.top.pt*sy;w=shape.width.pt*sx;h=shape.height.pt*sy
+                    if x<0 or y<0 or x+w>width+.01 or y+h>height+.01 or min(w,h)<=0:
+                        preserved+=1;continue
+                    ident=shape.name if re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]*',shape.name) and shape.name not in used else 'object_'+'_'.join(map(str,current))
+                    element=dict(id=ident,boxPt=dict(x=x,y=y,w=w,h=h))
+                    if shape.has_text_frame and shape.text.strip():
+                        if first_text and 'headline' not in used and shape.name.lower() not in ('label','footer','page'):ident='headline';element['id']=ident;first_text=False
+                        paragraph=shape.text_frame.paragraphs[0];runs=list(paragraph.runs);font=runs[0].font if runs else paragraph.font
+                        style_id='office_'+str(index)+'_'+'_'.join(map(str,current))
+                        size=font.size or paragraph.font.size
+                        candidate['theme']['textStyles'][style_id]=dict(fontSize=size.pt if size else 22,fontFamily=font.name or paragraph.font.name or candidate['theme']['fontFamily'],color=rgb(font.color,rgb(paragraph.font.color,'18212B')),bold=bool(font.bold if font.bold is not None else paragraph.font.bold),italic=bool(font.italic if font.italic is not None else paragraph.font.italic),underline=bool(font.underline),align={1:'left',2:'center',3:'right'}.get(paragraph.alignment,'left'))
+                        element.update(type='text',text=shape.text,style=style_id)
+                    elif shape.has_table:
+                        rows=[[cell.text for cell in row.cells] for row in shape.table.rows]
+                        if len(rows)<2:preserved+=1;continue
+                        element.update(type='table',rows=rows,fontSize=17)
+                    elif shape.has_chart:
+                        try:
+                            chart=shape.chart;data_id=slide_id+'_'+ident
+                            data=dict(datasetId=data_id,categories=[str(c.label) for c in chart.plots[0].categories],series=[dict(name=s.name,values=[float(v) for v in s.values]) for s in chart.series],unit='',synthetic=False,sourceRefs=[dict(sourceId=source_id,pageIndex=index)])
+                            from .contracts import Dataset
+                            data=Dataset.model_validate(data).model_dump(mode='json');candidate['datasets']=[d for d in candidate['datasets'] if d['datasetId']!=data_id]+[data]
+                            element.update(type='chart',chartType='line' if chart.chart_type in (4,63,64,65,66,67) else 'bar',dataRef=data_id)
+                        except (ValueError,AttributeError,TypeError):preserved+=1;continue
+                    elif shape.shape_type==13:
+                        try:image=shape.image
+                        except (ValueError,AttributeError):preserved+=1;continue
+                        if image.ext.lower() not in ('png','jpg','jpeg','webp'):preserved+=1;continue
+                        digest=hash_bytes(image.blob).hexdigest();asset_id='office_image_'+digest[:16]
+                        asset_file=folder/('image_'+digest[:16]+'.'+image.ext);write_bytes(asset_file,image.blob)
+                        if not any(a['assetId']==asset_id for a in candidate['assetManifest']['assets']):candidate['assetManifest']['assets'].append(dict(assetId=asset_id,kind='image',path=asset_file.relative_to(root).as_posix(),sha256=sha256(asset_file),provenance='用户导入PPTX中的原始图片'))
+                        element.update(type='image',assetRef=asset_id,fit='contain')
+                    else:preserved+=1;continue
+                    used.add(ident);elements.append(element);bindings[ident]=dict(path=list(current),transform=list(transform),name=shape.name)
+            walk(native.shapes)
+            title=next((e['text'] for e in elements if e['id']=='headline'),'幻灯片 '+str(index+1))
+            notes=native.notes_slide.notes_text_frame.text if native.has_notes_slide else ''
+            try:background=rgb(native.background.fill.fore_color,'paper')
+            except (AttributeError,TypeError):background='paper'
+            page=dict(slideId=slide_id,role='office',headline=title,background=background,notes=notes,claimIds=[],elements=elements)
+            candidate['deck']['slides'].append(page);mapping[slide_id]=dict(nativeId=native.slide_id,bindings=bindings)
+        candidate=Project.model_validate(candidate).model_dump(mode='json')
+        snapshot=folder/'snapshot.json';write_json(snapshot,dict(deck=candidate['deck'],theme=candidate['theme'],datasets=candidate['datasets'],mapping=mapping))
+        candidate['officeSource']=dict(path=original.relative_to(root).as_posix(),sha256=sha256(original),snapshot=snapshot.relative_to(root).as_posix(),snapshotSha256=sha256(snapshot),filename=filename,preservedObjects=preserved)
+        candidate=Project.model_validate(candidate).model_dump(mode='json')
+        result=dict(status='revised',published=True,revision=candidate['deck']['revision'],affectedSlides=[p['slideId'] for p in candidate['deck']['slides']],selectedSlideId=candidate['deck']['slides'][0]['slideId'],officeImported=True,filename=filename,preservedObjects=preserved)
+        commit_project(root,sha256(root/'project.json'),candidate,result=result,update_manifest=True)
+        return result
+
+
+def find_shape(slide,path):
+    shapes=slide.shapes
+    for index,ident in enumerate(path):
+        shape=next((s for s in shapes if s.shape_id==ident),None)
+        if shape is None:raise ValueError('Office 对象映射丢失，请重新导入修改稿')
+        if index<len(path)-1:shapes=shape.shapes
+    return shape
+
+
+def replace_text(frame,text):
+    lines=text.split('\n')
+    while len(frame.paragraphs)<len(lines):
+        template=deepcopy(frame.paragraphs[0]._p);frame._txBody.append(template)
+    for index,paragraph in enumerate(list(frame.paragraphs)):
+        if index>=len(lines):frame._txBody.remove(paragraph._p);continue
+        runs=list(paragraph.runs)
+        if runs:
+            runs[0].text=lines[index]
+            for run in runs[1:]:run.text=''
+        else:paragraph.add_run().text=lines[index]
+
+
+def build_office(root,spec,destination,resources):
+    """Patch mapped objects into the original; retain untouched ZIP parts byte for byte."""
+    from pptx.chart.data import CategoryChartData
+    root=Path(root);source=spec['officeSource'];base=contained(root,source['path']);snapshot=read_json(contained(root,source['snapshot']))
+    frozen=destination/'resources/office';frozen.mkdir(parents=True,exist_ok=True)
+    for name,file in [('original.pptx',base),('snapshot.json',contained(root,source['snapshot']))]:
+        shutil.copyfile(file,frozen/name);resources.append(dict(kind='office',id=name,path=(frozen/name).relative_to(destination).as_posix(),sha256=sha256(frozen/name)))
+    deck=Presentation(base);native={p.slide_id:p for p in deck.slides};baseline={p['slideId']:p for p in snapshot['deck']['slides']};mapping={};touched=set();changed=False;data_changed=False
+    current_ids=[snapshot['mapping'][p['slideId']]['nativeId'] for p in spec['deck']['slides'] if p['slideId'] in snapshot['mapping']]
+    original_ids=[p.slide_id for p in deck.slides]
+    if current_ids!=original_ids:
+        raise ValueError('导入稿的页面增删与排序请在PowerPoint/WPS中完成，再导入修改稿')
+    for page in spec['deck']['slides']:
+        old_page=baseline[page['slideId']];record=snapshot['mapping'][page['slideId']];slide=native[record['nativeId']];current={e['id']:e for e in page['elements']};old={e['id']:e for e in old_page['elements']};entries={}
+        for ident,old_object in old.items():
+            binding=record['bindings'][ident];shape=find_shape(slide,binding['path']);element=current.get(ident)
+            if element is None:shape._element.getparent().remove(shape._element);changed=True;touched.add(str(slide.part.partname).lstrip('/'));continue
+            entries[ident]=dict(name=binding['name'],shapeId=shape.shape_id,type=element['type'],path=binding['path'])
+            if element!=old_object or (element['type']=='text' and spec['theme']['textStyles'][element['style']]!=snapshot['theme']['textStyles'][old_object['style']]):
+                changed=True;touched.add(str(slide.part.partname).lstrip('/'))
+                if element.get('text')!=old_object.get('text') and shape.has_text_frame:replace_text(shape.text_frame,element.get('text',''))
+                if element['boxPt']!=old_object['boxPt']:
+                    sx,sy,ox,oy=binding['transform'];box=element['boxPt'];shape.left=Pt((box['x']-ox)/sx);shape.top=Pt((box['y']-oy)/sy);shape.width=Pt(box['w']/sx);shape.height=Pt(box['h']/sy)
+                if element['type']=='text':
+                    style=spec['theme']['textStyles'][element['style']];old_style=snapshot['theme']['textStyles'][old_object['style']]
+                    for paragraph in shape.text_frame.paragraphs:
+                        for run in paragraph.runs:
+                            for key,attr in [('fontSize','size'),('fontFamily','name'),('bold','bold'),('italic','italic'),('underline','underline')]:
+                                if style.get(key)!=old_style.get(key):setattr(run.font,attr,Pt(style[key]) if key=='fontSize' else style.get(key,False))
+                            if style['color']!=old_style['color']:run.font.color.rgb=RGBColor.from_string(spec['theme']['colors'].get(style['color'],style['color']))
+                        if style['align']!=old_style['align']:paragraph.alignment={'left':1,'center':2,'right':3}[style['align']]
+                if element['type']=='table' and element['rows']!=old_object['rows']:
+                    if len(element['rows'])!=len(shape.table.rows) or len(element['rows'][0])!=len(shape.table.columns):raise ValueError('复杂表格结构请在PowerPoint/WPS中调整后重新导入')
+                    for i,row in enumerate(element['rows']):
+                        for j,value in enumerate(row):
+                            if str(value)!=shape.table.cell(i,j).text:replace_text(shape.table.cell(i,j).text_frame,str(value))
+                if element['type']=='image' and element['assetRef']!=old_object['assetRef']:raise ValueError('导入稿图片替换请在PowerPoint/WPS中完成后重新导入')
+            if element['type']=='chart':
+                data=next(d for d in spec['datasets'] if d['datasetId']==element['dataRef']);previous=next(d for d in snapshot['datasets'] if d['datasetId']==old_object['dataRef'])
+                if data!=previous:
+                    chart_data=CategoryChartData();chart_data.categories=data['categories']
+                    for series in data['series']:chart_data.add_series(series['name'],series['values'])
+                    shape.chart.replace_data(chart_data);data_changed=changed=True
+        if set(current)-set(old):raise ValueError('导入稿新增对象请在PowerPoint/WPS中完成；AI可修改现有文字、位置和样式')
+        mapping[page['slideId']]=dict(elements=entries)
+    output=destination/'deck.pptx'
+    if not changed:shutil.copyfile(base,output)
+    else:
+        stream=BytesIO();deck.save(stream);stream.seek(0)
+        with zipfile.ZipFile(base) as original,zipfile.ZipFile(stream) as revised,zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as result:
+            revised_names=set(revised.namelist())
+            for item in original.infolist():
+                name=item.filename;use_revised=name in touched or data_changed and name.startswith(('ppt/charts/','ppt/embeddings/'))
+                result.writestr(item,revised.read(name) if use_revised and name in revised_names else original.read(name))
+    write_bytes(destination/'compiler.log',b'Office original preserved; applied only mapped object changes.\n')
+    return dict(schemaVersion=1,deckId=spec['deck']['deckId'],revision=spec['deck']['revision'],slides=[dict(slideId=p['slideId'],**mapping[p['slideId']]) for p in spec['deck']['slides']])
+
+
+def open_in_desktop(root,build_id,application):
+    from .compiler import find_build
+    import subprocess
+    build=find_build(root,build_id);receipt=read_json(build/'build.json');file=build/'deck.pptx'
+    if sha256(file)!=receipt['outputSha256']:raise ValueError('当前文件已改变，请重新构建')
+    folder=Path(root)/'desktop-edit'/build_id;folder.mkdir(parents=True,exist_ok=True);copy=folder/'演示文稿.pptx'
+    if not copy.exists():shutil.copyfile(file,copy)
+    if application=='default':os.startfile(copy)
+    else:
+        import winreg
+        executable=None;app='POWERPNT.EXE' if application=='powerpoint' else 'wpp.exe' if application=='wps' else None
+        if app is None:raise ValueError('请选择 PowerPoint、WPS 或系统默认程序')
+        for hive in (winreg.HKEY_CURRENT_USER,winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(hive,'SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\'+app) as key:executable=winreg.QueryValue(key,None)
+            except OSError:continue
+        if not executable:raise ValueError('未找到所选应用，请下载PPTX后打开，或选择系统默认程序')
+        subprocess.Popen([executable,str(copy)])
+    return dict(status='opened',buildId=build_id,message='已打开独立编辑副本，保存后可同步修改或导入PPTX。')
+
+
+def inspect_office_package(file,spec,mapping):
+    with zipfile.ZipFile(file) as archive:
+        if archive.testzip():raise ValueError('PPTX ZIP 文件损坏')
+    deck=Presentation(file)
+    if len(deck.slides)!=len(spec['deck']['slides']):raise ValueError('Office 稿页数与当前规格不一致')
+    counts={};pages=[]
+    for native,page,record in zip(deck.slides,spec['deck']['slides'],mapping['slides']):
+        for element in page['elements']:
+            shape=find_shape(native,record['elements'][element['id']]['path']);kind=element['type'];counts[kind]=counts.get(kind,0)+1
+            if kind=='text' and shape.text!=element['text']:raise ValueError('Office 文字与当前修改不一致：'+element['id'])
+        pages.append(dict(slideId=page['slideId'],objects=len(page['elements'])))
+    return dict(slides=pages,charts=[],counts=counts,officeOriginalPreserved=True)

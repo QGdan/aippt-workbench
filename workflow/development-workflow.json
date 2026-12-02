@@ -2,41 +2,41 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-01",
   "kind": "delivery-state",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "defaultWorkflow": "presentation@8",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "defaultWorkflow": "presentation@7",
-  "productState": "已交付：阶段Skill、大纲讨论、原生制作、增强编辑、区域AI和真实Office导出",
+  "productState": "1.1.0四项调整和真实Office往返已完成；当前入口、文档、脚本与归档统一",
   "tasks": [
     {
-      "id": "stage-skills",
+      "id": "office-handoff",
       "status": "completed"
     },
     {
-      "id": "outline-dialog",
+      "id": "merged-planning",
       "status": "completed"
     },
     {
-      "id": "native-editor",
+      "id": "stage-skill-settings",
       "status": "completed"
     },
     {
-      "id": "delivery-package",
+      "id": "visual-design",
+      "status": "completed"
+    },
+    {
+      "id": "cleanup-package",
       "status": "completed"
     }
   ],
   "evidence": [
-    "experiments/stage-delivery-20261201/result.json",
-    "experiments/stage-canvas-20261201/result.json",
-    "experiments/editor-multiselect-20261201/result.json",
-    "experiments/stage-final-20261201/result.json",
-    "experiments/stage-region-export-20261201/result.json",
-    "experiments/editor-final-20261201/result.json"
+    "experiments/office-workbench-20261201/result.json",
+    "experiments/office-workbench-20261201/native-preservation.json",
+    "experiments/office-workbench-20261201/sync-check.json"
   ],
   "limitations": [
-    "complex masters/rich text/effects",
-    "arbitrary PPTX lossless editor import",
-    "upstream full script compatibility",
-    "animation/TTS/video"
+    "WPS application not live-tested",
+    "complex Office objects remain desktop-editable",
+    "browser preview approximate"
   ]
 }

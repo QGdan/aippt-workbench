@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-office-handoff",
+  "revision": 1,
+  "title": "桌面编辑与继续改稿",
+  "description": "生成原生PPTX交给PowerPoint/WPS，导入修改稿后保留原文件，只修改可识别对象。",
+  "tools": [
+    "read_slide",
+    "revise_slide",
+    "build_preview",
+    "render_office"
+  ]
+}

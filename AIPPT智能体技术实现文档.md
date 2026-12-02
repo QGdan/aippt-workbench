@@ -1,10 +1,10 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本 1.0.0 · 2026-12-01 · 当前交付版
+版本 1.1.0 · 2026-12-01 · 当前交付版
 
 ## 1. 产品与操作流程
 
-平台是 Skill 和工作流驱动的轻量本机应用。资料、大纲、编辑、生成记录和设置分别成区；从主题或上传资料起稿，在大纲区与 AI 讨论或直接修改，再制作原生 PPT。制作阶段自动调用工具，不要求用户协助 Agent 执行。生成后可直接编辑对象或框选区域让 AI 修改。
+平台是 Skill 和工作流驱动的轻量本机应用。内容策划、文稿、生成记录和设置分别成区；资料与大纲合并，左侧沟通内容、右侧管理参考资料；从主题或上传资料起稿，在大纲区与 AI 讨论或直接修改，再制作原生 PPT。制作阶段自动调用工具，不要求用户协助 Agent 执行。生成后可直接编辑对象或框选区域让 AI 修改。
 
 大纲讨论是用户主动改善内容的功能，不是每阶段都必须经过的审批。设计、配图、检查和导出依据需要调用，不要求走完固定清单。旧高级协作方案和过期状态见 archive/。
 
@@ -12,7 +12,7 @@
 
 | 层 | 实现 | 责任 |
 | --- | --- | --- |
-| 工作台 | 原生 JavaScript/CSS，web/views.js、outline.js、editor.js、app.js | 路由分区、内容编辑、画布、设置、下载 |
+| 工作台 | 原生 JavaScript/CSS，web/views.js、outline.js、desktop.js、app.js | 路由分区、内容编辑、画布、设置、下载 |
 | 驱动器 | agent/drivers.py、goal.py | 依据目标和实际观察选择 Skill/工具 |
 | 方法层 | SkillSpec、WorkflowSpec、stage_methods.py | 按职责选择方法，可替换和独立版本化 |
 | 工具层 | agent/tools.py | 明确参数和产物的注册工具 |
@@ -28,7 +28,7 @@
 
 上游为 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)，固定提交 `ecc52633e52b010b42cc74264500d5b8aadf170b`，MIT。入口、workflows 和 references 共 142 份 Markdown 与许可证保存在 app/agent-skills/upstream/ppt-master；source-manifest.json 保存路径和 SHA256。平台没有复制上游的阶段审批要求。
 
-当前默认工作流 `presentation@7`：
+当前默认工作流 `presentation@8`（1.0.0的v7快照仍保留兼容）：
 
 | 阶段 | 接入的小 Skill | 使用方式 |
 | --- | --- | --- |
@@ -41,6 +41,8 @@
 | refine | local-refine | 单页或框选改稿，保留非目标对象 |
 | check | quality-draft | 依据具体问题选择结构/容量/实际页图检查 |
 | deliver | publish-export | 构建当前 PPTX/网页预览，需要时导出 PDF |
+
+| office | office-handoff | PowerPoint/WPS桌面编辑、修改稿导入与继续AI精修 |
 
 以上名称均有 `ppt-` 前缀和 `@1` 版本。模板工作区、参考页重建、动画旁白三个扩展 Skill 标为 reference-only，未进入默认执行。它们的说明不是已实现的工具能力。
 
@@ -66,30 +68,35 @@ outline-create 把相关阶段方法、资料块定位、主题与页数交给�
 
 布局使用平台实际支持的槽位和资源。无图片时可用 text-cover、text-content 或原生三步 flow-content，不虚构 SVG 资源。框架保留图表/表格/图片能力，模型根据内容选择。编译成功后生成网页预览，进入编辑区。不会自动宣称自然语言事实已核实。
 
-## 7. 画布编辑
+## 7. 网页改稿与桌面编辑
 
-| 能力 | 行为 |
-| --- | --- |
-| 基础对象 | 点击、拖动、四角缩放、双击文字；Enter 保存、Shift+Enter 换行、Escape 取消 |
-| 文字 | 字体/字号/颜色/粗斜体/下划线/文字对齐，单对象样式避免污染共享主题 |
-| 多选 | Shift 增减对象、空白区域框选；批量样式、复制、删除、成组移动 |
-| 排版 | 左中右、上中下对齐；三个以上对象横/纵分布；单个对象相对画布对齐 |
-| 插入与层级 | 文字、形状、图片、原生表格/图表；复制、删除、置顶/置底 |
-| 数据 | 表格逐单元格编辑和增删末行列；图表类别/系列/数字编辑 |
-| 页面 | 新增、复制、删除、上下移动，保留至少一页，支持清空对象为空白页 |
-| 快捷键 | Ctrl+Z、Ctrl+Y / Ctrl+Shift+Z、Ctrl+A、Ctrl+D、Delete、方向键，Shift 方向键 10pt |
+网页移除拖动、字体/字号、插入、对齐、表格数据等复杂手动编辑入口，相关旧前端已归档。保留对象/区域选择、删除、撤销重做和AI改稿。大纲仍可直接编辑，属于内容规划。
 
-对象属性与 AI 改稿分成侧栏标签，避免全部表单同时展开。图表同一 dataRef 的关联实例同步更新，界面明确提示。示例图表的 synthetic 标记保留。表格/图表输出为原生 PowerPoint 对象和嵌入数据，不是截图。
+浏览器/PowerPoint-WPS切换位于预览下方。浏览器提供快速内容预览，PowerPoint模式在需要时生成真实页图，并显示桌面操作：应用选择、打开编辑副本、下载PPTX、同步保存、导入修改稿和刷新实景。
+
+桌面打开在项目desktop-edit/<buildId>/中创建独立副本，不允许用户修改冻结构建文件。系统默认应用通过文件关联打开；显式PowerPoint/WPS查找注册的App Paths。未安装或未注册时，用户可下载文件自行打开。同步读取这一副本，上传导入适用于另存文件或其他设备。
+
+## 7.1 Office原稿与AI往返
+
+Office导入独立于“作为资料上传PPTX”。office-import把原文件保存为不可变输入，解析可识别文字、表格、图表、图片及分组内文字，建立原生shape ID路径和内容快照。officeSource记录源文件、快照及哈希；新导入产生新快照，支持撤销。
+
+未修改时导出直接复用原PPTX字节。修改时以原文件为底稿，python-pptx只编辑映射对象，再把受影响的slide XML/图表数据部件写回原ZIP；其他原生部件原样保留。不会用模板重新拼装整份文稿，也不把未知对象变成截图。解析不了的对象保留在原文件中，无法在网页选中。
+
+导入稿AI支持现有文字、位置、文字样式和删除；新增对象、图片替换、页面结构调整等继续在桌面完成再导入。复杂混合富文本的替换可能归并为首段/首运行样式。浏览器对主题背景、复杂形状和分组只作近似内容预览；原文件和实际Office页图才是排版依据。网页不会宣称任意PPTX都能完整编辑。
+
+## 7.2 设置中的阶段方法
+
+设置新增阶段Skill页，读取/api/agent/workflows并选择当前workflowRef，按阶段展示方法名称、版本、用途与实际工具。展开只读，不调用模型或运行工具。阶段无固定审批顺序；未启用的扩展参考不冒充当前执行方法。
 
 ## 8. 撤销重做与项目发布
 
-编辑/页面修改共用 project.json 与 commit_project 写入。项目提交同时保存历史索引和哈希命名快照，位于 .pptflow/editor-history.json、editor-snapshots/。撤销/重做恢复完整文稿，deck.revision 继续递增以避免旧版本路径冲突；撤销后新编辑清空重做分支。历史随项目保存在本机，刷新页面后仍可用。
+删除/AI修改/Office导入共用 project.json 与 commit_project 写入。项目提交同时保存历史索引和哈希命名快照，位于 .pptflow/editor-history.json、editor-snapshots/。撤销/重做恢复完整文稿，deck.revision 继续递增以避免旧版本路径冲突；撤销后新编辑清空重做分支。历史随项目保存在本机，刷新页面后仍可用。
 
 发布采用同一个提交意图写入项目、历史和元数据；已有步骤收据可复用，避免恢复任务时重复提交。文件哈希、版本和范围检查用于防止丢稿，不引入人工审批。历史是项目修改级，不是逐次按键级；预览/PDF 不作为对象历史内容。
 
 ## 9. AI 局部改稿
 
-用户框选后发送 ai-revise、applyDirectly=true。请求包含当前页、目标对象、区域、主题、相关 Skill 和允许补丁。模型生成范围内修改，保存后刷新预览，无二次应用按钮。其他页及范围外对象不得改动。空白区域可增加文字、形状或已有图片。人工编辑使用 manual=true，允许模板之外的自由调整；AI 不得冒用此标记。
+用户框选后发送 ai-revise、applyDirectly=true。请求包含当前页、目标对象、区域、主题、相关 Skill 和允许补丁。模型生成范围内修改，保存后刷新预览，无二次应用按钮。其他页及范围外对象不得改动。平台原生生成稿的空白区域仍可让AI增加文字、形状或已有图片；Office导入稿仅修改现有映射对象。手动删除使用manual=true，AI不得冒用。
 
 用户手动改过的内容不会因旧版本结果而被覆盖。大纲和成稿是分别保存的阶段产物；成稿局部改字不会自动反向重写大纲，再次按大纲生成会以所选大纲重新制作。
 
@@ -112,7 +119,10 @@ outline-create 把相关阶段方法、资料块定位、主题与页数交给�
 | POST /api/agent | goal、mode、automatic、workflowRef、outlineRevision |
 | POST /api/patch | baseRevision、manual、operations |
 | POST /api/editor-undo、editor-redo | 项目级撤销/重做 |
-| POST /api/slide-edit | action=add/duplicate/delete/move、slideId、index |
+| POST /api/office-import | 修改后的PPTX文件体及X-Filename |
+| POST /api/office-open | buildId、application=default/powerpoint/wps，打开独立副本 |
+| POST /api/office-sync | buildId，读取桌面已保存副本并按office-import导入 |
+| GET /api/agent/workflows | 阶段Skill只读展示 |
 | POST /api/ai-revise | slideId、region、instruction、applyDirectly |
 | POST /api/build、render | 当前版本编译、Office/PDF 导出 |
 | POST /api/model、image-model | 模型配置 |
@@ -125,12 +135,12 @@ outline-create 把相关阶段方法、资料块定位、主题与页数交给�
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包 dist/aippt-workbench-1.0.0/aippt-workbench-1.0.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包 dist/aippt-workbench-1.1.0/aippt-workbench-1.1.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
-真实主模型 gpt-6.1-sol 经运行工作台验证资料读取、大纲生成、聊天调整、手动保存、当前大纲成稿。生成页数、顺序和标题与保存大纲一致。真实浏览器验证对象拖动/缩放/格式/图片、表格/图表数据、页面管理和撤销重做，以及多选排版；移动端各分区无横向溢出。证据与脚本见交付说明。
+聚焦检查覆盖Office原稿字节保持、文字及分组内文字修改、原字号/母版/其他ZIP部件保留、重复导入/撤销和独立桌面副本。真实工作台流程与布局记录见experiments/office-workbench-20261201；真实模型只通过当前网页连接使用，测试不读取凭据。
 
-聚焦测试覆盖新阶段、来源定位、历史分支、原生数据和连续样式修改；夹具测试与真实模型记录分开。无法用一次简单业务验证保证所有材料/主题都生成同样质量。
+旧手动编辑器的1.0.0验证记录作为历史保存，不代表当前前端仍提供这些控件。源码包核对文件哈希、包内当前文档链接、解压构建和启动；复用本机已安装依赖，不冒称已在全新Windows电脑完成安装。
 
-当前不提供完整 WPS/Office：复杂富文本、任意分组/组合变换、母版、全部特效、任意外部 PPTX 的无损编辑导入、完整动画/TTS/视频仍未实现。上传 PPTX 当前用于材料提取；截图/照片内部元素也不会自动变成独立对象。上游所有脚本的完整兼容不属于已交付声明。
+WPS通过标准PPTX导入导出和默认文件关联支持，具体版本、插件、动画及所有特殊对象不作完整兼容声明。真实PowerPoint修改和导图与WPS本体实测分开记录。未完整实现的动画/TTS/视频等仍在扩展参考中。

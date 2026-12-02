@@ -931,6 +931,45 @@
       "title": "Locator",
       "type": "object"
     },
+    "OfficeSource": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "snapshot": {
+          "title": "Snapshot",
+          "type": "string"
+        },
+        "snapshotSha256": {
+          "title": "Snapshotsha256",
+          "type": "string"
+        },
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "preservedObjects": {
+          "default": 0,
+          "title": "Preservedobjects",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "snapshot",
+        "snapshotSha256",
+        "filename"
+      ],
+      "title": "OfficeSource",
+      "type": "object"
+    },
     "Shape": {
       "additionalProperties": false,
       "properties": {
@@ -1434,6 +1473,17 @@
     },
     "deck": {
       "$ref": "#/$defs/DeckSpec"
+    },
+    "officeSource": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OfficeSource"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

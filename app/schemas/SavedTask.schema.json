@@ -28,7 +28,8 @@
         "outline-save",
         "editor-undo",
         "editor-redo",
-        "slide-edit"
+        "slide-edit",
+        "office-import"
       ],
       "title": "Action",
       "type": "string"

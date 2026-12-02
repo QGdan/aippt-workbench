@@ -26,9 +26,9 @@ function notice(message, kind = "", detail = null) {
   el("status").dataset.kind = kind;
   el("status").textContent = message;
   el("task-panel").dataset.kind = kind;
-  el("status-hint").textContent = detail?.hint || "";
+  el("status-hint").textContent = detail?.httpStatus===429?'上游暂时限流或繁忙，可稍后重试本次请求。':detail?.hint || "";
   el("status-hint").hidden = !detail?.hint;
-  el("fix-model").hidden = !detail;
+  el("fix-model").hidden = !detail || !['credentials','endpoint','request','forbidden','gateway'].includes(detail.code);
   el('fix-model').dataset.modelRole=detail?.providerRole || 'main';
   el('fix-model').textContent=detail?.providerRole==='image'?'配置生图模型':'修改模型连接';
   el("recover-build").hidden = kind !== "failed" || !state || Boolean(currentBuild()?.preview);
@@ -66,7 +66,7 @@ function controls() {
   el("build").disabled = busy;
   el("build-preview").disabled = busy;
   el("render").disabled = busy || !build;
-  el("office").disabled = !build?.office;
+  el("office").disabled = busy || !build;
   el("export-help").textContent = !build ? "构建当前版本后即可下载。" :
     !build.office ? "运行 PowerPoint 导图后可下载 PDF。" : "";
   el("export-revision").textContent = "当前修订 " + state.deck.revision;
@@ -78,22 +78,21 @@ function controls() {
     else link.href = prefix + "/artifacts/" + build.id + "/deck." + format;
   }
   for (const button of document.querySelectorAll("#ai-edit button, #upload button, #plan button, #ai-generate button, #selection button")) button.disabled = busy;
-  el("plan").querySelector("button").disabled = busy || !state.catalog;
-  el("open-generate").disabled = busy || !state.catalog;
+  
+  el("open-generate").disabled = busy;
   el("pick-region").disabled = busy || el("overlay").hidden;
   el("whole-page").disabled = busy;
   el("clear-region").disabled = busy;
   el("jump-to-edit").disabled = busy;
   el("ask-ai").disabled = busy || !selectedRegion;
-  for (const id of ['insert-text','insert-shape','insert-image']) el(id).disabled=busy;
-  for (const id of ['duplicate-object','delete-object','front-object','back-object']) el(id).disabled=busy || !selectedObject;
+  el('delete-object').disabled=busy||!(selectedObject||matches.length);
   el("recover-build").disabled = busy;
   updateRunControls();
   el("restore-proposal").disabled = busy;
   el("project-panel").inert = busy;
   el("task-panel").setAttribute("aria-busy", String(busy));
   if(typeof outlineControls==='function')outlineControls();
-  if(typeof editorControls==='function')editorControls();
+  if(typeof desktopControls==='function')desktopControls();
   const index = state.deck.slides.indexOf(slide());
   el("previous-slide").disabled = busy || index === 0;
   el("next-slide").disabled = busy || index === state.deck.slides.length - 1;
@@ -129,7 +128,7 @@ function drawPage() {
   el("stage").style.aspectRatio = state.deck.canvas.widthPt + " / " + state.deck.canvas.heightPt;
   el("overlay").hidden = !preview;
   el("placeholder").hidden = Boolean(preview);
-  el("placeholder-message").textContent = state.build ? "当前修订还没有预览。" : "点击上方「AI 生成」，开始制作初稿。";
+  el("placeholder-message").textContent = state.build ? "当前修订还没有预览。" : "到「内容策划」上传资料或描述需求，生成演示初稿。";
   el("build-preview").hidden = !state.build;
   for (const view of ["browser", "office"]) el(view).setAttribute("aria-pressed", String(mode === view));
   el("preview-note").textContent = preview ? (mode === "office" ? "PowerPoint 实际导图 · " + (build.reviewed ? "已有审核记录" : "待目视检查")
@@ -151,11 +150,12 @@ function drawPage() {
     }
   }
   drawBoxes();
+  if(typeof drawDesktop==='function')drawDesktop();
 }
 
 function draw() {
   modelInfo();
-  if (!currentBuild()?.office) mode = "browser";
+
   el("project-name").textContent = state.brief.purpose;
   el("revision").textContent = "修订 " + state.deck.revision;
   el("workflow-source").textContent = state.sources.length + " 份资料";
@@ -173,7 +173,7 @@ function draw() {
   el("flow-generate").textContent = state.deck.slides.length + " 页";
   el("flow-edit").textContent = "修订 " + state.deck.revision;
   el("flow-export").textContent = currentBuild()?.office ? "可下载" : currentBuild()?.preview ? "可预览" : "待构建";
-  el("plan-help").textContent = state.catalog ? "布局目录：" + state.catalog : "此项目没有匹配的布局目录。";
+
   const nextOutlineKey = state.deck.revision + ":" + (currentBuild()?.id || "") + ":" + Boolean(currentBuild()?.office);
   if (outlineKey !== nextOutlineKey) {
   outlineKey = nextOutlineKey;
@@ -250,7 +250,7 @@ function closeLibrary() {
   el("mobile-projects").setAttribute("aria-expanded", "false");
 }
 function showLibrary(panel) {
-  if (panel === "assets") activateView("materials");
+  if (panel === "assets") activateView("outline");
   else el("slides-panel").hidden = false;
 }
 el("mobile-projects").addEventListener("click", () => {
@@ -281,7 +281,7 @@ el("back-to-canvas").addEventListener("click", () => {
   el("canvas").focus({preventScroll:true});
 });
 function setWorkflow(target) { document.documentElement.dataset.operation = target; }
-function workspaceStep() { return currentView === "materials" ? "materials" : "edit"; }
+function workspaceStep() { return currentView === "outline" ? "materials" : "edit"; }
 
 function box(bounds, sweeping) {
   const {widthPt, heightPt} = state.deck.canvas;
@@ -291,11 +291,7 @@ function box(bounds, sweeping) {
   outline.style.top = percent(bounds.y, heightPt);
   outline.style.width = percent(bounds.w, widthPt);
   outline.style.height = percent(bounds.h, heightPt);
-  if (!sweeping && selectedObject && !regionMode) {
-    for (const dir of ['nw','ne','sw','se']) {
-      const handle=node('span',undefined,'resize-handle '+dir);handle.dataset.resize=dir;outline.append(handle);
-    }
-  }
+
   return outline;
 }
 
@@ -320,96 +316,8 @@ function labeled(label, control) {
 }
 
 function drawInspector() {
-  const picker = el("objects");
-  const candidates = matches.length > 1 ? objects().filter(object => matches.includes(object.id)) : objects();
-  picker.replaceChildren(option("", matches.length > 1 ? "框选命中 " + matches.length + " 个，选择一个" : "选择对象"));
-  for (const object of candidates) picker.append(option(object.id, object.id + " · " + types[object.type]));
-  if (matches.length > 1) picker.append(option("__all", "显示本页全部对象"));
-  picker.value = selectedObject || "";
-  const panel = el("selection");
-  panel.replaceChildren();
-  const selected = objects().find(object => object.id === selectedObject);
-  if (!selected) return;
-  el('manual').open=true;
-  panel.append(node("p", selectedPage + " / " + selected.id, "target-id"));
-  const form = node("form");
-  const fields = {};
-  let textField, assetField, dataEditor;
-  const styleFields={};
-  if (["text", "shape"].includes(selected.type)) {
-    textField = document.createElement("textarea");
-    textField.value = textValue(selected, slide());
-    textField.id = "object-text";
-    form.append(labeled("对象文字", textField));
-  }
-  if (selected.type === "image") {
-    assetField = node("select");
-    assetField.replaceChildren(...state.assets.map(asset => option(asset.assetId, asset.assetId)));
-    assetField.value = selected.assetRef;
-    form.append(labeled("替换图片", assetField));
-  }
-  if(typeof objectDataEditor==='function')dataEditor=objectDataEditor(selected,form);
-  if (['text','shape'].includes(selected.type)) {
-    const style=state.theme.textStyles[selected.style];
-    const grid=node('div',undefined,'coordinates');
-    const size=node('input');size.type='number';size.min='1';size.max='400';size.value=style.fontSize;size.id='object-font-size';styleFields.fontSize={input:size,value:style.fontSize};grid.append(labeled('字号',size));
-    const color=node('input');color.type='color';color.value='#'+(state.theme.colors[style.color]||style.color);color.id='object-color';styleFields.color={input:color,value:color.value.slice(1)};grid.append(labeled('文字颜色',color));form.append(grid);
-    const font=node('select');font.id='object-font-family';
-    const fontValue=style.fontFamily||state.theme.fontFamily;
-    for (const name of [...new Set([fontValue,'Microsoft YaHei','Arial','Calibri','SimSun','KaiTi'])]) font.append(option(name,name));
-    font.value=fontValue;styleFields.fontFamily={input:font,value:fontValue};form.append(labeled('字体',font));
-    const align=node('select');align.id='object-align';for (const [value,label] of [['left','左对齐'],['center','居中'],['right','右对齐']]) align.append(option(value,label));align.value=style.align;styleFields.align={input:align,value:style.align};form.append(labeled('文字对齐',align));
-    const toggles=node('div',undefined,'object-tools');
-    for (const [key,label] of [['bold','加粗'],['italic','斜体'],['underline','下划线']]) {
-      const input=node('input');input.type='checkbox';input.checked=Boolean(style[key]);input.id='object-'+key;styleFields[key]={input,value:input.checked};toggles.append(labeled(label,input));
-    }
-    form.append(toggles);
-    if (selected.type==='shape') {
-      const fill=node('input');fill.type='color';fill.value='#'+(state.theme.colors[selected.fill]||selected.fill);fill.id='object-fill';styleFields.fill={input:fill,value:fill.value.slice(1)};form.append(labeled('填充颜色',fill));
-    }
-  }
-  if (selected.boxPt) {
-    const grid = node("div", undefined, "coordinates");
-    for (const [key, label] of Object.entries({x: "X", y: "Y", w: "宽", h: "高"})) {
-      const input = node("input");
-      input.type = "number";
-      input.step = "any";
-      input.min = key === "x" || key === "y" ? 0 : 0.01;
-      input.required = true;
-      input.value = selected.boxPt[key];
-      fields[key] = input;
-      grid.append(labeled(label + " (pt)", input));
-    }
-    form.append(grid);
-  }
-  if (!form.childElementCount) {
-    panel.append(node("p", "连线位置随绑定节点更新。", "muted"));
-    return;
-  }
-  const save = node("button", "保存对象修改", "primary");
-  save.type = "submit";
-  save.disabled = busy;
-  form.append(save);
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    const operations = [];
-    const change = (op, value) => operations.push({slideId: selectedPage, elementId: selected.id, op, value});
-    if (textField && textField.value !== textValue(selected, slide())) change("setText", textField.value);
-    if (assetField && assetField.value !== selected.assetRef) change("replaceAsset", assetField.value);
-    const coordinates = Object.fromEntries(Object.entries(fields).filter(([k, input]) =>
-      input.valueAsNumber !== selected.boxPt[k]).map(([k, input]) => [k, input.valueAsNumber]));
-    if (Object.keys(coordinates).length) change("setBox", coordinates);
-    const styling={};
-    for (const [key,{input,value}] of Object.entries(styleFields)) {
-      const current=input.type==='checkbox'?input.checked:input.type==='number'?input.valueAsNumber:input.type==='color'?input.value.slice(1):input.value;
-      if (current!==value) styling[key]=current;
-    }
-    if (Object.keys(styling).length) change('setStyle',styling);
-    if(dataEditor){try{const changeData=dataEditor();if(changeData)change('updateData',changeData);}catch(error){return notice(error.message,'failed');}}
-    if (!operations.length) return notice("当前对象没有修改。");
-    submit("patch", JSON.stringify({schemaVersion: 1, baseRevision: state.deck.revision, operations}));
-  });
-  panel.append(form);
+  const picker=el('objects');picker.replaceChildren(option('','选择对象'),...objects().filter(o=>o.boxPt).map(o=>option(o.id,(textValue(o,slide())||types[o.type]).slice(0,28))));picker.value=selectedObject||'';
+  const item=objects().find(o=>o.id===selectedObject);el('selection').textContent=matches.length>1?'已选择 '+matches.length+' 个对象':item?'已选'+types[item.type]+'；可删除或交给 AI 修改。':'复杂排版可切换到 PowerPoint / WPS 编辑。';
 }
 
 function point(event) {
@@ -428,75 +336,14 @@ function contains(box, point) {
   return point.x >= box.x && point.x <= box.x + box.w && point.y >= box.y && point.y <= box.y + box.h;
 }
 
-overlay.addEventListener("pointerdown", event => {
-  if (!event.isPrimary || event.button !== 0 || busy || event.target.isContentEditable) return;
-  gesture = {pointerId: event.pointerId, start: point(event), clientX: event.clientX, clientY: event.clientY};
-  if (!regionMode) {
-    const hit=event.target.dataset.resize?objects().find(o=>o.id===selectedObject):objects().slice().reverse().find(o=>o.boxPt&&contains(o.boxPt,gesture.start));
-    if (hit) {
-      if(event.shiftKey&&!event.target.dataset.resize){
-        const ids=matches.length?new Set(matches):new Set(selectedObject?[selectedObject]:[]);
-        if(ids.has(hit.id))ids.delete(hit.id);else ids.add(hit.id);
-        matches=[...ids];selectedObject=matches.length===1?matches[0]:null;
-        selectedRegion=typeof selectionBounds==='function'?selectionBounds():null;
-        gesture=null;drawBoxes();drawInspector();drawAI();controls();return;
-      }
-      if(matches.length>1&&matches.includes(hit.id)&&!event.target.dataset.resize){
-        Object.assign(gesture,{mode:'group',items:objects().filter(o=>matches.includes(o.id)&&o.boxPt).map(o=>({id:o.id,box:{...o.boxPt}})),bounds:selectionBounds()});
-        overlay.setPointerCapture(event.pointerId);return;
-      }
-      selectedObject=hit.id;matches=[];selectedRegion={...hit.boxPt};
-      Object.assign(gesture,{mode:event.target.dataset.resize?'resize':'move',dir:event.target.dataset.resize,object:hit,original:{...hit.boxPt}});
-      drawBoxes();drawInspector();drawAI();controls();
-    }
-  }
-  overlay.setPointerCapture(event.pointerId);
-});
+overlay.addEventListener("pointerdown",event=>{if(!event.isPrimary||event.button!==0||busy)return;gesture={pointerId:event.pointerId,start:point(event),clientX:event.clientX,clientY:event.clientY};overlay.setPointerCapture(event.pointerId);});
 const dragged = event => Math.hypot(event.clientX - gesture.clientX, event.clientY - gesture.clientY) >= 6;
 
-function gestureBox(event) {
-  const now=point(event),dx=now.x-gesture.start.x,dy=now.y-gesture.start.y,b={...gesture.original};
-  const {widthPt:w,heightPt:h}=state.deck.canvas;
-  if (gesture.mode==='move') {b.x=Math.max(0,Math.min(w-b.w,b.x+dx));b.y=Math.max(0,Math.min(h-b.h,b.y+dy));}
-  else {
-    const right=b.x+b.w,bottom=b.y+b.h;
-    if (gesture.dir.includes('e')) b.w=Math.max(8,Math.min(w-b.x,b.w+dx));
-    if (gesture.dir.includes('s')) b.h=Math.max(8,Math.min(h-b.y,b.h+dy));
-    if (gesture.dir.includes('w')) {b.x=Math.max(0,Math.min(right-8,b.x+dx));b.w=right-b.x;}
-    if (gesture.dir.includes('n')) {b.y=Math.max(0,Math.min(bottom-8,b.y+dy));b.h=bottom-b.y;}
-  }
-  return b;
-}
-
-function liveObjectBox(id,bounds) {
-  const object=el('visual').querySelector('iframe')?.contentDocument?.querySelector('[data-element="'+CSS.escape(id)+'"]');
-  if (object) for (const [key,property] of [['x','left'],['y','top'],['w','width'],['h','height']]) object.style[property]=bounds[key]+'px';
-}
 overlay.addEventListener("pointermove", event => {
-  if(gesture?.pointerId===event.pointerId&&gesture.mode==='group'&&dragged(event)){
-    const delta=groupDelta(event);overlay.replaceChildren(...gesture.items.map(item=>{const b={...item.box,x:item.box.x+delta.x,y:item.box.y+delta.y};liveObjectBox(item.id,b);return box(b);}));return;
-  }
-  if (gesture?.pointerId===event.pointerId && gesture.mode && dragged(event)) {
-    const bounds=gestureBox(event);liveObjectBox(gesture.object.id,bounds);
-    overlay.replaceChildren(box(bounds));return;
-  }
   if (gesture?.pointerId === event.pointerId && dragged(event)) drawBoxes(region(gesture.start, point(event)));
 });
 overlay.addEventListener("pointerup", event => {
   if (gesture?.pointerId !== event.pointerId) return;
-  if(gesture.mode==='group'){
-    const saved=gesture,delta=groupDelta(event),moved=dragged(event);gesture=null;
-    for(const item of saved.items)liveObjectBox(item.id,item.box);
-    if(moved&&(delta.x||delta.y))editObjects(saved.items.map(item=>objectOperation(item.id,'setBox',{x:item.box.x+delta.x,y:item.box.y+delta.y})));
-    return;
-  }
-  if (gesture.mode) {
-    const moving=dragged(event),saved=gesture,next=gestureBox(event);gesture=null;
-    liveObjectBox(saved.object.id,saved.original);selectedRegion=next;
-    drawBoxes();drawInspector();drawAI();controls();
-    if (moving && JSON.stringify(next)!==JSON.stringify(saved.original)) submit('patch',JSON.stringify({baseRevision:state.deck.revision,operations:[{slideId:selectedPage,elementId:saved.object.id,op:'setBox',value:next}]}));
-    return;
-  }
   const end = point(event);
   if (dragged(event)) {
     const bounds = region(gesture.start, end);
@@ -530,7 +377,7 @@ el("objects").addEventListener("change", event => {
   drawAI();
   controls();
 });
-for (const view of ["office", "browser"]) el(view).addEventListener("click", () => { mode = view; drawPage(); });
+for (const view of ["office", "browser"]) el(view).addEventListener("click", async () => { mode = view; drawPage();if(view==='office'&&currentBuild()&&!currentBuild().office)await submit('render',JSON.stringify({buildId:currentBuild().id})); });
 el("slide-picker").addEventListener("change", event => selectPage(event.target.value));
 document.addEventListener("click", event => {
   if (!exportMenu.contains(event.target)) exportMenu.open = false;
@@ -551,17 +398,14 @@ el("build-preview").addEventListener("click", () => submit("build"));
 el("render").addEventListener("click", () => exportAction("render", JSON.stringify({buildId: currentBuild().id})));
 el("upload").addEventListener("submit", async event => {
   event.preventDefault();
-  const files=[...el('material-file').files],source=el('source-id').value,origin=el('origin').value;
+  const files=[...el('material-file').files],source=el('source-id')?.value||'',origin=el('origin')?.value||'';
   for(const file of files) {const done=await submit("upload", file, {
     "X-Filename": encodeURIComponent(file.name),
     "X-Source-ID": files.length===1&&source?source:'source_'+crypto.randomUUID().slice(0,12),
     "X-Source-Origin": encodeURIComponent(origin||file.name)
   });if(done?.status!=='completed')break;}
 });
-el("plan").addEventListener("submit", event => {
-  event.preventDefault();
-  submit("plan", el("plan-file").files[0]);
-});
+
 
 async function drawTaskHistory() {
   const history = el("task-history");
@@ -611,19 +455,18 @@ async function waitForJob() {
     await drawTaskHistory();
     if (currentView === "tasks") await drawRecentTasks();
     if (job.status === "completed" && job.action === "upload") el("upload").reset();
-    if (job.status === "completed" && job.action === "plan") el("plan").reset();
     if (job.status === "completed" && job.action === "render") mode = "office";
     if (job.status==='completed' && job.action.startsWith('outline-') && typeof loadOutlineView==='function') await loadOutlineView();
     if(job.status==='completed' && job.result?.selectedSlideId)selectedPage=job.result.selectedSlideId;
-    if (job.status === "completed" && ["ai-plan", "ai-apply", "ai-revise", "agent"].includes(job.action)) {
-      mode = "browser";
+    if (job.status === "completed" && ["ai-plan", "ai-apply", "ai-revise", "agent", "office-import"].includes(job.action)) {
+      mode = job.action==='office-import'?'office':'browser';
       selectedRegion = null;
       selectedObject = null;
       matches = [];
       if (["ai-plan", "agent"].includes(job.action)) selectedPage = state.deck.slides[0].slideId;
       showLibrary("slides");
       await updateProjects();
-      if (job.action === "agent") activateView("editor");
+      if (["agent","office-import"].includes(job.action)) activateView("editor");
     }
   } else notice("");
 }
@@ -665,7 +508,7 @@ async function submit(action, body = "{}", extra = {}) {
     await updateProjects();
     busy = state.job?.status === "running";
     draw();
-    await waitForJob();
+    if(busy)await waitForJob();else if(state.job)notice(state.job.message,state.job.status,state.job.error);
     busy = false;
     draw();
   } catch (error) {
@@ -764,7 +607,7 @@ el("new-project").addEventListener("submit", async event => {
   button.disabled = true;
   try {
     const created = await saveSetting("new-project", {title: el("new-title").value});
-    location.assign(created.url);
+    location.assign(created.url+'#outline');
   } catch (error) {
     el("new-project").querySelector(".dialog-message").textContent = error.message;
     button.disabled = false;
@@ -866,6 +709,7 @@ async function controlTask(action, task = state.job) {
   }
 }
 for (const action of ['cancel']) el(action+'-task').addEventListener('click',()=>controlTask(action));
+el('retry-task').addEventListener('click',()=>controlTask('resume'));
 el("restore-proposal").addEventListener("click", () => {
   const proposal = state.proposal;
   if (busy || !proposal?.region) return;
@@ -920,47 +764,5 @@ async function editObjects(operations) {
   await submit('patch',JSON.stringify({baseRevision:state.deck.revision,operations}));
 }
 const objectOperation=(id,op,value)=>({slideId:selectedPage,elementId:id,op,value});
-async function addCanvasObject(value) {
-  const id='object_'+crypto.randomUUID().slice(0,8);
-  await editObjects([objectOperation(id,'addElement',value)]);
-  if (objects().some(o=>o.id===id)) {selectedObject=id;selectedRegion=objects().find(o=>o.id===id).boxPt;drawBoxes();drawInspector();drawAI();controls();}
-}
-function newObjectBox() {
-  const {widthPt:w,heightPt:h}=state.deck.canvas;return {x:w*.2,y:h*.3,w:Math.min(320,w*.6),h:Math.min(90,h*.25)};
-}
-el('insert-text').addEventListener('click',()=>addCanvasObject({type:'text',text:'双击编辑文字',style:'body',boxPt:newObjectBox()}));
-el('insert-shape').addEventListener('click',()=>addCanvasObject({type:'shape',shape:'rect',fill:'accent',style:'body',boxPt:newObjectBox()}));
-el('insert-image').addEventListener('click',()=>el('insert-image-file').click());
-el('insert-image-file').addEventListener('change',async event=>{
-  const file=event.target.files[0];if(!file || busy)return;
-  await submit('upload',file,{'X-Filename':encodeURIComponent(file.name),'X-Source-ID':'image_'+crypto.randomUUID().slice(0,8),'X-Source-Origin':encodeURIComponent('用户插入的图片')});
-  if(state.job?.status==='completed' && state.assets.length) await addCanvasObject({type:'image',assetRef:state.assets.at(-1).assetId,fit:'contain',boxPt:newObjectBox()});
-  event.target.value='';
-});
-el('duplicate-object').addEventListener('click',()=>{
-  const selected=objects().find(o=>o.id===selectedObject);if(!selected)return;
-  const value=structuredClone(selected);delete value.id;
-  if(value.boxPt){value.boxPt.x=Math.min(state.deck.canvas.widthPt-value.boxPt.w,value.boxPt.x+16);value.boxPt.y=Math.min(state.deck.canvas.heightPt-value.boxPt.h,value.boxPt.y+16);}
-  addCanvasObject(value);
-});
-el('delete-object').addEventListener('click',()=>{if(selectedObject)editObjects([objectOperation(selectedObject,'removeElement',{})]);});
-for(const [id,front] of [['front-object',true],['back-object',false]])el(id).addEventListener('click',()=>{
-  const index=objects().findIndex(o=>o.id===selectedObject),target=front?objects().length-1:0;
-  if(index>=0 && index!==target)editObjects([objectOperation(selectedObject,'setOrder',{index:target})]);
-});
-overlay.addEventListener('dblclick',event=>{
-  if(busy || regionMode || overlay.querySelector('.inline-text-editor'))return;
-  const object=objects().find(o=>o.id===selectedObject);if(!object || !['text','shape'].includes(object.type))return;
-  const editor=node('div',textValue(object,slide()),'inline-text-editor');editor.contentEditable='true';editor.setAttribute('role','textbox');editor.setAttribute('aria-label','编辑对象文字');
-  const bounds=object.boxPt,canvas=state.deck.canvas,style=state.theme.textStyles[object.style];
-  Object.assign(editor.style,{left:100*bounds.x/canvas.widthPt+'%',top:100*bounds.y/canvas.heightPt+'%',width:100*bounds.w/canvas.widthPt+'%',minHeight:100*bounds.h/canvas.heightPt+'%',fontSize:style.fontSize+'px',fontFamily:style.fontFamily||state.theme.fontFamily,color:'#'+(state.theme.colors[style.color]||style.color),fontWeight:style.bold?'700':'400',textAlign:style.align});
-  let cancelled=false;
-  editor.addEventListener('pointerdown',e=>e.stopPropagation());
-  editor.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){cancelled=true;editor.blur();}if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();editor.blur();}});
-  editor.addEventListener('blur',()=>{const text=editor.innerText;editor.remove();if(!cancelled && text!==textValue(object,slide()))editObjects([objectOperation(object.id,'setText',text)]);},{once:true});
-  overlay.append(editor);editor.focus();const range=document.createRange();range.selectNodeContents(editor);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
-});
-document.addEventListener('keydown',event=>{
-  if(busy || currentView!=='editor' || !selectedObject || ['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName) || event.target.isContentEditable)return;
-  if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();el('delete-object').click();}
-});
+el('delete-object').addEventListener('click',()=>{const ids=matches.length>1?matches:selectedObject?[selectedObject]:[];editObjects(ids.map(id=>objectOperation(id,'removeElement',{})));});
+document.addEventListener('keydown',event=>{if(busy||currentView!=='editor'||['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)||event.target.isContentEditable)return;if(event.key==='Delete'&& !el('delete-object').disabled){event.preventDefault();el('delete-object').click();}if((event.ctrlKey||event.metaKey)&&['z','y'].includes(event.key.toLowerCase())){event.preventDefault();const target=el(event.key.toLowerCase()==='y'||event.shiftKey?'edit-redo':'edit-undo');if(!target.disabled)target.click();}});

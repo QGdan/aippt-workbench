@@ -154,10 +154,15 @@ def build_project(project, config):
             dict(a, path=str((dest/"resources"/a["assetId"]/Path(a["path"]).name).relative_to(project)))
             for a in snapshot["assetManifest"]["assets"]]}
         write_json(dest / "compiler-input.json",node_input)
-        result = run([config["node"], APP/"node/compiler/build.cjs",dest/"compiler-input.json",dest/"deck.pptx"],cwd=APP,timeout=120)
-        (dest/"compiler.log").write_text(result.stdout+result.stderr,encoding="utf-8")
-        mapping = bind_and_map(dest/"deck.pptx",spec)
-        mapping = import_modules(dest/"deck.pptx",spec,mapping,modules)
+        if spec.officeSource:
+            from .office_bridge import build_office
+            mapping=build_office(project,snapshot,dest,resources)
+            write_json(dest/'resources.json',resources)
+        else:
+            result = run([config["node"], APP/"node/compiler/build.cjs",dest/"compiler-input.json",dest/"deck.pptx"],cwd=APP,timeout=120)
+            (dest/"compiler.log").write_text(result.stdout+result.stderr,encoding="utf-8")
+            mapping = bind_and_map(dest/"deck.pptx",spec)
+            mapping = import_modules(dest/"deck.pptx",spec,mapping,modules)
         write_json(dest/"object-map.json",mapping)
         manifest.status="built"
         manifest.outputSha256=sha256(dest/"deck.pptx")

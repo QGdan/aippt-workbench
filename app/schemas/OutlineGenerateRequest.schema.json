@@ -59,11 +59,18 @@
       "type": "string"
     },
     "pageCount": {
-      "default": 8,
-      "maximum": 80,
-      "minimum": 1,
-      "title": "Pagecount",
-      "type": "integer"
+      "anyOf": [
+        {
+          "maximum": 80,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pagecount"
     },
     "outlineRevision": {
       "default": 0,

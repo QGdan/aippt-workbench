@@ -1,7 +1,5 @@
-# 1.0.0 当前交付清单
+# 1.1.0 当前交付清单
 
-按实际产物交付：全阶段方法、大纲讨论与版本、原生制作、自由编辑常用操作、区域 AI、PPTX/PDF 下载和独立设置。默认工作流 presentation@7，非固定审批链。
+合并资料与大纲；收敛网页手动编辑；接通PowerPoint/WPS副本、同步和导入；设置展示阶段Skill；采用统一低干扰视觉系统。默认presentation@8。
 
-真实模型记录：experiments/stage-delivery-20261201；原有编辑回查：experiments/stage-canvas-20261201；多选排版：experiments/editor-multiselect-20261201。其余最终检查与边界统一见根目录交付说明.md。
-
-不将上游全部脚本兼容、完整 WPS/Office、复杂模板/动画/TTS/视频或任意外部 PPTX 保真导入标为已完成。
+检查具体原生往返与真实模型流程，证据在experiments/office-workbench-20261201。旧前端与脚本归档到archive/workbench-1.0.0-20261201，不作为当前操作入口。限制和安装见根交付说明。

@@ -141,12 +141,14 @@ must not be repeated to avoid duplicate charges. Stage goals remain optional and
 
 
 def overview(spec):
-    return dict(brief=spec['brief'], revision=spec['deck']['revision'],
+    value=dict(brief=spec['brief'], revision=spec['deck']['revision'],
         slides=[dict(slideId=s['slideId'], headline=s['headline'],
                      text='\n'.join(e.get('text') or '' for e in s['elements'])[:900]) for s in spec['deck']['slides']],
         sources=[dict(sourceId=s['sourceId'], origin=s['origin']) for s in spec['sources']],
         materials=[dict(sourceId=d['sourceId'], excerpt='\n'.join(b.get('text', '') for b in d['blocks'])[:1500])
                    for d in spec['documents'][:6]])
+    if spec.get('officeSource'):value['editingMode']='Office原稿：只修改现有映射文字、位置或文字样式；新增对象、替换图片及页面结构交给桌面编辑，再导入。保留其他原生部件。'
+    return value
 
 
 def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: DecisionDriver | None = None):

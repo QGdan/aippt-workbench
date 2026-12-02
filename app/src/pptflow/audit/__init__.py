@@ -43,6 +43,9 @@ def chart_data(archive, part, dataset):
     return {"chartPart":part,"workbookPart":workbook_part,"series":len(series),"categories":len(dataset["categories"])}
 
 def inspect_package(file, spec, mapping):
+    if spec.get('officeSource'):
+        from ..office_bridge import inspect_office_package
+        return inspect_office_package(file,spec,mapping)
     checks={"slides":[],"charts":[],"counts":{}}
     with zipfile.ZipFile(file) as archive:
         require(archive.testzip() is None,"Corrupt ZIP entry")

@@ -1,7 +1,7 @@
 "use strict";
 
 let currentView = "editor", returnToGeneration = false;
-const viewNames = {editor:"文稿编辑", materials:"资料", outline:"内容大纲", tasks:"生成记录", settings:"设置"};
+const viewNames = {editor:"文稿编辑", outline:"内容策划", tasks:"生成记录", settings:"设置"};
 let controlInFlight = false;
 
 function retryTime(task) {
@@ -21,10 +21,13 @@ function updateRunControls() {
   const task=state?.job;
   el('cancel-task').hidden=task?.status!=='running';
   el('cancel-task').disabled=controlInFlight || task?.controlRequested==='cancel';
+  el('retry-task').hidden=task?.status!=='failed'||![408,429,500,502,503,504].includes(task?.error?.httpStatus);
+  el('retry-task').disabled=controlInFlight||busy||retryTime(task)>Date.now();
 }
 
 function viewFromHash() {
   const view = location.hash.slice(1).split("/")[0];
+  if(view==='materials')return 'outline';
   return Object.hasOwn(viewNames, view) ? view : "editor";
 }
 
@@ -59,7 +62,8 @@ function activateView(view, updateURL = true) {
 }
 
 function showSetting(name) {
-  if (!["main", "image", "appearance"].includes(name)) name = "main";
+  if (!["main", "image", "appearance", "skills"].includes(name)) name = "main";
+  if(name==='skills'&&typeof loadStageSkills==='function')loadStageSkills();
   for (const panel of document.querySelectorAll("[data-settings-panel]")) panel.hidden = panel.dataset.settingsPanel !== name;
   for (const button of document.querySelectorAll("[data-setting]")) {
     if (button.dataset.setting === name) button.setAttribute("aria-current", "page");
@@ -117,7 +121,7 @@ function updateTaskNavigation(message, kind) {
 }
 
 function taskRow(task, open = false) {
-  const names = {agent:"AI 生成", "ai-plan":"生成初稿", "ai-revise":"AI 框选修改", "ai-apply":"应用修改建议", patch:"手动编辑", build:"构建预览", render:"导出 PDF", upload:"导入资料", plan:"载入规划"};
+  const names = {agent:"AI 制作", "ai-plan":"生成初稿", "ai-revise":"AI 框选修改", "ai-apply":"应用修改建议", patch:"删除对象", build:"构建预览", render:"导出 PDF", upload:"导入资料", plan:"载入规划",'outline-create':'生成大纲','outline-chat':'讨论大纲','outline-save':'保存大纲','office-import':'导入桌面修改稿','editor-undo':'撤销修改','editor-redo':'重做修改'};
   const statuses = {running:"执行中", completed:"已完成", paused:"已暂停", cancelled:"已取消",waiting_input:"等待补充", attention:"待处理", failed:"未完成", interrupted:"已中断", waiting_credentials:"等待模型", waiting_environment:"等待环境", needs_reconcile:"版本已变化"};
     const row = node("details", undefined, "task-row");
     row.dataset.runId = task.id;

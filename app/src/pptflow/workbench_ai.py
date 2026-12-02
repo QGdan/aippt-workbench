@@ -121,6 +121,7 @@ def scoped_patch(spec, request, output, catalog):
     allowed = {item["id"] for item in targets}
     for operation in output.get("operations", []):
         op = operation["op"]
+        if spec.get('officeSource') and op in ('addElement','replaceAsset','replaceSlide','setOrder'):raise ValueError('导入稿新增或替换对象请在PowerPoint/WPS中完成；AI可修改现有文字、位置、样式或删除对象')
         element_id = operation["elementId"]
         if operation["slideId"] != slide["slideId"]:
             raise ValueError("模型建议修改了其他页面")
@@ -148,6 +149,9 @@ def suggest_patch(root, spec, request, token, catalog, config, key, directory=No
                    assets=spec["assetManifest"]["assets"],
                    allowedOperations=["setText", "setStyle", "setBox", "replaceAsset", "addElement", "removeElement"])
     if methods:context['methods']=methods
+    if spec.get('officeSource'):
+        context['allowedOperations']=['setText','setStyle','setBox','removeElement']
+        context['officeEditing']='This deck preserves its original Office file. Modify existing mapped objects only; no added or replaced objects. Keep original formatting unless explicitly requested.'
     directory = Path(directory) if directory else root / "ai-runs" / uuid4().hex
     response = generate(config, EDIT_PROMPT, context, task_schema("revise"), directory, api_key=key, resume=True)
     response={**response,'manual':False}

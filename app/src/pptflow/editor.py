@@ -32,6 +32,7 @@ def replay_history(root,redo=False):
 def edit_slides(root,request):
     with project_lock(root):
         before=read_json(root/'project.json');candidate=deepcopy(before);pages=candidate['deck']['slides']
+        if before.get('officeSource'):raise ValueError('导入稿的页面结构请在PowerPoint/WPS中调整后再导入')
         action=request.get('action');ident=request.get('slideId')
         index=next((i for i,s in enumerate(pages) if s['slideId']==ident),None)
         if index is None:raise ValueError('请选择当前文稿中的页面')

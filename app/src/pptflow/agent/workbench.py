@@ -22,6 +22,7 @@ STAGES = {"upload":"解析资料", "plan":"生成大纲", "patch":"保存修改"
           "render":"PowerPoint 导图", "ai-plan":"AI 正在规划整稿", "ai-revise":"AI 正在分析框选区域",
           "ai-apply":"正在应用修改建议", "agent":"理解目标并选择行动"}
 STAGES.update({'outline-create':'生成内容大纲','outline-chat':'与AI修改大纲','outline-save':'保存大纲','editor-undo':'撤销编辑','editor-redo':'重做编辑','slide-edit':'修改页面'})
+STAGES['office-import']='导入PowerPoint/WPS修改稿'
 
 
 class PersistentTasks:
@@ -88,6 +89,9 @@ class PersistentTasks:
             if action=='upload':
                 from .stage_methods import method_context
                 metadata['stageMethods']=method_context('intake')
+            if action=='office-import':
+                from .stage_methods import method_context
+                metadata['stageMethods']=method_context('office')
             if action=='ai-revise':
                 direct=json.loads(data).get('applyDirectly',False)
                 if not isinstance(direct,bool):raise ValueError('applyDirectly 必须为布尔值')
@@ -95,7 +99,7 @@ class PersistentTasks:
             if action == 'agent' and request.workflowRef:
                 from .skills import load_bundle
                 metadata.update(decisionDriver='json-skills-v1', skillBundle=load_bundle(request.workflowRef).model_dump(mode='json'))
-                if request.workflowRef=='presentation@7':
+                if request.workflowRef in ('presentation@7','presentation@8'):
                     from .stage_methods import production_bundle
                     metadata['skillBundle']=production_bundle(request.workflowRef)
             if action=='ai-apply':
@@ -284,7 +288,7 @@ class PersistentTasks:
             catalog=folder/'layouts.json' if metadata['layouts'] else None
             if catalog:
                 write_json(catalog,metadata['layouts'])
-            filename=metadata['filename'] if job['action']=='upload' else 'input.json'
+            filename=metadata['filename'] if job['action'] in ('upload','office-import') else 'input.json'
             if not filename or Path(filename).name!=filename or any(c in filename for c in '\\/:'):
                 raise ValueError('无效输入文件名')
             input_file=folder/'inputs'/filename
@@ -350,6 +354,9 @@ class PersistentTasks:
                     raise ValueError('建议文件已变更，请重新生成')
                 result=step('publish','保存局部修改',lambda:revise_project(root,patch,catalog),mutates=True)
                 self.proposal=None
+            elif action=='office-import':
+                from ..office_bridge import import_pptx
+                result=step('publish','保留原稿并识别可修改对象',lambda:import_pptx(root,input_file,metadata['filename']),mutates=True)
             elif action=='upload':
                 result=step('publish','解析并保存资料',lambda:ingest_project(root,input_file,metadata['sourceId'],metadata['origin']),mutates=True)
             elif action=='plan':

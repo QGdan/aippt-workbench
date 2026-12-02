@@ -12,9 +12,10 @@
   <script src="/views.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/outline.js" defer></script>
-  <script src="/editor.js" defer></script>
+  <script src="/desktop.js" defer></script>
 </head>
 <body>
+<!-- Software workbench: neutral surfaces, restrained teal accent, real canvas, conversation-first planning. -->
 <a class="skip-link" href="#canvas">跳到幻灯片预览</a>
 <header class="topbar">
   <div class="identity">
@@ -25,7 +26,7 @@
     <a id="header-return" class="text-link" href="#editor" hidden>返回文稿 →</a>
     <button class="mobile-projects" id="mobile-projects" type="button" aria-expanded="false" aria-controls="project-panel">页面列表</button>
     <button id="open-model" class="model-status" type="button" disabled><span id="model-label">设置模型</span></button>
-    <button id="open-generate" class="primary" type="button" disabled>AI 生成</button>
+    <button id="open-generate" class="primary" type="button" disabled>规划内容</button>
     <details id="export-menu" class="export-menu">
       <summary>导出</summary>
       <div class="export-panel">
@@ -43,8 +44,7 @@
 </header>
 <nav class="app-nav" aria-label="工作区导航">
   <a href="#editor" data-view="editor" aria-current="page">文稿编辑</a>
-  <a href="#materials" data-view="materials">资料</a>
-  <a href="#outline" data-view="outline">大纲</a>
+  <a href="#outline" data-view="outline">内容策划</a>
   <a href="#tasks" data-view="tasks">生成记录<span id="task-nav-state" class="nav-count" hidden></span></a>
   <a href="#settings" data-view="settings">设置</a>
   <div class="project-context"><span id="flow-generate"></span><span id="flow-edit"></span><span id="flow-export"></span></div>
@@ -58,7 +58,6 @@
       <div class="project-actions"><select id="projects" aria-label="切换项目"></select><button id="open-new" type="button">新建</button></div>
     </div>
     <div class="page-list-heading"><span>页面</span><span id="slide-count"></span></div>
-    <div class="page-edit-tools" aria-label="页面管理"><button id="page-add" type="button" title="在当前页之后新增">新增</button><button id="page-copy" type="button">复制页</button><button id="page-delete" type="button">删页</button><button id="page-up" type="button" aria-label="页面上移">↑</button><button id="page-down" type="button" aria-label="页面下移">↓</button></div>
     <nav id="slides-panel" aria-label="幻灯片大纲"><ol id="outline"></ol></nav>
     <div class="library-foot">修改保存到本机项目</div>
   </aside>
@@ -76,12 +75,7 @@
       <div class="page-controls"><button id="previous-slide" type="button" aria-label="上一页">‹</button><label class="mobile-slide"><span class="sr-only">切换幻灯片</span><select id="slide-picker"></select></label><button id="next-slide" type="button" aria-label="下一页">›</button></div>
     </div>
     <div class="canvas-well">
-      <div class="edit-ribbon" aria-label="格式与排版工具">
-        <div class="ribbon-group"><button id="edit-undo" title="撤销 Ctrl+Z" type="button">撤销</button><button id="edit-redo" title="重做 Ctrl+Y" type="button">重做</button></div>
-        <div class="ribbon-group"><select id="ribbon-font" aria-label="字体"><option>Microsoft YaHei</option><option>Arial</option><option>Calibri</option><option>SimSun</option><option>KaiTi</option></select><input id="ribbon-size" type="number" min="1" max="400" aria-label="字号" value="24"><input id="ribbon-color" type="color" aria-label="文字颜色" value="#202020"><button id="ribbon-bold" type="button" aria-label="加粗" aria-pressed="false"><b>B</b></button><button id="ribbon-italic" type="button" aria-label="斜体" aria-pressed="false"><i>I</i></button><button id="ribbon-underline" type="button" aria-label="下划线" aria-pressed="false"><u>U</u></button></div>
-        <div class="ribbon-group"><select id="align-objects" aria-label="对象对齐"><option value="">对齐对象…</option><option value="left">左对齐</option><option value="center">水平居中</option><option value="right">右对齐</option><option value="top">顶端对齐</option><option value="middle">垂直居中</option><option value="bottom">底端对齐</option><option value="horizontal">水平分布</option><option value="vertical">垂直分布</option></select><span id="edit-selection-count" class="muted">点击对象或框选多个</span></div>
-      </div>
-      <div class="object-tools" aria-label="对象编辑工具"><button id="insert-text" type="button">添加文字</button><button id="insert-shape" type="button">添加形状</button><button id="insert-image" type="button">插入图片</button><input id="insert-image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="duplicate-object" type="button" disabled>复制</button><button id="delete-object" type="button" disabled>删除</button><button id="front-object" type="button" disabled>置顶</button><button id="back-object" type="button" disabled>置底</button></div>
+      <div class="simple-edit-tools"><span>选择对象或框选区域，让 AI 修改</span><div><button id="edit-undo" type="button" disabled>撤销</button><button id="edit-redo" type="button" disabled>重做</button><button id="delete-object" type="button" disabled>删除所选</button></div></div>
       <div id="viewport" class="viewport">
       <div id="stage" class="stage">
         <div id="visual"></div>
@@ -96,9 +90,14 @@
       </div>
       </div>
       <div class="stage-foot">
-        <div class="view-buttons" aria-label="预览模式"><button id="browser" type="button" aria-pressed="true">浏览器</button><button id="office" type="button" aria-pressed="false" disabled>PowerPoint</button></div>
+        <div class="view-buttons" aria-label="预览模式"><button id="browser" type="button" aria-pressed="true">浏览器</button><button id="office" type="button" aria-pressed="false" disabled>PowerPoint / WPS</button></div>
         <span id="preview-note"></span><span id="build-id"></span>
       </div>
+      <section id="desktop-tools" class="desktop-tools" hidden aria-label="桌面编辑与继续修改">
+        <div class="desktop-heading"><div><h2>在 PowerPoint / WPS 中自由编辑</h2><p>保存桌面修改后同步回来，继续用 AI 精修。</p></div><span class="file-badge">PPTX</span></div>
+        <div class="desktop-actions"><select id="desktop-app" aria-label="桌面编辑应用"><option value="default">系统默认程序</option><option value="powerpoint">PowerPoint</option><option value="wps">WPS 演示</option></select><button id="desktop-open" type="button">打开桌面编辑</button><a id="desktop-download" class="export" hidden>下载 PPTX</a><button id="desktop-sync" type="button" disabled>同步已保存修改</button><button id="desktop-import" type="button">导入修改稿</button><input id="desktop-file" type="file" accept=".pptx" hidden><button id="desktop-render" type="button">刷新实景预览</button></div>
+        <p id="desktop-status" role="status" class="muted">也可下载文件，在其他设备修改后导入 .pptx。</p>
+      </section>
       <div id="selection-bridge" class="selection-bridge" hidden><span id="selection-caption"></span><button id="jump-to-edit" type="button">填写修改要求 ↓</button></div>
     </div>
     <a href="#tasks" id="editor-task-link" class="editor-task-link" hidden>查看任务进度 →</a>
@@ -124,46 +123,22 @@
     </form>
     <p class="edit-helper">AI 会直接修改所选区域，完成后刷新当前页面。</p>
     <div id="proposal" hidden></div>
-    <details id="manual">
-    <summary>手动编辑对象</summary>
-    <p class="muted" id="edit-tip">在页面上点击或框选，也可从列表定位对象。</p>
-    <label>目标对象<select id="objects" aria-describedby="edit-tip"></select></label>
-    <div id="selection"></div>
-    </details>
+    <div class="object-selection"><label>选择对象<select id="objects"></select></label><p id="selection" class="muted"></p></div>
   </aside>
 </div>
-<section id="view-materials" class="page-view" data-page="materials" hidden>
-  <div class="page-heading"><div><p class="eyebrow">当前项目</p><h1>资料</h1><p class="muted">整理原始材料，查看内容与出处。</p></div><span id="source-count" class="revision"></span></div>
-  <div class="materials-columns">
-  <div>    <div id="assets-panel" class="materials-layout">
-    <details id="materials" open>
-      <summary>导入资料</summary>
-      <form id="upload">
-        <label>材料文件<input id="material-file" type="file" accept=".pdf,.docx,.pptx,.txt,.md,.csv,.xlsx,.png,.jpg,.jpeg,.webp" multiple required></label>
-        <label>来源 ID（可留空）<input id="source-id" placeholder="自动生成" pattern="[A-Za-z][A-Za-z0-9_.\-]{0,79}"></label>
-        <label>来源说明（可留空）<input id="origin" maxlength="400" placeholder="默认使用文件名"></label>
-        <button type="submit">导入资料</button>
-      </form>
-
-    </details>
-    <details>
-      <summary>高级操作：载入规划</summary>
-      <form id="plan">
-        <label>PlanningInput 文件<input id="plan-file" type="file" accept=".json,application/json" required></label>
-        <p id="plan-help" class="muted"></p>
-        <button type="submit">应用规划</button>
-      </form>
-    </details>
-    </div>
-</div>
-  <section class="source-library"><h2>已导入的资料</h2><div id="sources"></div><p id="sources-empty" class="muted">还没有导入资料。先上传文件，也可以直接根据主题起稿。</p></section>
+<section id="view-outline" class="page-view planning-page" data-page="outline" hidden>
+  <div class="page-heading"><div><p class="eyebrow">从想法到演示</p><h1>一起理清这份 PPT</h1><p class="muted">上传参考资料，和 AI 讨论内容，再把大纲变成演示文稿。</p></div><div class="dialog-actions"><button id="new-outline" type="button">设置生成要求</button><button id="save-outline" type="button" disabled>保存大纲</button><button id="compose-outline" type="button" class="primary" disabled>生成 PPT</button></div></div>
+  <div class="planning-workspace">
+    <section class="planning-main" aria-label="需求沟通与内容大纲">
+      <div class="planning-scroll"><div id="outline-messages" class="outline-messages" role="log" aria-live="polite"></div><div id="outline-summary"></div><div id="outline-pages"><div class="planning-welcome"><span class="welcome-index">01</span><h2>先说说你想讲什么</h2><p>主题、听众、使用场景，或任何还没想清楚的想法。</p><p class="muted">右侧可添加资料；没有资料也能从主题开始。</p></div></div><button id="outline-add-page" type="button" hidden>添加一页</button></div>
+      <form id="outline-chat" class="planning-composer"><label class="sr-only" for="outline-message">演示需求或大纲修改要求</label><textarea id="outline-message" rows="3" maxlength="5000" placeholder="例如：为团队做一份产品季度总结，先梳理成果，再讲下一步计划。" required></textarea><div class="composer-footer"><span id="outline-status" class="muted" role="status" aria-live="polite"></span><button type="submit" class="primary">发送需求</button></div></form><p id="outline-skills" class="sr-only"></p>
+    </section>
+    <aside class="planning-materials" aria-label="参考资料">
+      <div class="materials-heading"><h2>参考资料</h2><span id="source-count" class="revision">0 份</span></div><p class="muted">作为大纲和页面制作的内容依据。</p>
+      <form id="upload"><label class="upload-zone">添加文件<input id="material-file" type="file" accept=".pdf,.docx,.pptx,.txt,.md,.csv,.xlsx,.png,.jpg,.jpeg,.webp" multiple required><span>文档、表格或图片 · 可多选</span></label><button type="submit">上传资料</button></form>
+      <div id="sources" class="source-library"></div><p id="sources-empty" class="muted">资料会显示在这里。你也可以先和 AI 沟通。</p>
+    </aside>
   </div>
-</section>
-<section id="view-outline" class="page-view" data-page="outline" hidden>
-  <div class="page-heading"><div><p class="eyebrow">从内容到演示</p><h1>内容大纲</h1><p class="muted">先把内容讲清楚，再制作页面。可直接改字，也可与 AI 讨论调整。</p></div><div class="dialog-actions"><button id="new-outline" type="button">重新生成大纲</button><button id="save-outline" type="button" disabled>保存修改</button><button id="compose-outline" type="button" class="primary" disabled>按大纲生成 PPT</button></div></div>
-  <p id="outline-status" class="muted" role="status" aria-live="polite"></p>
-  <div class="outline-workspace"><section><div id="outline-summary"></div><div id="outline-pages"><p class="outline-empty">从已有资料和主题生成大纲，或先到资料区上传文件。</p></div><button id="outline-add-page" type="button" hidden>添加一页</button></section>
-  <aside class="outline-chat-panel"><h2>和 AI 修改大纲</h2><p class="muted">例如：合并第 2、3 页，把方案部分讲得更具体，控制在 6 页。</p><div id="outline-messages" class="outline-messages" role="log" aria-live="polite"></div><form id="outline-chat"><label class="sr-only" for="outline-message">大纲修改要求</label><textarea id="outline-message" rows="4" maxlength="5000" placeholder="告诉 AI 希望怎样调整大纲…" required></textarea><button type="submit" class="primary" disabled>发送修改要求</button></form><p id="outline-skills" class="muted"></p></aside></div>
 </section>
 <section id="view-tasks" class="page-view" data-page="tasks" hidden>
   <div class="page-heading"><div><p class="eyebrow">制作进度</p><h1>生成记录</h1><p class="muted">查看生成和改稿进度，完成后回到文稿继续编辑。</p></div><a href="#editor" class="text-link">返回文稿 →</a></div>
@@ -174,6 +149,7 @@
       <button id="fix-model" type="button" hidden>检查模型连接</button>
       <button id="recover-build" type="button" hidden>重建当前预览</button>
       <button id="cancel-task" type="button" hidden>停止生成</button>
+      <button id="retry-task" type="button" hidden>重试本次请求</button>
       <p id="task-control-info" class="muted" role="status" hidden></p>
       <button id="restore-proposal" type="button" hidden>恢复修改建议的选区</button>
       <details id="task-history" hidden><summary>查看执行详情</summary><div id="task-events"></div></details>
@@ -187,6 +163,7 @@
     <button type="button" data-setting="main" aria-current="page">主模型</button>
     <button type="button" data-setting="image">生图模型</button>
     <button type="button" data-setting="appearance">外观</button>
+    <button type="button" data-setting="skills">阶段 Skill</button>
   </nav><div><section id="model-dialog" class="settings-content" data-settings-panel="main">
   <div class="settings-heading"><h2>主模型</h2><p class="muted">用于生成演示文稿和修改框选区域。</p></div>
   <form id="model-connect">
@@ -232,7 +209,7 @@
       <div class="appearance-preview" aria-hidden="true"><div></div><span></span><span></span><button type="button" tabindex="-1">主要操作</button></div>
       <button class="primary" type="submit">保存外观设置</button><p id="appearance-status" role="status" class="muted"></p>
     </form>
-  </section></div></div>
+  </section><section class="settings-content" data-settings-panel="skills" hidden><div class="settings-heading"><h2>阶段与 Skill</h2><p class="muted">查看当前工作流在各阶段使用的方法与工具。</p></div><div id="skill-workflow"></div><div id="stage-skills"></div><p id="skills-status" role="status" class="muted"></p></section></div></div>
 </section>
 <dialog id="new-dialog">
   <form id="new-project">
