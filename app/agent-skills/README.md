@@ -1,15 +1,13 @@
-# 项目运行时 Skills
+# 平台阶段 Skills
 
-此目录为后续“驱动 Agent → 工作流 → skill → 工具”保留可版本化的方法包。它们不是 Codex 个人技能，不会自动安装到用户技能目录。
+当前默认 [presentation@9](workflows/presentation-v9.json)，10个按需阶段、16个@2方法。方法与驱动器、工具解耦，不固定执行全部阶段。
 
-当前参考工作流为 [presentation@6](workflows/presentation-v6.json)，包括整稿制作、页面精修、编译交付、文件检查、按需 PDF 导出、插图生成、此前要求读取及实际页图视觉意见八个可选目标阶段。每个 skill 由 `skill.json` 声明身份和可用工具，由 `SKILL.md` 提供方法。阶段不是固定执行清单。
+每个ppt-*-v2目录包含SKILL.md完整阶段方法、skill.json工具契约、method.json输入输出索引、provenance.json拆分来源。正文说明具体判断和执行规则，不要求模型另开上游链接才能工作。固定PPT-master提交、原文和MIT许可保留在upstream/ppt-master。
 
-只接受 `agent/skills.py` 显式注册的引用。调用工具需同时满足工作流、skill、任务模式和业务服务的范围。修改方法或工具列表时增加版本，已提交任务继续使用自己的冻结快照。
+设置 → 阶段Skill可以展开完整正文、输入输出、来源与工具。任务记录显示实际调用，制作中显示当前页、流响应和已缓存页；未用方法不伪造完成状态。
 
-旧 [presentation@1](workflows/presentation.json) 、[presentation@2](workflows/presentation-v2.json) 和 [presentation@3](workflows/presentation-v3.json)、[presentation@4](workflows/presentation-v4.json) 保留明确 API 引用与历史恢复，冻结方法不自动升级。当前检查范围见 [检查说明](../docs/agent-quality.md)，Office 使用与边界见 [导出说明](../docs/agent-office.md)。
+资料、大纲和大纲聊天按阶段注入完整方法。制作时先保存视觉布局上下文，再按页注入原生制作、讲稿及需要的数据表达方法；驱动器携带方法索引和当前相关阶段正文，避免每个决策反复携带整套长文。局部改稿注入相关改稿方法。编译、检查和Office工具返回可定位的实际产物。模板、参考重建、动画旁白三个reference-only包未接入执行。
 
-插图生成和发布由可选 deck-image@1 负责，使用独立生图设置；当前服务已实测，具体范围见 [生图说明](../docs/agent-images.md)。
+@1方法与旧工作流仍用于历史任务快照，不能删除或原地改成@2。旧失败整稿任务可在同一任务下使用新逐页工具，独立methods.json固定实际使用的@2版本，保留旧决策及失败请求。
 
-连续修改时可选 deck-context@1 读取冻结历史，见 [历史说明](../docs/conversation-history.md)。
-
-完整接口与后续驱动器接法见 [接入文档](../docs/skill-driven-agent.md)。网页「任务 → 执行方式」或 `GoalRequest.workflowRef` 可选择参考路径，默认仍按目标执行；任务详情显示实际使用的技能与工具。
+[接入说明](../docs/lightweight-skills.md) · [驱动接口](../docs/skill-driven-agent.md) · [模型与恢复](../docs/generation-recovery.md)

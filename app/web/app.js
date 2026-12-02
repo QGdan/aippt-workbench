@@ -35,6 +35,7 @@ function notice(message, kind = "", detail = null) {
   el("task-panel").hidden = !message;
   updateTaskNavigation(message, kind);
   updateRunControls();
+  if(typeof drawRunProgress==='function'&&state)drawRunProgress();
   el("restore-proposal").hidden = !state?.proposal?.region;
 }
 
@@ -219,6 +220,7 @@ function draw() {
   drawPage();
   drawInspector();
   drawAI();
+  if(typeof drawRunProgress==='function')drawRunProgress();
   controls();
   fitStage();
 }

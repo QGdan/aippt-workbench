@@ -109,6 +109,10 @@ class TaskStore:
                          createdAt=now(), updatedAt=now(), lastSeq=1)
             if metadata.get('taskGoal'):
                 value['goal'] = metadata['taskGoal']
+            if action=='agent':
+                parameters=json.loads(data)
+                if parameters.get('automatic') and 'maxModelRequests' not in parameters and metadata.get('outlineSnapshot'):
+                    value['requestLimit']=max(16,len(metadata['outlineSnapshot']['outline']['pages'])*3+8)
             if metadata.get('followupContext'):
                 value.update(parentRunId=metadata['parentRunId'],rootRunId=metadata['followupContext']['rootRunId'],
                     roundNumber=len(metadata['followupContext']['rounds'])+1)
@@ -348,8 +352,12 @@ class TaskStore:
             if sha256(Path(root) / "project.json") != token:
                 self.update(root, run_id, status="needs_reconcile", message="项目已更新，旧任务未覆盖当前文稿；请基于当前版本建立新任务。")
                 raise ProjectConflict("项目已更新，不能直接应用旧任务")
-            _, data = self.request(root, run_id)
+            metadata, data = self.request(root, run_id)
             fields = {}
+            if job['action']=='agent':
+                parameters=json.loads(data)
+                if parameters.get('automatic') and 'maxModelRequests' not in parameters and metadata.get('outlineSnapshot'):
+                    fields['requestLimit']=max(job.get('requestLimit',16),len(metadata['outlineSnapshot']['outline']['pages'])*3+8)
             if extension:
                 from .goal import GoalRequest
                 fields['turnLimit'] = (job.get('turnLimit') or GoalRequest.model_validate_json(data).maxTurns) + extension.additionalTurns

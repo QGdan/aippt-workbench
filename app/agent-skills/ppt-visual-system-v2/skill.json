@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-visual-system",
+  "revision": 2,
+  "title": "视觉体系",
+  "description": "依据受众、内容和当前主题选择统一字体、颜色、间距与图形语言。优先复用用户已选主题；模板用于表达内容，不代替内容规划。文字须保持原生对象。不要用整页位图模拟可编辑PPT；页面之间有层级和节奏，而不是重复卡片。",
+  "tools": [
+    "create_deck"
+  ]
+}

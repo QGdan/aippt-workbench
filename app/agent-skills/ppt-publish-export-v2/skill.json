@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-publish-export",
+  "revision": 2,
+  "title": "编译与导出",
+  "description": "输出当前稿的可编辑PPTX与预览，用户请求PDF时再运行实际导出。核对产物对应当前页数和修订，保留图片与原生对象。区分已经生成的格式和未导出的格式。用户生成后直接进入编辑器，不创建额外签字步骤。",
+  "tools": [
+    "build_preview",
+    "render_office"
+  ]
+}

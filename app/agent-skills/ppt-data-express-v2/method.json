@@ -1,0 +1,12 @@
+{
+  "inputs": "当前页要表达的数据、来源、单位、类别/系列与可用原生图表/表格工具。",
+  "outputs": "可追溯的数据表达与合法图表/表格任务，或明确缺口。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/executor-chart.md",
+    "references/executor-table.md",
+    "references/native-data-interface.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

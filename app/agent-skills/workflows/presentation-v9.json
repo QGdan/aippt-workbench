@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 9,
+  "title": "分阶段方法与逐页可恢复制作",
+  "guidance": "工作台阶段与制作方法解耦。每阶段只加载相关Skill；大纲由用户按需聊天修改，满意后生成PPT。制作阶段自动执行，检查和配图只在需要时调用，不增加固定审批链。",
+  "stages": [
+    {
+      "stageId": "intake",
+      "goal": "解析并理解上传资料",
+      "skills": [
+        "ppt-material-intake@2",
+        "ppt-material-understand@2"
+      ]
+    },
+    {
+      "stageId": "outline",
+      "goal": "从目标与资料生成逐页大纲",
+      "skills": [
+        "ppt-brief-to-story@2",
+        "ppt-outline-plan@2"
+      ]
+    },
+    {
+      "stageId": "outline-refine",
+      "goal": "通过聊天或直接编辑改善当前大纲",
+      "skills": [
+        "ppt-outline-dialog@2",
+        "ppt-outline-finalize@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "选择必要的视觉体系和布局",
+      "skills": [
+        "ppt-visual-system@2",
+        "ppt-page-layout@2"
+      ]
+    },
+    {
+      "stageId": "draft",
+      "goal": "按当前大纲制作原生可编辑页面",
+      "skills": [
+        "ppt-native-author@2",
+        "ppt-data-express@2",
+        "ppt-speaker-notes@2"
+      ]
+    },
+    {
+      "stageId": "visual",
+      "goal": "目标需要时补充配图或结构表达",
+      "skills": [
+        "ppt-image-plan@2"
+      ]
+    },
+    {
+      "stageId": "refine",
+      "goal": "修改用户指定页面或区域",
+      "skills": [
+        "ppt-local-refine@2"
+      ]
+    },
+    {
+      "stageId": "check",
+      "goal": "按需检查实际制作问题",
+      "skills": [
+        "ppt-quality-draft@2"
+      ]
+    },
+    {
+      "stageId": "deliver",
+      "goal": "编译当前稿并生成预览",
+      "skills": [
+        "ppt-publish-export@2"
+      ]
+    },
+    {
+      "stageId": "office",
+      "goal": "交给PowerPoint/WPS自由编辑，导入后继续AI精修",
+      "skills": [
+        "ppt-office-handoff@2"
+      ]
+    }
+  ]
+}

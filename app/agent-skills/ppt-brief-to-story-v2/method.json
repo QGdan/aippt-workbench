@@ -1,0 +1,11 @@
+{
+  "inputs": "主题、受众、时间/场景、用户目标与材料摘要。",
+  "outputs": "Brief、核心信息、叙事主线与组织意图，进入逐页大纲。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/plan-core.md",
+    "references/strategist.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

@@ -1,256 +1,185 @@
 {
   "upstreamCommit": "ecc52633e52b010b42cc74264500d5b8aadf170b",
-  "skills": [
-    {
-      "ref": "ppt-material-intake@1",
-      "title": "资料接入",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-material-understand@1",
-      "title": "资料理解",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-brief-to-story@1",
-      "title": "目标与叙事",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-outline-plan@1",
-      "title": "逐页大纲",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-outline-dialog@1",
-      "title": "对话修改大纲",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-outline-finalize@1",
-      "title": "大纲整理",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-visual-system@1",
-      "title": "视觉体系",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-page-layout@1",
-      "title": "页面编排",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-native-author@1",
-      "title": "原生制作",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-data-express@1",
-      "title": "图表与表格",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-image-plan@1",
-      "title": "配图与结构图",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-speaker-notes@1",
-      "title": "讲稿与节奏",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-local-refine@1",
-      "title": "局部改稿",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-quality-draft@1",
-      "title": "制作检查",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-publish-export@1",
-      "title": "编译与导出",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-template-workspace@1",
-      "title": "模板与品牌方法",
-      "status": "reference_extension"
-    },
-    {
-      "ref": "ppt-reference-rebuild@1",
-      "title": "参考页与美化方法",
-      "status": "reference_extension"
-    },
-    {
-      "ref": "ppt-motion-narration@1",
-      "title": "动画与旁白扩展方法",
-      "status": "reference_extension"
-    },
-    {
-      "ref": "ppt-office-handoff@1",
-      "title": "桌面编辑与继续改稿",
-      "status": "active"
-    }
-  ],
-  "stages": [
-    {
-      "stageId": "intake",
-      "goal": "解析并理解上传资料",
-      "skills": [
-        "ppt-material-intake@1",
-        "ppt-material-understand@1"
-      ]
-    },
-    {
-      "stageId": "outline",
-      "goal": "从目标与资料生成逐页大纲",
-      "skills": [
-        "ppt-brief-to-story@1",
-        "ppt-outline-plan@1"
-      ]
-    },
-    {
-      "stageId": "outline-refine",
-      "goal": "通过聊天或直接编辑改善当前大纲",
-      "skills": [
-        "ppt-outline-dialog@1",
-        "ppt-outline-finalize@1"
-      ]
-    },
-    {
-      "stageId": "design",
-      "goal": "选择必要的视觉体系和布局",
-      "skills": [
-        "ppt-visual-system@1",
-        "ppt-page-layout@1"
-      ]
-    },
-    {
-      "stageId": "draft",
-      "goal": "按当前大纲制作原生可编辑页面",
-      "skills": [
-        "ppt-native-author@1",
-        "ppt-data-express@1",
-        "ppt-speaker-notes@1"
-      ]
-    },
-    {
-      "stageId": "visual",
-      "goal": "目标需要时补充配图或结构表达",
-      "skills": [
-        "ppt-image-plan@1"
-      ]
-    },
-    {
-      "stageId": "refine",
-      "goal": "修改用户指定页面或区域",
-      "skills": [
-        "ppt-local-refine@1"
-      ]
-    },
-    {
-      "stageId": "check",
-      "goal": "按需检查实际制作问题",
-      "skills": [
-        "ppt-quality-draft@1"
-      ]
-    },
-    {
-      "stageId": "deliver",
-      "goal": "编译当前稿并生成预览",
-      "skills": [
-        "ppt-publish-export@1"
-      ]
-    }
-  ],
   "workflow": {
     "schemaVersion": 1,
     "workflowId": "presentation",
-    "revision": 8,
-    "title": "内容策划、AI制作与桌面精修",
+    "revision": 9,
+    "title": "分阶段方法与逐页可恢复制作",
     "guidance": "工作台阶段与制作方法解耦。每阶段只加载相关Skill；大纲由用户按需聊天修改，满意后生成PPT。制作阶段自动执行，检查和配图只在需要时调用，不增加固定审批链。",
     "stages": [
       {
         "stageId": "intake",
         "goal": "解析并理解上传资料",
         "skills": [
-          "ppt-material-intake@1",
-          "ppt-material-understand@1"
+          "ppt-material-intake@2",
+          "ppt-material-understand@2"
         ]
       },
       {
         "stageId": "outline",
         "goal": "从目标与资料生成逐页大纲",
         "skills": [
-          "ppt-brief-to-story@1",
-          "ppt-outline-plan@1"
+          "ppt-brief-to-story@2",
+          "ppt-outline-plan@2"
         ]
       },
       {
         "stageId": "outline-refine",
         "goal": "通过聊天或直接编辑改善当前大纲",
         "skills": [
-          "ppt-outline-dialog@1",
-          "ppt-outline-finalize@1"
+          "ppt-outline-dialog@2",
+          "ppt-outline-finalize@2"
         ]
       },
       {
         "stageId": "design",
         "goal": "选择必要的视觉体系和布局",
         "skills": [
-          "ppt-visual-system@1",
-          "ppt-page-layout@1"
+          "ppt-visual-system@2",
+          "ppt-page-layout@2"
         ]
       },
       {
         "stageId": "draft",
         "goal": "按当前大纲制作原生可编辑页面",
         "skills": [
-          "ppt-native-author@1",
-          "ppt-data-express@1",
-          "ppt-speaker-notes@1"
+          "ppt-native-author@2",
+          "ppt-data-express@2",
+          "ppt-speaker-notes@2"
         ]
       },
       {
         "stageId": "visual",
         "goal": "目标需要时补充配图或结构表达",
         "skills": [
-          "ppt-image-plan@1"
+          "ppt-image-plan@2"
         ]
       },
       {
         "stageId": "refine",
         "goal": "修改用户指定页面或区域",
         "skills": [
-          "ppt-local-refine@1"
+          "ppt-local-refine@2"
         ]
       },
       {
         "stageId": "check",
         "goal": "按需检查实际制作问题",
         "skills": [
-          "ppt-quality-draft@1"
+          "ppt-quality-draft@2"
         ]
       },
       {
         "stageId": "deliver",
         "goal": "编译当前稿并生成预览",
         "skills": [
-          "ppt-publish-export@1"
+          "ppt-publish-export@2"
         ]
       },
       {
         "stageId": "office",
         "goal": "交给PowerPoint/WPS自由编辑，导入后继续AI精修",
         "skills": [
-          "ppt-office-handoff@1"
+          "ppt-office-handoff@2"
         ]
       }
     ]
-  }
+  },
+  "skills": [
+    {
+      "ref": "ppt-material-intake@2",
+      "title": "资料接入",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-material-understand@2",
+      "title": "资料理解",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-brief-to-story@2",
+      "title": "目标与叙事",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-outline-plan@2",
+      "title": "逐页大纲",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-outline-dialog@2",
+      "title": "对话修改大纲",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-outline-finalize@2",
+      "title": "大纲整理",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-visual-system@2",
+      "title": "视觉体系",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-page-layout@2",
+      "title": "页面编排",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-native-author@2",
+      "title": "原生制作",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-data-express@2",
+      "title": "图表与表格",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-image-plan@2",
+      "title": "配图与结构图",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-speaker-notes@2",
+      "title": "讲稿与节奏",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-local-refine@2",
+      "title": "局部改稿",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-quality-draft@2",
+      "title": "制作检查",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-publish-export@2",
+      "title": "编译与导出",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-office-handoff@2",
+      "title": "桌面编辑与继续改稿",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-template-workspace@1",
+      "title": "模板与品牌方法",
+      "status": "reference-only"
+    },
+    {
+      "ref": "ppt-reference-rebuild@1",
+      "title": "参考页与美化方法",
+      "status": "reference-only"
+    },
+    {
+      "ref": "ppt-motion-narration@1",
+      "title": "动画与旁白扩展方法",
+      "status": "reference-only"
+    }
+  ]
 }

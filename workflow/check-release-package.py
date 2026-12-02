@@ -4,7 +4,7 @@ import hashlib,json,os,posixpath,re,subprocess,sys,tempfile,time,urllib.request,
 
 
 def main():
-    root=Path(__file__).resolve().parents[1];release=root/'dist/aippt-workbench-1.1.0'
+    root=Path(__file__).resolve().parents[1];release=root/'dist/aippt-workbench-1.2.0'
     manifest=json.loads((release/'manifest.json').read_text(encoding='utf-8'))
     archive=release/manifest['archive'];assert hashlib.sha256(archive.read_bytes()).hexdigest()==manifest['sha256']
     (root/'tmp').mkdir(exist_ok=True);destination=Path(tempfile.mkdtemp(prefix='release-check-',dir=root/'tmp'))
@@ -27,7 +27,7 @@ from pptflow.compiler import build_project
 from pptflow.preview import preview_project
 from pptflow.agent.skills import load_bundle
 root=Path('examples/workbench');config=runtime()
-assert len(load_bundle('presentation@8').skills)==16
+assert len(load_bundle('presentation@9').skills)==16
 built=build_project(root,config);preview_project(root,config,built['buildId'])
 print(json.dumps(dict(status='passed',buildId=built['buildId'])))
 """
@@ -42,8 +42,9 @@ print(json.dumps(dict(status='passed',buildId=built['buildId'])))
                 if service.poll() is not None:raise RuntimeError(service.stderr.read().decode('utf-8','replace'))
                 time.sleep(.2)
         else:raise RuntimeError('Extracted source server did not start')
-        assert state['workflowRef']=='presentation@8' and state['build']['current'] and not state['model']['ready']
-        for name in ['outline.js','desktop.js','style.css']:
+        assert state['workflowRef']=='presentation@9' and state['build']['current'] and not state['model']['ready']
+        assert not state['sources']
+        for name in ['outline.js','desktop.js','progress.js','style.css']:
             with urllib.request.urlopen('http://127.0.0.1:8081/'+name) as response:assert response.status==200
     finally:
         service.terminate();service.wait(timeout=10)

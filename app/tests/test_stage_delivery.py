@@ -22,7 +22,7 @@ class StageDelivery(GoalFixture):
         with self.send([dict(message='已生成大纲',outline=content)],seen):self.post(bench,'outline-create',dict(brief=brief,pageCount=1))
         self.assertEqual(read_outline(self.root)['revision'],1)
         self.assertEqual(seen[0]['pageCount'],1)
-        self.assertEqual({s['ref'] for s in seen[0]['methods']['skills']},{'ppt-brief-to-story@1','ppt-outline-plan@1'})
+        self.assertEqual({s['ref'] for s in seen[0]['methods']['skills']},{'ppt-brief-to-story@2','ppt-outline-plan@2'})
         revised=deepcopy(content);revised['pages'][0]['title']='用户修改后的问题'
         with self.send([dict(message='已更新标题',outline=revised)],seen):self.post(bench,'outline-chat',dict(outlineRevision=1,message='修改标题'))
         revised['pages'][0]['bullets']=['人工保存']

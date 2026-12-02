@@ -1,0 +1,11 @@
+{
+  "inputs": "当前页真实对象、用户选区、修改要求、主题与已有手动改动。",
+  "outputs": "限定范围的RevisionPatch和更新后的原生文稿。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "workflows/edit-native-pptx.md",
+    "workflows/generate-pptx.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

@@ -90,7 +90,7 @@ def prepare_plan(spec,input,theme,catalog,*,allow_drafts=False):
     main=sum(p.durationSeconds for p in plan.slides if p.section=='main')
     appendix=sum(p.durationSeconds for p in plan.slides if p.section=='appendix')
     budget=brief['durationMinutes']*60
-    if main>budget:gaps.append(dict(reason=f'主文讲述时间 {main:g}s 超出预算 {budget:g}s；请改写或移入附录'))
+    if main>budget+1e-6:gaps.append(dict(reason=f'主文讲述时间 {main:g}s 超出预算 {budget:g}s；请改写或移入附录'))
     content=[];outline=[]
     for page in plan.slides:
         if len(set(page.claimIds))!=len(page.claimIds):raise ValueError('Duplicate page claim ID: '+page.slideId)

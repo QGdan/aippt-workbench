@@ -18,7 +18,9 @@ class ProviderConfig(Model):
     endpoint: str = 'https://api.openai.com/v1/responses'
     model: str = Field(min_length=1)
     apiKeyEnv: str = 'OPENAI_API_KEY'
-    timeoutSeconds: float = Field(default=60,gt=0,le=180)
+    timeoutSeconds: float = Field(default=60,gt=0,le=3600)
+    streaming: bool = Field(default=True,exclude_if=lambda value:value is True)
+    streamIdleTimeoutSeconds: float = Field(default=300,gt=0,le=3600,exclude_if=lambda value:value==300)
     maxOutputTokens: int = Field(default=12000,gt=0)
     maxAttempts: int = Field(default=2,ge=1,le=3)
 
@@ -69,6 +71,8 @@ def http_failure(exc):
             403: ("forbidden", "模型服务拒绝访问", "检查密钥权限、账户状态和模型授权。"),
             404: ("endpoint", "找不到接口或模型", "检查接口地址、协议和模型名。"),
             407: ("proxy", "代理要求身份验证", "检查启动工作台时使用的代理配置。"),
+            408: ("upstream_timeout", "上游请求超时", "进度已保存，可继续未完成步骤。"),
+            524: ("gateway_timeout", "网关等待模型响应超时", "已保存输入与完成步骤，可继续；流式接收与逐页制作可减少长时间无响应。"),
             429: ("quota", "模型服务限制了请求", "检查账户额度或稍后重试。"),
         }.get(status, ("upstream", "模型服务暂时无法完成请求", "检查供应商服务状态与接口设置。"))
         if 300 <= status < 400:
@@ -102,13 +106,17 @@ def model_payload(config, system, prompt, tokens):
 
 
 def _send_model(config, payload, key, timeout):
-    headers = {'Content-Type':'application/json','Accept':'application/json','User-Agent':'pptflow/1.0'}
+    headers = {'Content-Type':'application/json','Accept':'text/event-stream' if payload.get('stream') else 'application/json','User-Agent':'pptflow/1.2'}
     if key:
         headers['Authorization'] = 'Bearer ' + key
     req = request.Request(config.endpoint, json.dumps(payload, ensure_ascii=False).encode('utf-8'),
                           headers, method='POST')
-    with request.build_opener(NoRedirect).open(req, timeout=timeout) as response:
-        return response.read().decode('utf-8', errors='replace'), response.status, response.headers.get('x-request-id')
+    with request.build_opener(NoRedirect).open(req, timeout=max(timeout,config.streamIdleTimeoutSeconds) if payload.get('stream') else timeout) as response:
+        if payload.get('stream') and 'application/json' not in response.headers.get('Content-Type',''):
+            from .streaming import receive
+            body=receive(response,config.protocol)
+        else:body=response.read().decode('utf-8',errors='replace')
+        return body,response.status,response.headers.get('x-request-id')
 
 
 def send_model(config,payload,key,timeout):
@@ -125,6 +133,9 @@ def probe(config, key):
     """Test the configured JSON generation endpoint without sending project data."""
     payload = model_payload(config, 'Return a JSON object with the key ok and boolean value true.',
                             '{"ok":true}', min(512, config.maxOutputTokens))
+    if config.streaming:
+        payload['stream']=True
+        if config.protocol=='chat-completions':payload['stream_options']=dict(include_usage=True)
     started = time.perf_counter()
     try:
         body, _, _ = send_model(config, payload, key, min(20, config.timeoutSeconds))
@@ -174,12 +185,13 @@ def saved_auth_failure(destination):
 
 
 def saved_retryable_failure(destination):
-    """A recorded HTTP error can be explicitly resumed; transport ambiguity cannot."""
+    """Explicit continuation can retry unfinished transport or temporary HTTP failures."""
     records=sorted(Path(destination).glob('attempt-*/attempt.json'))
     if not records:return False
     from ..runtime import read_json
     record=read_json(records[-1])
-    return record.get('errorCode')=='budget_not_sent' or record.get('status')=='failed' and record.get('httpStatus') in (401,403,408,429,500,502,503,504)
+    return (record.get('errorCode')=='budget_not_sent' or record.get('status')=='running' or
+        record.get('status')=='failed' and (record.get('httpStatus') in (401,403,408,429) or isinstance(record.get('httpStatus'),int) and 500<=record['httpStatus']<=599 or record.get('errorKind') in ('transport','output')))
 
 
 def retry_delay(headers,body):
@@ -206,7 +218,15 @@ def generate(config,system,context,schema,destination,*,api_key=None,resume=Fals
             payload['input']=[dict(role='user',content=[dict(type='input_text',text=prompt)]+[dict(type='input_image',image_url=url) for url in images])]
         else:
             payload['messages'][1]['content']=[dict(type='text',text=prompt)]+[dict(type='image_url',image_url=dict(url=url)) for url in images]
+    if config.streaming:
+        payload['stream']=True
+        if config.protocol=='chat-completions':payload['stream_options']=dict(include_usage=True)
     request_value=dict(endpoint=config.endpoint,protocol=config.protocol,payload=payload)
+    if resume and (dest/'request.json').is_file():
+        from ..runtime import read_json
+        saved=read_json(dest/'request.json')
+        legacy={**payload};legacy.pop('stream',None);legacy.pop('stream_options',None)
+        if saved==dict(endpoint=config.endpoint,protocol=config.protocol,payload=legacy):payload=legacy;request_value=saved
     first_attempt=1
     if resume and (dest/'request.json').exists():
         from ..runtime import read_json
@@ -234,6 +254,9 @@ def generate(config,system,context,schema,destination,*,api_key=None,resume=Fals
     for number in range(first_attempt,first_attempt+config.maxAttempts):
         attempt=dest/f'attempt-{number:02d}';attempt.mkdir()
         started=time.perf_counter();metadata=dict(attempt=number,status='running',model=config.model,protocol=config.protocol)
+        write_json(attempt/'attempt.json',metadata)
+        from .streaming import Recorder,active_stream
+        recorder=Recorder(attempt,key);recorder.flush('connecting',True);stream_token=active_stream.set(recorder)
         try:
             try:
                 body, status, request_id = send_model(config, payload, key, config.timeoutSeconds)
@@ -242,7 +265,7 @@ def generate(config,system,context,schema,destination,*,api_key=None,resume=Fals
                 body=exc.read().decode('utf-8',errors='replace')
                 if key:body=body.replace(key,'[REDACTED]')
                 (attempt/'response.txt').write_text(body,encoding='utf-8')
-                metadata.update(httpStatus=exc.code,errorKind='transient_http' if exc.code in (408,429,500,502,503,504) else 'http')
+                metadata.update(httpStatus=exc.code,errorKind='transient_http' if exc.code in (408,429) or 500<=exc.code<=599 else 'http')
                 if metadata['errorKind']=='transient_http':
                     delay=retry_delay(exc.headers,body)
                     if delay:metadata['retryAt']=time.time()+delay
@@ -280,6 +303,8 @@ def generate(config,system,context,schema,destination,*,api_key=None,resume=Fals
             if metadata['errorKind']!='transient_http' or number==first_attempt+config.maxAttempts-1 or metadata.get('retryAt',0)>time.time():
                 raise
         finally:
+            if recorder.events:recorder.flush('completed' if metadata['status']=='completed' else 'interrupted',True)
+            active_stream.reset(stream_token)
             metadata['elapsedSeconds']=time.perf_counter()-started;write_json(attempt/'attempt.json',metadata)
         time.sleep(.5*number)
     raise ValueError('Model attempts exhausted')

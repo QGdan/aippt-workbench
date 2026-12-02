@@ -32,6 +32,7 @@ class SavedTask(Model):
     requestLimit: int | None = Field(default=None, ge=1)
     activeLimit: int | None = Field(default=None, ge=30)
     activeSeconds: float = Field(default=0, ge=0)
+    progress: dict | None = None
 
 
 class SavedTaskEvent(Model):

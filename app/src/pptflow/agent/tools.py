@@ -125,11 +125,14 @@ def create_deck(ctx, action):
         raise ValueError('本次仅授权完善现有文稿，不能替换整稿')
     if not ctx.catalog:
         raise ValueError('当前项目没有可用的布局目录')
-    model_dir = ctx.folder / 'compose'
+    model_dir = ctx.root/'ai-runs'/ctx.job['id']/'page-compose' if ctx.metadata.get('outlineSnapshot') else ctx.folder/'compose'
+    def candidate_plan():
+        if ctx.metadata.get('outlineSnapshot'):
+            from ..planning.pages import compose_outline
+            return compose_outline(ctx,model_dir)
+        return generate_plan_candidate(ctx.root,ctx.spec,ctx.brief,ctx.request.goal+'\n'+action.instruction,ctx.catalog,ctx.metadata['model'],ctx.key_for(model_dir),model_dir)
     candidate = ctx.step('candidate', '依据目标与材料制作初稿',
-        lambda: generate_plan_candidate(ctx.root, ctx.spec, ctx.brief, ctx.request.goal + '\n' + action.instruction,
-            ctx.catalog, ctx.metadata['model'], ctx.key_for(model_dir), model_dir,
-            **(dict(outline=ctx.metadata['outlineSnapshot']['outline'],methods=[s for s in ctx.metadata.get('skillBundle',{}).get('skills',[]) if s['skillId'] in ('ppt-native-author','ppt-visual-system','ppt-page-layout','ppt-data-express','ppt-speaker-notes')]) if ctx.metadata.get('outlineSnapshot') else {})),
+        candidate_plan,
         lambda r: [Path(r['plan']), Path(r['theme']), model_dir / 'output.json'])
     published = ctx.step('publish', '保存整稿',
         lambda: plan_project(ctx.root, candidate['plan'], candidate['theme'], ctx.catalog, allow_drafts=True), mutates=True)
@@ -141,7 +144,8 @@ def revise_slide(ctx, action):
     edit = dict(slideId=action.slideId, region=dict(x=0, y=0, w=canvas['widthPt'], h=canvas['heightPt']), instruction=action.instruction)
     model_dir = ctx.folder / 'revise'
     ctx.step('candidate', '修改指定页面', lambda: suggest_patch(ctx.root, ctx.spec, edit,
-        ctx.bench.store.get(ctx.root, ctx.job['id'])['expectedToken'], ctx.metadata['layouts'], ctx.metadata['model'], ctx.key_for(model_dir), model_dir),
+        ctx.bench.store.get(ctx.root, ctx.job['id'])['expectedToken'], ctx.metadata['layouts'], ctx.metadata['model'], ctx.key_for(model_dir), model_dir,
+        **({'methods':dict(skills=[s for s in ctx.metadata['skillBundle']['skills'] if s['skillId'] in ('ppt-local-refine','ppt-office-handoff')])} if ctx.metadata.get('skillBundle') and ctx.metadata['skillBundle']['workflow']['revision']>=9 else {})),
         lambda r: [model_dir / 'patch.json', model_dir / 'selection.json', model_dir / 'output.json'])
     return ctx.step('publish', '保存页面修改', lambda: revise_project(ctx.root, model_dir / 'patch.json', ctx.catalog), mutates=True)
 

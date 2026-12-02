@@ -1,0 +1,12 @@
+{
+  "inputs": "Brief、叙事主线、材料要点与来源、页数要求。",
+  "outputs": "DraftContent完整逐页大纲、叙事、讲稿、来源与限制。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/plan-core.md",
+    "references/strategist.md",
+    "references/executor-notes.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

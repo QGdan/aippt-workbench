@@ -1,0 +1,42 @@
+"""Public execution facts derived from durable receipts and stream checkpoints."""
+import json,time
+from pathlib import Path
+from ..runtime import read_json
+
+
+def execution_state(store,root,run_id):
+    run=store.get(root,run_id);metadata,_=store.request(root,run_id)
+    with store.connection() as db:
+        rows=db.execute('SELECT name,result FROM steps WHERE run_id=? ORDER BY name',(run_id,)).fetchall()
+        events=db.execute("SELECT type,payload,created FROM events WHERE run_id=? AND type IN ('stage.page','stage.page.completed','stage.design','agent.skill') ORDER BY seq",(run_id,)).fetchall()
+    pages={};stage_events=[]
+    results={row['name']:json.loads(row['result']) for row in rows}
+    for row in rows:
+        value=json.loads(row['result'])
+        if value.get('status')=='page_ready':pages[value['slideId']]=dict(index=value['pageIndex'],slideId=value['slideId'],title=value['title'],status='cached')
+    for event in events:
+        value=json.loads(event['payload']);progress=value.get('progress')
+        if progress:stage_events.append(dict(**progress,at=event['created'],message=value.get('stage')))
+    for name,decision in results.items():
+        if not name.endswith(':decision'):continue
+        action=decision.get('action',{});observed=results.get(name.removesuffix(':decision')+':observation')
+        if action.get('tool')!='invoke_skill' or not observed:continue
+        event=next((e for e in reversed(stage_events) if e.get('stageId')==action['stageId'] and e.get('tool')==action['action']['tool']),None)
+        if event:
+            event['status']='error' if observed.get('status') in ('blocked','tool_error') else 'completed'
+            event['message']=observed.get('message') or {'planned':'整稿页面已保存','generated':'PPTX与网页预览已生成','revised':'指定页面修改已保存','exported':'Office导出已完成'}.get(observed.get('status'),'工具结果已保存')
+    stream=None
+    paths=list((Path(root)/'ai-runs'/run_id).rglob('progress.json'))
+    if paths:
+        latest=max(paths,key=lambda p:p.stat().st_mtime)
+        try:stream=read_json(latest);stream['ageSeconds']=max(0,time.time()-stream.get('updatedAt',time.time()))
+        except (OSError,ValueError):pass
+    methods=metadata.get('stageMethods')
+    current=run.get('progress') or (dict(stageId=methods['stageId'],skills=[dict(ref=s['ref'],title=s['title']) for s in methods['skills']],status=run['status']) if methods else None)
+    if current and run['status']=='completed':current={**current,'status':'completed'}
+    if methods and not stage_events:stage_events.append(dict(**current,message=methods['goal']))
+    expected=len((metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[]))
+    retryable=run['status'] in ('failed','interrupted','paused','waiting_credentials','waiting_environment')
+    return dict(runId=run_id,status=run['status'],stage=run['stage'],current=current,completedSteps=len(rows),
+        cachedPages=len(pages),pageCount=expected,pages=sorted(pages.values(),key=lambda p:p['index']),stream=stream,stages=stage_events[-100:],canResume=retryable,
+        cacheMessage=f'已缓存 {len(pages)}/{expected} 页，完成的页面不会重新请求模型' if expected else f'已保存 {len(rows)} 个执行步骤')

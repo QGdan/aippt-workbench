@@ -28,8 +28,20 @@
     "timeoutSeconds": {
       "default": 60,
       "exclusiveMinimum": 0,
-      "maximum": 180,
+      "maximum": 3600,
       "title": "Timeoutseconds",
+      "type": "number"
+    },
+    "streaming": {
+      "default": true,
+      "title": "Streaming",
+      "type": "boolean"
+    },
+    "streamIdleTimeoutSeconds": {
+      "default": 300,
+      "exclusiveMinimum": 0,
+      "maximum": 3600,
+      "title": "Streamidletimeoutseconds",
       "type": "number"
     },
     "maxOutputTokens": {

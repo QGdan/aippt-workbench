@@ -1,0 +1,11 @@
+{
+  "inputs": "当前页标题、目标、要点、视觉关系和平台布局目录。",
+  "outputs": "当前页layoutId、完整槽位内容与必要素材任务。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/executor-base.md",
+    "references/executor-structure.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

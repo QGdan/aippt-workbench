@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-outline-finalize",
+  "revision": 2,
+  "title": "大纲整理",
+  "description": "检查大纲是否覆盖用户明确要求、页数和逻辑是否一致、重要来源是否保留。仅整理真实存在的问题，不新增固定审核门槛、质量分数或人工签字。生成PPT时使用用户当前看到的那一版大纲，明确保留页序、标题和要点，不重新策划一套不同内容。",
+  "tools": [
+    "save_outline",
+    "generate_outline"
+  ]
+}

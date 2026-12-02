@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-speaker-notes",
+  "revision": 2,
+  "title": "讲稿与节奏",
+  "description": "讲稿解释页面背后的转折与重点，不只是重复要点。按用户时长分配内容，核心页更充分、过渡页简短。没有来源的事实和数字不写进讲稿；仅在需要时扩展，不强制动画、旁白或视频。",
+  "tools": [
+    "create_deck"
+  ]
+}

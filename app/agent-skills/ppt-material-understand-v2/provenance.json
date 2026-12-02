@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/hugohe3/ppt-master",
+  "commit": "ecc52633e52b010b42cc74264500d5b8aadf170b",
+  "license": "MIT",
+  "adapted": true,
+  "sources": [
+    "references/plan-core.md",
+    "references/executor-chart.md"
+  ],
+  "status": "active",
+  "note": "Stage-specific, self-contained adaptation. Source references are provenance, not unexecuted runtime links.",
+  "methodRevision": 2,
+  "selfContained": true,
+  "sections": [
+    "本阶段输入",
+    "执行方法",
+    "本阶段产物",
+    "工具边界"
+  ]
+}

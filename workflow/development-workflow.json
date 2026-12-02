@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-01",
   "kind": "delivery-state",
-  "version": "1.1.0",
-  "defaultWorkflow": "presentation@8",
+  "version": "1.2.0",
+  "defaultWorkflow": "presentation@9",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "1.1.0四项调整和真实Office往返已完成；当前入口、文档、脚本与归档统一",
+  "productState": "1.2.0流式请求、逐页缓存、阶段方法正文与进度已完成；真实10页恢复及新@9全流程通过",
   "tasks": [
     {
       "id": "office-handoff",
@@ -27,12 +27,23 @@
     {
       "id": "cleanup-package",
       "status": "completed"
+    },
+    {
+      "id": "streaming-page-resume",
+      "status": "completed"
+    },
+    {
+      "id": "stage-methods-v2",
+      "status": "completed"
     }
   ],
   "evidence": [
     "experiments/office-workbench-20261201/result.json",
     "experiments/office-workbench-20261201/native-preservation.json",
-    "experiments/office-workbench-20261201/sync-check.json"
+    "experiments/office-workbench-20261201/sync-check.json",
+    "experiments/generation-recovery-20261201/result.json",
+    "experiments/generation-recovery-20261201/stage-live.json",
+    "experiments/generation-recovery-20261201/browser-check.json"
   ],
   "limitations": [
     "WPS application not live-tested",

@@ -7,6 +7,18 @@ from .store import project_key
 from .conversation import ConversationContext
 from ..runtime import read_json, sha256
 
+
+def skill_detail(ref):
+    from .skills import SKILLS,SkillSpec
+    from pathlib import Path
+    source=SKILLS.get(ref)
+    if source is None:raise ValueError('未注册的Skill')
+    skill=source if isinstance(source,SkillSpec) else SkillSpec.model_validate({**read_json(source/'skill.json'),'instructions':(source/'SKILL.md').read_text(encoding='utf-8-sig')})
+    method=read_json(source/'method.json') if isinstance(source,Path) and (source/'method.json').is_file() else {}
+    origin=read_json(source/'provenance.json') if isinstance(source,Path) and (source/'provenance.json').is_file() else {}
+    return dict(ref=ref,title=skill.title,instructions=skill.instructions,tools=skill.tools,method=method,provenance=origin,
+        entry=('app/agent-skills/'+source.name+'/SKILL.md') if isinstance(source,Path) else 'external-registry')
+
 TOOL_TITLES = dict(review_slide='页面视觉意见',read_conversation='读取此前要求与问答',read_slide='读取页面', create_deck='制作整稿', revise_slide='修改页面',
                    build_preview='编译与预览', inspect_build='结构检查', render_office='PDF 与 Office 导出',generate_image='生成与放置插图', finish='确认交付', ask_user='补充信息')
 TOOL_TITLES.update(read_materials='理解上传资料',generate_outline='生成大纲',revise_outline='聊天修改大纲',save_outline='保存大纲')
@@ -47,6 +59,8 @@ def task_trace(store, root, run_id):
         trace['stageMethods']={key:metadata['stageMethods'][key] for key in ('stageId','goal','workflowRef')} if metadata.get('stageMethods') else None
         if metadata.get('stageMethods'):
             trace['stageMethods']['skills']=[dict(ref=s['ref'],title=s['title']) for s in metadata['stageMethods']['skills']]
+        from .progress import execution_state
+        trace['execution']=execution_state(store,root,run_id)
         return trace
     metadata, data = store.request(root, run_id)
     request = json.loads(data)
@@ -108,4 +122,6 @@ def task_trace(store, root, run_id):
             qualityCurrent=(observation or {}).get('quality',{}).get('projectToken')==token and
                 (observation or {}).get('quality',{}).get('buildId')==(builds[-1] if builds else None),
             answer=(results.get(turn+':answer') or {}).get('input',{}).get('answer')))
+    from .progress import execution_state
+    trace['execution']=execution_state(store,root,run_id)
     return trace

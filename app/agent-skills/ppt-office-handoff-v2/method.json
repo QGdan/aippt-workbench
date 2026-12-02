@@ -1,0 +1,8 @@
+{
+  "inputs": "原生PPTX、PowerPoint/WPS已保存修改稿与用户继续改稿要求。",
+  "outputs": "保留原稿的导入结果、限定范围修改和可继续导出。",
+  "methodFile": "SKILL.md",
+  "sources": [],
+  "origin": "local-platform",
+  "revision": 2
+}

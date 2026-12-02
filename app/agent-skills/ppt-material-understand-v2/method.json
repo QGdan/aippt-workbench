@@ -1,0 +1,11 @@
+{
+  "inputs": "解析后的材料块、来源ID、当前主题与听众。",
+  "outputs": "面向当前任务的材料摘要、事实与出处、冲突及缺口，供大纲或当前页使用。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/plan-core.md",
+    "references/executor-chart.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

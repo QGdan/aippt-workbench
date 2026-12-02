@@ -169,14 +169,17 @@ except ProjectConflict:sys.exit(19)
             self.assertEqual(self.wait(restarted)['status'],'completed',restarted.job)
         self.assertIsNone(restarted.proposal)
 
-    def test_unknown_model_request_is_not_retried_and_saved_response_is_reused(self):
+    def test_timeout_waits_for_explicit_resume_and_saved_response_is_reused(self):
         dest=self.base/'model'
         cfg=dict(model='fixture',protocol='chat-completions',endpoint='https://example.test/v1/chat/completions',apiKeyEnv='')
-        with patch('pptflow.providers.text.send_model',side_effect=TimeoutError()):
+        with patch('pptflow.providers.text.send_model',side_effect=TimeoutError()) as send:
             with self.assertRaises(ProviderFailure):generate(cfg,'JSON',{}, {},dest,resume=True)
+            self.assertEqual(send.call_count,1)
+        body=json.dumps(dict(choices=[dict(finish_reason='stop',message=dict(content='{"ok":true}'))]))
+        with patch('pptflow.providers.text.send_model',return_value=(body,200,'resumed')) as send:
+            self.assertEqual(generate(cfg,'JSON',{}, {},dest,resume=True),{'ok':True})
+            self.assertEqual(send.call_count,1)
         with patch('pptflow.providers.text.send_model',side_effect=AssertionError('must not resend')):
-            with self.assertRaises(ProviderOutcomeUnknown):generate(cfg,'JSON',{}, {},dest,resume=True)
-            (dest/'attempt-01/response.txt').write_text(json.dumps(dict(choices=[dict(finish_reason='stop',message=dict(content='{"ok":true}'))])),encoding='utf-8')
             self.assertEqual(generate(cfg,'JSON',{}, {},dest,resume=True),{'ok':True})
 
     def test_model_result_does_not_adopt_a_concurrent_manual_edit(self):

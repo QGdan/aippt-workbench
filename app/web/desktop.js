@@ -42,7 +42,11 @@ async function loadStageSkills(){
     el('skill-workflow').replaceChildren(node('strong',workflow.title),node('span',workflow.ref,'revision'));
     el('stage-skills').replaceChildren(...workflow.stages.map((stage,index)=>{
       const section=node('section',undefined,'skill-stage'),header=node('div',undefined,'skill-stage-heading');header.append(node('span',String(index+1).padStart(2,'0'),'stage-number'),node('h3',stage.goal));section.append(header);
-      for(const skill of stage.skills){const detail=node('details',undefined,'skill-item'),summary=node('summary',skill.title);detail.append(summary,node('code',skill.ref),node('p',skill.description),node('p','可用工具：'+skill.tools.map(t=>t.title).join('、'),'muted'));section.append(detail);}return section;
+      for(const skill of stage.skills){
+        const detail=node('details',undefined,'skill-item'),summary=node('summary',skill.title),body=node('div',undefined,'skill-method-body');
+        detail.append(summary,node('code',skill.ref),node('p',skill.description),node('p','可用工具：'+skill.tools.map(t=>t.title).join('、'),'muted'),body);
+        let loaded=false;detail.addEventListener('toggle',async()=>{if(!detail.open||loaded)return;loaded=true;body.textContent='正在读取本阶段方法原文…';try{const value=await json(prefix+'/api/agent/skills/'+encodeURI(skill.ref));body.replaceChildren(methodContent(value));}catch(error){body.textContent=error.message;loaded=false;}});section.append(detail);
+      }return section;
     }));el('skills-status').textContent='阶段按任务需要调用，可跳过或返回；这里展示当前方法，不要求逐项执行。';
   }catch(error){el('skills-status').textContent=error.message;}
 }

@@ -1,0 +1,12 @@
+{
+  "inputs": "当前完整大纲、最近对话、本轮用户要求及补充材料。",
+  "outputs": "OutlineResponse：可保存的完整大纲和本轮变更说明。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "workflows/generate-pptx.md",
+    "workflows/edit-native-pptx.md",
+    "references/plan-core.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

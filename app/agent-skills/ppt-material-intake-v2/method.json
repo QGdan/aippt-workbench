@@ -1,0 +1,11 @@
+{
+  "inputs": "用户上传文件、来源说明，以及现有解析能力。",
+  "outputs": "带来源定位的DocIR、可用图片/数据集列表、解析限制。上传本身不要求重新制作整稿。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "workflows/generate-pptx.md",
+    "references/artifact-ownership.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

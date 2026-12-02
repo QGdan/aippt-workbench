@@ -207,7 +207,11 @@ def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: Decisio
                 context['projectMemory']=memory
                 context['manualChanges']=metadata.get('manualChanges',[])
             if runtime:
-                context['workflowRuntime'] = runtime.context(include_schemas=metadata.get('decisionContextVersion') not in (1,2,3,4))
+                stages={'refine'} if request.mode=='improve' else {'design','draft'}
+                if any(h['observation'].get('status') in ('planned','generated','revised','exported') for h in history):stages={'deliver','check','refine'}
+                if spec.get('officeSource'):stages.add('office')
+                if image_enabled and any(word in request.goal for word in ('图片','配图','插图','生图')):stages.add('visual')
+                context['workflowRuntime'] = runtime.context(include_schemas=metadata.get('decisionContextVersion') not in (1,2,3,4),method_stages=stages)
             if conversation:
                 context['conversation'] = conversation_preview(conversation) if recall_enabled else conversation
             if export_enabled:
@@ -276,7 +280,8 @@ def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: Decisio
             try:
                 tool_action = runtime.resolve(action, request.mode) if runtime else action
                 if runtime:
-                    bench.store.update(root, job['id'], 'agent.skill', stage='执行技能：' + runtime.skills[action.skillRef].title)
+                    bench.store.update(root, job['id'], 'agent.skill', stage='执行技能：' + runtime.skills[action.skillRef].title,
+                        progress=dict(stageId=action.stageId,skills=[dict(ref=action.skillRef,title=runtime.skills[action.skillRef].title)],tool=tool_action.tool,status='running'))
                 observed = execute(ToolContext(bench, job, name, folder, request, brief, spec, metadata, catalog, key_for), tool_action)
             except (ProjectConflict, EnvironmentBusy, ProviderFailure):
                 raise

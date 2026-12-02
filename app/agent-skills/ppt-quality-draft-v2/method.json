@@ -1,0 +1,11 @@
+{
+  "inputs": "当前页/整稿规格、实际构建、用户目标及具体问题。",
+  "outputs": "定位到页面/对象的实际问题或已运行检查结论，供必要的局部修正。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "workflows/stages/visual-review.md",
+    "workflows/stages/verify-charts.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

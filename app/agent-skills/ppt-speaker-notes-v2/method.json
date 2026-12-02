@@ -1,0 +1,10 @@
+{
+  "inputs": "当前页可见内容、保存的大纲讲稿、受众、时长与来源。",
+  "outputs": "与当前页一致的speakerNotes，随原生PPT保留。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/executor-notes.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}

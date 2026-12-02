@@ -269,6 +269,19 @@
       "minimum": 0,
       "title": "Activeseconds",
       "type": "number"
+    },
+    "progress": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Progress"
     }
   },
   "required": [

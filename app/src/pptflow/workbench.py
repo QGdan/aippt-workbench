@@ -122,7 +122,9 @@ class Workbench(PersistentTasks):
         if proposal and proposal["token"] != token:
             proposal = None
         from .editor import history_state
-        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@8'),editorHistory=history_state(self.root),
+        from .agent.progress import execution_state
+        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@9'),editorHistory=history_state(self.root),
+                    execution=execution_state(self.store,self.root,job['id']) if job else None,
                     officeSource=data.get('officeSource'),sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
                     catalog=catalog_ref, build=build, job=job, proposal=proposal,
                     model=self.model.status() if self.model else None,
@@ -192,6 +194,7 @@ class ModelSession:
             config, key = self.connection
             check = dict(self.check)
         return dict(ready=self._ready(config, key), model=config.model, protocol=config.protocol,
+                    transport=dict(streaming=config.streaming,idleTimeoutSeconds=config.streamIdleTimeoutSeconds),
                     endpoint=config.endpoint, host=urlsplit(config.endpoint).netloc,check=check)
 
     def failed(self, config, key, failure):
@@ -365,6 +368,10 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     return self.respond(200,active.store.list(active.root))
                 if path == '/api/agent/workflows':
                     return self.respond(200,dict(workflows=registered_workflows()))
+                skill_match=re.fullmatch(r'/api/agent/skills/([A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*)',path)
+                if skill_match:
+                    from .agent.inspection import skill_detail
+                    return self.respond(200,skill_detail(skill_match[1]))
                 task_match=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})(/events|/trace|/summary|/deliverables)?',path)
                 if task_match:
                     run_id=task_match[1]
@@ -379,7 +386,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                         events=active.store.events(active.root,run_id,after)
                         return self.respond(200,dict(events=events))
                     return self.respond(200,active.store.get(active.root,run_id))
-                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/style.css": "style.css"}
+                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/progress.js":"progress.js", "/style.css": "style.css"}
                 name = None
                 if path in static:
                     file = WEB / static[path]

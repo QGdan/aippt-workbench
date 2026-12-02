@@ -1,6 +1,6 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本 1.1.0 · 2026-12-01 · 当前交付版
+版本 1.2.0 · 2026-12-01 · 当前交付版
 
 ## 1. 产品与操作流程
 
@@ -28,7 +28,7 @@
 
 上游为 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)，固定提交 `ecc52633e52b010b42cc74264500d5b8aadf170b`，MIT。入口、workflows 和 references 共 142 份 Markdown 与许可证保存在 app/agent-skills/upstream/ppt-master；source-manifest.json 保存路径和 SHA256。平台没有复制上游的阶段审批要求。
 
-当前默认工作流 `presentation@8`（1.0.0的v7快照仍保留兼容）：
+当前默认工作流 `presentation@9`（v7/v8与@1方法快照仍保留历史任务兼容）：
 
 | 阶段 | 接入的小 Skill | 使用方式 |
 | --- | --- | --- |
@@ -44,9 +44,9 @@
 
 | office | office-handoff | PowerPoint/WPS桌面编辑、修改稿导入与继续AI精修 |
 
-以上名称均有 `ppt-` 前缀和 `@1` 版本。模板工作区、参考页重建、动画旁白三个扩展 Skill 标为 reference-only，未进入默认执行。它们的说明不是已实现的工具能力。
+以上名称均有 `ppt-` 前缀和 `@2` 版本。模板工作区、参考页重建、动画旁白三个扩展 Skill 标为 reference-only，未进入默认执行。它们的说明不是已实现的工具能力。
 
-Skill 文件包括 YAML 元数据、精简方法、输入输出、实际工具列表与上游出处；skill.json 用于运行时契约，provenance.json 记录来源。每阶段读取相关方法；制作任务冻结生产阶段方法包，避免夹带整套资料/大纲流程。模型可跳过、返回或只调用必要方法。通用上游 SVG 制作、复杂模板/动画脚本并未整体移植。
+Skill 文件包括 YAML 元数据、可独立使用的阶段执行方法、输入输出、实际工具列表与上游出处；skill.json 用于运行时契约，provenance.json 记录来源。每阶段读取相关方法；制作任务冻结生产阶段方法包，避免夹带整套资料/大纲流程。模型可跳过、返回或只调用必要方法。通用上游 SVG 制作、复杂模板/动画脚本并未整体移植。
 
 ## 4. 资料接入
 
@@ -104,13 +104,13 @@ Office导入独立于“作为资料上传PPTX”。office-import把原文件保
 
 主模型与生图模型独立配置和测试，凭据只存服务内存。兼容第三方服务的 JSON 模式仍明确在 system 中要求输出 JSON，这是此前第三方接口问题的修复点。请求/响应和使用量保存在任务目录，Authorization 不写入产物。
 
-实际业务检查通过工作台 API 使用其当前连接，不读取凭据文件，不替换本地模型夹具。凭据导入是单独维护行为，不属于测试脚本。网络未知状态不盲目重发，明确 HTTP 失败保留可恢复结果。网页不要求用户配置高级预算/续接/审批参数。
+实际业务检查通过工作台 API 使用其当前连接，不读取凭据文件，不替换本地模型夹具。凭据导入是单独维护行为，不属于测试脚本。HTTP 408/429及全部5xx（包括524）可继续；流中断也可显式继续未完成步骤。完整响应优先复用；不完整片段单独缓存，不当作完整JSON发布，不在未知状态下自动连发。网页不要求用户配置高级预算/续接/审批参数。
 
 ## 11. 主要 API
 
 | 方法与路径 | 内容 |
 | --- | --- |
-| GET /api/state | 文稿、主题、数据集、模型状态、editorHistory、workflowRef |
+| GET /api/state | 文稿、主题、模型、execution（阶段/页缓存/流进度）、editorHistory、workflowRef |
 | POST /api/upload | 原始文件体，X-Filename / X-Source-ID / X-Source-Origin |
 | GET /api/outline | 当前内容大纲及状态 |
 | POST /api/outline-create | brief、instruction、pageCount、outlineRevision |
@@ -123,6 +123,7 @@ Office导入独立于“作为资料上传PPTX”。office-import把原文件保
 | POST /api/office-open | buildId、application=default/powerpoint/wps，打开独立副本 |
 | POST /api/office-sync | buildId，读取桌面已保存副本并按office-import导入 |
 | GET /api/agent/workflows | 阶段Skill只读展示 |
+| GET /api/agent/skills/<ref> | Skill完整正文、输入输出、来源与工具 |
 | POST /api/ai-revise | slideId、region、instruction、applyDirectly |
 | POST /api/build、render | 当前版本编译、Office/PDF 导出 |
 | POST /api/model、image-model | 模型配置 |
@@ -135,7 +136,7 @@ Office导入独立于“作为资料上传PPTX”。office-import把原文件保
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包 dist/aippt-workbench-1.1.0/aippt-workbench-1.1.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包 dist/aippt-workbench-1.2.0/aippt-workbench-1.2.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
@@ -144,3 +145,7 @@ Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需�
 旧手动编辑器的1.0.0验证记录作为历史保存，不代表当前前端仍提供这些控件。源码包核对文件哈希、包内当前文档链接、解压构建和启动；复用本机已安装依赖，不冒称已在全新Windows电脑完成安装。
 
 WPS通过标准PPTX导入导出和默认文件关联支持，具体版本、插件、动画及所有特殊对象不作完整兼容声明。真实PowerPoint修改和导图与WPS本体实测分开记录。未完整实现的动画/TTS/视频等仍在扩展参考中。
+
+## 14. 1.2.0生成恢复与方法升级
+
+主模型采用SSE增量接收，按大纲逐页精简上下文并缓存。阶段Skill升级为16个@2自包含方法，默认presentation@9；设置可展开完整方法与来源。顶部进度和任务详情读取持久化收据与流片段，不以模拟百分比代替实际进展。HTTP524、超时和断流可继续未完成步骤，缓存的完整页面复用。实现、目录、边界和故障归因见[生成恢复说明](app/docs/generation-recovery.md)。

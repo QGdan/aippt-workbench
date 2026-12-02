@@ -129,12 +129,18 @@ class SkillRuntime:
         self.skills = {s.ref: s for s in self.bundle.skills}
         self.stages = {s.stageId: s for s in self.bundle.workflow.stages}
 
-    def context(self, *, include_schemas=True):
+    def context(self, *, include_schemas=True, method_stages=()):
         tools = sorted({tool for skill in self.bundle.skills for tool in skill.tools})
         catalog=tool_catalog(tools)
         if not include_schemas:
             catalog={name:dict(description=value['description']) for name,value in catalog.items()}
-        return {**self.bundle.model_dump(mode='json'), 'toolCatalog': catalog}
+        value=self.bundle.model_dump(mode='json')
+        if self.bundle.workflow.revision>=9:
+            refs={ref for stage in self.bundle.workflow.stages if stage.stageId in method_stages for ref in stage.skills}
+            value['loadedMethods']=[s.model_dump(mode='json') for s in self.bundle.skills if s.ref in refs]
+            value['skills']=[{k:v for k,v in skill.items() if k!='instructions'} for skill in value['skills']]
+            value['methodLoading']='skills为方法索引，loadedMethods为当前任务相关阶段正文；制作或改稿工具进一步加载具体方法，逐页执行并记录版本。'
+        return {**value, 'toolCatalog': catalog}
 
     def resolve(self, invocation, mode):
         value = invocation.model_dump(mode='json') if isinstance(invocation,SkillInvocation) else invocation
@@ -159,6 +165,7 @@ WORKFLOWS = {'presentation@1': APP / 'agent-skills/workflows/presentation.json',
              'presentation@6': APP / 'agent-skills/workflows/presentation-v6.json'}
 WORKFLOWS['presentation@7']=APP/'agent-skills/workflows/presentation-v7.json'
 WORKFLOWS['presentation@8']=APP/'agent-skills/workflows/presentation-v8.json'
+WORKFLOWS['presentation@9']=APP/'agent-skills/workflows/presentation-v9.json'
 SKILLS = {f'{name}@1': APP / 'agent-skills' / name for name in ('deck-compose', 'deck-revise', 'deck-deliver')}
 SKILLS['deck-inspect@1'] = APP / 'agent-skills/deck-inspect'
 SKILLS['deck-export@1'] = APP / 'agent-skills/deck-export'

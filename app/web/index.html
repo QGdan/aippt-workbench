@@ -13,6 +13,7 @@
   <script src="/app.js" defer></script>
   <script src="/outline.js" defer></script>
   <script src="/desktop.js" defer></script>
+  <script src="/progress.js" defer></script>
 </head>
 <body>
 <!-- Software workbench: neutral surfaces, restrained teal accent, real canvas, conversation-first planning. -->
@@ -50,6 +51,7 @@
   <div class="project-context"><span id="flow-generate"></span><span id="flow-edit"></span><span id="flow-export"></span></div>
   <span id="flow-materials" class="sr-only"></span>
 </nav>
+<section id="run-progress" class="progress-dock" aria-label="阶段执行与缓存进度" hidden></section>
 <div class="workspace" id="view-editor" data-page="editor">
   <aside id="project-panel" class="left" aria-label="项目与资料" tabindex="-1">
     <div class="project">

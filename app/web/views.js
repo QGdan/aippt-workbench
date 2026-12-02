@@ -21,7 +21,7 @@ function updateRunControls() {
   const task=state?.job;
   el('cancel-task').hidden=task?.status!=='running';
   el('cancel-task').disabled=controlInFlight || task?.controlRequested==='cancel';
-  el('retry-task').hidden=task?.status!=='failed'||![408,429,500,502,503,504].includes(task?.error?.httpStatus);
+  el('retry-task').hidden=!state?.execution?.canResume;
   el('retry-task').disabled=controlInFlight||busy||retryTime(task)>Date.now();
 }
 
@@ -128,8 +128,11 @@ function taskRow(task, open = false) {
     row.append(node("summary", (task.parentRunId ? "第 " + task.roundNumber + " 轮修改" : names[task.action] || task.action) + " · " + (statuses[task.status] || task.status)));
     if (task.goal) row.append(node('p',task.goal,'task-goal'));
     row.append(node("p", task.message || task.stage, "muted"));
+    if(['failed','interrupted','paused','waiting_credentials','waiting_environment'].includes(task.status)){
+      const retry=node('button','从已保存进度继续');retry.type='button';retry.disabled=busy;retry.addEventListener('click',()=>controlTask('resume',task));row.append(retry);
+    }
     row.append(node("time", new Intl.DateTimeFormat("zh-CN", {dateStyle:"short", timeStyle:"short",timeZone:"Asia/Shanghai"}).format(new Date(task.updatedAt)), "task-time"));
-    if (task.action === "agent") {
+    {
       const trace = node("div", undefined, "recent-trace");
       row.append(trace);
       let loaded = false;
@@ -171,11 +174,13 @@ function renderTaskTrace(trace,target) {
   for (const action of trace.actions) {
     const row=node('li',undefined,'trace-action');
     row.append(node('strong',action.toolTitle),node('p',action.reason));
+    if(action.skillTitle)row.append(node('p',action.skillTitle+' · '+action.skillRef+' · '+action.stageId,'trace-method'));
     if (action.message && action.message!==action.reason) row.append(node('p',action.message,'muted'));
     actions.append(row);
   }
   if (!trace.actions.length) content.append(node('p',trace.status==='running'?'正在准备生成。':'暂无生成步骤。','muted'));
   target.replaceChildren(content,actions);
+  if(trace.execution&&typeof progressContent==='function')target.prepend(progressContent(trace.execution));
   if (trace.buildId) {
     const download=node('a','下载 PPTX','text-link');download.href=prefix+'/artifacts/'+encodeURIComponent(trace.buildId)+'/deck.pptx';target.append(download);
     if (trace.officeReport) {

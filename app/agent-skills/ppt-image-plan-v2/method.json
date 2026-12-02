@@ -1,0 +1,12 @@
+{
+  "inputs": "当前页的图像用途、已上传图片、主题和独立生图连接状态。",
+  "outputs": "实际图片资产及页面插入/替换结果，或可继续的缺口记录。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/executor-image.md",
+    "references/executor-visualization.md",
+    "references/executor-structure.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 2
+}
