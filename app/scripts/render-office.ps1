@@ -16,7 +16,7 @@ function Edit-Target($op){
 function Measure-Text($shape,[int]$page,[string]$name,[bool]$cell=$false){
  if($shape.HasTextFrame -eq -1 -and $shape.TextFrame.HasText -eq -1){
   $range=$shape.TextFrame.TextRange
-  $report.textBounds+=@{slide=$page;name=$name;coordinateSpace=$(if($cell){'cell-local-size-only'}else{'slide'});text=[string]$range.Text;fontSize=[double]$range.Font.Size;
+  $report.textBounds+=@{slide=$page;name=$name;wordWrap=[int]$shape.TextFrame.WordWrap;coordinateSpace=$(if($cell){'cell-local-size-only'}else{'slide'});text=[string]$range.Text;fontSize=[double]$range.Font.Size;
    frame=@([double]$shape.Left,[double]$shape.Top,[double]$shape.Width,[double]$shape.Height);
    bound=@([double]$range.BoundLeft,[double]$range.BoundTop,[double]$range.BoundWidth,[double]$range.BoundHeight)}
   Release-Com $range

@@ -13,14 +13,14 @@ from pptflow import compiler
 from pptflow.agent.goal import Decision,InspectionDecision,ExportDecision
 from pptflow.agent.skills import InspectionSkillDecision,ExportSkillDecision,SkillRuntime,load_bundle
 from pptflow.agent.models import TaskFollowup
-from pptflow.agent.quality import inspect_export
+from pptflow.agent.quality import inspect_export,minor_unwrapped_overrun
 from pptflow.agent.inspection import task_trace
 from pptflow.audit import inspect_office
 from pptflow.runtime import read_json,write_json,sha256
 
 
 class OfficeExport(GoalFixture):
-    def renderer(self,*,overflow=False,busy=False):
+    def renderer(self,*,overflow=False,busy=False,tight=False):
         original=compiler.run
         def run(args,**kw):
             if not any(str(a).endswith('render-office.ps1') for a in args):return original(args,**kw)
@@ -34,6 +34,7 @@ class OfficeExport(GoalFixture):
             report=dict(status='completed',renderer='explicit local test fixture',version='fixture',build='fixture',
                 sourceSha256=sha256(source),sourceUnchanged=True,slideCount=len(spec['deck']['slides']),edits=[],svgObjects=[],textBounds=[])
             if overflow:report['textBounds']=[dict(slide=1,name='headline',frame=[0,0,100,50],bound=[0,0,150,50])]
+            if tight:report['textBounds']=[dict(slide=1,name='headline',coordinateSpace='slide',wordWrap=0,fontSize=20,frame=[10,10,100,50],bound=[10,10,104,45])]
             report['artifacts']=[dict(file=p.name,sha256=sha256(p)) for p in dest.iterdir()]
             write_json(dest/'office-result.json',report)
             return SimpleNamespace(stdout='local renderer fixture',stderr='')
@@ -127,6 +128,21 @@ class OfficeExport(GoalFixture):
         report,_,_=inspect_office(dest);(report.parent/'deck.pdf').write_bytes(b'%PDF-tampered')
         with self.assertRaisesRegex(ValueError,'artifact hash'):inspect_office(dest)
         self.assertEqual(inspect_export(self.root,build_id)['issues'][0]['code'],'office_integrity')
+
+    def test_minor_nonwrapping_width_is_retained_without_blocking_delivery(self):
+        bench=self.bench()
+        with self.renderer(tight=True):
+            with self.send([choice('render_office'),choice('finish',summary='已导出，轻微文本框测量提示已保留。')]):
+                self.submit(bench,output='pptx_pdf');result=self.wait(bench)
+        self.assertEqual(result['status'],'completed',result)
+        quality=result['result']['quality']
+        self.assertEqual(quality['status'],'passed')
+        self.assertEqual(quality['issues'][0]['severity'],'warning')
+        text=dict(coordinateSpace='slide',wordWrap=0,fontSize=20,frame=[10,10,100,50],bound=[10,10,104,45])
+        canvas=dict(widthPt=960,heightPt=540)
+        for change in (dict(wordWrap=-1),dict(wordWrap=None),dict(coordinateSpace='cell-local-size-only'),
+                       dict(bound=[10,10,120,45]),dict(bound=[10,10,104,54]),dict(frame=[858,10,100,50],bound=[858,10,104,45])):
+            self.assertFalse(minor_unwrapped_overrun({**text,**change},canvas),change)
 
     def test_old_toolsets_and_frozen_skills_do_not_gain_export_permission(self):
         for cls in (Decision,InspectionDecision):

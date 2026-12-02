@@ -8,6 +8,55 @@ from pptflow.agent.skills import load_bundle
 
 
 class TemplatePacks(unittest.TestCase):
+    def test_explicit_zero_padded_page_number_survives_export_field_conversion(self):
+        from pathlib import Path
+        import tempfile,zipfile
+        from pptflow.agent.upstream_studio import preserve_page_number_format
+        from lxml import etree as E
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);(root/'svg_output').mkdir();(root/'svg_output/002.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg"><g id="page-number"><text>02</text></g></svg>')
+            file=root/'deck.pptx';data=b'<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:p><a:fld type="slidenum"><a:rPr sz="1400"/><a:t>2</a:t></a:fld></a:p></p:sld>'
+            with zipfile.ZipFile(file,'w') as z:z.writestr('ppt/slides/slide2.xml',data);z.writestr('ppt/media/photo.png',b'unchanged source image')
+            preserve_page_number_format(file,root)
+            with zipfile.ZipFile(file) as z:
+                xml=E.fromstring(z.read('ppt/slides/slide2.xml'));ns={'a':'http://schemas.openxmlformats.org/drawingml/2006/main'}
+                self.assertEqual(xml.find('.//a:r/a:t',ns).text,'02');self.assertEqual(xml.find('.//a:r/a:rPr',ns).get('sz'),'1400');self.assertIsNone(xml.find('.//a:fld',ns));self.assertEqual(z.read('ppt/media/photo.png'),b'unchanged source image')
+
+    def test_shared_masters_are_identical_including_blank_layouts(self):
+        from lxml import etree as E
+        from pptflow.template_library import manifests
+        for manifest in manifests():
+            pack=snapshot(manifest['id'])[0];masters={}
+            for layout in pack['layouts']:
+                root=E.fromstring(layout['svg'].encode());key=root.get('data-pptx-master')
+                layers=[E.tostring(n,method='c14n') for n in root if n.get('data-pptx-layer')=='master']
+                if key in masters:self.assertEqual(layers,masters[key],(manifest['id'],layout['path']))
+                masters[key]=layers
+
+    def test_private_pack_resources_are_frozen_and_cannot_shadow_builtin(self):
+        import tempfile,shutil
+        from pathlib import Path
+        from unittest.mock import patch
+        from pptflow import template_library as library
+        with tempfile.TemporaryDirectory() as temporary,patch.object(library,'PRIVATE_PACKS',Path(temporary)):
+            root=Path(temporary)/'private-example';(root/'templates').mkdir(parents=True);(root/'public').mkdir()
+            pack=json.loads((library.PACKS/'research-defense/pack.json').read_text(encoding='utf-8'));pack.update(id='private-example',layouts=[dict(file='templates/blank.svg',title='自由构图',role='blank')])
+            (root/'pack.json').write_text(json.dumps(pack),encoding='utf-8');shutil.copyfile(library.PACKS/'research-defense/templates/blank.svg',root/'templates/blank.svg')
+            shutil.copyfile(APP/'web/template-library/research-defense/overview.png',root/'public/overview.png')
+            (root/'public/preview.json').write_text(json.dumps(dict(renderer='Microsoft PowerPoint',slides=[dict(image='/template-library/private-example/overview.png',title='总览')])));(root/'public/template.pptx').write_bytes(b'loader fixture')
+            entry=next(p for p in library.catalog()['templates'] if p['id']=='private-example');self.assertTrue(entry['private'])
+            frozen=library.snapshot('private-example')[0];before=frozen['layouts'][0]['svg'];(root/'templates/blank.svg').write_text('changed')
+            self.assertEqual(library.prototype(frozen['layouts'][0]['path'],[frozen]),before)
+            self.assertEqual(library.public_file(entry['overview']),root/'public/overview.png')
+            duplicate=Path(temporary)/'research-defense';duplicate.mkdir();(duplicate/'pack.json').write_bytes((library.PACKS/'research-defense/pack.json').read_bytes())
+            with self.assertRaisesRegex(ValueError,'重复'):library.manifests()
+
+    def test_template_photo_bytes_stay_out_of_model_text_but_in_native_master(self):
+        from pptflow.agent.upstream_studio import design_svg
+        source='<svg xmlns="http://www.w3.org/2000/svg"><image id="photo" data-pptx-layer="master" href="data:image/png;base64,YWJj" x="0" y="0" width="1280" height="720"/></svg>'
+        self.assertNotIn('YWJj',design_svg(source,[]))
+        self.assertIn('YWJj',apply_template('<svg xmlns="http://www.w3.org/2000/svg"/>','workbench/private/blank.svg',source))
+
     def test_owned_single_page_edit_keeps_the_frozen_native_workflow(self):
         from unittest.mock import patch
         from pptflow.agent.tools import ToolContext,ReviseSlide,revise_slide
@@ -30,7 +79,7 @@ class TemplatePacks(unittest.TestCase):
             native_page(dict(slides=[dict(layoutId='freeform')]),dict(layouts={}),{})
 
     def test_published_packs_have_matching_native_chart_table_and_fonts(self):
-        packs=[p for p in catalog()['templates'] if p['kind']=='design']
+        packs=[p for p in catalog()['templates'] if p['kind']=='design' and not p.get('private')]
         self.assertEqual({p['id'] for p in packs},{'business-review','product-proposal','research-defense','editorial-story'})
         for entry in packs:
             pack=snapshot(entry['id'])[0];theme=pack['theme'];deck=Presentation(public_file(entry['download']))

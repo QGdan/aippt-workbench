@@ -107,17 +107,31 @@ def inspect_export(project,build_id,catalog=None):
     report['checks']=[c for c in report['checks'] if c['name']!='office']
     try:
         _,office,overflow=inspect_office(dest)
-        report['checks'].append(dict(name='office',status='failed' if overflow else 'passed',
-            message='已核对实际 PDF、逐页 PNG、来源哈希和 Office 文字边界；未运行编辑回查。'))
         spec=read_json(dest/'project.json')
         for text in overflow:
             number=text['slide'];page=spec['deck']['slides'][number-1]
             element=text['name'].split('/cell-',1)[0]
-            report['issues'].append(dict(code='office_text_overflow',detector='office',severity='error',
-                slideId=page['slideId'],elementId=element,message=f"{page['slideId']}/{text['name']}: Office 实际文字超出边界",
+            warning=minor_unwrapped_overrun(text,spec['deck']['canvas'])
+            report['issues'].append(dict(code='office_tight_text_frame' if warning else 'office_text_overflow',detector='office',severity='warning' if warning else 'error',
+                slideId=page['slideId'],elementId=element,message=f"{page['slideId']}/{text['name']}: "+('不换行文字略超文本框，仍在画布内；请结合实际页图检查相邻对象。' if warning else 'Office 实际文字超出边界'),
                 suggestedAction='revise_slide'))
+        report['checks'].append(dict(name='office',status='failed' if any(i['severity']=='error' for i in report['issues'] if i['detector']=='office') else 'passed',
+            message='已核对实际 PDF、逐页 PNG、来源哈希和 Office 文字边界；轻微不换行框宽偏差保留为提示，未运行编辑回查。'))
     except (ValueError,OSError,KeyError,IndexError,TypeError) as exc:
         report['checks'].append(dict(name='office',status='failed',message='Office 导出证据核对未通过。'))
         report['issues'].append(dict(code='office_integrity',detector='office',severity='error',message=str(exc),suggestedAction='render_office'))
-    report['status']='needs_attention' if report['issues'] else 'passed'
+    report['status']='needs_attention' if any(i.get('severity','error')=='error' for i in report['issues']) else 'passed'
     return QualityReport.model_validate(report).model_dump(mode='json',exclude_none=True)
+
+
+def minor_unwrapped_overrun(text,canvas):
+    """COM frame width is not a clipping boundary for nonwrapping text.
+
+    Keep small width differences as observations, never waive wrapping, table
+    cells, significant overruns, vertical overflow or off-canvas drawing.
+    """
+    if text.get('wordWrap')!=0 or text.get('coordinateSpace')!='slide':return False
+    x,y,w,h=text['frame'];bx,by,bw,bh=text['bound']
+    tolerance=min(6.0,float(text.get('fontSize',0))*0.5)
+    return (0<=bx and 0<=by and bx+bw<=canvas['widthPt'] and by+bh<=canvas['heightPt']
+        and bx>=x-tolerance and bx+bw<=x+w+tolerance and by>=y-2 and by+bh<=y+h+2)

@@ -11,6 +11,32 @@ from pptflow.agent.mutation import commit_project
 
 
 class StageDelivery(GoalFixture):
+    def test_interrupted_template_review_recovers_source_without_overwriting_user_changes(self):
+        from types import SimpleNamespace
+        from pptflow.agent.upstream_studio import source_snapshot
+        source=dict(projectToken='old-token',project='upstream-authoring/recovered',templatePack={'id':'private-example'})
+        write_json(self.root/'upstream-authoring/current.json',source)
+        write_json(self.root/'ai-runs/run/upstream-studio/run-source.json',dict(projectToken=sha256(self.root/'project.json'),source=source))
+        ctx=SimpleNamespace(root=self.root,job={'id':'run'})
+        self.assertEqual(source_snapshot(ctx),source)
+        spec=read_json(self.root/'project.json');spec['deck']['slides'][0]['headline']='用户之后的修改';write_json(self.root/'project.json',spec)
+        self.assertIsNone(source_snapshot(ctx))
+
+    def test_incomplete_creation_is_resumable_not_completed(self):
+        from unittest.mock import patch
+        from pptflow.agent.progress import execution_state
+        bench=self.bench()
+        with patch('pptflow.agent.goal.run_goal',return_value=dict(status='incomplete_deck',summary='占位稿不能交付',buildId=None)):
+            job=bench.submit('agent',sha256(self.root/'project.json'),json.dumps(dict(goal='制作完整文稿',mode='create')).encode(),'','','');result=self.wait(bench)
+        self.assertEqual(result['status'],'interrupted');self.assertTrue(execution_state(bench.store,self.root,job['id'])['canResume'])
+
+    def test_placeholder_build_does_not_match_saved_creation_outline(self):
+        from pptflow.agent.goal import matches_saved_outline
+        spec=read_json(self.root/'project.json');metadata=dict(outlineSnapshot=dict(outline=dict(pages=[dict(slideId='P01'),dict(slideId='P02')])))
+        self.assertFalse(matches_saved_outline(metadata,spec))
+        spec['deck']['slides']=[dict(slideId='P01'),dict(slideId='P02')];self.assertTrue(matches_saved_outline(metadata,spec))
+        spec['deck']['slides'].reverse();self.assertFalse(matches_saved_outline(metadata,spec))
+
     def post(self,bench,action,body):
         bench.submit(action,sha256(self.root/'project.json'),json.dumps(body).encode(),'','','')
         result=self.wait(bench);self.assertEqual(result['status'],'completed',result);return result

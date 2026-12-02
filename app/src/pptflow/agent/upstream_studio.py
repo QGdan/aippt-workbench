@@ -107,6 +107,37 @@ def validate_svg(text):
     return root
 
 
+def preserve_page_number_format(pptx,project):
+    """The upstream auto-field conversion drops explicitly authored leading zeros."""
+    from io import BytesIO
+    from copy import deepcopy
+    from zipfile import ZipFile,ZIP_DEFLATED
+    wanted={}
+    for file in (Path(project)/'svg_output').glob('*.svg'):
+        if not file.stem.isdigit() or not 0<int(file.stem)<10:continue
+        root=E.fromstring(file.read_bytes());number=int(file.stem)
+        for node in root.iter('{http://www.w3.org/2000/svg}text'):
+            ids=[re.sub('[^a-z]','',(n.get('id') or '').lower()) for n in [node,*node.iterancestors()]]
+            if any(id.startswith(('pagenumber','pagenum','slidenumber','slidenum')) or id=='page' for id in ids) and ''.join(node.itertext()).strip()==f'{number:02d}':wanted[f'ppt/slides/slide{number}.xml']=f'{number:02d}'
+    if not wanted:return
+    output=BytesIO();ns='http://schemas.openxmlformats.org/drawingml/2006/main'
+    with ZipFile(pptx) as source,ZipFile(output,'w',ZIP_DEFLATED) as target:
+        for item in source.infolist():
+            data=source.read(item.filename)
+            if item.filename in wanted:
+                root=E.fromstring(data);changed=False
+                for field in list(root.iter('{'+ns+'}fld')):
+                    if field.get('type')!='slidenum':continue
+                    run=E.Element('{'+ns+'}r')
+                    for child in field:run.append(deepcopy(child))
+                    text=run.find('{'+ns+'}t')
+                    if text is not None:text.text=wanted[item.filename]
+                    field.getparent().replace(field,run);changed=True
+                if changed:data=E.tostring(root,encoding='utf-8',xml_declaration=True)
+            target.writestr(item,data)
+    write_bytes(pptx,output.getvalue())
+
+
 def export_native(project,config,*,native=False,theme=None):
     commands=([['stamp_native_fallbacks.py',project/'svg_output','--write']] if native else [])+[['svg_quality_checker.py',project,'--quick-generate','--canonical-authoring','--stage','final','--json'],['svg_to_pptx.py',project,'--quick-generate','--with-notes','--no-animations','--primary-language','zh-CN','-o',project/'deck.pptx']+(['--native-charts-and-tables'] if native else [])]
     for args in commands:
@@ -117,6 +148,7 @@ def export_native(project,config,*,native=False,theme=None):
             raise ValueError('PPT-master原生导出未完成：'+message[-7000:]) from exc
         (project/(args[0]+'.log')).write_text(completed.stdout+completed.stderr,encoding='utf-8')
     if theme:install_theme(project/'deck.pptx',theme)
+    preserve_page_number_format(project/'deck.pptx',project)
     return project/'deck.pptx'
 
 
@@ -167,13 +199,21 @@ def oversized_design_request(file):
 
 def source_snapshot(ctx):
     file=ctx.root/'upstream-authoring/current.json'
-    if not file.is_file():return None
-    source=read_json(file)
-    return source if source['projectToken']==sha256(ctx.root/'project.json') else None
+    current=sha256(ctx.root/'project.json')
+    if file.is_file():
+        source=read_json(file)
+        if source['projectToken']==current:return source
+    checkpoint=ctx.root/'ai-runs'/ctx.job.get('id','unknown')/'upstream-studio/run-source.json'
+    if checkpoint.is_file():
+        saved=read_json(checkpoint)
+        if saved['projectToken']==current:return saved['source']
+    return None
 
 
 def studio(ctx,source=None,revisions=None):
     root=ctx.root/'ai-runs'/ctx.job['id']/'upstream-studio';root.mkdir(parents=True,exist_ok=True)
+    checkpoint=root/'run-source.json'
+    if source:write_json(checkpoint,dict(projectToken=sha256(ctx.root/'project.json'),source=source))
     if revisions:
         root=root/('edit-'+digest(json.dumps([ctx.name,revisions],sort_keys=True).encode()).hexdigest()[:12]);root.mkdir(parents=True,exist_ok=True)
     result_file=root/'quality/result.json'
@@ -252,7 +292,7 @@ def studio(ctx,source=None,revisions=None):
         plan=next(p for p in direction['pages'] if p['slideId']==page['slideId'])
         template=prototype(plan['template'],packs) if plan['template'] else None
         context=dict(goal=ctx.request.goal,outline=outline,direction=direction,currentPage=page,pageIndex=index,materials=page_materials(ctx.spec,page),datasets=ctx.spec['datasets'],assets=[{k:v for k,v in a.items() if k!='path'} for a in assets],
-            templateSvg=template,previousPages=previous,revision=revision,
+            templateSvg=design_svg(template,assets) if template else None,previousPages=previous,revision=revision,
             methods=dict(executor=reference('executor-base.md'),shape=reference('native-shape-authoring.md'),visualStyle=reference('visual-styles/'+direction['visualStyle']+'.md')))
         if plan['imagePrompt'] or assets:context['methods']['image']=reference('executor-image.md')
         if ctx.spec['datasets']:context['methods']['data']=reference('native-data-interface.md')
@@ -331,6 +371,7 @@ def studio(ctx,source=None,revisions=None):
             bindings=export_bindings(current,pages,dataset_bindings) if workspace else dataset_bindings
             return import_pptx(ctx.root,native['path'],'PPT-master原生设计.pptx',page_identity=pages,dataset_bindings=bindings)
         ctx.step('upstream-publish-'+str(round_number),'保存原生设计与对象映射',publish,mutates=True)
+        if source:write_json(checkpoint,dict(projectToken=sha256(ctx.root/'project.json'),source=source))
         local=replace(ctx,name=ctx.name+':upstream-render-'+str(round_number),folder=stage,spec=load_project(ctx.root).model_dump(mode='json'),metadata={**ctx.metadata,'_polishing':True})
         progress('refinement','查看全稿构图与实际PowerPoint页图',round=round_number)
         exported=rendered_pages(local);last_images=Path(exported['images'])

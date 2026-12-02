@@ -8,6 +8,16 @@ from pptflow.runtime import sha256
 
 
 class TemplateIndexTests(GoalFixture):
+    def test_adapted_requires_an_available_registered_pack_and_keeps_preview_cache(self):
+        from unittest.mock import patch
+        image=self.base/'preview.png';Image.new('RGB',(20,20),'white').save(image)
+        index=TemplateIndex(self.base/'index');entry=dict(title='私有参考',pptRef='quark:ppt',previewRef='quark:image',previewFile=str(image))
+        index.import_records([entry]);before=index.search()['items'][0]
+        index.import_records([dict(title=entry['title'],pptRef=entry['pptRef'],previewRef=entry['previewRef'],templatePackId='private-example')])
+        with patch('pptflow.template_library.catalog',return_value={'templates':[]}):self.assertFalse(index.get(before['id'])['adapted'])
+        with patch('pptflow.template_library.catalog',return_value={'templates':[dict(id='private-example',title='私有适配',kind='design')]}):
+            after=index.get(before['id']);self.assertTrue(after['adapted']);self.assertEqual(after['previewHash'],before['previewHash'])
+
     def test_quark_signatures_do_not_duplicate_resources_or_clear_cached_preview(self):
         image=self.base/'preview.png';Image.new('RGB',(20,20),'white').save(image)
         index=TemplateIndex(self.base/'index')

@@ -17,6 +17,11 @@ from .conversation import ConversationContext, FOLLOWUP_SYSTEM, CONVERSATION_PRE
 from .office import export_files
 
 
+def matches_saved_outline(metadata,spec):
+    pages=metadata.get('outlineSnapshot',{}).get('outline',{}).get('pages',[])
+    return not pages or [p['slideId'] for p in pages]==[p['slideId'] for p in spec['deck']['slides']]
+
+
 class GoalRequest(Model):
     goal: str = Field(min_length=1, max_length=2500)
     mode: Literal['improve', 'create'] = 'improve'
@@ -274,13 +279,15 @@ def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: Decisio
         if saved_observation is not None:
             observed = saved_observation
         elif isinstance(action, Finish):
+            if request.mode=='create' and not matches_saved_outline(metadata,spec):
+                return dict(status='incomplete_deck',summary='制作尚未落实保存的大纲页序，当前稿不能作为完整成稿交付。页面缓存与错误记录已保留，修复制作问题后可继续。',buildId=built['buildId'] if built else None)
             current = sha256(bench.spec_path)
             pdf_current = exported and built and exported['projectToken']==current and exported['buildId']==built['buildId']
             reviewed={v['slideId'] for v in visual_reviews if built and v['projectToken']==current and v['buildId']==built['buildId']}
             missing_reviews={p['slideId'] for p in spec['deck']['slides']}-reviewed
             if request.visualReview and missing_reviews:
                 observed=dict(status='blocked',message='本次要求最终稿视觉检查，请先 review_slide：'+', '.join(sorted(missing_reviews)))
-            elif quality and quality['projectToken']==current and built and quality.get('buildId')==built['buildId'] and quality['issues']:
+            elif quality and quality['projectToken']==current and built and quality.get('buildId')==built['buildId'] and any(i.get('severity','error')=='error' for i in quality['issues']):
                 observed = dict(status='blocked',message='当前构建仍有结构检查问题，请处理并重新检查，或说明需要用户补充。')
             elif request.output=='pptx_pdf' and not pdf_current:
                 observed = dict(status='blocked',message='本次要求同时交付 PDF，请先导出当前最终版本（render_office）。')

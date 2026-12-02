@@ -6,29 +6,42 @@ from .runtime import APP,read_json
 from .contracts import contained
 
 PACKS=APP/'template-packs'
+PRIVATE_PACKS=APP.parent/'.aippt/template-packs'
 LEGACY={'presentation_core','editorial_bleed'}
+
+
+def pack_folder(id):
+    if not re.fullmatch(r'[a-z][a-z0-9-]{0,63}',id):raise ValueError('模板包ID无效')
+    return PACKS/id if (PACKS/id/'pack.json').is_file() else PRIVATE_PACKS/id
+
+
+def public_folder(id):
+    folder=pack_folder(id)
+    return APP/'web/template-library'/id if folder.parent==PACKS else folder/'public'
 
 
 def manifests():
     values=[]
-    for file in sorted(PACKS.glob('*/pack.json')):
+    seen=set()
+    for file in [*sorted(PACKS.glob('*/pack.json')),*sorted(PRIVATE_PACKS.glob('*/pack.json'))]:
         value=read_json(file)
         if value['id']!=file.parent.name or not re.fullmatch(r'[a-z][a-z0-9-]{0,63}',value['id']):raise ValueError('模板包ID应与目录一致，使用小写字母、数字和连字符')
-        values.append(value)
+        if value['id'] in seen:raise ValueError('模板包ID重复：'+value['id'])
+        seen.add(value['id']);values.append(value)
     return values
 
 
 def catalog():
     values=[]
     for pack in manifests():
-        public=APP/'web/template-library'/pack['id']
+        public=public_folder(pack['id'])
         if not (public/'preview.json').is_file():continue
         preview=read_json(public/'preview.json')
         values.append(dict(id=pack['id'],title=pack['title'],description=pack['description'],kind='design',
             revision=pack['revision'],categories=pack['categories'],colors=pack['theme']['colors'],
             pages=len(preview['slides']),cover=preview['slides'][0]['image'],slides=preview['slides'],
             overview=f'/template-library/{pack["id"]}/overview.png',download=f'/template-library/{pack["id"]}/template.pptx',
-            renderer=preview['renderer'],editable=True))
+            renderer=preview['renderer'],editable=True,private=pack_folder(pack['id']).parent==PRIVATE_PACKS))
     return dict(templates=values+read_json(APP/'web/template-library/catalog.json')['templates'])
 
 
@@ -39,7 +52,7 @@ def public_file(path):
     if not pack:raise ValueError('模板包未发布')
     allowed={pack['overview'],pack['download'],*[s['image'] for s in pack['slides']]}
     if path not in allowed:raise ValueError('模板资源未发布')
-    return contained(APP/'web',path.lstrip('/'))
+    return contained(public_folder(pack['id']),parts[2])
 
 
 def snapshot(selected='auto',query=''):
@@ -56,9 +69,9 @@ def snapshot(selected='auto',query=''):
     for pack in packs:
         value={**pack,'layouts':[]}
         for layout in pack['layouts']:
-            svg=contained(PACKS/pack['id'],layout['file']).read_text(encoding='utf-8')
+            svg=contained(pack_folder(pack['id']),layout['file']).read_text(encoding='utf-8')
             value['layouts'].append({**layout,'path':f'workbench/{pack["id"]}/{layout["file"]}','svg':svg})
-        overview=APP/'web/template-library'/pack['id']/'overview.png'
+        overview=public_folder(pack['id'])/'overview.png'
         value['overviewData']='data:image/png;base64,'+base64.b64encode(overview.read_bytes()).decode()
         value['resourceHash']=sha256(json.dumps(value,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
         result.append(value)

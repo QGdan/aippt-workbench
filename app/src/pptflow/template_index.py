@@ -62,6 +62,9 @@ class TemplateIndex:
                 record=dict(id=id,title=title,pptRef=str(item.get('pptRef') or ''),previewRef=str(item.get('previewRef') or ''),source=str(item.get('source') or 'external'),folder=str(item.get('folder') or ''),
                     matchStatus='matched' if item.get('pptRef') else 'unmatched',candidateRefs=item.get('candidateRefs',[]),editable=None,adapted=False,
                     previewHash=old.get('previewHash'),previewFile=old.get('previewFile'),previewUrl=str(item.get('previewUrl') or ''))
+                pack_id=str(item.get('templatePackId',old.get('templatePackId','')))
+                if pack_id and not re.fullmatch(r'[a-z][a-z0-9-]{0,63}',pack_id):raise ValueError('制作包ID无效')
+                record['templatePackId']=pack_id
                 if record['previewUrl']:
                     address=urlsplit(record['previewUrl'])
                     if address.scheme!='https' or not address.netloc or address.username:raise ValueError('远程预览需要有效的HTTPS图片地址')
@@ -91,7 +94,9 @@ class TemplateIndex:
             if not row:raise ValueError('模板索引不存在')
             record=json.loads(row[0]);labels=db.execute('SELECT result,model FROM labels WHERE hash=?',(record.get('previewHash'),)).fetchone()
         available=record.get('previewFile') or record.get('previewUrl')
-        return {**record,'labels':json.loads(labels[0]) if labels else None,'labelModel':labels[1] if labels else None,'status':'tagged' if labels else 'pending' if available else 'preview_missing','preview':'/api/template-index/'+id+'/preview' if available else None}
+        from .template_library import catalog
+        pack=next((p for p in catalog()['templates'] if p['id']==record.get('templatePackId') and p['kind']=='design'),None) if record.get('templatePackId') else None
+        return {**record,'adapted':bool(pack),'templateTitle':pack['title'] if pack else None,'labels':json.loads(labels[0]) if labels else None,'labelModel':labels[1] if labels else None,'status':'tagged' if labels else 'pending' if available else 'preview_missing','preview':'/api/template-index/'+id+'/preview' if available else None}
 
     def search(self,query='',offset=0,limit=24,status='all'):
         terms=[x for x in re.split(r'[\s,，、;；]+',query.strip().lower()) if x]

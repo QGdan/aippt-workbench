@@ -410,7 +410,8 @@ class PersistentTasks:
                       'generated':'PPTX 和浏览器预览已生成','rendered':'PowerPoint 导图和 PDF 已生成','suggested':'修改建议已生成','templates_indexed':'模板预览标签已保存',
                       'goal_completed':result.get('summary','目标已完成')}
             status = 'waiting_input' if result['status']=='needs_input' else 'completed' if result['status'] in messages else 'attention'
-            settle('run.waiting_input' if status=='waiting_input' else 'run.completed',status=status,
+            if result['status']=='incomplete_deck':status='interrupted'
+            settle('run.waiting_input' if status=='waiting_input' else 'run.interrupted' if status=='interrupted' else 'run.completed',status=status,
                 message=messages.get(result['status'],result.get('summary') or {'needs_ocr':'PDF 需要 OCR 后才能发布资料','needs_materials':'大纲需要补齐材料'}.get(result['status'],result['status'])),result=result)
             if model_snapshot and self.model:
                 self.model.succeeded(*model_snapshot)
