@@ -140,6 +140,17 @@
       ],
       "default": null,
       "title": "Outlinerevision"
+    },
+    "designStyle": {
+      "default": "auto",
+      "enum": [
+        "auto",
+        "cobalt",
+        "clay",
+        "forest"
+      ],
+      "title": "Designstyle",
+      "type": "string"
     }
   },
   "required": [

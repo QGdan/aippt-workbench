@@ -4,3 +4,4 @@ html.embedded header,html.embedded aside,html.embedded .caption{display:none}
 html.embedded main{padding:0}
 html.embedded .sheet{max-width:none;margin:0}
 html.embedded .stage{box-shadow:none}
+.chevron{clip-path:polygon(0 0,72% 0,100% 50%,72% 100%,0 100%,28% 50%)}.rightArrow{clip-path:polygon(0 25%,65% 25%,65% 0,100% 50%,65% 100%,65% 75%,0 75%)}.downArrow{clip-path:polygon(25% 0,75% 0,75% 65%,100% 65%,50% 100%,0 65%,25% 65%)}.hexagon{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}.parallelogram{clip-path:polygon(20% 0,100% 0,80% 100%,0 100%)}.triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}

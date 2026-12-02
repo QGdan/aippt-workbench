@@ -1,0 +1,11 @@
+{
+  "inputs": "当前项目主题、受众与使用场景、完整大纲标题列表、当前页信息。",
+  "outputs": "一致的视觉锚点与当前页布局方向，进入逐页制作。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/strategist-template.md",
+    "references/executor-base.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 3
+}

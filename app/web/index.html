@@ -77,7 +77,7 @@
       <div class="page-controls"><button id="previous-slide" type="button" aria-label="上一页">‹</button><label class="mobile-slide"><span class="sr-only">切换幻灯片</span><select id="slide-picker"></select></label><button id="next-slide" type="button" aria-label="下一页">›</button></div>
     </div>
     <div class="canvas-well">
-      <div class="simple-edit-tools"><span>选择对象或框选区域，让 AI 修改</span><div><button id="edit-undo" type="button" disabled>撤销</button><button id="edit-redo" type="button" disabled>重做</button><button id="delete-object" type="button" disabled>删除所选</button></div></div>
+      <div class="simple-edit-tools"><span>选择对象或框选区域，让 AI 修改</span><div><button id="polish-deck" type="button">AI 精修整稿</button><button id="edit-undo" type="button" disabled>撤销</button><button id="edit-redo" type="button" disabled>重做</button><button id="delete-object" type="button" disabled>删除所选</button></div></div>
       <div id="viewport" class="viewport">
       <div id="stage" class="stage">
         <div id="visual"></div>
@@ -129,7 +129,7 @@
   </aside>
 </div>
 <section id="view-outline" class="page-view planning-page" data-page="outline" hidden>
-  <div class="page-heading"><div><p class="eyebrow">从想法到演示</p><h1>一起理清这份 PPT</h1><p class="muted">上传参考资料，和 AI 讨论内容，再把大纲变成演示文稿。</p></div><div class="dialog-actions"><button id="new-outline" type="button">设置生成要求</button><button id="save-outline" type="button" disabled>保存大纲</button><button id="compose-outline" type="button" class="primary" disabled>生成 PPT</button></div></div>
+  <div class="page-heading"><div><p class="eyebrow">从想法到演示</p><h1>一起理清这份 PPT</h1><p class="muted">上传参考资料，和 AI 讨论内容，再把大纲变成演示文稿。</p></div><div class="dialog-actions"><button id="new-outline" type="button">设置生成要求</button><button id="save-outline" type="button" disabled>保存大纲</button><label class="design-picker">制作风格<select id="design-style"><option value="auto">AI 根据内容选择</option><option value="cobalt">钴蓝 · 科技提案</option><option value="clay">陶土 · 编辑叙事</option><option value="forest">青绿 · 专业研究</option></select></label><button id="compose-outline" type="button" class="primary" disabled>生成 PPT</button></div></div>
   <div class="planning-workspace">
     <section class="planning-main" aria-label="需求沟通与内容大纲">
       <div class="planning-scroll"><div id="outline-messages" class="outline-messages" role="log" aria-live="polite"></div><div id="outline-summary"></div><div id="outline-pages"><div class="planning-welcome"><span class="welcome-index">01</span><h2>先说说你想讲什么</h2><p>主题、听众、使用场景，或任何还没想清楚的想法。</p><p class="muted">右侧可添加资料；没有资料也能从主题开始。</p></div></div><button id="outline-add-page" type="button" hidden>添加一页</button></div>
@@ -165,8 +165,9 @@
     <button type="button" data-setting="main" aria-current="page">主模型</button>
     <button type="button" data-setting="image">生图模型</button>
     <button type="button" data-setting="appearance">外观</button>
+    <button type="button" data-setting="design">风格与版式</button>
     <button type="button" data-setting="skills">阶段 Skill</button>
-  </nav><div><section id="model-dialog" class="settings-content" data-settings-panel="main">
+  </nav><div><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">配色、字体层级与原生构图共同服务内容。生成后会自动看图精修和复查。</p></div><div id="design-library"></div></section><section id="model-dialog" class="settings-content" data-settings-panel="main">
   <div class="settings-heading"><h2>主模型</h2><p class="muted">用于生成演示文稿和修改框选区域。</p></div>
   <form id="model-connect">
     <p id="model-info" class="muted"></p>

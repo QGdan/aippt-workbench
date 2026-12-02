@@ -1,0 +1,11 @@
+{
+  "inputs": "讨论后的大纲或用户直接编辑的内容。",
+  "outputs": "当前版本DraftContent，可冻结为制作输入。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/plan-core.md",
+    "references/executor-base.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 3
+}

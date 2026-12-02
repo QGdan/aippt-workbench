@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-data-express",
+  "revision": 3,
+  "title": "图表与表格",
+  "description": "数值决定图形长度、位置和比例，不能凭审美修改数值。表格适合行列交叉可定位的信息。单位、时间、来源应与实际数据一致；示例数据明确标记为示例。优先原生图表和可编辑表格，避免不必要的图片化。只在内容需要时调用本方法。",
+  "tools": [
+    "create_deck",
+    "inspect_build"
+  ]
+}

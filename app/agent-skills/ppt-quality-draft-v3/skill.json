@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-quality-draft",
+  "revision": 3,
+  "title": "制作检查",
+  "description": "按具体问题检查文字截断、重叠、文件结构和图表表达，仅修复发现的问题。模型视觉意见与人工核验分开。没有要求时不强制视觉模型或正式审核；不设置固定测试数量、逐阶段审批或虚构通过结论。",
+  "tools": [
+    "inspect_build",
+    "review_slide"
+  ]
+}

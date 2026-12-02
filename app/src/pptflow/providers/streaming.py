@@ -32,6 +32,9 @@ def receive(response,protocol):
         nonlocal choice_finish,response_value,completed,usage
         if recorder:recorder.event(value)
         if value.get('error') or value.get('type') in ('error','response.failed','response.cancelled','response.incomplete'):
+            detail=value.get('error') or (value.get('response') or {}).get('error') or {}
+            if isinstance(detail,dict) and any(word in str(detail).lower() for word in ('concurrency_limit','rate_limit','rate limit','too many requests')):
+                raise ProviderFailure('quota','模型服务当前请求队列已满','本阶段已保存；稍后继续即可复用完成页面。',429)
             raise ProviderFailure('stream_interrupted','模型流未完整结束，已保存接收内容','可继续未完成步骤，已完成页会复用。')
         if protocol=='chat-completions':
             metadata.update({k:value[k] for k in ('id','model','created') if k in value})

@@ -50,3 +50,13 @@ async function loadStageSkills(){
     }));el('skills-status').textContent='阶段按任务需要调用，可跳过或返回；这里展示当前方法，不要求逐项执行。';
   }catch(error){el('skills-status').textContent=error.message;}
 }
+async function loadDesignLibrary(){
+  const target=el('design-library');if(target.childElementCount)return;
+  try{const response=await json(prefix+'/api/design-library');for(const style of response.styles){
+    const row=node('article',undefined,'design-style-row'),image=node('img');image.src=prefix+'/design-library/'+style.id+'.png';image.alt=style.title+'的真实 PowerPoint 样页';image.loading='lazy';
+    const download=node('a','下载可编辑样页','text-link');download.href=prefix+'/design-library/'+style.id+'.pptx';
+    const preview=node('a');preview.href=image.src;preview.target='_blank';preview.rel='noopener';preview.title='查看样页大图';preview.append(image);
+    row.append(preview,node('h3',style.title),node('p',style.description),node('small',style.layouts+' 种原生预设与自由编排 · 封面、论证、对比、流程、数据与收束'),download);target.append(row);
+  }}catch(error){target.textContent=error.message;}
+}
+el('polish-deck').addEventListener('click',async()=>{if(busy)return;if(!state.model.ready){openSettings('main');return;}activateView('tasks');await submit('agent',JSON.stringify({goal:'对当前PPT整稿进行实际看图诊断、针对性精修、返修复查。保留标题、事实、数据、讲稿和页序；先调用build_preview看图精修，不根据文字概览盲改。',mode:'improve',automatic:true,workflowRef:state.workflowRef,maxTurns:8}));});

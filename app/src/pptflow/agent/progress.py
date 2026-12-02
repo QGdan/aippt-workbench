@@ -8,7 +8,7 @@ def execution_state(store,root,run_id):
     run=store.get(root,run_id);metadata,_=store.request(root,run_id)
     with store.connection() as db:
         rows=db.execute('SELECT name,result FROM steps WHERE run_id=? ORDER BY name',(run_id,)).fetchall()
-        events=db.execute("SELECT type,payload,created FROM events WHERE run_id=? AND type IN ('stage.page','stage.page.completed','stage.design','agent.skill') ORDER BY seq",(run_id,)).fetchall()
+        events=db.execute("SELECT type,payload,created FROM events WHERE run_id=? AND type IN ('stage.page','stage.page.completed','stage.design','stage.polish','stage.repair','stage.review','agent.skill') ORDER BY seq",(run_id,)).fetchall()
     pages={};stage_events=[]
     results={row['name']:json.loads(row['result']) for row in rows}
     for row in rows:

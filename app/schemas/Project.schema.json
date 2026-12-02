@@ -991,7 +991,13 @@
           "enum": [
             "rect",
             "roundRect",
-            "ellipse"
+            "ellipse",
+            "chevron",
+            "rightArrow",
+            "downArrow",
+            "hexagon",
+            "parallelogram",
+            "triangle"
           ],
           "title": "Shape",
           "type": "string"

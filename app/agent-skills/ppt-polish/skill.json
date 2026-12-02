@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-polish",
+  "revision": 1,
+  "title": "看图精修",
+  "description": "诊断真实页面的阅读效果，形成具体修改并保留原生编辑性。",
+  "tools": [
+    "build_preview",
+    "revise_slide"
+  ]
+}

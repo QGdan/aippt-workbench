@@ -64,6 +64,15 @@
       "title": "Guidance",
       "type": "string"
     },
+    "productionProfile": {
+      "default": "standard",
+      "enum": [
+        "standard",
+        "visual-studio"
+      ],
+      "title": "Productionprofile",
+      "type": "string"
+    },
     "stages": {
       "items": {
         "$ref": "#/$defs/WorkflowStage"

@@ -1,0 +1,23 @@
+{
+  "status": "rendered",
+  "styles": [
+    {
+      "style": "cobalt",
+      "pages": 12,
+      "buildId": "20261201T092144-db630291",
+      "renderer": "Microsoft PowerPoint"
+    },
+    {
+      "style": "clay",
+      "pages": 12,
+      "buildId": "20261201T092153-12705908",
+      "renderer": "Microsoft PowerPoint"
+    },
+    {
+      "style": "forest",
+      "pages": 12,
+      "buildId": "20261201T092203-36a83b87",
+      "renderer": "Microsoft PowerPoint"
+    }
+  ]
+}

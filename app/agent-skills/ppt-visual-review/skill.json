@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-visual-review",
+  "revision": 1,
+  "title": "返修复查",
+  "description": "检查修改后的真实页图，核实改善并记录未解决问题。",
+  "tools": [
+    "build_preview",
+    "review_slide"
+  ]
+}

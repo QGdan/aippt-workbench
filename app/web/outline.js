@@ -92,7 +92,7 @@ el('compose-outline').addEventListener('click',async()=>{
   if(busy||!outlineDraft)return;if(!state.model.ready){openSettings('main');return;}
   try {
     await saveOutlineEdits();
-    const body={goal:'严格按照当前保存的大纲制作可编辑PPT。保留逐页顺序、标题、重点和讲稿，使用当前主题与已上传资料，生成PPTX和网页预览后进入编辑，不重新规划内容。',mode:'create',automatic:true,workflowRef:state.workflowRef,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision,maxTurns:12};
+    const body={goal:'严格按照当前保存的大纲制作可编辑PPT。保留逐页顺序、标题、重点和讲稿，根据所选风格与已上传资料设计配色、字体层级和逐页构图，制作后自动看图精修、返修复查，再交付PPTX和预览，不重新规划内容。',mode:'create',automatic:true,workflowRef:state.workflowRef,designStyle:el('design-style').value,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision,maxTurns:12};
     activateView('tasks');await submit('agent',JSON.stringify(body));
   }catch(error){el('outline-status').textContent=error.message;}
 });

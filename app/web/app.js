@@ -86,6 +86,7 @@ function controls() {
   el("clear-region").disabled = busy;
   el("jump-to-edit").disabled = busy;
   el("ask-ai").disabled = busy || !selectedRegion;
+  el('polish-deck').disabled=busy||!state.model.ready;
   el('delete-object').disabled=busy||!(selectedObject||matches.length);
   el("recover-build").disabled = busy;
   updateRunControls();

@@ -3,167 +3,192 @@
   "workflow": {
     "schemaVersion": 1,
     "workflowId": "presentation",
-    "revision": 9,
-    "title": "分阶段方法与逐页可恢复制作",
-    "guidance": "工作台阶段与制作方法解耦。每阶段只加载相关Skill；大纲由用户按需聊天修改，满意后生成PPT。制作阶段自动执行，检查和配图只在需要时调用，不增加固定审批链。",
+    "revision": 10,
+    "title": "视觉设计、制作与自动精修",
+    "guidance": "先形成实际视觉方向，逐页制作后自动看图精修、针对性返修与复查。资料、大纲与改稿可按需要进入；无需人工审批。检查产物真实可见，未解决问题明确保留。",
     "stages": [
       {
         "stageId": "intake",
         "goal": "解析并理解上传资料",
         "skills": [
-          "ppt-material-intake@2",
-          "ppt-material-understand@2"
+          "ppt-material-intake@3",
+          "ppt-material-understand@3"
         ]
       },
       {
         "stageId": "outline",
         "goal": "从目标与资料生成逐页大纲",
         "skills": [
-          "ppt-brief-to-story@2",
-          "ppt-outline-plan@2"
+          "ppt-brief-to-story@3",
+          "ppt-outline-plan@3"
         ]
       },
       {
         "stageId": "outline-refine",
         "goal": "通过聊天或直接编辑改善当前大纲",
         "skills": [
-          "ppt-outline-dialog@2",
-          "ppt-outline-finalize@2"
+          "ppt-outline-dialog@3",
+          "ppt-outline-finalize@3"
         ]
       },
       {
         "stageId": "design",
         "goal": "选择必要的视觉体系和布局",
         "skills": [
-          "ppt-visual-system@2",
-          "ppt-page-layout@2"
+          "ppt-visual-system@3",
+          "ppt-page-layout@3"
         ]
       },
       {
         "stageId": "draft",
         "goal": "按当前大纲制作原生可编辑页面",
         "skills": [
-          "ppt-native-author@2",
-          "ppt-data-express@2",
-          "ppt-speaker-notes@2"
+          "ppt-native-author@3",
+          "ppt-data-express@3",
+          "ppt-speaker-notes@3"
+        ]
+      },
+      {
+        "stageId": "polish",
+        "goal": "根据实际页图诊断并针对性精修",
+        "skills": [
+          "ppt-polish@1"
+        ]
+      },
+      {
+        "stageId": "review",
+        "goal": "重新渲染返修页并核对实际效果",
+        "skills": [
+          "ppt-visual-review@1"
         ]
       },
       {
         "stageId": "visual",
         "goal": "目标需要时补充配图或结构表达",
         "skills": [
-          "ppt-image-plan@2"
+          "ppt-image-plan@3"
         ]
       },
       {
         "stageId": "refine",
         "goal": "修改用户指定页面或区域",
         "skills": [
-          "ppt-local-refine@2"
+          "ppt-local-refine@3"
         ]
       },
       {
         "stageId": "check",
         "goal": "按需检查实际制作问题",
         "skills": [
-          "ppt-quality-draft@2"
+          "ppt-quality-draft@3"
         ]
       },
       {
         "stageId": "deliver",
         "goal": "编译当前稿并生成预览",
         "skills": [
-          "ppt-publish-export@2"
+          "ppt-publish-export@3"
         ]
       },
       {
         "stageId": "office",
         "goal": "交给PowerPoint/WPS自由编辑，导入后继续AI精修",
         "skills": [
-          "ppt-office-handoff@2"
+          "ppt-office-handoff@3"
         ]
       }
-    ]
+    ],
+    "productionProfile": "visual-studio"
   },
   "skills": [
     {
-      "ref": "ppt-material-intake@2",
-      "title": "资料接入",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-material-understand@2",
-      "title": "资料理解",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-brief-to-story@2",
+      "ref": "ppt-brief-to-story@3",
       "title": "目标与叙事",
       "status": "active"
     },
     {
-      "ref": "ppt-outline-plan@2",
-      "title": "逐页大纲",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-outline-dialog@2",
-      "title": "对话修改大纲",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-outline-finalize@2",
-      "title": "大纲整理",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-visual-system@2",
-      "title": "视觉体系",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-page-layout@2",
-      "title": "页面编排",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-native-author@2",
-      "title": "原生制作",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-data-express@2",
+      "ref": "ppt-data-express@3",
       "title": "图表与表格",
       "status": "active"
     },
     {
-      "ref": "ppt-image-plan@2",
+      "ref": "ppt-image-plan@3",
       "title": "配图与结构图",
       "status": "active"
     },
     {
-      "ref": "ppt-speaker-notes@2",
-      "title": "讲稿与节奏",
-      "status": "active"
-    },
-    {
-      "ref": "ppt-local-refine@2",
+      "ref": "ppt-local-refine@3",
       "title": "局部改稿",
       "status": "active"
     },
     {
-      "ref": "ppt-quality-draft@2",
-      "title": "制作检查",
+      "ref": "ppt-material-intake@3",
+      "title": "资料接入",
       "status": "active"
     },
     {
-      "ref": "ppt-publish-export@2",
+      "ref": "ppt-material-understand@3",
+      "title": "资料理解",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-motion-narration@1",
+      "title": "动画与旁白扩展方法",
+      "status": "reference-only"
+    },
+    {
+      "ref": "ppt-native-author@3",
+      "title": "原生制作",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-office-handoff@3",
+      "title": "桌面编辑与继续改稿",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-outline-dialog@3",
+      "title": "对话修改大纲",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-outline-finalize@3",
+      "title": "大纲整理",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-outline-plan@3",
+      "title": "逐页大纲",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-page-layout@3",
+      "title": "页面编排",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-polish@1",
+      "title": "看图精修",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-publish-export@3",
       "title": "编译与导出",
       "status": "active"
     },
     {
-      "ref": "ppt-office-handoff@2",
-      "title": "桌面编辑与继续改稿",
+      "ref": "ppt-quality-draft@3",
+      "title": "制作检查",
+      "status": "active"
+    },
+    {
+      "ref": "ppt-reference-rebuild@1",
+      "title": "参考页与美化方法",
+      "status": "reference-only"
+    },
+    {
+      "ref": "ppt-speaker-notes@3",
+      "title": "讲稿与节奏",
       "status": "active"
     },
     {
@@ -172,14 +197,14 @@
       "status": "reference-only"
     },
     {
-      "ref": "ppt-reference-rebuild@1",
-      "title": "参考页与美化方法",
-      "status": "reference-only"
+      "ref": "ppt-visual-review@1",
+      "title": "返修复查",
+      "status": "active"
     },
     {
-      "ref": "ppt-motion-narration@1",
-      "title": "动画与旁白扩展方法",
-      "status": "reference-only"
+      "ref": "ppt-visual-system@3",
+      "title": "视觉体系",
+      "status": "active"
     }
   ]
 }

@@ -6,6 +6,13 @@ from pptflow.runtime import read_json
 
 
 class StreamingTransport(unittest.TestCase):
+    def test_sse_queue_rejection_is_classified_as_known_quota(self):
+        config,_=self.serve([[dict(error=dict(code='gateway_concurrency_limit',type='rate_limit_error',message='queue full'))]])
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(ProviderFailure) as failed:generate(config,'JSON',{}, {},Path(temp),resume=True)
+            self.assertEqual(failed.exception.http_status,429)
+            self.assertEqual(read_json(Path(temp)/'attempt-01/attempt.json')['errorKind'],'transient_http')
+
     def serve(self,events):
         seen=[];values=iter(events)
         class Handler(BaseHTTPRequestHandler):

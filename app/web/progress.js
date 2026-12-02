@@ -10,10 +10,11 @@ function progressContent(execution,compact=false){
   box.append(info);
   if(execution.pageCount){const bar=node('progress');bar.max=execution.pageCount;bar.value=execution.cachedPages;bar.setAttribute('aria-label','已缓存的页面');box.append(bar);}
   const skills=execution.current?.skills||[];
+  if(execution.current?.reviewedPages!==undefined)box.append(node('p','已看图检查 '+execution.current.reviewedPages+' 页 · 已针对性修改 '+(execution.current.repairedPages||0)+' 页'+(execution.current.round?' · 第 '+execution.current.round+' 轮':''),'execution-methods'));
   if(skills.length)box.append(node('p','当前方法：'+skills.map(s=>s.title+' '+s.ref).join(' · '),'execution-methods'));
   if(!compact){
     const stages=new Map();for(const stage of execution.stages||[])stages.set(stage.stageId,stage);
-    const names={intake:'资料理解',outline:'生成大纲','outline-refine':'讨论与保存大纲',design:'视觉与布局',draft:'页面制作',refine:'页面修改',check:'质量检查',deliver:'编译与导出',office:'桌面编辑往返',visual:'插图'};
+    const names={intake:'资料理解',outline:'生成大纲','outline-refine':'讨论与保存大纲',design:'视觉与布局',draft:'页面制作',refine:'页面修改',polish:'看图精修',repair:'针对性返修',review:'返修复查',check:'质量检查',deliver:'编译与导出',office:'桌面编辑往返',visual:'插图'};
     const list=node('div',undefined,'execution-stages');for(const stage of stages.values()){const row=node('div');row.append(node('strong',(names[stage.stageId]||stage.stageId)+' · '+({completed:'已完成',running:'执行中',reused:'已复用',error:'需调整'}[stage.status]||stage.status)),node('p',stage.message||stage.status),node('small',(stage.skills||[]).map(s=>s.title+' · '+s.ref).join(' / ')));list.append(row);}box.append(list);
     if(execution.pages?.length){const detail=node('details');detail.append(node('summary','查看已保存页面（'+execution.cachedPages+'）'));const pages=node('ol');for(const page of execution.pages)pages.append(node('li',page.index+'. '+page.title+' · 已缓存'));detail.append(pages);box.append(detail);}
     box.append(node('p','页面内容与布局在本机保存；接收片段不等于完整页面。继续时复用完成结果，只处理未完成步骤。','muted'));

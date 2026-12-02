@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-outline-dialog",
+  "revision": 3,
+  "title": "对话修改大纲",
+  "description": "围绕当前大纲和用户最新消息进行修改。支持增删页、合并、重排、替换重点、改变受众和语气；只改相关部分，保留无关已满意内容和稳定页ID。回答说明具体改了什么，同时返回完整最新大纲。仅讨论时保持大纲不变并回答问题，不把聊天当成发布PPT。",
+  "tools": [
+    "revise_outline",
+    "save_outline"
+  ]
+}

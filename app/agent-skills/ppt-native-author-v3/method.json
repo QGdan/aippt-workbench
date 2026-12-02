@@ -1,0 +1,11 @@
+{
+  "inputs": "保存的大纲中当前一页、主题、布局目录、相关材料与制作方法。",
+  "outputs": "一页合法PlanningInput及独立缓存。全部页面成功后合并为整稿并发布。",
+  "methodFile": "SKILL.md",
+  "sources": [
+    "references/executor-base.md",
+    "references/executor-structured.md"
+  ],
+  "origin": "https://github.com/hugohe3/ppt-master",
+  "revision": 3
+}

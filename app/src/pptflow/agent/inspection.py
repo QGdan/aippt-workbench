@@ -63,6 +63,16 @@ def task_trace(store, root, run_id):
         trace['execution']=execution_state(store,root,run_id)
         return trace
     metadata, data = store.request(root, run_id)
+    if (run.get('result') or {}).get('polishReport'):
+        from ..contracts import contained
+        trace['polish']=read_json(contained(root,run['result']['polishReport']))
+        from pathlib import Path
+        history=[];changes={}
+        for file in sorted((Path(root)/'ai-runs'/run_id).rglob('quality/polish-report.json')):
+            report=read_json(file);history.append(dict(path=str(file.relative_to(root)),buildId=report['buildId'],status=report['status'],reviewedPages=report['reviewedPages'],repairedPages=report['repairedPages']))
+            for change in report['changes']:changes[change.get('receipt') or (change['slideId'],change['round'])]=change
+        trace['polishHistory']=history;trace['polishChanges']=list(changes.values())
+        trace['polishTotals']=dict(reviewedPages=trace['polish']['reviewedPages'],repairedPages=len({c['slideId'] for c in changes.values()}),reports=len(history))
     request = json.loads(data)
     from .usage import usage_summary
     trace['usage']=usage_summary(store,run_id)

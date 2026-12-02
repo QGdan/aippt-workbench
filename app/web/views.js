@@ -62,7 +62,8 @@ function activateView(view, updateURL = true) {
 }
 
 function showSetting(name) {
-  if (!["main", "image", "appearance", "skills"].includes(name)) name = "main";
+  if (!["main", "image", "appearance", "skills", "design"].includes(name)) name = "main";
+  if(name==='design'&&typeof loadDesignLibrary==='function')loadDesignLibrary();
   if(name==='skills'&&typeof loadStageSkills==='function')loadStageSkills();
   for (const panel of document.querySelectorAll("[data-settings-panel]")) panel.hidden = panel.dataset.settingsPanel !== name;
   for (const button of document.querySelectorAll("[data-setting]")) {
@@ -181,6 +182,12 @@ function renderTaskTrace(trace,target) {
   if (!trace.actions.length) content.append(node('p',trace.status==='running'?'正在准备生成。':'暂无生成步骤。','muted'));
   target.replaceChildren(content,actions);
   if(trace.execution&&typeof progressContent==='function')target.prepend(progressContent(trace.execution));
+  if(trace.polish){
+    const report=trace.polish,totals=trace.polishTotals||report,detail=node('details',undefined,'polish-report');detail.append(node('summary','精修报告 · 复查 '+report.reviewedPages+' 页，累计调整 '+totals.repairedPages+' 页'));
+    detail.append(node('p','已根据'+(report.renderer==='Microsoft PowerPoint'?'实际 PowerPoint 页图':'浏览器预览页图（Office 效果未验证）')+'诊断并复查；'+(report.remainingIssues.length?'仍有 '+report.remainingIssues.length+' 项待改善。':'本轮未记录未解决的错误或警告。')));
+    const list=node('ul');for(const change of trace.polishChanges||report.changes)list.append(node('li',change.slideId+' · 第 '+change.round+' 轮 · '+change.operations+' 项局部操作'));detail.append(list);
+    for(const issue of report.remainingIssues)detail.append(node('p',issue.slideId+' / '+(issue.elementId||'页面')+'：'+issue.problem+' → '+issue.fix));target.append(detail);
+  }
   if (trace.buildId) {
     const download=node('a','下载 PPTX','text-link');download.href=prefix+'/artifacts/'+encodeURIComponent(trace.buildId)+'/deck.pptx';target.append(download);
     if (trace.officeReport) {

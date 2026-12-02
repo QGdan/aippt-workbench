@@ -1,12 +1,12 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本 1.2.0 · 2026-12-01 · 当前交付版
+版本 1.3.0 · 2026-12-01 · 当前交付版
 
 ## 1. 产品与操作流程
 
 平台是 Skill 和工作流驱动的轻量本机应用。内容策划、文稿、生成记录和设置分别成区；资料与大纲合并，左侧沟通内容、右侧管理参考资料；从主题或上传资料起稿，在大纲区与 AI 讨论或直接修改，再制作原生 PPT。制作阶段自动调用工具，不要求用户协助 Agent 执行。生成后可直接编辑对象或框选区域让 AI 修改。
 
-大纲讨论是用户主动改善内容的功能，不是每阶段都必须经过的审批。设计、配图、检查和导出依据需要调用，不要求走完固定清单。旧高级协作方案和过期状态见 archive/。
+大纲讨论是用户主动改善内容的功能，不是每阶段都必须经过的审批。制作使用当前工作流声明的设计与看图精修闭环；配图和额外检查依据内容选择，不增加人工审批。旧高级协作方案和过期状态见 archive/。
 
 ## 2. 技术组成与边界
 
@@ -28,15 +28,17 @@
 
 上游为 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)，固定提交 `ecc52633e52b010b42cc74264500d5b8aadf170b`，MIT。入口、workflows 和 references 共 142 份 Markdown 与许可证保存在 app/agent-skills/upstream/ppt-master；source-manifest.json 保存路径和 SHA256。平台没有复制上游的阶段审批要求。
 
-当前默认工作流 `presentation@9`（v7/v8与@1方法快照仍保留历史任务兼容）：
+当前默认工作流 `presentation@10`（v7/v8与@1方法快照仍保留历史任务兼容）：
 
 | 阶段 | 接入的小 Skill | 使用方式 |
 | --- | --- | --- |
 | intake | material-intake、material-understand | 资料解析记录方法，理解资料时注入内容阶段 |
 | outline | brief-to-story、outline-plan | 主模型读取相关方法、资料定位和 Brief，返回完整逐页大纲 |
 | outline-refine | outline-dialog、outline-finalize | 讨论、增删重排、手动保存，保留当前大纲版本 |
-| design | visual-system、page-layout | 原生制作时提供视觉与表达方法 |
+| design | visual-system、page-layout | 模型产出实际配色、字体角色、逐页任务、关系与构图方向 |
 | draft | native-author、data-express、speaker-notes | 按当前大纲制作可编辑页面、数据与讲稿 |
+| polish | polish@1 | 根据真实页图诊断并应用当前页补丁 |
+| review | visual-review@1 | 重新渲染返修页，核对改善并记录剩余问题 |
 | visual | image-plan | 需要时通过独立生图工具生成单张图片 |
 | refine | local-refine | 单页或框选改稿，保留非目标对象 |
 | check | quality-draft | 依据具体问题选择结构/容量/实际页图检查 |
@@ -44,7 +46,7 @@
 
 | office | office-handoff | PowerPoint/WPS桌面编辑、修改稿导入与继续AI精修 |
 
-以上名称均有 `ppt-` 前缀和 `@2` 版本。模板工作区、参考页重建、动画旁白三个扩展 Skill 标为 reference-only，未进入默认执行。它们的说明不是已实现的工具能力。
+原有16个名称有 `ppt-` 前缀和 `@3` 版本；新增 `ppt-polish@1`、`ppt-visual-review@1`。模板工作区、参考页重建、动画旁白三个扩展 Skill 标为 reference-only，未进入默认执行。它们的说明不是已实现的工具能力。
 
 Skill 文件包括 YAML 元数据、可独立使用的阶段执行方法、输入输出、实际工具列表与上游出处；skill.json 用于运行时契约，provenance.json 记录来源。每阶段读取相关方法；制作任务冻结生产阶段方法包，避免夹带整套资料/大纲流程。模型可跳过、返回或只调用必要方法。通用上游 SVG 制作、复杂模板/动画脚本并未整体移植。
 
@@ -136,7 +138,7 @@ Office导入独立于“作为资料上传PPTX”。office-import把原文件保
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包 dist/aippt-workbench-1.2.0/aippt-workbench-1.2.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包 dist/aippt-workbench-1.3.0/aippt-workbench-1.3.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
@@ -146,6 +148,17 @@ Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需�
 
 WPS通过标准PPTX导入导出和默认文件关联支持，具体版本、插件、动画及所有特殊对象不作完整兼容声明。真实PowerPoint修改和导图与WPS本体实测分开记录。未完整实现的动画/TTS/视频等仍在扩展参考中。
 
-## 14. 1.2.0生成恢复与方法升级
+## 14. 1.3.0生成恢复与方法升级
 
-主模型采用SSE增量接收，按大纲逐页精简上下文并缓存。阶段Skill升级为16个@2自包含方法，默认presentation@9；设置可展开完整方法与来源。顶部进度和任务详情读取持久化收据与流片段，不以模拟百分比代替实际进展。HTTP524、超时和断流可继续未完成步骤，缓存的完整页面复用。实现、目录、边界和故障归因见[生成恢复说明](app/docs/generation-recovery.md)。
+主模型采用SSE增量接收，按大纲逐页精简上下文并缓存。1.2.0曾提供16个@2阶段方法与presentation@9，当前已升级至第15节的视觉制作策略；设置可展开完整方法与来源。顶部进度和任务详情读取持久化收据与流片段，不以模拟百分比代替实际进展。HTTP524、超时和断流可继续未完成步骤，缓存的完整页面复用。实现、目录、边界和故障归因见[生成恢复说明](app/docs/generation-recovery.md)。
+
+## 15. 1.3.0视觉质量与自动返修
+
+详见[PPT-master深度剖析与改造](app/docs/ppt-master-analysis.md)。当前工作流通过productionProfile=visual-studio声明制作策略，界面不硬编码阶段或Skill内容。
+
+- design_library.py提供三套角色色、字体组合和13种预设原生构图；复杂关系可用freeform自由原生编排，生成该页专用的可编辑布局。预设不是强制内容容器。
+- planning/design.py调用网页主模型形成DesignDirection，保存pageJob、relationship、visualFocus、layoutId及实际theme/layouts。planning/pages.py逐页制作，冻结请求与产物；自由编排也进入同一缓存、编译和编辑链。
+- agent/polish.py实际渲染、逐页看图、生成局部补丁、应用并重新渲染复查。最多两轮针对性返修，随后报告未解决问题，不加人工审批、不伪造审美分数。完整诊断、补丁和图片哈希可追溯。
+- 新制作及AI精修整稿通过create_deck/build_preview进入闭环；区域修改保持轻量。PowerPoint不可用时可用浏览器实际页图诊断，报告明确区别渲染来源。
+- 风格库API为GET /api/design-library，样页资源为/design-library/<style>.png或.pptx。GoalRequest.designStyle选择auto/cobalt/clay/forest。任务trace的polish包含实际精修报告，execution显示polish/repair/review。
+- 旧v7—v9与@1/@2方法不原地覆盖；1.2.0源包及文档保存在archive/workbench-1.2.0-20261201。当前源码包仅附空白演示项目和公开样例，不复制用户上传目录。

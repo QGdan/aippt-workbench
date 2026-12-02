@@ -29,6 +29,7 @@ class Slot(Model):
 
 
 class RoleLayout(Model):
+    description: str = Field(default='',exclude_if=lambda value:not value)
     role: Literal['cover', 'section', 'method', 'results', 'comparison', 'summary']
     background: str = 'paper'
     elements: list[Element] = Field(default_factory=list)

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-material-understand",
+  "revision": 3,
+  "title": "资料理解",
+  "description": "先建立主题、事实、数据、限制与可用图片清单，再提炼能支持演示目标的内容。区分来源明确的事实、推断与建议。图表只采用实际数据；引用要能回到已上传来源。资料不足时允许明确说明的内容型初稿，不捏造结果或外部出处。",
+  "tools": [
+    "read_materials"
+  ]
+}

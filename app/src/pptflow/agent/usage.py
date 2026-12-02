@@ -45,7 +45,7 @@ def provider_attempt(model,role):
     try:
         yield record
     except BaseException as exc:
-        record['httpStatus']=getattr(exc,'code',None) if isinstance(getattr(exc,'code',None),int) else record.get('httpStatus')
+        record['httpStatus']=getattr(exc,'code',None) if isinstance(getattr(exc,'code',None),int) else getattr(exc,'http_status',None) or record.get('httpStatus')
         record['outcome']='http_error' if record.get('httpStatus') else 'unknown'
         raise
     else:

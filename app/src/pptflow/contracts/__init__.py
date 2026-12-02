@@ -190,7 +190,7 @@ class Chart(Positioned):
 
 class Shape(Positioned):
     type: Literal["shape"]
-    shape: Literal["rect", "roundRect", "ellipse"] = "rect"
+    shape: Literal["rect", "roundRect", "ellipse", "chevron", "rightArrow", "downArrow", "hexagon", "parallelogram", "triangle"] = "rect"
     fill: str
     line: str | None = None
     text: str | None = None

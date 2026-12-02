@@ -8,6 +8,31 @@ from ..providers.tasks import task_schema,validate_output
 from ..runtime import read_json,write_json
 from ..workbench_ai import PLAN_PROMPT,normalize_plan_slots
 from .service import prepare_plan
+from ..agent.production import studio_enabled
+
+
+def native_page(value,catalog,theme):
+    """Materialize authored native geometry into an ordinary saved layout."""
+    page=value['slides'][0]
+    if page['layoutId']!='freeform':return None
+    from ..layouts import ELEMENT
+    group=page['slots'].get('body',{})
+    if group.get('type')!='native' or not group.get('elements'):raise ValueError('freeform需要slots.body.type=native及elements原生对象列表')
+    layout=deepcopy(catalog['layouts']['freeform']);background=group.get('background','paper')
+    if background not in ('paper','white','soft','dark'):raise ValueError('自由编排背景使用paper/white/soft/dark角色色')
+    layout['background']=background;layout['elements']=[];ids=set()
+    for raw in group['elements']:
+        element=ELEMENT.validate_python(raw).model_dump(mode='json');id=element['id']
+        if id in ids or id in ('headline','label','footer','page'):raise ValueError('自由编排对象ID须唯一，且不能使用标题/页脚ID')
+        ids.add(id)
+        if element['type']=='svg':raise ValueError('自由编排使用原生对象或已登记图片，不生成未转换SVG')
+        b=element.get('boxPt')
+        if b and (b['y']<174 or b['y']+b['h']>488):raise ValueError('自由正文对象应位于y=174..488pt区域，避开标题和页脚')
+        layout['elements'].append(element)
+    if background=='dark':
+        for name,style in [('headline','whiteTitle'),('label','whiteLabel'),('footer','whiteSmall'),('page','whiteSmall')]:layout['slots'][name]['defaults']['style']=style
+    name='authored_'+page['slideId'];catalog['layouts'][name]=layout;page['layoutId']=name;page['slots']={}
+    return dict(layoutId=name,layout=layout)
 
 
 def terms(value):
@@ -39,8 +64,8 @@ def page_materials(spec,page,limit=14000):
 
 def compact_catalog(catalog):
     reserved={'headline','label','footer','page'}
-    return {name:dict(role=layout['role'],background=layout['background'],contentSlots=[key for key in layout['slots'] if key not in reserved],
-        slots={key:dict(types=slot['types'],capacity=slot.get('capacity',{})) for key,slot in layout['slots'].items()}) for name,layout in catalog['layouts'].items()}
+    return {name:dict(role=layout['role'],background=layout['background'],**(dict(description=layout['description']) if layout.get('description') else {}),contentSlots=['body'] if name=='freeform' else [key for key in layout['slots'] if key not in reserved],
+        slots={key:dict(types=slot['types'],capacity=slot.get('capacity',{})) for key,slot in layout['slots'].items()}) for name,layout in catalog['layouts'].items() if not name.startswith('authored_')}
 
 
 def namespace_page(plan,slide_id,existing):
@@ -70,12 +95,18 @@ def compose_outline(ctx,directory):
         else:
             methods=method_context('design','presentation@9')['skills']+method_context('draft','presentation@9')['skills'];workflow_ref='presentation@9'
         write_json(methods_file,dict(workflowRef=workflow_ref,skills=methods))
-    methods=read_json(methods_file)['skills'];plans=[];existing={c['claimId'] for c in ctx.spec['ledger']['claims']}
+    methods=read_json(methods_file)['skills'];plans=[];existing={c['claimId'] for c in ctx.spec['ledger']['claims']};theme=ctx.spec['theme'];direction=None;catalog_path=ctx.catalog
+    if studio_enabled(ctx.metadata):
+        from .design import design_outline
+        design=design_outline(ctx,directory,methods);theme=read_json(design['theme']);catalog_path=Path(design['catalog']);catalog=read_json(catalog_path);direction=read_json(design['direction'])
+        if 'freeform' not in catalog['layouts']:
+            from ..design_library import resources
+            catalog['layouts']['freeform']=resources(direction['style'],direction['typography'])[1]['layouts']['freeform']
     visual=[s for s in methods if s['skillId'] in ('ppt-visual-system','ppt-page-layout')]
     design_info=dict(stageId='design',skills=[dict(ref=s['ref'],title=s['title']) for s in visual],status='completed')
     design_file=directory/'design-context.json'
     def design_context():
-        write_json(design_file,dict(theme=ctx.spec['theme'],layouts=compact_catalog(catalog),titles=[p['title'] for p in outline['pages']],skills=visual))
+        write_json(design_file,dict(theme=theme,layouts=compact_catalog(catalog),titles=[p['title'] for p in outline['pages']],skills=visual,direction=direction))
         return dict(status='design_ready',path=str(design_file))
     ctx.step('visual-context','整理视觉锚点与可用布局',design_context,lambda r:[design_file,methods_file])
     ctx.bench.store.update(ctx.root,ctx.job['id'],'stage.design',stage='视觉锚点与布局约束已保存',progress=design_info)
@@ -98,6 +129,9 @@ def compose_outline(ctx,directory):
             context=dict(brief=brief,instruction=ctx.request.goal,pageIndex=index,pageCount=count,currentPage=page,
                 deckTitles=[p['title'] for p in outline['pages']],documents=page_materials(ctx.spec,page),datasets=ctx.spec['datasets'],assets=[dict(assetId=a['assetId'],kind=a['kind'],sourceId=a.get('sourceId'),locator={k:v for k,v in (a.get('locator') or {}).items() if v is not None}) for a in ctx.spec['assetManifest']['assets']],ledger=base_spec['ledger'],
                 catalogRef=f"{catalog['catalogId']}@{catalog['revision']}",layouts=compact_catalog(catalog),stageMethods=chosen)
+            if direction:
+                context['artDirection']=dict(style=direction['style'],typography=direction['typography'],rationale=direction['rationale'],page=direction['pages'][index-1],previousLayouts=[p['slides'][0]['layoutId'] for p in plans[-3:]])
+                context['nativeBodyContract']=dict(canvas=dict(widthPt=960,heightPt=540,bodyY=[174,488]),theme=theme,text='id,type=text,text,style,boxPt={x,y,w,h}',shape='id,type=shape,shape=rect/roundRect/ellipse/chevron/rightArrow/downArrow/hexagon/parallelogram/triangle,fill,optional line/text/style,boxPt',connector='id,type=connector,sourceElementId,targetElementId,color,widthPt',image='id,type=image,assetRef=existing ID,fit=contain/cover,boxPt',chart='id,type=chart,dataRef=existing ID,chartType=bar/line,boxPt',table='id,type=table,rows,fontSize,boxPt')
             context_file=folder/'page-context.json'
             if context_file.is_file():context=read_json(context_file)
             elif (folder/'request.json').is_file():
@@ -105,6 +139,7 @@ def compose_outline(ctx,directory):
                 context=json.loads(prompt)['context'];write_json(context_file,context)
             else:write_json(context_file,context)
             system=PLAN_PROMPT+'\nReturn a PlanningInput JSON for ONLY context.currentPage, exactly one slide. Use its stable slideId and exact title. Preserve its bullets and notes, using compact wording only for layout. Use context.layouts contentSlots exactly. A native flow-content layout needs no external SVG. New source facts must be unverified with an explicit qualifier and exact supplied locators; never invent verified claims. Existing verified claims in context.ledger stay unchanged. Asset tasks supply their slots: never also fill those slots. Do not generate an entire deck or import other pages. Target duration is the overall brief duration divided by pageCount.'
+            if context.get('nativeBodyContract'):system+='\nUse artDirection as a design reference, not a forced content container. If a preset cannot represent the real relationship (branches, asymmetric argument, layered system), choose layoutId=freeform and slots={body:{type:"native",background:"paper" or "dark",elements:[...]}}. Native object fields and actual typography/color roles are in nativeBodyContract. Compose meaningful editable text/shapes/connectors inside y174..488pt, not a wall of text. Keep headline, label, footer as normal slide fields. Do not invent relationships to fit a preset. All shapes stay native; no scripts or fabricated asset paths.'
             error=None;new_calls=0
             repair=0
             while True:
@@ -121,18 +156,21 @@ def compose_outline(ctx,directory):
                     if page.get('notes'):value['slides'][0]['speakerNotes']=page['notes']
                     for task in value.get('assetTasks',[]):
                         if task.get('slideId')==old_id:task['slideId']=page['slideId']
+                    authored=native_page(value,catalog,theme)
                     value=normalize_plan_slots(validate_output('plan',value,base_spec,{'ledger':base_spec['ledger']}))
-                    prepared=prepare_plan(base_spec,value,ctx.spec['theme'],catalog,allow_drafts=True)
+                    prepared=prepare_plan(base_spec,value,theme,catalog,allow_drafts=True)
                     if prepared['gaps']:raise ValueError(str(prepared['gaps'])[:1800])
                     value=namespace_page(value,page['slideId'],existing)
-                    write_json(folder/'planning-page.json',value);return dict(status='page_ready',pageIndex=index,slideId=page['slideId'],title=page['title'],plan=value,path=str(folder/'planning-page.json'))
+                    write_json(folder/'planning-page.json',value);return dict(status='page_ready',pageIndex=index,slideId=page['slideId'],title=page['title'],plan=value,path=str(folder/'planning-page.json'),**(dict(authoredLayout=authored) if authored else {}))
                 except ValueError as exc:
                     error=str(exc);write_json(target/'validation.json',dict(error=error))
                     if new_calls>=2:raise ValueError(f'第{index}页尚需修正：{error}；其他已完成页已缓存，可继续本页') from exc
                     repair+=1
         result=ctx.step(name,f'制作第 {index}/{count} 页',make_page,lambda r:[Path(r['path']),methods_file])
+        if result.get('authoredLayout'):catalog['layouts'][result['authoredLayout']['layoutId']]=result['authoredLayout']['layout']
         plans.append(result['plan']);write_json(directory/'partial-plan.json',assembled(plans))
         ctx.bench.store.update(ctx.root,ctx.job['id'],'stage.page.completed',stage=f'已保存 {index}/{count} 页',progress={**info,'status':'completed','cachedPages':index})
-    combined=assembled(plans);write_json(directory/'planning-input.json',combined);write_json(directory/'theme.json',ctx.spec['theme'])
+    combined=assembled(plans);write_json(directory/'planning-input.json',combined);write_json(directory/'theme.json',theme)
     write_json(directory/'output.json',dict(status='pages_completed',pages=count))
-    return dict(plan=str(directory/'planning-input.json'),theme=str(directory/'theme.json'))
+    if direction:catalog_path=directory/'production-layouts.json';write_json(catalog_path,catalog)
+    return dict(plan=str(directory/'planning-input.json'),theme=str(directory/'theme.json'),**(dict(catalog=str(catalog_path)) if direction else {}))

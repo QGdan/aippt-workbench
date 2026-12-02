@@ -299,6 +299,9 @@ def generate(config,system,context,schema,destination,*,api_key=None,resume=Fals
             if not metadata.get('errorKind'):metadata['errorKind']='transport'
             if isinstance(exc, ProviderFailure):
                 metadata['errorCode'] = exc.code
+                if exc.http_status:
+                    metadata['httpStatus']=exc.http_status
+                    if exc.http_status in (408,429) or 500<=exc.http_status<=599:metadata['errorKind']='transient_http'
             # Retry only explicit transient HTTP responses. A timeout may already be billable.
             if metadata['errorKind']!='transient_http' or number==first_attempt+config.maxAttempts-1 or metadata.get('retryAt',0)>time.time():
                 raise

@@ -19,6 +19,14 @@ NS={**NS,"c":"http://schemas.openxmlformats.org/drawingml/2006/chart"}
 def require(condition, message):
     if not condition: raise ValueError(message)
 
+
+def drawing_text(body):
+    if body is None:return ''
+    paragraphs=[]
+    for paragraph in body.findall('a:p',NS):
+        paragraphs.append(''.join((node.text or '') if node.tag=='{'+NS['a']+'}t' else '\n' if node.tag=='{'+NS['a']+'}br' else '' for node in paragraph.iter()))
+    return '\n'.join(paragraphs).replace('\r\n','\n').replace('\r','\n')
+
 def chart_data(archive, part, dataset):
     root=E.fromstring(archive.read(part))
     series=root.findall(".//c:ser",NS)
@@ -89,13 +97,13 @@ def inspect_package(file, spec, mapping):
                 checks["counts"][kind]=checks["counts"].get(kind,0)+1
                 if kind in ("text","shape"):
                     require(shape.tag=="{"+NS["p"]+"}sp",at+": expected native shape/text")
-                    text="\n".join("".join(p.xpath(".//a:t/text()",namespaces=NS)) for p in shape.findall("p:txBody/a:p",NS))
+                    text=drawing_text(shape.find('p:txBody',NS))
                     expected=slide["headline"] if item.get("textFrom") else (item.get("text") or "")
-                    require(text.replace("\r","\n")==expected.replace("\r","\n"),at+": native text mismatch")
+                    require(text==expected.replace('\r\n','\n').replace('\r','\n'),at+": native text mismatch")
                 elif kind=="table":
                     table=shape.find(".//a:tbl",NS);require(table is not None,at+": expected native table")
-                    rows=[["".join(cell.xpath(".//a:t/text()",namespaces=NS)) for cell in row.findall("a:tc",NS)] for row in table.findall("a:tr",NS)]
-                    require(rows==[[str(v) for v in row] for row in item["rows"]],at+": table cell mismatch")
+                    rows=[[drawing_text(cell.find('a:txBody',NS)) for cell in row.findall("a:tc",NS)] for row in table.findall("a:tr",NS)]
+                    require(rows==[[str(v).replace('\r\n','\n').replace('\r','\n') for v in row] for row in item["rows"]],at+": table cell mismatch")
                 elif kind=="chart":
                     chart=shape.find(".//c:chart",NS);require(chart is not None,at+": expected native chart")
                     checks["charts"].append(chart_data(archive,rels[chart.get("{"+NS["r"]+"}id")],datasets[item["dataRef"]]))

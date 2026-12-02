@@ -1,6 +1,7 @@
 """Registered presentation tools shared by direct and skill-driven agents."""
 from dataclasses import dataclass
 from pathlib import Path
+from .production import studio_enabled
 from typing import Annotated, Any, Callable, Literal
 
 from pydantic import Field
@@ -133,9 +134,12 @@ def create_deck(ctx, action):
         return generate_plan_candidate(ctx.root,ctx.spec,ctx.brief,ctx.request.goal+'\n'+action.instruction,ctx.catalog,ctx.metadata['model'],ctx.key_for(model_dir),model_dir)
     candidate = ctx.step('candidate', '依据目标与材料制作初稿',
         candidate_plan,
-        lambda r: [Path(r['plan']), Path(r['theme']), model_dir / 'output.json'])
+        lambda r: [Path(r['plan']), Path(r['theme']), model_dir / 'output.json']+([Path(r['catalog'])] if r.get('catalog') else []))
     published = ctx.step('publish', '保存整稿',
-        lambda: plan_project(ctx.root, candidate['plan'], candidate['theme'], ctx.catalog, allow_drafts=True), mutates=True)
+        lambda: plan_project(ctx.root, candidate['plan'], candidate['theme'], candidate.get('catalog',ctx.catalog), allow_drafts=True), mutates=True)
+    if studio_enabled(ctx.metadata) and published.get('published'):
+        from .polish import polish_deck
+        return polish_deck(ctx)
     return {**published, 'gaps': read_json(published['report']).get('gaps', [])}
 
 
@@ -151,6 +155,9 @@ def revise_slide(ctx, action):
 
 
 def build_preview(ctx, action):
+    if studio_enabled(ctx.metadata) and not ctx.metadata.get('_polishing'):
+        from .polish import polish_deck
+        return polish_deck(ctx)
     built = ctx.step('build', '生成可编辑 PPTX', lambda: ctx.bench.build_task(ctx.job, ctx.name + ':build', ctx.metadata['config']),
                      lambda r: [Path(r['file'])], True)
     ctx.step('preview', '生成网页预览', lambda: ctx.bench.preview_task(built['buildId'], ctx.metadata['config']),

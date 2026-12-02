@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-page-layout",
+  "revision": 3,
+  "title": "页面编排",
+  "description": "每页先确定信息关系和阅读顺序，再选择合适布局。定量比较用图表、二维事实用表格、流程与关系用结构图；纯文字页应简洁而非强加装饰。保持边缘对齐、清晰层级和可读字号。使用平台实际支持的原生对象和布局，保证网页可继续编辑。",
+  "tools": [
+    "create_deck",
+    "revise_slide"
+  ]
+}

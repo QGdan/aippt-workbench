@@ -5,6 +5,7 @@ from hashlib import sha256 as hash_bytes
 import json
 import os
 from pathlib import Path
+from .production import studio_enabled
 import re
 import sqlite3
 from uuid import uuid4
@@ -111,8 +112,10 @@ class TaskStore:
                 value['goal'] = metadata['taskGoal']
             if action=='agent':
                 parameters=json.loads(data)
-                if parameters.get('automatic') and 'maxModelRequests' not in parameters and metadata.get('outlineSnapshot'):
-                    value['requestLimit']=max(16,len(metadata['outlineSnapshot']['outline']['pages'])*3+8)
+                if parameters.get('automatic') and 'maxModelRequests' not in parameters and (metadata.get('outlineSnapshot') or studio_enabled(metadata)):
+                    count=len(metadata['outlineSnapshot']['outline']['pages']) if metadata.get('outlineSnapshot') else len(read_json(Path(root)/'project.json')['deck']['slides']);studio=studio_enabled(metadata)
+                    value['requestLimit']=max(16,count*(7 if studio else 3)+(12 if studio else 8))
+                    if studio and 'maxActiveSeconds' not in parameters:value['activeLimit']=max(1800,count*180+600)
             if metadata.get('followupContext'):
                 value.update(parentRunId=metadata['parentRunId'],rootRunId=metadata['followupContext']['rootRunId'],
                     roundNumber=len(metadata['followupContext']['rounds'])+1)
@@ -356,8 +359,10 @@ class TaskStore:
             fields = {}
             if job['action']=='agent':
                 parameters=json.loads(data)
-                if parameters.get('automatic') and 'maxModelRequests' not in parameters and metadata.get('outlineSnapshot'):
-                    fields['requestLimit']=max(job.get('requestLimit',16),len(metadata['outlineSnapshot']['outline']['pages'])*3+8)
+                if parameters.get('automatic') and 'maxModelRequests' not in parameters and (metadata.get('outlineSnapshot') or studio_enabled(metadata)):
+                    count=len(metadata['outlineSnapshot']['outline']['pages']) if metadata.get('outlineSnapshot') else len(read_json(Path(root)/'project.json')['deck']['slides']);studio=studio_enabled(metadata)
+                    fields['requestLimit']=max(job.get('requestLimit',16),count*(7 if studio else 3)+(12 if studio else 8))
+                    if studio and 'maxActiveSeconds' not in parameters:fields['activeLimit']=max(job.get('activeLimit') or 1800,count*180+600)
             if extension:
                 from .goal import GoalRequest
                 fields['turnLimit'] = (job.get('turnLimit') or GoalRequest.model_validate_json(data).maxTurns) + extension.additionalTurns
