@@ -26,3 +26,5 @@ python -B -X utf8 workflow/check-release-package.py
 [当前验收摘要](evidence/current/)随源码保存；完整文稿、页图和请求记录仅保留本机。旧脚本及技术路线产物已进入[本地恢复包](../archive/README.md)。
 
 当前记录页定向核对：`check-records-browser.cjs`使用真实历史任务；`check-records-chain-live.py`使用网页内存连接验证SVG制作及恢复。原始资料和完整运行日志不进入源码包，操作入口见[生成记录说明](../app/docs/generation-records.md)。
+
+交接维护入口：[技术交接报告](../技术交接报告.md)。1.10.1同步状态清单并把报告纳入干净源码发行，功能验证沿用1.10.0证据，发行解压检查单独记录。

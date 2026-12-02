@@ -1,6 +1,6 @@
 # AIPPT 智能体工作台
 
-当前1.10.0。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。
+当前1.10.1。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。
 
 [私有源码仓库](https://github.com/QGdan/aippt-workbench) · [版本提交树](https://github.com/QGdan/aippt-workbench/commits/main/) · [版本标签](https://github.com/QGdan/aippt-workbench/tags)
 
@@ -23,15 +23,15 @@
 - 网页优先显示实际PowerPoint页图，可选页精修或框选改稿。PowerPoint/WPS可自由修改后同步或导入。
 - 设置展示五阶段Skill、四套内置设计模板、两套结构版式及本机私有制作包，支持筛选、搜索、逐页与总览，旧风格样页作为参考保留。
 
-[交付说明](交付说明.md) · [完整技术实现](AIPPT智能体技术实现文档.md) · [操作说明](app/docs/workbench.md) · [方法接入](app/docs/lightweight-skills.md)
+[技术交接报告](技术交接报告.md) · [交付说明](交付说明.md) · [完整技术实现](AIPPT智能体技术实现文档.md) · [操作说明](app/docs/workbench.md) · [方法接入](app/docs/lightweight-skills.md)
 
-[三轮效果审核与后续优化路线](workflow/quality-review-and-roadmap.md)：第四、五轮已完成，下一步改善工作区并验证真实桌面往返。
+[三轮效果审核与后续优化路线](workflow/quality-review-and-roadmap.md)：第四轮修复、原版模板保持和记录工作区已做专项核对；第五轮旧视觉结论已撤回，后续重点仍是整稿质量与真实桌面往返。
 
 旧源码已整理为[Git版本历史](archive/HISTORY.md)，旧产物在[本地恢复包](archive/README.md)。动画和旁白脚本随上游保留，尚未接入网页业务流程；任意品牌PPTX自动套版仍需专门适配。源码包不含密钥、用户项目或安装依赖。
 
 当前模板工作区实际保留母版、版式和槽位；原生图表/表格绑定源单元格数据，图标与预设形状由实际工具实现。模板库可选择下次制作模板，图片为AI示例，真实制作时替换。
 
-模板库可查看四套设计样稿及原结构版式，共70张真实逐页预览，内容策划可直接查看已选版式。当前已有四套成套设计包，并保留两套结构版式；[下一轮优化重点](app/docs/template-library-roadmap.md)说明成套设计主题及主题贯穿生成的改进方向。
+模板库可查看四套设计样稿及原结构版式，内置共70张真实逐页预览（本机私有原版包另有25张，不随源码发行），内容策划可直接查看已选版式。当前已有四套成套设计包，并保留两套结构版式；[下一轮优化重点](app/docs/template-library-roadmap.md)说明成套设计主题及主题贯穿生成的改进方向。
 
 1.7新增模板包清单与任务资源冻结，主题贯穿原生图表、表格、实际Office调色板和字体。后续模板接入见[模板包说明](app/docs/template-packs.md)。
 

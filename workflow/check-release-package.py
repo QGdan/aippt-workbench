@@ -15,7 +15,7 @@ def main():
         for entry in manifest['files']:
             assert hashlib.sha256(z.read(entry['path'])).hexdigest()==entry['sha256']
         names=set(z.namelist())
-        for name in ['README.md','交付说明.md','AIPPT智能体技术实现文档.md','项目技术开发文档.md','app/README.md','app/docs/workbench.md','app/docs/lightweight-skills.md']:
+        for name in ['README.md','技术交接报告.md','交付说明.md','AIPPT智能体技术实现文档.md','项目技术开发文档.md','app/README.md','app/docs/workbench.md','app/docs/lightweight-skills.md']:
             for link in re.findall(r'\]\(([^)]+)\)',z.read(name).decode('utf-8')):
                 if '://' not in link and not link.startswith('#'):
                     assert posixpath.normpath(posixpath.join(posixpath.dirname(name),link.split('#')[0])) in names,(name,link)
