@@ -38,6 +38,7 @@ class RoleLayout(Model):
 
 class LayoutCatalog(Model):
     schemaVersion: Literal[1] = 1
+    footnotePolicy: Literal['preserve','compact'] = Field(default='preserve',exclude_if=lambda value:value=='preserve')
     catalogId: Id
     revision: int = Field(ge=1)
     themeRef: str

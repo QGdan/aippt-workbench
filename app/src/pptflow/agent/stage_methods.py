@@ -2,7 +2,7 @@
 from .skills import load_bundle
 
 
-def method_context(stage,workflow='presentation@10'):
+def method_context(stage,workflow='presentation@11'):
     bundle=load_bundle(workflow)
     selected=next(s for s in bundle.workflow.stages if s.stageId==stage)
     return dict(workflowRef=workflow,stageId=stage,goal=selected.goal,

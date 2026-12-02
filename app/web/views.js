@@ -184,6 +184,7 @@ function renderTaskTrace(trace,target) {
   if(trace.execution&&typeof progressContent==='function')target.prepend(progressContent(trace.execution));
   if(trace.polish){
     const report=trace.polish,totals=trace.polishTotals||report,detail=node('details',undefined,'polish-report');detail.append(node('summary','精修报告 · 复查 '+report.reviewedPages+' 页，累计调整 '+totals.repairedPages+' 页'));
+    if(report.reviewSlides)detail.append(node('p','本次仅精修选定的 '+report.reviewSlides.length+' 页，整稿共 '+report.deckPages+' 页。'));
     detail.append(node('p','已根据'+(report.renderer==='Microsoft PowerPoint'?'实际 PowerPoint 页图':'浏览器预览页图（Office 效果未验证）')+'诊断并复查；'+(report.remainingIssues.length?'仍有 '+report.remainingIssues.length+' 项待改善。':'本轮未记录未解决的错误或警告。')));
     const list=node('ul');for(const change of trace.polishChanges||report.changes)list.append(node('li',change.slideId+' · 第 '+change.round+' 轮 · '+change.operations+' 项局部操作'));detail.append(list);
     for(const issue of report.remainingIssues)detail.append(node('p',issue.slideId+' / '+(issue.elementId||'页面')+'：'+issue.problem+' → '+issue.fix));target.append(detail);

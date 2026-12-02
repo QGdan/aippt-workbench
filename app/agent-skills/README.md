@@ -1,6 +1,6 @@
 # 平台阶段 Skills
 
-当前默认 [presentation@10](workflows/presentation-v10.json)，12个按需阶段、18个方法（原有16个@3，加精修和复查两个@1）。方法与驱动器、工具解耦，不固定执行全部阶段。
+当前默认 [presentation@11](workflows/presentation-v11.json)，12个按需阶段、18个方法（原有16个@3，加精修和复查两个@2）。方法与驱动器、工具解耦，不固定执行全部阶段。
 
 每个当前方法目录包含SKILL.md完整阶段方法、skill.json工具契约、method.json输入输出索引、provenance.json拆分来源。正文说明具体判断和执行规则，不要求模型另开上游链接才能工作。固定PPT-master提交、原文和MIT许可保留在upstream/ppt-master。
 

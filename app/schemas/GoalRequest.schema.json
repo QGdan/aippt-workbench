@@ -151,6 +151,24 @@
       ],
       "title": "Designstyle",
       "type": "string"
+    },
+    "reviewSlides": {
+      "anyOf": [
+        {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+            "type": "string"
+          },
+          "maxItems": 80,
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reviewslides"
     }
   },
   "required": [

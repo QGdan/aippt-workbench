@@ -113,7 +113,7 @@ class TaskStore:
             if action=='agent':
                 parameters=json.loads(data)
                 if parameters.get('automatic') and 'maxModelRequests' not in parameters and (metadata.get('outlineSnapshot') or studio_enabled(metadata)):
-                    count=len(metadata['outlineSnapshot']['outline']['pages']) if metadata.get('outlineSnapshot') else len(read_json(Path(root)/'project.json')['deck']['slides']);studio=studio_enabled(metadata)
+                    count=len(parameters['reviewSlides']) if parameters.get('reviewSlides') else len(metadata['outlineSnapshot']['outline']['pages']) if metadata.get('outlineSnapshot') else len(read_json(Path(root)/'project.json')['deck']['slides']);studio=studio_enabled(metadata)
                     value['requestLimit']=max(16,count*(7 if studio else 3)+(12 if studio else 8))
                     if studio and 'maxActiveSeconds' not in parameters:value['activeLimit']=max(1800,count*180+600)
             if metadata.get('followupContext'):
@@ -360,7 +360,7 @@ class TaskStore:
             if job['action']=='agent':
                 parameters=json.loads(data)
                 if parameters.get('automatic') and 'maxModelRequests' not in parameters and (metadata.get('outlineSnapshot') or studio_enabled(metadata)):
-                    count=len(metadata['outlineSnapshot']['outline']['pages']) if metadata.get('outlineSnapshot') else len(read_json(Path(root)/'project.json')['deck']['slides']);studio=studio_enabled(metadata)
+                    count=len(parameters['reviewSlides']) if parameters.get('reviewSlides') else len(metadata['outlineSnapshot']['outline']['pages']) if metadata.get('outlineSnapshot') else len(read_json(Path(root)/'project.json')['deck']['slides']);studio=studio_enabled(metadata)
                     fields['requestLimit']=max(job.get('requestLimit',16),count*(7 if studio else 3)+(12 if studio else 8))
                     if studio and 'maxActiveSeconds' not in parameters:fields['activeLimit']=max(job.get('activeLimit') or 1800,count*180+600)
             if extension:

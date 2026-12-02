@@ -11,6 +11,7 @@ from ..revision import prepare_revision,revise_project
 from ..planning.pages import compact_catalog
 from .office import render_office
 from .mutation import EnvironmentBusy
+from ..planning.footnotes import compact_footer
 
 
 def rendered_pages(ctx):
@@ -56,17 +57,18 @@ def visual_generate(ctx,system,context,directory,image):
 POLISH_SYSTEM='''Return a PagePolish JSON object matching outputSchema. Inspect the ATTACHED REAL rendered slide, the page objects and cross-page rhythm. You are the presentation editor, not its fact author.
 First diagnose information hierarchy, contrast, font scale, meaningful visual structure, whitespace, alignment, image relevance, clipping and overlap. A beautiful sparse page may need no edits. A block of prose with weak hierarchy, identical repeated compositions or decorative circles without a purpose is not automatically good because it compiles.
 Return specific issues tied to visible evidence and exact object IDs, then the SMALLEST meaningful set of operations that fixes them. An issue describes what the viewer sees and its reader impact; fix names the intended outcome. No invented numerical beauty scores.
-Allowed operations: setBox, setStyle, setOrder, addElement, removeElement, replaceSlide. Existing title, exact facts, units, limitations, sources, datasets, speaker notes and non-target pages stay unchanged. Do not use setText/updateData or invent illustrations, numbers, percentages, sources or logos.
+Allowed operations: setBox, setStyle, setOrder, addElement, removeElement, replaceSlide. setText is allowed ONLY on footer and ONLY with the exact context.compactFooter value, which removes duplicated drafting labels without losing limitations. Existing title, exact facts, units, limitations, sources, datasets, speaker notes and non-target pages stay unchanged. Do not use updateData or invent illustrations, numbers, percentages, sources or logos.
 setStyle may set fontSize/fontFamily/color/bold/align for existing text; use registered theme color roles and readable sizes. setBox uses x/y/w/h POINTS within the canvas. addElement uses an unused ID and a native text/shape or supplied image, not a new dataset. Keep text editable. removeElement is only for unnecessary unlabelled decoration; never remove source notes or meaningful text.
 For a serious composition defect, replaceSlide uses elementId=headline and value={layoutId,slots}, choosing a supplied layout with EVERY contentSlot and no headline/label/footer/page slots. For freeform, slots={body:{type:"native",background:"paper" or "dark",elements:[native elements]}}; editable text/shape/image/table/chart use boxPt={x,y,w,h} in y174..488, text uses text/style, shape uses shape/fill/optional line/text/style. Match the supplied page's native field forms. Use theme role styles. Connectors use sourceElementId/targetElementId/color/widthPt without anchors. Do not combine replacement with edits to IDs it removes. Fill it from existing content without losing numerical facts or limitations. Other operations must use existing exact element IDs. No screenshot flattening. Shapes, text and data remain native.
-If it is already effective, return operations=[] and issues=[] with a concrete reason. On a verification-only pass return no operations and list only remaining actual issues. Follow context.methods, preserve the chosen palette and type roles. A suggestion is not a failure; avoid reworking pages for personal taste alone.'''
+Respect context.userInstruction: a specifically requested stronger emphasis, cleaner footer or different reading hierarchy is a design goal, even when no object is clipped. Use originalOutlinePage when supplied to check that visual arrows, formula symbols and emphasis preserve the authored relationship; do not depict joint considerations as a new mathematical formula or parallel conditions as serial causation. Key numbers need a clear visual role, not the same weight as source annotations. If the goal is already satisfied, return operations=[] and issues=[] with a concrete reason. On a verification-only pass return no operations and list only remaining actual issues. Follow context.methods, preserve the chosen palette and type roles. A suggestion is not a failure; avoid reworking pages for personal taste alone.'''
 
 
 def checked_patch(spec,page,review,catalog):
     from ..planning.pages import native_page
     catalog=deepcopy(catalog);operations=deepcopy(review['operations']);known={e['id']:e for e in page['elements']}
     for op in operations:
-        if op['slideId']!=page['slideId'] or op['op'] not in ('setBox','setStyle','setOrder','addElement','removeElement','replaceSlide'):raise ValueError('精修只允许当前页的呈现修改')
+        if op['slideId']!=page['slideId'] or op['op'] not in ('setBox','setStyle','setOrder','addElement','removeElement','replaceSlide','setText'):raise ValueError('精修只允许当前页的呈现修改')
+        if op['op']=='setText' and (op['elementId']!='footer' or op['value']!=compact_footer(known.get('footer',{}).get('text') or '')):raise ValueError('精修只可按保留限定的去重结果整理页脚文字')
         if op['op']=='removeElement':
             item=known.get(op['elementId'],{})
             if item.get('type')!='shape' or item.get('text'):raise ValueError('精修不能删除正文、来源或有标签的结构')
@@ -86,9 +88,10 @@ def checked_patch(spec,page,review,catalog):
 
 def polish_deck(ctx):
     token=sha256(ctx.root/'project.json')
+    scope=sorted(ctx.request.reviewSlides) if ctx.request.reviewSlides else None
     for file in (ctx.root/'ai-runs'/ctx.job['id']).rglob('quality/result.json'):
         saved=read_json(file)
-        if saved['projectToken']==token:return saved
+        if saved['projectToken']==token and saved.get('reviewSlides')==scope:return saved
     folder=ctx.folder/'quality';folder.mkdir(parents=True,exist_ok=True)
     methods=[dict(ref=f"{s['skillId']}@{s['revision']}",**s) for s in (ctx.metadata.get('skillBundle') or {}).get('skills',[]) if s['skillId'] in ('ppt-polish','ppt-visual-review','ppt-quality-draft')]
     refs=[dict(ref=m['ref'],title=m['title']) for m in methods];reviews={};changes=[];pending=None
@@ -100,13 +103,15 @@ def polish_deck(ctx):
         run_ctx=replace(ctx,name=ctx.name+f':polish-{round_number:02d}',folder=round_folder,spec=spec,catalog=catalog_path,metadata={**ctx.metadata,'layouts':catalog,'_polishing':True})
         progress('polish' if round_number==1 else 'review','渲染初稿，准备逐页精修' if round_number==1 else '重新渲染并核对返修页面',status='running',round=round_number)
         exported=rendered_pages(run_ctx);build_folder=ctx.root/'builds'/exported['buildId']
-        baseline=read_json(build_folder/'project.json');pages=baseline['deck']['slides'];target_ids=pending or {p['slideId'] for p in pages};changed=set()
+        baseline=read_json(build_folder/'project.json');pages=baseline['deck']['slides'];target_ids=pending if pending is not None else set(scope or [p['slideId'] for p in pages]);changed=set();scope_index=0
         for index,page in enumerate(pages,1):
             if page['slideId'] not in target_ids:continue
+            scope_index+=1
             image=Path(exported['images'])/f'slide-{index:03d}.png';page_folder=round_folder/page['slideId']
-            progress('polish' if round_number==1 else 'review',f"{'精修诊断' if round_number==1 else '复查'}第 {index}/{len(pages)} 页",status='running',pageIndex=index,pageCount=len(pages),round=round_number,reviewedPages=len(reviews),repairedPages=len({c['slideId'] for c in changes}))
+            progress('polish' if round_number==1 else 'review',f"{'精修诊断' if round_number==1 else '复查'}第 {index} 页（本次 {scope_index}/{len(target_ids)}）",status='running',pageIndex=index,pageCount=len(pages),scopeIndex=scope_index,scopeCount=len(target_ids),round=round_number,reviewedPages=len(reviews),repairedPages=len({c['slideId'] for c in changes}))
             def analyze():
                 context=dict(page=page,theme=baseline['theme'],canvas=baseline['deck']['canvas'],layouts=compact_catalog(catalog),methods=methods,
+                    userInstruction=ctx.request.goal,originalOutlinePage=(ctx.metadata.get('reviewOutline') or {}).get(page['slideId']) or (next((p for p in ctx.metadata.get('outlineSnapshot',{}).get('outline',{}).get('pages',[]) if p['slideId']==page['slideId']),None)),compactFooter=compact_footer(next((e.get('text','') for e in page['elements'] if e['id']=='footer'),'') or ''),
                     deckRhythm=[dict(slideId=p['slideId'],title=p['headline'],layoutId=p.get('layoutId'),background=p['background']) for p in pages],
                     renderer=exported['renderer'],imageSha256=sha256(image),round=round_number,verificationOnly=round_number==3,
                     previousReview=reviews.get(page['slideId']),officeIssues=[v for v in exported['quality']['issues'] if v.get('slideId')==page['slideId']])
@@ -141,10 +146,10 @@ def polish_deck(ctx):
         if not changed:break
         pending=changed
     final_token=sha256(ctx.root/'project.json');remaining=[dict(slideId=id,**issue) for id,r in reviews.items() for issue in r['issues'] if issue['severity']!='suggestion']
-    report=dict(status='needs_attention' if remaining else 'polished',projectToken=final_token,buildId=exported['buildId'],renderer=exported['renderer'],renderLimitation=exported.get('renderLimitation'),methods=refs,
+    report=dict(status='needs_attention' if remaining else 'polished',projectToken=final_token,buildId=exported['buildId'],renderer=exported['renderer'],renderLimitation=exported.get('renderLimitation'),methods=refs,reviewSlides=scope,deckPages=len(pages),
         reviewedPages=len(reviews),repairedPages=len({c['slideId'] for c in changes}),repairPasses=max((c['round'] for c in changes),default=0),changes=changes,reviews=reviews,remainingIssues=remaining,modelOpinions=True)
     write_json(folder/'polish-report.json',report)
-    result=dict(status='generated',buildId=exported['buildId'],projectToken=final_token,**(dict(officeReport=exported['officeReport']) if exported.get('officeReport') else {}),polishReport=str((folder/'polish-report.json').relative_to(ctx.root)),polishStatus=report['status'],remainingIssues=len(remaining),reviewedPages=len(reviews),repairedPages=report['repairedPages'])
+    result=dict(status='generated',buildId=exported['buildId'],projectToken=final_token,reviewSlides=scope,**(dict(officeReport=exported['officeReport']) if exported.get('officeReport') else {}),polishReport=str((folder/'polish-report.json').relative_to(ctx.root)),polishStatus=report['status'],remainingIssues=len(remaining),reviewedPages=len(reviews),repairedPages=report['repairedPages'])
     write_json(folder/'result.json',result)
     progress('review',f"精修结束：检查 {len(reviews)} 页，调整 {report['repairedPages']} 页"+(f'，仍有 {len(remaining)} 项待改善' if remaining else ''),status='completed',reviewedPages=len(reviews),repairedPages=report['repairedPages'],remainingIssues=len(remaining))
     return result

@@ -3,9 +3,9 @@
   "workflow": {
     "schemaVersion": 1,
     "workflowId": "presentation",
-    "revision": 10,
-    "title": "视觉设计、制作与自动精修",
-    "guidance": "先形成实际视觉方向，逐页制作后自动看图精修、针对性返修与复查。资料、大纲与改稿可按需要进入；无需人工审批。检查产物真实可见，未解决问题明确保留。",
+    "revision": 11,
+    "title": "按目标设计与选页精修",
+    "guidance": "自动设计、逐页制作、看图精修与返修复查。用户可选择只精修当前页；按本次明确要求改善层级和阅读路径，保留其他页。统一风格，页脚去重但保留限定；无需人工审批。",
     "stages": [
       {
         "stageId": "intake",
@@ -52,14 +52,14 @@
         "stageId": "polish",
         "goal": "根据实际页图诊断并针对性精修",
         "skills": [
-          "ppt-polish@1"
+          "ppt-polish@2"
         ]
       },
       {
         "stageId": "review",
         "goal": "重新渲染返修页并核对实际效果",
         "skills": [
-          "ppt-visual-review@1"
+          "ppt-visual-review@2"
         ]
       },
       {
@@ -167,7 +167,7 @@
       "status": "active"
     },
     {
-      "ref": "ppt-polish@1",
+      "ref": "ppt-polish@2",
       "title": "看图精修",
       "status": "active"
     },
@@ -197,7 +197,7 @@
       "status": "reference-only"
     },
     {
-      "ref": "ppt-visual-review@1",
+      "ref": "ppt-visual-review@2",
       "title": "返修复查",
       "status": "active"
     },

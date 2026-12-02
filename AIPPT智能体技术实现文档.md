@@ -1,6 +1,6 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本 1.3.0 · 2026-12-01 · 当前交付版
+版本 1.4.0 · 2026-12-01 · 当前交付版
 
 ## 1. 产品与操作流程
 
@@ -28,7 +28,7 @@
 
 上游为 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)，固定提交 `ecc52633e52b010b42cc74264500d5b8aadf170b`，MIT。入口、workflows 和 references 共 142 份 Markdown 与许可证保存在 app/agent-skills/upstream/ppt-master；source-manifest.json 保存路径和 SHA256。平台没有复制上游的阶段审批要求。
 
-当前默认工作流 `presentation@10`（v7/v8与@1方法快照仍保留历史任务兼容）：
+当前默认工作流 `presentation@11`（v7/v8与@1方法快照仍保留历史任务兼容）：
 
 | 阶段 | 接入的小 Skill | 使用方式 |
 | --- | --- | --- |
@@ -37,8 +37,8 @@
 | outline-refine | outline-dialog、outline-finalize | 讨论、增删重排、手动保存，保留当前大纲版本 |
 | design | visual-system、page-layout | 模型产出实际配色、字体角色、逐页任务、关系与构图方向 |
 | draft | native-author、data-express、speaker-notes | 按当前大纲制作可编辑页面、数据与讲稿 |
-| polish | polish@1 | 根据真实页图诊断并应用当前页补丁 |
-| review | visual-review@1 | 重新渲染返修页，核对改善并记录剩余问题 |
+| polish | polish@2 | 根据真实页图诊断并应用当前页补丁 |
+| review | visual-review@2 | 重新渲染返修页，核对改善并记录剩余问题 |
 | visual | image-plan | 需要时通过独立生图工具生成单张图片 |
 | refine | local-refine | 单页或框选改稿，保留非目标对象 |
 | check | quality-draft | 依据具体问题选择结构/容量/实际页图检查 |
@@ -46,7 +46,7 @@
 
 | office | office-handoff | PowerPoint/WPS桌面编辑、修改稿导入与继续AI精修 |
 
-原有16个名称有 `ppt-` 前缀和 `@3` 版本；新增 `ppt-polish@1`、`ppt-visual-review@1`。模板工作区、参考页重建、动画旁白三个扩展 Skill 标为 reference-only，未进入默认执行。它们的说明不是已实现的工具能力。
+原有16个名称有 `ppt-` 前缀和 `@3` 版本；新增 `ppt-polish@2`、`ppt-visual-review@2`。模板工作区、参考页重建、动画旁白三个扩展 Skill 标为 reference-only，未进入默认执行。它们的说明不是已实现的工具能力。
 
 Skill 文件包括 YAML 元数据、可独立使用的阶段执行方法、输入输出、实际工具列表与上游出处；skill.json 用于运行时契约，provenance.json 记录来源。每阶段读取相关方法；制作任务冻结生产阶段方法包，避免夹带整套资料/大纲流程。模型可跳过、返回或只调用必要方法。通用上游 SVG 制作、复杂模板/动画脚本并未整体移植。
 
@@ -118,7 +118,7 @@ Office导入独立于“作为资料上传PPTX”。office-import把原文件保
 | POST /api/outline-create | brief、instruction、pageCount、outlineRevision |
 | POST /api/outline-chat | outlineRevision、message |
 | POST /api/outline-save | outlineRevision、outline |
-| POST /api/agent | goal、mode、automatic、workflowRef、outlineRevision |
+| POST /api/agent | goal、mode、automatic、workflowRef、outlineRevision、designStyle、reviewSlides |
 | POST /api/patch | baseRevision、manual、operations |
 | POST /api/editor-undo、editor-redo | 项目级撤销/重做 |
 | POST /api/office-import | 修改后的PPTX文件体及X-Filename |
@@ -138,7 +138,7 @@ Office导入独立于“作为资料上传PPTX”。office-import把原文件保
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包 dist/aippt-workbench-1.3.0/aippt-workbench-1.3.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包 dist/aippt-workbench-1.4.0/aippt-workbench-1.4.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
@@ -162,3 +162,13 @@ WPS通过标准PPTX导入导出和默认文件关联支持，具体版本、插�
 - 新制作及AI精修整稿通过create_deck/build_preview进入闭环；区域修改保持轻量。PowerPoint不可用时可用浏览器实际页图诊断，报告明确区别渲染来源。
 - 风格库API为GET /api/design-library，样页资源为/design-library/<style>.png或.pptx。GoalRequest.designStyle选择auto/cobalt/clay/forest。任务trace的polish包含实际精修报告，execution显示polish/repair/review。
 - 旧v7—v9与@1/@2方法不原地覆盖；1.2.0源包及文档保存在archive/workbench-1.2.0-20261201。当前源码包仅附空白演示项目和公开样例，不复制用户上传目录。
+
+## 16. 1.4.0按目标与选页精修
+
+默认presentation@11，精修与复查方法升级为@2；v10及原方法保留恢复。网页“精修本页”提交mode=improve、reviewSlides=[当前slideId]；省略reviewSlides仍检查整稿。范围只适用于improve，拒绝空值、重复ID与不存在页面。预算按本次页数估算。驱动器在调用修改、生成图片和单页审核工具前核对范围；看图循环只诊断指定页及其返修页。编译仍生成完整PPTX以供继续编辑，精修不会重新生成其他页面。
+
+用户本次goal注入视觉诊断，并冻结与当前标题匹配的大纲页作为语义参照；生成过程使用本次大纲快照。检查主张与来源的层级、关键数字的视觉角色以及并列、因果、条件等关系，避免只检查溢出。补丁保持标题、数据、讲稿和非目标页，setText仅能用于footer且必须等于确定性compactFooter结果。报告保存reviewSlides、deckPages、实际reviewedPages、renderer和剩余问题；完成结果的selectedSlideId让网页回到目标页。
+
+新构图库声明footnotePolicy=compact：等价的草稿/初稿/待核对状态只出现一次，保留来源、数据口径与具体限定；无对应核验状态时保留草稿身份。footer采用两行32px槽位。旧布局默认preserve，其历史输入与渲染不隐式迁移。完整主张和讲稿不因页脚整理被截短。
+
+验证脚本workflow/check-scoped-polish-live.cjs通过网页API使用已连接模型，创建三页独立对照，再从浏览器选择第三页精修；workflow/collect-scoped-polish.py比较前两页PPTX XML和全部讲稿，收集PowerPoint实际页图。摘要在experiments/scoped-polish-20261201/delivery-summary.json。旧1.3源码包及文档在archive/workbench-1.3.0-20261201。

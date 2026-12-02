@@ -124,7 +124,10 @@ def prepare_plan(spec,input,theme,catalog,*,allow_drafts=False):
             ('\n限定：'+claims[id]['qualifier'] if claims[id]['qualifier'] else '')+
             ('\n计算：'+claims[id]['formula'] if claims[id]['formula'] else '')+
             '\n'+'\n'.join(source_label(loc) for loc in claims[id]['evidence']) for id in page.claimIds)
-        footer=page.footer+(' | '+'；'.join(dict.fromkeys(labels)) if labels else '')
+        if catalog.get('footnotePolicy')=='compact':
+            from .footnotes import compact_footer
+            footer=compact_footer(page.footer,labels)
+        else:footer=page.footer+(' | '+'；'.join(dict.fromkeys(labels)) if labels else '')
         content.append(dict(slideId=page.slideId,layoutId=page.layoutId,headline=page.headline,label=page.label,
             footer=footer,notes=notes,claimIds=page.claimIds,slots=slots))
         role=catalog['layouts'].get(page.layoutId,{}).get('role',page.layoutId)

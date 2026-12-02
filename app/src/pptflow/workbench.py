@@ -123,7 +123,7 @@ class Workbench(PersistentTasks):
             proposal = None
         from .editor import history_state
         from .agent.progress import execution_state
-        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@10'),editorHistory=history_state(self.root),
+        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@11'),editorHistory=history_state(self.root),
                     execution=execution_state(self.store,self.root,job['id']) if job else None,
                     officeSource=data.get('officeSource'),sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
                     catalog=catalog_ref, build=build, job=job, proposal=proposal,

@@ -87,6 +87,7 @@ function controls() {
   el("jump-to-edit").disabled = busy;
   el("ask-ai").disabled = busy || !selectedRegion;
   el('polish-deck').disabled=busy||!state.model.ready;
+  el('polish-page').disabled=busy||!state.model.ready||!selectedPage;
   el('delete-object').disabled=busy||!(selectedObject||matches.length);
   el("recover-build").disabled = busy;
   updateRunControls();
@@ -466,7 +467,7 @@ async function waitForJob() {
       selectedRegion = null;
       selectedObject = null;
       matches = [];
-      if (["ai-plan", "agent"].includes(job.action)) selectedPage = state.deck.slides[0].slideId;
+      if (["ai-plan", "agent"].includes(job.action) && !job.result?.selectedSlideId) selectedPage = state.deck.slides[0].slideId;
       showLibrary("slides");
       await updateProjects();
       if (["agent","office-import"].includes(job.action)) activateView("editor");

@@ -23,4 +23,4 @@
 
 1.2.0新增providers/streaming.py、planning/pages.py、agent/progress.py与web/progress.js；默认presentation@9及16个@2方法。按页生成与恢复检查见[生成恢复说明](docs/generation-recovery.md)。
 
-1.3.0增加design_library.py、planning/design.py、agent/polish.py；默认presentation@10。工作流声明制作策略；原生预设与自由编排共同制作，自动实际看图精修和返修，真实样页可在设置下载。方法剖析见[研究文档](docs/ppt-master-analysis.md)。
+当前1.4.0默认presentation@11。design_library.py、planning/design.py、agent/polish.py提供视觉方向、原生预设与自由编排、实际看图精修和返修；reviewSlides支持只精修所选页，诊断结合本次目标与匹配大纲。planning/footnotes.py合并等价页脚状态，保留限定。真实样页可在设置下载。方法剖析见[研究文档](docs/ppt-master-analysis.md)。

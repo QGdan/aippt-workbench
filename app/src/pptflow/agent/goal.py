@@ -4,9 +4,9 @@ from .production import studio_enabled
 import subprocess
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field,model_validator
 
-from ..contracts import Brief, Model, load_project
+from ..contracts import Brief, Model, Id, load_project
 from ..providers.text import ProviderFailure
 from ..runtime import read_json, write_json, sha256
 from .mutation import ProjectConflict, EnvironmentBusy
@@ -30,6 +30,13 @@ class GoalRequest(Model):
     automatic: bool = False
     outlineRevision: int | None = Field(default=None,ge=1)
     designStyle: Literal['auto','cobalt','clay','forest'] = 'auto'
+    reviewSlides: list[Id] | None = Field(default=None,min_length=1,max_length=80,exclude_if=lambda value:value is None)
+
+    @model_validator(mode='after')
+    def review_scope(self):
+        if self.reviewSlides is not None and (self.mode!='improve' or len(set(self.reviewSlides))!=len(self.reviewSlides)):
+            raise ValueError('单页/选页精修仅用于改善现有文稿，页面ID不可重复')
+        return self
 
 
 Tool = Annotated[CreateDeck | ReviseSlide | ReadSlide | BuildPreview | Finish | Ask, Field(discriminator='tool')]
@@ -202,6 +209,7 @@ def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: Decisio
             spec = load_project(root).model_dump(mode='json')
             context = dict(goal=request.goal, mode=request.mode, requestedBrief=brief,
                 project=overview(spec), history=history, remainingTurns=turn_limit-turn)
+            if request.reviewSlides:context['editScope']=dict(slideIds=request.reviewSlides,instruction='只修改这些页面；其他页仅作节奏参考，build_preview只精修选定页。')
             if metadata.get('outlineSnapshot'):context['contentOutline']=metadata['outlineSnapshot']['outline']
             if metadata.get('decisionContextVersion')==3:
                 from .memory import observation_preview
@@ -276,6 +284,7 @@ def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: Decisio
                 observed = dict(status='blocked',message='本次要求同时交付 PDF，请先导出当前最终版本（render_office）。')
             elif built and built['projectToken'] == current:
                 return dict(status='goal_completed', summary=action.summary+(f" 仍有{built['remainingIssues']}项视觉问题保留在精修报告中。" if built.get('remainingIssues') else ''), buildId=built['buildId'],
+                    **(dict(selectedSlideId=request.reviewSlides[0]) if request.reviewSlides and len(request.reviewSlides)==1 else {}),
                     **{k:built[k] for k in ('polishReport','polishStatus','remainingIssues','reviewedPages','repairedPages') if k in built},
                     visualReviews=[v for v in visual_reviews if v['projectToken']==current and v['buildId']==built['buildId']],
                     gaps=[gap for h in history for gap in h['observation'].get('gaps', [])],
@@ -285,6 +294,8 @@ def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: Decisio
         else:
             try:
                 tool_action = runtime.resolve(action, request.mode) if runtime else action
+                if request.reviewSlides and tool_action.tool in ('revise_slide','generate_image','review_slide') and tool_action.slideId not in request.reviewSlides:
+                    raise ValueError('本次只精修指定页，不能修改其他页面')
                 if runtime:
                     bench.store.update(root, job['id'], 'agent.skill', stage='执行技能：' + runtime.skills[action.skillRef].title,
                         progress=dict(stageId=action.stageId,skills=[dict(ref=action.skillRef,title=runtime.skills[action.skillRef].title)],tool=tool_action.tool,status='running'))

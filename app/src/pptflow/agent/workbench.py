@@ -69,7 +69,16 @@ class PersistentTasks:
             catalog,_=self.catalog(load_project(self.root))
             metadata=self.task_metadata(filename,source_id,origin,catalog)
             if action == 'agent':
+                if request.reviewSlides:
+                    ids={p.slideId for p in load_project(self.root).deck.slides}
+                    if not set(request.reviewSlides)<=ids:raise ValueError('精修页面不存在，请刷新后重试')
                 metadata.update(conversationVersion=1,toolsetVersion=6,decisionContextVersion=3,taskGoal=request.goal)
+                if request.mode=='improve':
+                    from ..planning.draft import read_outline
+                    draft=read_outline(self.root)
+                    if draft:
+                        titles={p.slideId:p.headline for p in load_project(self.root).deck.slides}
+                        metadata['reviewOutline']={p['slideId']:p for p in draft['outline']['pages'] if titles.get(p['slideId'])==p['title']}
                 if request.automatic:metadata['decisionContextVersion']=4
                 if request.outlineRevision is not None:
                     from ..planning.draft import read_outline
@@ -99,7 +108,7 @@ class PersistentTasks:
             if action == 'agent' and request.workflowRef:
                 from .skills import load_bundle
                 metadata.update(decisionDriver='json-skills-v1', skillBundle=load_bundle(request.workflowRef).model_dump(mode='json'))
-                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10'):
+                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11'):
                     from .stage_methods import production_bundle
                     metadata['skillBundle']=production_bundle(request.workflowRef)
             if action=='ai-apply':

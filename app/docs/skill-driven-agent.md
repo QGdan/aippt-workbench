@@ -1,6 +1,6 @@
 # Skill驱动接口
 
-当前默认presentation@10；阶段分配与方法文件见[方法接入](lightweight-skills.md)。旧@6接口说明归档至[1.1版历史](../../archive/workbench-1.1.0-20261201/app/docs/skill-driven-agent.md)。
+当前默认presentation@11；阶段分配与方法文件见[方法接入](lightweight-skills.md)。旧@6接口说明归档至[1.1版历史](../../archive/workbench-1.1.0-20261201/app/docs/skill-driven-agent.md)。
 
 ## 执行层
 

@@ -1,0 +1,6 @@
+{
+  "inputs": "真实页图、当前页对象、视觉方向和此前问题",
+  "outputs": "定位问题、针对性补丁、重新渲染后的逐页报告",
+  "methodFile": "SKILL.md",
+  "revision": 2
+}

@@ -674,6 +674,15 @@
       "title": "Schemaversion",
       "type": "integer"
     },
+    "footnotePolicy": {
+      "default": "preserve",
+      "enum": [
+        "preserve",
+        "compact"
+      ],
+      "title": "Footnotepolicy",
+      "type": "string"
+    },
     "catalogId": {
       "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
       "title": "Catalogid",

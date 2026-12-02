@@ -31,7 +31,7 @@ def resources(style='cobalt',type_pair='modern'):
     )
     layouts={}
     def page(name,description,role='section',background='paper',elements=None,slots=None,inverse=False):
-        shared=dict(headline=slot(48,70,864,98,'whiteTitle' if inverse else 'heading',58,2),label=slot(48,29,790,22,'whiteLabel' if inverse else 'eyebrow',40,1),footer=slot(48,506,760,20,'whiteSmall' if inverse else 'small',78,1),page=slot(840,506,72,20,'whiteSmall' if inverse else 'small',12,1))
+        shared=dict(headline=slot(48,70,864,98,'whiteTitle' if inverse else 'heading',58,2),label=slot(48,29,790,22,'whiteLabel' if inverse else 'eyebrow',40,1),footer=slot(48,496,760,32,'whiteSmall' if inverse else 'small',100,2),page=slot(840,502,72,20,'whiteSmall' if inverse else 'small',12,1))
         shared.update(slots or {});layouts[name]=dict(description=description,role=role,background=background,elements=elements or [],slots=shared)
     page('cover-signal','封面：左侧强标题、右侧信号场，适合项目名称和核心定位。','cover','dark',
         [shape('field',696,0,264,540,'accent'),shape('signal',750,114,156,156,'gold','ellipse'),shape('cut',750,192,156,78,'dark'),shape('rule',50,315,80,5,'gold')],
@@ -63,7 +63,7 @@ def resources(style='cobalt',type_pair='modern'):
         [shape('closing-field',666,0,294,540,'accent'),shape('closing-mark',744,58,135,135,'gold','ellipse')],
         dict(headline=slot(50,112,574,170,'title',60,3),nextStep=slot(50,330,565,105,'whiteBody',110,4),commitment=slot(710,282,198,170,'inverseLead',46,5)),True)
     page('freeform','自由原生编排：复杂分支、层级或独特论证不适合预设时，使用slots.body={type:native,background:paper或dark,elements:[原生对象]}，保留标题和页脚。')
-    catalog=dict(schemaVersion=1,catalogId='studio-'+style,revision=1,themeRef=theme['themeId']+'@1',canvas=dict(widthPt=960,heightPt=540),overflowPolicy='rewrite-or-split',layouts=layouts)
+    catalog=dict(schemaVersion=1,footnotePolicy='compact',catalogId='studio-'+style,revision=1,themeRef=theme['themeId']+'@1',canvas=dict(widthPt=960,heightPt=540),overflowPolicy='rewrite-or-split',layouts=layouts)
     return theme,catalog
 
 

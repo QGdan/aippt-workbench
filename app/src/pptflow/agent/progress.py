@@ -5,7 +5,7 @@ from ..runtime import read_json
 
 
 def execution_state(store,root,run_id):
-    run=store.get(root,run_id);metadata,_=store.request(root,run_id)
+    run=store.get(root,run_id);metadata,data=store.request(root,run_id)
     with store.connection() as db:
         rows=db.execute('SELECT name,result FROM steps WHERE run_id=? ORDER BY name',(run_id,)).fetchall()
         events=db.execute("SELECT type,payload,created FROM events WHERE run_id=? AND type IN ('stage.page','stage.page.completed','stage.design','stage.polish','stage.repair','stage.review','agent.skill') ORDER BY seq",(run_id,)).fetchall()
@@ -36,6 +36,7 @@ def execution_state(store,root,run_id):
     if current and run['status']=='completed':current={**current,'status':'completed'}
     if methods and not stage_events:stage_events.append(dict(**current,message=methods['goal']))
     expected=len((metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[]))
+    if run['action']=='agent' and json.loads(data).get('mode','improve')=='improve':expected=0
     retryable=run['status'] in ('failed','interrupted','paused','waiting_credentials','waiting_environment')
     return dict(runId=run_id,status=run['status'],stage=run['stage'],current=current,completedSteps=len(rows),
         cachedPages=len(pages),pageCount=expected,pages=sorted(pages.values(),key=lambda p:p['index']),stream=stream,stages=stage_events[-100:],canResume=retryable,
