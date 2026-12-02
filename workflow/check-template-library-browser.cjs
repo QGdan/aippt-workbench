@@ -13,6 +13,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    for(const slide of template.slides){const r=await page.request.get('http://127.0.0.1:8080'+slide.image);assert.equal(r.status(),200);assert.ok(r.headers()['content-type'].startsWith('image/jpeg'));assert.ok((await r.body()).length>1000);}
    const download=await page.request.get('http://127.0.0.1:8080'+template.download);assert.equal(download.status(),200);assert.ok(download.headers()['content-disposition'].includes('.pptx'));
   }
+  await page.locator('[data-template-filter=design]').click();assert.equal(await page.locator('.template-entry:visible').count(),4);
+  await page.locator('#template-search').fill('研究');assert.equal(await page.locator('.template-entry:visible').count(),1);
+  await page.locator('.template-entry:visible .template-cover').click();await loaded();assert.match(await page.locator('#template-preview-title').textContent(),/研究答辩/);
+  await page.locator('#template-preview-use').click();assert.equal(await page.evaluate(()=>currentTemplate()),'research-defense');
+  await page.locator('#template-search').fill('');await page.locator('[data-template-filter=layout]').click();assert.equal(await page.locator('.template-entry:visible').count(),2);
+  await page.locator('[data-template-filter=all]').click();
   const checks=[];
   for(const width of [1440,1024,768,390]){
    await page.setViewportSize({width,height:1000});await page.waitForTimeout(250);await page.locator('.template-cover').last().click();await loaded();
@@ -39,12 +45,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
   // Inspect the outgoing UI request, then abort it before the workbench receives a job.
   const project='http://127.0.0.1:8080/p/1e7dcab0de8c4f6ebd0953dc72466b96/';
   await page.goto(project+'#outline');await page.locator('#compose-outline:not([disabled])').waitFor();projectOriginal=await page.evaluate(()=>currentTemplate());
-  await page.evaluate(()=>chooseTemplate('presentation_core'));let captured;
+  await page.evaluate(()=>chooseTemplate('research-defense'));assert.equal(await page.locator('.design-picker').evaluate(e=>e.hidden),true);let captured;
   await page.route('**/api/agent',route=>{captured=route.request().postDataJSON();return route.abort('aborted');});
-  const sent=page.waitForRequest(r=>r.url()===project+'api/agent');await page.locator('#compose-outline').click();await sent;assert.equal(captured.templateId,'presentation_core');
+  const sent=page.waitForRequest(r=>r.url()===project+'api/agent');await page.locator('#compose-outline').click();await sent;assert.equal(captured.templateId,'research-defense');
   await page.unroute('**/api/agent');await page.evaluate(value=>chooseTemplate(value),projectOriginal);
   assert.deepEqual(errors,[]);
-  const result={status:'passed',version:'1.6.1',templates:catalog.templates.length,layouts:catalog.templates.reduce((n,t)=>n+t.pages,0),checks,allPageImagesServed:true,selectionPersisted:true,downloadsAvailable:true,outlineRequestTemplateId:'presentation_core',businessModelInvoked:false,jobSubmissionAbortedBeforeServer:true,browserErrors:errors};
+  const result={status:'passed',version:'1.7.0',templates:catalog.templates.length,previewPages:catalog.templates.reduce((n,t)=>n+t.pages,0),checks,allPageImagesServed:true,selectionPersisted:true,downloadsAvailable:true,outlineRequestTemplateId:'research-defense',businessModelInvoked:false,jobSubmissionAbortedBeforeServer:true,browserErrors:errors};
   fs.writeFileSync(path.join(out,'browser-check.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
  }finally{
   if(original!==undefined&&page.url().startsWith('http://127.0.0.1:8080/')&&!page.url().includes('/p/'))await page.evaluate(value=>chooseTemplate(value),original).catch(()=>{});

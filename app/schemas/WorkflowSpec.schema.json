@@ -79,6 +79,11 @@
       "title": "Templateworkspace",
       "type": "boolean"
     },
+    "templateThemes": {
+      "default": false,
+      "title": "Templatethemes",
+      "type": "boolean"
+    },
     "stages": {
       "items": {
         "$ref": "#/$defs/WorkflowStage"

@@ -1,6 +1,6 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本1.6.1 · 2026-12-01 · 当前交付
+版本1.7.0 · 2026-12-02 · 当前交付
 
 ## 1. 产品与架构
 
@@ -16,15 +16,15 @@ agent/upstream_studio.py是当前制作适配器。它直接调用官方svg_qual
 
 ## 3. 五阶段方法
 
-默认presentation@13，productionProfile=ppt-master；早期工作流保留原方法恢复，不原地替换。
+默认presentation@14，productionProfile=ppt-master；早期工作流保留原方法恢复，不原地替换。
 
 | 阶段 | 核心Skill | 产物 |
 | --- | --- | --- |
 | planning | ppt-content-plan@1 | 资料定位、叙事和对话大纲 |
-| design | ppt-art-director@2 | 整稿视觉计划、逐页构图与素材需求 |
-| production | ppt-upstream-author@2 | 逐页设计SVG、原生PPTX和对象映射 |
-| refinement | ppt-deck-editor@2 | 全稿视觉诊断、针对性重设计与复查 |
-| delivery | ppt-deliver@2 | PPTX/PDF、实际页图及桌面往返 |
+| design | ppt-art-director@3 | 整稿视觉计划、逐页构图与素材需求 |
+| production | ppt-upstream-author@3 | 逐页设计SVG、原生PPTX和对象映射 |
+| refinement | ppt-deck-editor@3 | 全稿视觉诊断、针对性重设计与复查 |
+| delivery | ppt-deliver@3 | PPTX/PDF、实际页图及桌面往返 |
 
 五个核心方法并不要求固定顺序逐项执行。详细executor-base、native-shape-authoring、当前visual-style等完整参考直接进入本页上下文，图片和数据方法按需要加载。驱动器不反复携带所有专业文件；制作上下文与模型请求独立保存。个人Codex Skill与平台运行时方法分开管理。
 
@@ -106,7 +106,7 @@ reviewSlides只限制本次诊断与重设计页，其他页复用已有SVG。up
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包 dist/aippt-workbench-1.6.1/aippt-workbench-1.6.1.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包 dist/aippt-workbench-1.7.0/aippt-workbench-1.7.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
@@ -140,3 +140,16 @@ data_mapping先让模型选原始单元格范围，再由程序读取数值；�
 模板资源catalog.json新增kind、cover、slides（名称与图片路径）。模板预览图片由同一份PPTX通过Office导图生成；build-template-library.py --refresh-previews仅刷新现有PPTX的图片，不重新编译模板。templates.js隔离模板卡片、原生dialog、逐页导航、总览切换与项目偏好展示，workbench.py开放受限的静态图片路径。内容策划入口继续向既有GoalRequest传递templateId，制作链路与冻结工作流保持presentation@13。
 
 本轮只改善模板浏览与选择，未新增成品主题；真实模型制作验证仍以1.6.0证据为准。本轮在实际浏览器检查30张图片、下载、项目偏好、方向键/Esc/焦点恢复和四个响应尺寸。生成请求只核对templateId后在浏览器中止，没有提交制作任务。后续主题贯穿母版、图表和返修的实现方向见app/docs/template-library-roadmap.md。
+
+
+## 17. 1.7成套设计模板
+
+当前默认presentation@14，templateThemes=true。四个制作相关方法为@3，资料与大纲仍为ppt-content-plan@1。模板资源位于app/template-packs，上游vendor不改写；template_library.py管理清单扫描、公开索引、资源快照、原型解析及Office主题安装。GoalRequest.templateId使用本地已发布的包ID；旧结构版式ID继续有效。
+
+新建任务时保存模板包清单、SVG原型和总览的冻结副本与哈希。设计模型从图像通道查看整套样稿，以大纲为事实来源；逐页模型只加载所需原型和设计信息。blank原型允许同主题自由构图。当前源项目保存选中的包副本，后续精修复用它，避免同名模板升级改变旧稿。
+
+native_workspace.py为原生图表和表格接收主题，统一系列、表头、文字和网格颜色，并保留源数据绑定。实际PPTX主题色与标题/正文字体也写入Office主题部件，供桌面继续编辑使用。旧工作流未启用templateThemes时保持既有行为。
+
+内置四套各10页内容样稿和11个原型，通过官方原生导出与Office导图生成公开预览。用户后续提供的包可按目录清单接入，无需改Agent工具；原始PPTX/PDF/截图仍需相应整理，当前未声称自动无损重建任意品牌模板。具体文件契约与边界见app/docs/template-packs.md。
+
+1.7真实验证通过网页连接完成四页主题稿与指定页原生精修；实际文件核对Office主题、字体、图表与表格，并确认其他三页源文件与讲稿保持。原始失败记录保留，问题修复后再验证，未用本地模型夹具替代。网页制作用量按页数分配，单页精修行动预算为10，避免在已完成复查后因默认8步不足而需要额外继续。详见experiments/themed-studio-20261201/delivery-summary.json。

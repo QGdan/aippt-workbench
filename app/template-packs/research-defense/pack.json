@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "research-defense",
+  "revision": 1,
+  "title": "研究答辩",
+  "description": "研究方案与学术答辩。纸白、墨绿与琥珀，宋体标题配清晰正文，保留方法、证据和研究边界。",
+  "categories": [
+    "研究答辩",
+    "研究方案"
+  ],
+  "theme": {
+    "colors": {
+      "paper": "#F6F8F4",
+      "surface": "#FFFFFF",
+      "ink": "#193F37",
+      "muted": "#597167",
+      "accent": "#287463",
+      "secondary": "#AF782E",
+      "tertiary": "#7198A3",
+      "line": "#CAD8CF",
+      "soft": "#E4EDE5",
+      "dark": "#193E35",
+      "inverse": "#FFFFFF"
+    },
+    "typography": {
+      "heading": "SimSun",
+      "body": "DengXian"
+    }
+  },
+  "rules": [
+    "整稿保持字体角色和主题色，数据对象沿用相同配色。",
+    "按内容选择页型，复杂关系可用同主题自由构图。",
+    "标题和事实来自当前大纲，样稿内容与示例数据不是本次任务的资料。",
+    "保持主张、证据和来源的阅读层级，减少连续重复构图。"
+  ],
+  "layouts": [
+    {
+      "file": "templates/cover.svg",
+      "title": "封面",
+      "role": "cover"
+    },
+    {
+      "file": "templates/chapter.svg",
+      "title": "章节",
+      "role": "chapter"
+    },
+    {
+      "file": "templates/claim.svg",
+      "title": "核心主张",
+      "role": "claim"
+    },
+    {
+      "file": "templates/comparison.svg",
+      "title": "双侧对比",
+      "role": "comparison"
+    },
+    {
+      "file": "templates/process.svg",
+      "title": "连续流程",
+      "role": "process"
+    },
+    {
+      "file": "templates/diagram.svg",
+      "title": "关系图解",
+      "role": "diagram"
+    },
+    {
+      "file": "templates/chart.svg",
+      "title": "数据图表",
+      "role": "chart"
+    },
+    {
+      "file": "templates/table.svg",
+      "title": "数据明细",
+      "role": "table"
+    },
+    {
+      "file": "templates/narrative.svg",
+      "title": "观点叙事",
+      "role": "narrative"
+    },
+    {
+      "file": "templates/closing.svg",
+      "title": "收束",
+      "role": "closing"
+    },
+    {
+      "file": "templates/blank.svg",
+      "title": "自由构图",
+      "role": "blank"
+    }
+  ],
+  "provenance": {
+    "author": "AIPPT project",
+    "license": "Project-owned",
+    "method": "Original native SVG workspaces; official PPT-master native exporter",
+    "sampleData": "Explicitly synthetic"
+  }
+}

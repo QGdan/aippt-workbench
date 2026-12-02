@@ -1,0 +1,15 @@
+{
+  "stage": "production",
+  "inputs": [
+    "本次大纲与事实来源、冻结模板包及整稿设计上下文"
+  ],
+  "outputs": [
+    "调用PPT-master官方SVG到DrawingML链路制作可编辑页面。"
+  ],
+  "references": [
+    "executor-base.md",
+    "native-shape-authoring.md",
+    "executor-image.md",
+    "native-data-interface.md"
+  ]
+}

@@ -15,6 +15,7 @@ def native_page(value,catalog,theme):
     """Materialize authored native geometry into an ordinary saved layout."""
     page=value['slides'][0]
     if page['layoutId']!='freeform':return None
+    if 'freeform' not in catalog['layouts']:raise ValueError('当前布局目录不提供freeform重排，请使用已有版式或修改当前对象的位置和样式')
     from ..layouts import ELEMENT
     group=page['slots'].get('body',{})
     if group.get('type')!='native' or not group.get('elements'):raise ValueError('freeform需要slots.body.type=native及elements原生对象列表')

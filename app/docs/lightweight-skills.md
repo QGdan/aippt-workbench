@@ -1,6 +1,6 @@
 # 阶段方法与执行引擎
 
-默认presentation@13，共五个核心Skill，详见[阶段清单](../agent-skills/README.md)和[完整技术文档](../../AIPPT智能体技术实现文档.md)。运行时方法与个人Codex Skill独立。
+默认presentation@14，共五个核心Skill，详见[阶段清单](../agent-skills/README.md)和[完整技术文档](../../AIPPT智能体技术实现文档.md)。运行时方法与个人Codex Skill独立。
 
 PPT-master固定提交ecc52633e52b010b42cc74264500d5b8aadf170b，完整Skill与资源在app/vendor/ppt-master；入口、脚本和许可保持上游内容。stage_methods.method_context将资料、大纲和聊天映射到planning，局部修改与看图返修映射到refinement，桌面往返映射到delivery。production_bundle不携带内容规划方法。旧方法不原地覆盖。
 
@@ -16,6 +16,8 @@ build_preview对具有匹配设计源的稿件使用同一看图重设计链路�
 
 ## 模板与数据工具
 
-presentation@13通过templateWorkspace=true启用实际模板工作区。native_workspace.py复制原型固定层与槽位身份，解析nativeObjects中的preset/icon/chart/table请求，执行官方预设助手、真实图标路径和源数据绑定。图表支持原值标签、金额轴与主刻度，表格保留分类列和报告期；官方导出启用native-charts-and-tables。data_mapping.py让模型选实际单元格，程序读取和验证数值、单位及报告期，不接受模型编造数值。
+presentation@14通过templateWorkspace=true启用实际模板工作区。native_workspace.py复制原型固定层与槽位身份，解析nativeObjects中的preset/icon/chart/table请求，执行官方预设助手、真实图标路径和源数据绑定。图表支持原值标签、金额轴与主刻度，表格保留分类列和报告期；官方导出启用native-charts-and-tables。data_mapping.py让模型选实际单元格，程序读取和验证数值、单位及报告期，不接受模型编造数值。
 
 原型图、图片二进制与模型文字上下文分开：design_svg将前页图片改为已登记asset ID；保存的原始SVG仍保留真实图片。旧过大失败请求原样保留，只为未完成页建立精简上下文。
+
+1.7.0默认presentation@14，在templateWorkspace上通过templateThemes启用项目自有设计包。整体设计、原生制作、精修返修、交付方法为@3，资料与大纲保持@1。包资源按任务冻结、按页读取；主题进入图表表格与Office主题，不增加审批或强制逐阶段点击。

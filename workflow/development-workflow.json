@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-02",
   "kind": "delivery-state",
-  "version": "1.6.1",
-  "defaultWorkflow": "presentation@13",
+  "version": "1.7.0",
+  "defaultWorkflow": "presentation@14",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "模板库封面卡片、30张真实内页预览、总览切换及内容策划模板入口完成；制作链路沿用1.6.0",
+  "productState": "四套设计包、主题原生对象与Office主题、任务资源冻结、指定页原生精修及模板筛选完成，真实模型和范围保持验证通过",
   "tasks": [
     {
       "id": "office-handoff",
@@ -79,6 +79,10 @@
     {
       "id": "template-library-page-preview",
       "status": "completed"
+    },
+    {
+      "id": "themed-template-packs",
+      "status": "completed"
     }
   ],
   "evidence": [
@@ -94,7 +98,11 @@
     "experiments/upstream-studio-20261201/delivery-summary.json",
     "experiments/upstream-studio-20261201/browser-check.json",
     "experiments/template-studio-20261201/delivery-summary.json",
-    "experiments/template-studio-20261201/browser-check.json"
+    "experiments/template-studio-20261201/browser-check.json",
+    "experiments/template-gallery-20261201/browser-check.json",
+    "experiments/themed-studio-20261201/result.json",
+    "experiments/themed-studio-20261201/delivery-summary.json",
+    "experiments/template-packs-20261201/render-summary.json"
   ],
   "limitations": [
     "WPS application not live-tested",

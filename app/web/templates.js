@@ -1,17 +1,26 @@
 "use strict";
 let templateCatalog=[],templatePreview=null,templatePage=0,templateOverview=false,templateLoading=false;
 const templateNames={auto:'由 AI 选择',presentation_core:'通用演示',editorial_bleed:'图文叙事'};
+let templateCatalogRequest;
+function getTemplateCatalog(){
+  if(!templateCatalogRequest)templateCatalogRequest=json(prefix+'/api/template-library').then(value=>{
+    templateCatalog=value.templates;for(const template of templateCatalog)templateNames[template.id]=template.title;
+    drawTemplatePreference();return value;
+  }).catch(error=>{templateCatalogRequest=null;throw error;});
+  return templateCatalogRequest;
+}
 
 function drawTemplatePreference(){
   const id=currentTemplate(),name=templateNames[id]||templateNames.auto;
   el('template-preference').textContent='下次制作：'+name;
   el('outline-template-name').textContent=name;
+  document.querySelector('.design-picker').hidden=templateCatalog.some(template=>template.id===id&&template.kind==='design');
   for(const button of document.querySelectorAll('[data-template-id]')){
     const selected=button.dataset.templateId===id;
-    button.textContent=selected?'已选择':'使用这套版式';button.setAttribute('aria-pressed',String(selected));
+    button.textContent=selected?'已选择':'使用此模板';button.setAttribute('aria-pressed',String(selected));
     button.closest('.template-entry')?.classList.toggle('is-selected',selected);
   }
-  if(templatePreview)el('template-preview-use').textContent=id===templatePreview.id?'已选择这套版式':'使用这套版式';
+  if(templatePreview)el('template-preview-use').textContent=id===templatePreview.id?'已选择此模板':'使用此模板';
 }
 
 function chooseTemplate(id){
@@ -48,11 +57,12 @@ function openTemplatePreview(template){
 async function loadTemplateLibrary(){
   drawTemplatePreference();const target=el('template-library');if(target.childElementCount||templateLoading)return;
   templateLoading=true;try{
-    const value=await json(prefix+'/api/template-library');templateCatalog=value.templates;
-    el('template-library-count').textContent=templateCatalog.length+' 套版式系统 · '+templateCatalog.reduce((n,t)=>n+t.pages,0)+' 种布局';
+    await getTemplateCatalog();const designs=templateCatalog.filter(t=>t.kind==='design').length;
+    el('template-library-count').textContent=designs+' 套设计模板 · '+(templateCatalog.length-designs)+' 套结构版式';
     for(const template of templateCatalog){
       const row=node('article',undefined,'template-entry'),heading=node('div',undefined,'template-heading'),title=node('div');
-      title.append(node('span','结构版式 · 16:9','template-kind'),node('h3',template.title),node('p',template.pages+' 种布局 · 原生可编辑'));
+      row.dataset.kind=template.kind;row.dataset.search=[template.title,template.description,...(template.categories||[])].join(' ').toLowerCase();
+      title.append(node('span',(template.kind==='design'?(template.categories||[]).join(' / '):'结构版式')+' · 16:9','template-kind'),node('h3',template.title),node('p',template.pages+(template.kind==='design'?' 页完整样稿':' 种布局')+' · 原生可编辑'));
       heading.append(title);const preview=node('button',undefined,'template-cover');preview.type='button';
       preview.setAttribute('aria-label','预览'+template.title+'的封面和全部版式');
       const image=node('img');image.src=prefix+template.cover;image.alt=template.title+'的 PowerPoint 实际封面';image.loading='lazy';
@@ -62,9 +72,17 @@ async function loadTemplateLibrary(){
       const download=node('a','下载 PPTX','text-link');download.href=prefix+template.download;
       actions.append(choose,download);row.append(heading,preview,actions);target.append(row);
     }
-    drawTemplatePreference();el('template-status').textContent='当前收录的是结构版式，成套主题设计仍需补充。预览与下载来自同一份 PowerPoint；选择用于下次制作，当前文稿保持不变。';
+    drawTemplatePreference();filterTemplateLibrary();el('template-status').textContent='设计模板的配色、字体、原生图表与母版共同用于制作和精修。预览与下载来自同一份 PowerPoint；样稿内容仅作设计演示，当前文稿保持不变。';
   }catch(error){el('template-status').textContent=error.message;}finally{templateLoading=false;}
 }
+
+function filterTemplateLibrary(){
+  const query=el('template-search').value.trim().toLowerCase(),kind=document.querySelector('[data-template-filter][aria-pressed="true"]').dataset.templateFilter;let count=0;
+  for(const row of el('template-library').children){row.hidden=!!((kind!=='all'&&row.dataset.kind!==kind)||(query&&!row.dataset.search.includes(query)));if(!row.hidden)count++;}
+  el('template-filter-status').textContent=count?'显示 '+count+' 套模板':'没有匹配的模板，可更换关键词。';
+}
+el('template-search').addEventListener('input',filterTemplateLibrary);
+for(const button of document.querySelectorAll('[data-template-filter]'))button.addEventListener('click',()=>{for(const other of document.querySelectorAll('[data-template-filter]'))other.setAttribute('aria-pressed',String(other===button));filterTemplateLibrary();});
 
 el('template-auto').addEventListener('click',()=>chooseTemplate('auto'));
 el('outline-template-browse').addEventListener('click',()=>openSettings('templates'));
@@ -79,3 +97,4 @@ el('template-preview-dialog').addEventListener('keydown',event=>{
   if(next>=0&&next<templatePreview.slides.length){event.preventDefault();templatePage=next;drawTemplatePage();}
 });
 drawTemplatePreference();
+getTemplateCatalog().catch(error=>{el('template-status').textContent=error.message;});

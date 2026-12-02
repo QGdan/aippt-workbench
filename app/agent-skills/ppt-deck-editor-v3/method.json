@@ -1,0 +1,14 @@
+{
+  "stage": "refinement",
+  "inputs": [
+    "本次大纲与事实来源、冻结模板包及整稿设计上下文"
+  ],
+  "outputs": [
+    "结合全稿缩略图和实际页图诊断，允许针对性重做构图。"
+  ],
+  "references": [
+    "visual-review.md",
+    "executor-base.md",
+    "native-shape-authoring.md"
+  ]
+}

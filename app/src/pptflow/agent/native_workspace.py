@@ -9,6 +9,7 @@ from lxml import etree as E
 from pydantic import Field
 from ..contracts import Model,Id,Box,contained
 from ..runtime import APP,run,write_json
+from ..template_library import prototype as template_svg
 
 VENDOR=APP/'vendor/ppt-master'
 SVG='http://www.w3.org/2000/svg'
@@ -41,16 +42,16 @@ def object_catalog():
     return dict(icons=icons,presets=presets)
 
 
-def template_contract(path):
-    root=xml(contained(VENDOR,path).read_text(encoding='utf-8'))
+def template_contract(path,prototype_svg=None):
+    root=xml(prototype_svg if prototype_svg is not None else template_svg(path))
     return dict(identity={k:v for k,v in root.attrib.items() if k.startswith('data-pptx-')},
         slots=[dict(id=e.get('id'),type=e.get('data-pptx-placeholder'),bounds=e.get('data-pptx-bounds'),carrierTag=E.QName(next(c for c in e if c.get('data-pptx-carrier')=='true')).localname) for e in root if e.get('data-pptx-placeholder')])
 
 
-def apply_template(svg,path):
+def apply_template(svg,path,prototype_svg=None,theme=None):
     """Keep actual fixed layers and slot identities; page content remains native."""
-    authored=xml(svg);prototype=xml(contained(VENDOR,path).read_text(encoding='utf-8'))
-    contract=template_contract(path)
+    authored=xml(svg);prototype=xml(prototype_svg if prototype_svg is not None else template_svg(path))
+    contract=template_contract(path,prototype_svg)
     groups={e.get('id'):e for e in authored if e.get('data-pptx-placeholder')}
     expected={s['id'] for s in contract['slots']}
     if set(groups)!=expected:raise ValueError('模板槽位必须完整且匹配：'+', '.join(sorted(expected)))
@@ -68,7 +69,19 @@ def apply_template(svg,path):
             carriers=[e for e in element if e.get('data-pptx-carrier')=='true']
             wanted=next(s for s in contract['slots'] if s['id']==element.get('id'))
             if len(carriers)!=1 or E.QName(carriers[0]).localname!=wanted['carrierTag']:raise ValueError('模板槽位应有一个匹配的原生carrier：'+wanted['id'])
+        if theme:
+            carrier=next((e for e in prototype if e.get('id')==element.get('id')),None)
+            font=None
+            if carrier is not None:
+                text=next((e for e in carrier if E.QName(e).localname=='text'),None)
+                if text is not None:font=text.get('font-family')
+            for node in element.iter():
+                if E.QName(node).localname in ('text','tspan'):
+                    inherited=next((parent.get('font-family') for parent in node.iterancestors() if parent.get('font-family')),None)
+                    requested=(font or node.get('font-family') or inherited or '').split(',')[0].strip(' "\'')
+                    node.set('font-family',requested if requested in theme['typography'].values() else theme['typography']['body'])
         root.append(element)
+    if theme:root.set('font-family',theme['typography']['body'])
     text=''.join(root.itertext())
     if '{{' in text:raise ValueError('模板占位文字尚未替换')
     return E.tostring(root,encoding='unicode')
@@ -90,34 +103,39 @@ def element(parent,name,**attributes):
     return E.SubElement(parent,tag(name),{k.replace('_','-'):str(v) for k,v in attributes.items()})
 
 
-def data_object(item,data):
+def data_object(item,data,theme=None):
     b=item.box;x,y,w,h=b.x,b.y,b.w,b.h
     if min(w,h)<80:raise ValueError('数据对象的显示区域过小')
     root=E.Element(tag('g'),id=item.id,nsmap={None:SVG});root.set('data-pptx-bounds',f'{x} {y} {w} {h}');root.set('data-pptx-replace-with',item.kind)
     root.set('data-pptx-native-authority','json')
+    colors=theme['colors'] if theme else dict(paper='#FFFFFF',surface='#FFFFFF',ink='#193746',muted='#91A4AE',line='#CBD5E1',soft='#E2E8F0',accent=item.fill,secondary='#91B1C7',tertiary='#C89036',inverse='#FFFFFF')
+    font=theme['typography']['body'] if theme else 'Microsoft YaHei';size=24 if theme else 20
+    series_colors=[colors[k] for k in ('accent','secondary','tertiary')]
     if item.kind=='table':
         def display(value):return str(int(value)) if float(value).is_integer() else str(value)
         period=[str(data['period'])] if item.includePeriod and data.get('period') else []
         rows=[[str(category),*[display(s['values'][i]) for s in data['series']],*period] for i,category in enumerate(data['categories'])]
         headers=[item.categoryLabel or data.get('categoryLabel') or '类别']+[s['name'] for s in data['series']]+(['报告期'] if period else [])
-        metadata=dict(schema='ppt-master.semantic-table.v2',name=item.id,x=x,y=y,width=w,height=h,strict_grid=True,columns=[dict(text=v) for v in headers],rows=rows,style=dict(font_family='Microsoft YaHei',font_size=20,header_font_size=20,header_fill='#E2E8F0',header_text='#193746',body_fill='#FFFFFF',body_text='#193746',border_color='#CBD5E1',border_width=1))
+        metadata=dict(schema='ppt-master.semantic-table.v2',name=item.id,x=x,y=y,width=w,height=h,strict_grid=True,columns=[dict(text=v) for v in headers],rows=rows,style=dict(font_family=font,font_size=size,header_font_size=size,header_fill=colors['accent'] if theme else colors['soft'],header_text=colors['inverse'] if theme else colors['ink'],body_fill=colors['surface'],body_text=colors['ink'],border_color=colors['line'],border_width=1))
         metadata['columns']=[dict(text=v,align='r' if c else 'l') for c,v in enumerate(headers)]
         metadata['rows']=[[dict(text=v,align='r' if c else 'l') for c,v in enumerate(row)] for row in rows]
         cells=[headers,*rows];cw=w/len(cells[0]);rh=h/len(cells)
         for r,row in enumerate(cells):
             for c,value in enumerate(row):
-                element(root,'rect',x=x+c*cw,y=y+r*rh,width=cw,height=rh,fill='#E2E8F0' if r==0 else '#FFFFFF',stroke='#CBD5E1')
-                node=element(root,'text',x=x+(c+1)*cw-12 if c else x+12,y=y+r*rh+rh*.6,font_size=20,font_family='Microsoft YaHei',text_anchor='end' if c else 'start',fill='#193746');node.text=value
+                element(root,'rect',x=x+c*cw,y=y+r*rh,width=cw,height=rh,fill=metadata['style']['header_fill'] if r==0 else colors['surface'],stroke=colors['line'])
+                node=element(root,'text',x=x+(c+1)*cw-12 if c else x+12,y=y+r*rh+rh*.6,font_size=size,font_family=font,text_anchor='end' if c else 'start',fill=metadata['style']['header_text'] if r==0 else colors['ink']);node.text=value
     else:
         values=[v for s in data['series'] for v in s['values']]
-        metadata=dict(name=item.id,x=x,y=y,width=w,height=h,type=item.chartType,categories=data['categories'],series=data['series'],show_legend=True,legend_position='bottom',style=dict(colors=[item.fill,'#91B1C7','#C89036'],font_family='Microsoft YaHei',font_size=18,text_color='#193746'))
+        style=dict(colors=series_colors,font_family=font,font_size=20 if theme else 18,text_color=colors['ink'])
+        if theme:style.update(chart_area_fill=colors['surface'],plot_area_fill=colors['surface'],grid_color=colors['line'],axis_color=colors['line'])
+        metadata=dict(name=item.id,x=x,y=y,width=w,height=h,type=item.chartType,categories=data['categories'],series=data['series'],show_legend=True,legend_position='top' if theme else 'bottom',style=style)
         metadata['data_labels']=dict(show_value=True,font_size=22,number_format='General') if item.showValues else False
         if item.majorUnit:metadata['axes']=dict(value=dict(major_unit=item.majorUnit))
         if item.axisTitle:metadata['axis_titles']=dict(value=item.axisTitle)
         minimum=min(0,min(values));maximum=max(max(values),1);left=x+44;top=y+30;plotw=w-64;ploth=h-100;count=len(data['categories']);series_count=len(data['series']);baseline=top+ploth-(0-minimum)/(maximum-minimum)*ploth
-        element(root,'line',x1=left,y1=baseline,x2=left+plotw,y2=baseline,stroke='#91A4AE')
+        element(root,'line',x1=left,y1=baseline,x2=left+plotw,y2=baseline,stroke=colors['muted'])
         for series_index,series in enumerate(data['series']):
-            color=[item.fill,'#91B1C7','#C89036'][series_index%3];points=[]
+            color=series_colors[series_index%len(series_colors)];points=[]
             for i,value in enumerate(series['values']):
                 px=left+(i+.5)*plotw/count;py=top+ploth-(value-minimum)/(maximum-minimum)*ploth
                 if item.chartType=='column':
@@ -125,14 +143,14 @@ def data_object(item,data):
                 else:points.append(f'{px},{py}');element(root,'circle',cx=px,cy=py,r=4,fill=color)
             if points:element(root,'polyline',points=' '.join(points),fill='none',stroke=color,stroke_width=3)
         for i,category in enumerate(data['categories']):
-            node=element(root,'text',x=left+(i+.5)*plotw/count,y=top+ploth+28,text_anchor='middle',font_size=18,font_family='Microsoft YaHei',fill='#193746');node.text=category
+            node=element(root,'text',x=left+(i+.5)*plotw/count,y=top+ploth+28,text_anchor='middle',font_size=18,font_family=font,fill=colors['ink']);node.text=category
         for i,series in enumerate(data['series']):
-            node=element(root,'text',x=x+20+i*w/series_count,y=y+h-10,font_size=18,font_family='Microsoft YaHei',fill='#193746');node.text=series['name']
+            node=element(root,'text',x=x+20+i*w/series_count,y=y+h-10,font_size=18,font_family=font,fill=colors['ink']);node.text=series['name']
     node=E.Element(tag('metadata'),type='application/json');node.text=json.dumps(metadata,ensure_ascii=False);root.insert(0,node)
     return root
 
 
-def materialize_objects(svg,requests,datasets,folder,config):
+def materialize_objects(svg,requests,datasets,folder,config,theme=None):
     root=xml(svg);known={d['datasetId']:d for d in datasets};receipts=[]
     if len({item.id for item in requests})!=len(requests):raise ValueError('原生对象请求ID应唯一')
     for item in requests:
@@ -155,7 +173,7 @@ def materialize_objects(svg,requests,datasets,folder,config):
                     if v=='currentColor':e.set(k,item.fill)
         else:
             if item.dataRef not in known:raise ValueError('图表或表格必须引用已有数据集：'+item.dataRef)
-            node=data_object(item,known[item.dataRef])
+            node=data_object(item,known[item.dataRef],theme)
         if marker.get('data-pptx-carrier'):node.set('data-pptx-carrier','true')
         marker.getparent().replace(marker,node);receipts.append(dict(id=item.id,kind=item.kind,dataRef=item.dataRef or None,resource=item.preset or item.icon or None))
     if root.xpath('//*[@data-workbench-object]'):raise ValueError('存在未实现的原生对象标记')

@@ -1,5 +1,5 @@
 """Registered presentation tools shared by direct and skill-driven agents."""
-from dataclasses import dataclass
+from dataclasses import dataclass,replace
 from pathlib import Path
 from .production import studio_enabled
 from typing import Annotated, Any, Callable, Literal
@@ -148,6 +148,14 @@ def create_deck(ctx, action):
 
 
 def revise_slide(ctx, action):
+    if ctx.request.reviewSlides and action.slideId not in ctx.request.reviewSlides:raise ValueError('本次只修改用户指定的页面')
+    from .production import upstream_enabled
+    if upstream_enabled(ctx.metadata):
+        from .upstream_studio import source_snapshot,studio
+        source=source_snapshot(ctx)
+        if source and source.get('templatePack'):
+            request=ctx.request.model_copy(update=dict(mode='improve',reviewSlides=[action.slideId],goal=ctx.request.goal+'\n本次指定页修改：'+action.instruction))
+            return studio(replace(ctx,request=request),source,revisions={action.slideId:action.instruction})
     canvas = ctx.spec['deck']['canvas']
     edit = dict(slideId=action.slideId, region=dict(x=0, y=0, w=canvas['widthPt'], h=canvas['heightPt']), instruction=action.instruction)
     model_dir = ctx.folder / 'revise'

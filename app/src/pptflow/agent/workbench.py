@@ -108,9 +108,12 @@ class PersistentTasks:
             if action == 'agent' and request.workflowRef:
                 from .skills import load_bundle
                 metadata.update(decisionDriver='json-skills-v1', skillBundle=load_bundle(request.workflowRef).model_dump(mode='json'))
-                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13'):
+                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13','presentation@14'):
                     from .stage_methods import production_bundle
                     metadata['skillBundle']=production_bundle(request.workflowRef)
+                if metadata['skillBundle']['workflow'].get('templateThemes') and request.mode=='create':
+                    from ..template_library import snapshot
+                    metadata['templatePackages']=snapshot(request.templateId)
             if action=='ai-apply':
                 proposal=self.proposal
                 if not proposal or proposal['token']!=token or json.loads(data).get('id')!=proposal['id']:

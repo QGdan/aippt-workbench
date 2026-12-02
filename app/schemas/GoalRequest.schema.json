@@ -154,11 +154,7 @@
     },
     "templateId": {
       "default": "auto",
-      "enum": [
-        "auto",
-        "presentation_core",
-        "editorial_bleed"
-      ],
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$",
       "title": "Templateid",
       "type": "string"
     },

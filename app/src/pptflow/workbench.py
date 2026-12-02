@@ -123,7 +123,7 @@ class Workbench(PersistentTasks):
             proposal = None
         from .editor import history_state
         from .agent.progress import execution_state
-        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@13'),editorHistory=history_state(self.root),
+        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@14'),editorHistory=history_state(self.root),
                     execution=execution_state(self.store,self.root,job['id']) if job else None,
                     officeSource=data.get('officeSource'),sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
                     catalog=catalog_ref, build=build, job=job, proposal=proposal,
@@ -373,7 +373,8 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     from .agent.upstream_studio import resource_catalog
                     return self.respond(200,dict(styles=summary(),upstream=resource_catalog()))
                 if path=='/api/template-library':
-                    return self.respond(200,read_json(WEB/'template-library/catalog.json'))
+                    from .template_library import catalog as template_catalog
+                    return self.respond(200,template_catalog())
                 skill_match=re.fullmatch(r'/api/agent/skills/([A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*)',path)
                 if skill_match:
                     from .agent.inspection import skill_detail
@@ -404,6 +405,10 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     if file.suffix=='.pptx':name=file.name
                 elif re.fullmatch(r'/template-library/(presentation_core|editorial_bleed)/[0-9]{2}\.jpg',path):
                     file=WEB/path.lstrip('/')
+                elif re.fullmatch(r'/template-library/[a-z][a-z0-9-]{0,63}/(?:[0-9]{2}\.jpg|overview\.png|template\.pptx)',path):
+                    from .template_library import public_file
+                    file=public_file(path)
+                    if file.suffix=='.pptx':name=file.name
                 elif image_match:
                     file,expected=active.generated_image(*image_match.groups())
                     if sha256(file)!=expected:raise ValueError('生成图片已改变')

@@ -3,8 +3,8 @@
   "workflow": {
     "schemaVersion": 1,
     "workflowId": "presentation",
-    "revision": 13,
-    "title": "模板工作区与原生视觉工具",
+    "revision": 14,
+    "title": "成套设计模板与主题制作",
     "guidance": "五个连贯阶段，按需求进入。共享整稿视觉计划，使用完整上游制作资源，自动看图重设计与返修，不要求人工审批。",
     "productionProfile": "ppt-master",
     "stages": [
@@ -19,32 +19,33 @@
         "stageId": "design",
         "goal": "建立整稿视觉计划，选择上游视觉方法、模板参考和素材。",
         "skills": [
-          "ppt-art-director@2"
+          "ppt-art-director@3"
         ]
       },
       {
         "stageId": "production",
         "goal": "调用PPT-master官方SVG到DrawingML链路制作可编辑页面。",
         "skills": [
-          "ppt-upstream-author@2"
+          "ppt-upstream-author@3"
         ]
       },
       {
         "stageId": "refinement",
         "goal": "结合全稿缩略图和实际页图诊断，允许针对性重做构图。",
         "skills": [
-          "ppt-deck-editor@2"
+          "ppt-deck-editor@3"
         ]
       },
       {
         "stageId": "delivery",
         "goal": "导出PPTX/PDF，支持PowerPoint/WPS修改后继续AI改稿。",
         "skills": [
-          "ppt-deliver@2"
+          "ppt-deliver@3"
         ]
       }
     ],
-    "templateWorkspace": true
+    "templateWorkspace": true,
+    "templateThemes": true
   },
   "skills": [
     {
@@ -53,22 +54,22 @@
       "status": "active"
     },
     {
-      "ref": "ppt-art-director@2",
+      "ref": "ppt-art-director@3",
       "title": "整体设计",
       "status": "active"
     },
     {
-      "ref": "ppt-upstream-author@2",
+      "ref": "ppt-upstream-author@3",
       "title": "原生制作",
       "status": "active"
     },
     {
-      "ref": "ppt-deck-editor@2",
+      "ref": "ppt-deck-editor@3",
       "title": "精修返修",
       "status": "active"
     },
     {
-      "ref": "ppt-deliver@2",
+      "ref": "ppt-deliver@3",
       "title": "交付与桌面往返",
       "status": "active"
     }
