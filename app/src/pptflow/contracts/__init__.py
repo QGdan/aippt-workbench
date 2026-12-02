@@ -137,6 +137,7 @@ class DataSeries(Model):
 class Dataset(Model):
     datasetId: Id
     categories: list[str] = Field(min_length=1)
+    categoryLabel: str | None = Field(default=None,exclude_if=lambda value:value is None)
     series: list[DataSeries] = Field(min_length=1)
     unit: str
     period: str | None = None

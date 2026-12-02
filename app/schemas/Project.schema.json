@@ -572,6 +572,18 @@
           "title": "Categories",
           "type": "array"
         },
+        "categoryLabel": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Categorylabel"
+        },
         "series": {
           "items": {
             "$ref": "#/$defs/DataSeries"

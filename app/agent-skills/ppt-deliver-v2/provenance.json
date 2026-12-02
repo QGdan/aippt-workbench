@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/hugohe3/ppt-master",
+  "commit": "ecc52633e52b010b42cc74264500d5b8aadf170b",
+  "license": "MIT",
+  "adapted": true,
+  "sources": [
+    "references/executor-structured.md",
+    "references/executor-notes.md"
+  ],
+  "runtime": "app/src/pptflow/agent/native_workspace.py",
+  "methodRevision": 2
+}

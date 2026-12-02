@@ -4,7 +4,7 @@ import hashlib,json,os,posixpath,re,subprocess,sys,tempfile,time,urllib.request,
 
 
 def main():
-    root=Path(__file__).resolve().parents[1];release=root/'dist/aippt-workbench-1.5.0'
+    root=Path(__file__).resolve().parents[1];release=root/'dist/aippt-workbench-1.6.0'
     manifest=json.loads((release/'manifest.json').read_text(encoding='utf-8'))
     archive=release/manifest['archive'];assert hashlib.sha256(archive.read_bytes()).hexdigest()==manifest['sha256']
     (root/'tmp').mkdir(exist_ok=True);destination=Path(tempfile.mkdtemp(prefix='release-check-',dir=root/'tmp'))
@@ -27,12 +27,13 @@ from pptflow.compiler import build_project
 from pptflow.preview import preview_project
 from pptflow.agent.skills import load_bundle
 root=Path('examples/workbench');config=runtime()
-assert len(load_bundle('presentation@12').skills)==5
+assert len(load_bundle('presentation@13').skills)==5
+assert load_bundle('presentation@13').workflow.templateWorkspace
 built=build_project(root,config);preview_project(root,config,built['buildId'])
 print(json.dumps(dict(status='passed',buildId=built['buildId'])))
 """
     built=subprocess.run([sys.executable,'-X','utf8','-c',code],cwd=destination,env=environment,capture_output=True,text=True,encoding='utf-8',check=True)
-    subprocess.run([sys.executable,'-X','utf8','-m','unittest','discover','-s','app/tests','-p','test_upstream_studio.py'],cwd=destination,env=environment,capture_output=True,text=True,encoding='utf-8',check=True)
+    subprocess.run([sys.executable,'-X','utf8','-m','unittest','discover','-s','app/tests','-p','test_native_workspace.py'],cwd=destination,env=environment,capture_output=True,text=True,encoding='utf-8',check=True)
     service=subprocess.Popen([sys.executable,'-X','utf8','-m','pptflow','serve','--project',str(destination/'examples/workbench'),'--port','8081'],cwd=destination,env=environment,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
     try:
         for _ in range(50):
@@ -43,9 +44,9 @@ print(json.dumps(dict(status='passed',buildId=built['buildId'])))
                 if service.poll() is not None:raise RuntimeError(service.stderr.read().decode('utf-8','replace'))
                 time.sleep(.2)
         else:raise RuntimeError('Extracted source server did not start')
-        assert state['workflowRef']=='presentation@12' and state['build']['current'] and not state['model']['ready']
+        assert state['workflowRef']=='presentation@13' and state['build']['current'] and not state['model']['ready']
         assert not state['sources']
-        for name in ['outline.js','desktop.js','progress.js','style.css','design-library/cobalt.png','design-library/presentation-core.pptx']:
+        for name in ['outline.js','desktop.js','progress.js','style.css','template-library/presentation_core.png','template-library/editorial_bleed.pptx','api/template-library']:
             with urllib.request.urlopen('http://127.0.0.1:8081/'+name) as response:assert response.status==200
     finally:
         service.terminate();service.wait(timeout=10)

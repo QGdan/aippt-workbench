@@ -1,6 +1,6 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本1.5.0 · 2026-12-01 · 当前交付
+版本1.6.0 · 2026-12-01 · 当前交付
 
 ## 1. 产品与架构
 
@@ -12,19 +12,19 @@
 
 上游[hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)固定提交ecc52633e52b010b42cc74264500d5b8aadf170b，完整Skill目录放在app/vendor/ppt-master，包括参考、模板、图形、制作脚本及其许可。vendor-lock.json记录提交和下载包SHA256。旧方法快照保留在agent-skills/upstream/ppt-master，供旧任务恢复。
 
-agent/upstream_studio.py是当前制作适配器。它直接调用官方svg_quality_checker.py、svg_to_pptx.py，将设计SVG转换为可编辑的原生DrawingML。Quick Generate模式省去人工确认文件，不绕过导出器实际要求的SVG契约。模板样稿通过官方template_preview_pptx.py生成，包含20页、一个母版、20个版式。模板资源参与设计参考，当前不自动套用任意外部品牌PPTX。
+agent/upstream_studio.py是当前制作适配器。它直接调用官方svg_quality_checker.py、svg_to_pptx.py，将设计SVG转换为可编辑的原生DrawingML。Quick Generate模式省去人工确认文件，不绕过导出器实际要求的SVG契约。模板样稿通过官方template_preview_pptx.py生成，包含两套共30页及其真实母版和版式。当前工作流将所选原型的固定层、母版、版式与槽位作为实际输出契约。两套30种16:9版式提供总览与下载；任意外部品牌PPTX自动套版仍需专门适配。
 
 ## 3. 五阶段方法
 
-默认presentation@12，productionProfile=ppt-master；早期工作流保留原方法恢复，不原地替换。
+默认presentation@13，productionProfile=ppt-master；早期工作流保留原方法恢复，不原地替换。
 
 | 阶段 | 核心Skill | 产物 |
 | --- | --- | --- |
 | planning | ppt-content-plan@1 | 资料定位、叙事和对话大纲 |
-| design | ppt-art-director@1 | 整稿视觉计划、逐页构图与素材需求 |
-| production | ppt-upstream-author@1 | 逐页设计SVG、原生PPTX和对象映射 |
-| refinement | ppt-deck-editor@1 | 全稿视觉诊断、针对性重设计与复查 |
-| delivery | ppt-deliver@1 | PPTX/PDF、实际页图及桌面往返 |
+| design | ppt-art-director@2 | 整稿视觉计划、逐页构图与素材需求 |
+| production | ppt-upstream-author@2 | 逐页设计SVG、原生PPTX和对象映射 |
+| refinement | ppt-deck-editor@2 | 全稿视觉诊断、针对性重设计与复查 |
+| delivery | ppt-deliver@2 | PPTX/PDF、实际页图及桌面往返 |
 
 五个核心方法并不要求固定顺序逐项执行。详细executor-base、native-shape-authoring、当前visual-style等完整参考直接进入本页上下文，图片和数据方法按需要加载。驱动器不反复携带所有专业文件；制作上下文与模型请求独立保存。个人Codex Skill与平台运行时方法分开管理。
 
@@ -46,7 +46,7 @@ outline-create 把相关阶段方法、资料块定位、主题与页数交给�
 
 生成请求携带outlineRevision，冻结所选大纲；直接Agent制作没有大纲时，使用同一内容规划模块自动起草并保存版本。StudioDirection包含自由配色、字体角色、跨页motif，以及逐页visualBlueprint、信息关系、上游模板路径和imagePrompt。设计不局限于三套配色或13个旧预设，用户明确颜色偏好仍进入设计要求。
 
-逐页模型读取完整设计计划、完整大纲、当前页材料、实际模板SVG、此前页面设计源，以及完整上游专业参考。输出完整1280×720 SVG，可自由组织整张画布；文字、路径、渐变、原生形状和独立图片参与构图，不再锁定正文y=174..488pt。重要事实、原标题、来源和限定保留，讲稿沿用大纲。已有图片通过真实asset ID解析并内嵌；生图需求调用工作台独立生图连接，不让模型虚构本地路径。
+逐页模型读取完整设计计划、完整大纲、当前页材料、实际模板SVG、此前页面设计源，以及完整上游专业参考。输出完整1280×720 SVG，按选定模板契约组织页面，或选择空白布局自由组织整张画布；文字、路径、渐变、原生形状和独立图片参与构图，不再锁定正文y=174..488pt。重要事实、原标题、来源和限定保留，讲稿沿用大纲。已有图片通过真实asset ID解析并内嵌；生图需求调用工作台独立生图连接，不让模型虚构本地路径。
 
 每页执行XML与外部资源检查、官方SVG契约检查；格式问题把实际错误反馈模型修正，不影响已成功页。官方整稿转换生成原生PPTX，office_bridge.import_pptx以稳定slideId/title/notes建立可映射对象，复杂对象仍保存在不可变PPTX。PptxGenJS和旧规划器保留给历史工作流及已有对象编辑。
 
@@ -106,7 +106,7 @@ reviewSlides只限制本次诊断与重设计页，其他页复用已有SVG。up
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包 dist/aippt-workbench-1.5.0/aippt-workbench-1.5.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包 dist/aippt-workbench-1.6.0/aippt-workbench-1.6.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
@@ -121,3 +121,15 @@ WPS通过标准PPTX导入导出和默认文件关联支持，具体版本、插�
 本轮同资料真实对照、实际PPTX和页图在experiments/upstream-studio-20261201；摘要随源码包提供。验证脚本使用网页已配置模型，不读取凭据。导出集成测试核对原生文字、自由轮廓、分组、稳定页ID、讲稿和过期设计源失效。内容聊天与Office往返做针对性回归；不默认增加全量测试或独立审批。
 
 上游动画、旁白和视频脚本已随固定版本保留，但尚未接入默认网页业务流程；库中存在不等于全部功能已实测。WPS本体与任意第三方插件未验证；新机器安装检查与本机复用依赖的包检查分开记录。完整旧版说明在archive/workbench-1.4.0-20261201。
+
+## 15. 1.6模板库与原生数据工具
+
+WorkflowSpec.templateWorkspace声明结构化制作策略，GoalRequest.templateId可为auto、presentation_core、editorial_bleed。五阶段保持，四个制作相关Skill升级为@2；旧工作流与冻结方法保留。GET /api/template-library返回实际总览图与PPTX下载；/template-library/<id>.png|pptx提供资源。选择存在浏览器项目偏好中，由内容策划生成请求提交，已有文稿保持。
+
+native_workspace.apply_template保留原型Master/Layout固定层和完整槽位身份。模型填原生carrier内容，普通页面可选空白布局自由编排。nativeObjects为制作模型的结构化工具请求，preset调用官方preset_shape_svg，icon解析真实SVG为原生路径分组，chart/table从已登记dataset生成官方原生对象协议。图表支持数据标签、轴标题、主刻度及负值；表格保持源分类名、数值和报告期，数值右对齐。实际导出启用native-charts-and-tables，图表有内嵌可编辑数据工作簿。
+
+data_mapping先让模型选原始单元格范围，再由程序读取数值；单位来自真实列标题，全局报告期要求选中行共享同一列值。不计算公式或暗中聚合重复分类。源定位、单位、合成属性随数据保留，生成的原生图表可重新绑定原数据集。
+
+前页设计上下文保留SVG几何与资源ID，去除文字通道中的图片Base64；实际图片仍保留在设计源和PPTX。实测中暴露的约1.53MB请求因此降至约143KB，原始失败记录保留，封面及图片缓存复用。生图调用使用网页当前独立连接。
+
+模板总览由官方模板预览导出和实际PowerPoint导图生成，抽象示例图片附生成来源。业务验证使用网页真实模型及明确标注的合成演示CSV，不把演示数据当真实经营结果。模板总览与生成PPT分别核对，未接动画或旁白。

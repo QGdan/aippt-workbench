@@ -30,6 +30,7 @@ class GoalRequest(Model):
     automatic: bool = False
     outlineRevision: int | None = Field(default=None,ge=1)
     designStyle: Literal['auto','cobalt','clay','forest'] = 'auto'
+    templateId: Literal['auto','presentation_core','editorial_bleed'] = Field(default='auto',exclude_if=lambda value:value=='auto')
     reviewSlides: list[Id] | None = Field(default=None,min_length=1,max_length=80,exclude_if=lambda value:value is None)
 
     @model_validator(mode='after')

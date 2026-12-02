@@ -17,7 +17,7 @@ def rgb(color,fallback):
     except (ValueError,AttributeError,TypeError):return fallback
 
 
-def import_pptx(root,file,filename,*,page_identity=None):
+def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None):
     root=Path(root);file=Path(file)
     with project_lock(root):
         before=read_json(root/'project.json');candidate=deepcopy(before)
@@ -68,10 +68,15 @@ def import_pptx(root,file,filename,*,page_identity=None):
                             chart=shape.chart;data_id=slide_id+'_'+ident
                             data=dict(datasetId=data_id,categories=[str(c.label) for c in chart.plots[0].categories],series=[dict(name=s.name,values=[float(v) for v in s.values]) for s in chart.series],unit='',synthetic=False,sourceRefs=[dict(sourceId=source_id,pageIndex=index)])
                             from .contracts import Dataset
-                            data=Dataset.model_validate(data).model_dump(mode='json');candidate['datasets']=[d for d in candidate['datasets'] if d['datasetId']!=data_id]+[data]
+                            binding=(dataset_bindings or {}).get(slide_id,{}).get(shape.name)
+                            original=next((d for d in candidate['datasets'] if d['datasetId']==binding),None)
+                            if original and original['categories']==data['categories'] and original['series']==data['series']:
+                                data_id=binding
+                            else:
+                                data=Dataset.model_validate(data).model_dump(mode='json');candidate['datasets']=[d for d in candidate['datasets'] if d['datasetId']!=data_id]+[data]
                             element.update(type='chart',chartType='line' if chart.chart_type in (4,63,64,65,66,67) else 'bar',dataRef=data_id)
                         except (ValueError,AttributeError,TypeError):preserved+=1;continue
-                    elif shape.shape_type==13:
+                    elif shape._element.tag.rsplit('}',1)[-1]=='pic':
                         try:image=shape.image
                         except (ValueError,AttributeError):preserved+=1;continue
                         if image.ext.lower() not in ('png','jpg','jpeg','webp'):preserved+=1;continue

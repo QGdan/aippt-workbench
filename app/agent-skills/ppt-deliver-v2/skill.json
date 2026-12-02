@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deliver",
+  "revision": 2,
+  "title": "交付与桌面往返",
+  "description": "导出PPTX/PDF，支持PowerPoint/WPS修改后继续AI改稿。",
+  "tools": [
+    "build_preview",
+    "inspect_build",
+    "render_office",
+    "read_slide",
+    "revise_slide"
+  ]
+}

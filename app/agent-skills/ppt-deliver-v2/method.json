@@ -1,0 +1,13 @@
+{
+  "stage": "delivery",
+  "inputs": [
+    "当前需求、来源及整稿设计上下文"
+  ],
+  "outputs": [
+    "导出PPTX/PDF，支持PowerPoint/WPS修改后继续AI改稿。"
+  ],
+  "references": [
+    "executor-structured.md",
+    "executor-notes.md"
+  ]
+}

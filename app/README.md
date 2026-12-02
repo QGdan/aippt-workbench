@@ -19,4 +19,4 @@
 
 [操作说明](docs/workbench.md) · [方法接入](docs/lightweight-skills.md)。旧高级任务/问答 API 为历史兼容，不是当前产品操作流程。
 
-当前1.5.0默认presentation@12，核心适配器为src/pptflow/agent/upstream_studio.py。app/vendor/ppt-master保存完整上游制作引擎、模板和许可；五阶段共享设计计划，官方原生导出及实际看图返修。旧编译器和方法保留支持历史任务与对象修改。
+当前1.6.0默认presentation@13，核心适配器为src/pptflow/agent/upstream_studio.py。app/vendor/ppt-master保存完整上游制作引擎、模板和许可；五阶段共享设计计划，官方原生导出及实际看图返修。旧编译器和方法保留支持历史任务与对象修改。

@@ -1,0 +1,70 @@
+"""Let the model select source cells; read every actual value deterministically."""
+from copy import deepcopy
+from pathlib import Path
+from pydantic import Field
+from ..contracts import Model,Id,Dataset,load_project,contained
+from ..runtime import write_json,read_json,sha256
+from ..ingest.tabular import read_tables,numeric
+from ..agent.mutation import commit_project
+
+
+class CellMap(Model):
+    sourceId:Id
+    sheet:str|None=None
+    headerRow:int=Field(default=1,ge=1)
+    firstDataRow:int=Field(ge=2)
+    lastDataRow:int=Field(ge=2)
+    categoryColumn:int=Field(ge=1)
+    valueColumns:list[int]=Field(min_length=1,max_length=12)
+    unit:str=''
+    period:str|None=None
+
+
+class Mappings(Model):
+    datasets:list[CellMap]=Field(default_factory=list,max_length=20)
+
+
+def resolve_map(selection,source,tables,index):
+    from openpyxl.utils.cell import get_column_letter
+    table=next((t for t in tables if t['sheet']==selection.sheet),None)
+    if table is None:raise ValueError('数据映射引用了不存在的工作表')
+    rows=table['rows'];columns=[selection.categoryColumn,*selection.valueColumns]
+    if table['formulas'] or table['mergedCells']:raise ValueError('含公式或合并单元格的表先保留原文，不能自动当作纯数值集')
+    if selection.lastDataRow>len(rows) or selection.firstDataRow>selection.lastDataRow or selection.headerRow>=selection.firstDataRow:raise ValueError('数据行范围不合法')
+    if len(set(columns))!=len(columns) or min(columns)<1 or any(max(columns)>len(row) for row in rows[selection.headerRow-1:selection.lastDataRow]):raise ValueError('数据列范围不合法')
+    selected=rows[selection.firstDataRow-1:selection.lastDataRow];headers=rows[selection.headerRow-1]
+    categories=[str(row[selection.categoryColumn-1] or '') for row in selected]
+    if len(set(categories))!=len(categories) or any(not v.strip() for v in categories):raise ValueError('分类缺失或重复，需要明确的聚合口径')
+    if selection.unit and any(selection.unit not in str(headers[c-1] or '') for c in selection.valueColumns):raise ValueError('单位必须来自实际数值列标题且一致')
+    if selection.period and not any(selection.period==str(v) for row in rows for v in row):raise ValueError('报告期必须来自实际单元格')
+    period_column=next((c for c in range(min(map(len,selected))) if all(str(row[c] or '')==selection.period for row in selected)),None) if selection.period else None
+    if selection.period and period_column is None:raise ValueError('只有选中行共享同一报告期列时才能设置全局报告期；否则使用null')
+    refs=[dict(sourceId=source['sourceId'],sheet=selection.sheet,cell=f'{get_column_letter(c)}{selection.firstDataRow}:{get_column_letter(c)}{selection.lastDataRow}') for c in columns]
+    refs.extend(dict(sourceId=source['sourceId'],sheet=selection.sheet,cell=f'{get_column_letter(c)}{selection.headerRow}') for c in selection.valueColumns)
+    if period_column is not None:refs.append(dict(sourceId=source['sourceId'],sheet=selection.sheet,cell=f'{get_column_letter(period_column+1)}{selection.firstDataRow}:{get_column_letter(period_column+1)}{selection.lastDataRow}'))
+    series=[dict(name=str(headers[c-1]),values=[numeric(row[c-1],get_column_letter(c)+str(selection.firstDataRow+i)) for i,row in enumerate(selected)]) for c in selection.valueColumns]
+    synthetic=any(word in source['origin'] for word in ('演示','合成','synthetic'))
+    return Dataset.model_validate(dict(datasetId='data_'+source['sourceId']+'_'+str(index),categories=categories,categoryLabel=str(headers[selection.categoryColumn-1]),series=series,unit=selection.unit,period=selection.period,synthetic=synthetic,sourceRefs=refs)).model_dump(mode='json')
+
+
+def register(ctx,invoke,folder):
+    sources={s['sourceId']:s for s in ctx.spec['sources'] if Path(s['path']).suffix.lower() in ('.csv','.xlsx')}
+    existing={r['sourceId'] for d in ctx.spec['datasets'] for r in d['sourceRefs']}
+    tables={id:read_tables(contained(ctx.root,s['path'])) for id,s in sources.items() if id not in existing}
+    if not tables:return
+    def candidate():
+        context=dict(goal=ctx.request.goal,tables=tables)
+        value=Mappings.model_validate(invoke(ctx,'Return Mappings JSON selecting usable rectangular numeric datasets from the exact source cells. Use 1-based row/column numbers, retain original sheet names (CSV sheet=null). Category cells must be nonempty and unique. Value columns contain pure numeric values. Units must occur in every selected value-column header; use empty unit when unspecified, never infer. Period may be null; if specified it must exist verbatim in a cell. Skip formula/merged-cell/non-numeric tables rather than invent numbers. Do not return actual data values, only source cell selections.',context,Mappings.model_json_schema(),folder/'model'))
+        datasets=[]
+        for index,mapping in enumerate(value.datasets,1):
+            if mapping.sourceId not in tables:raise ValueError('数据映射只能引用当前源表')
+            datasets.append(resolve_map(mapping,sources[mapping.sourceId],tables[mapping.sourceId],index))
+        write_json(folder/'datasets.json',datasets);return dict(path=str(folder/'datasets.json'))
+    saved=ctx.step('native-data-map','识别真实表格数据与来源单元格',candidate,lambda r:[Path(r['path'])])
+    datasets=read_json(saved['path'])
+    if not datasets:return
+    def publish():
+        spec=load_project(ctx.root).model_dump(mode='json');value=deepcopy(spec);known={d['datasetId'] for d in value['datasets']}
+        value['datasets'].extend(d for d in datasets if d['datasetId'] not in known);value['deck']['revision']+=1
+        result=dict(status='data_registered',datasets=[d['datasetId'] for d in datasets]);commit_project(ctx.root,sha256(ctx.root/'project.json'),value,result=result,update_manifest=True);return result
+    ctx.step('native-data-publish','登记可编辑图表的数据来源',publish,mutates=True)

@@ -62,7 +62,8 @@ function activateView(view, updateURL = true) {
 }
 
 function showSetting(name) {
-  if (!["main", "image", "appearance", "skills", "design"].includes(name)) name = "main";
+  if (!["main", "image", "appearance", "skills", "design", "templates"].includes(name)) name = "main";
+  if(name==='templates'&&typeof loadTemplateLibrary==='function')loadTemplateLibrary();
   if(name==='design'&&typeof loadDesignLibrary==='function')loadDesignLibrary();
   if(name==='skills'&&typeof loadStageSkills==='function')loadStageSkills();
   for (const panel of document.querySelectorAll("[data-settings-panel]")) panel.hidden = panel.dataset.settingsPanel !== name;

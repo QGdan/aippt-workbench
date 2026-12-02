@@ -114,6 +114,11 @@
           "title": "Productionprofile",
           "type": "string"
         },
+        "templateWorkspace": {
+          "default": false,
+          "title": "Templateworkspace",
+          "type": "boolean"
+        },
         "stages": {
           "items": {
             "$ref": "#/$defs/WorkflowStage"

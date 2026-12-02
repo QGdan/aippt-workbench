@@ -53,8 +53,8 @@ async function loadStageSkills(){
 async function loadDesignLibrary(){
   const target=el('design-library');if(target.childElementCount)return;
   try{const response=await json(prefix+'/api/design-library');if(response.upstream){
-    const library=response.upstream,row=node('article',undefined,'design-style-row'),download=node('a','下载20页原生版式参考','text-link');download.href=prefix+library.templateDownload;
-    row.append(node('h3','PPT-master 制作资源'),node('p','自动设计可选用 '+library.visualStyles.length+' 种视觉风格，结合原生图形、模板参考和按需配图自由制作。'),node('small',library.visualStyles.join(' · ')),download,node('p','以下三套是内置参考样页；自动设计不局限于这些配色与构图。'));target.append(row);
+    const library=response.upstream,row=node('article',undefined,'design-style-row'),templates=node('button','打开模板库','secondary');templates.type='button';templates.addEventListener('click',()=>openSettings('templates'));
+    row.append(node('h3','视觉风格'),node('p','自动设计可结合 '+library.visualStyles.length+' 种视觉风格，按内容选择图形与配图。下方三套为参考样页，整套版式总览与下载在模板库查看。'),templates);target.append(row);
   }for(const style of response.styles){
     const row=node('article',undefined,'design-style-row'),image=node('img');image.src=prefix+'/design-library/'+style.id+'.png';image.alt=style.title+'的真实 PowerPoint 样页';image.loading='lazy';
     const download=node('a','下载可编辑样页','text-link');download.href=prefix+'/design-library/'+style.id+'.pptx';
@@ -62,5 +62,19 @@ async function loadDesignLibrary(){
     row.append(preview,node('h3',style.title),node('p',style.description),node('small',style.layouts+' 种原生预设与自由编排 · 封面、论证、对比、流程、数据与收束'),download);target.append(row);
   }}catch(error){target.textContent=error.message;}
 }
+function drawTemplatePreference(){
+  const id=currentTemplate();el('template-preference').textContent='下次制作优先：'+({auto:'由 AI 选择',presentation_core:'通用演示',editorial_bleed:'图文叙事'}[id]||'由 AI 选择');
+  for(const button of document.querySelectorAll('[data-template-id]')){const selected=button.dataset.templateId===id;button.textContent=selected?'已选择':'设为优先模板';button.setAttribute('aria-pressed',String(selected));}
+}
+async function loadTemplateLibrary(){
+  drawTemplatePreference();const target=el('template-library');if(target.childElementCount)return;
+  try{const value=await json(prefix+'/api/template-library');for(const template of value.templates){
+    const row=node('article',undefined,'template-entry'),heading=node('div',undefined,'template-heading'),title=node('div'),actions=node('div',undefined,'template-actions');title.append(node('h3',template.title),node('p',template.pages+' 种版式 · 可编辑母版与版式'));
+    const choose=node('button','设为优先模板','secondary');choose.type='button';choose.dataset.templateId=template.id;choose.addEventListener('click',()=>{localStorage.setItem('ppt-template:'+prefix,template.id);drawTemplatePreference();});
+    const download=node('a','下载 PPTX','text-link');download.href=prefix+template.download;actions.append(choose,download);heading.append(title,actions);
+    const preview=node('a',undefined,'template-overview'),image=node('img');preview.href=prefix+template.overview;preview.target='_blank';preview.rel='noopener';preview.setAttribute('aria-label','打开'+template.title+'的版式总览');image.src=preview.href;image.alt=template.title+'：'+template.pages+'页 PowerPoint 实际版式总览';image.loading='lazy';preview.append(image);row.append(heading,preview);target.append(row);
+  }drawTemplatePreference();el('template-status').textContent='总览来自 PowerPoint 实际导图，图片为 AI 生成示例，制作时替换为本次素材。选择仅用于下次制作，当前文稿不会改变。';}catch(error){el('template-status').textContent=error.message;}
+}
+el('template-auto').addEventListener('click',()=>{localStorage.removeItem('ppt-template:'+prefix);drawTemplatePreference();});
 el('polish-deck').addEventListener('click',async()=>{if(busy)return;if(!state.model.ready){openSettings('main');return;}activateView('tasks');await submit('agent',JSON.stringify({goal:'对当前PPT整稿进行实际看图诊断、针对性精修、返修复查。保留标题、事实、数据、讲稿和页序；先调用build_preview看图精修，不根据文字概览盲改。',mode:'improve',automatic:true,workflowRef:state.workflowRef,maxTurns:8}));});
 el('polish-page').addEventListener('click',async()=>{if(busy||!selectedPage)return;if(!state.model.ready){openSettings('main');return;}const id=selectedPage,index=state.deck.slides.findIndex(p=>p.slideId===id);activateView('tasks');await submit('agent',JSON.stringify({goal:'只对当前第'+(index+1)+'页进行实际看图精修，突出本页主张和关键数据，整理重复页脚与阅读层级。保留标题、原始事实、数量、来源、限定和讲稿。其他页面保持不变，先调用build_preview检查所选页，再针对性修改与复查。',mode:'improve',automatic:true,workflowRef:state.workflowRef,reviewSlides:[id],maxTurns:8}));});

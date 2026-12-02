@@ -12,6 +12,7 @@ let generationInitialized = false;
 const proposalRegions = new Map();
 const slide = () => state.deck.slides.find(page => page.slideId === selectedPage);
 const currentBuild = () => state.build?.current ? state.build : null;
+const currentTemplate = () => localStorage.getItem('ppt-template:'+prefix)||'auto';
 const textValue = (object, page) => object.textFrom === "headline" ? page.headline : object.text || "";
 const objects = () => slide().elements;
 

@@ -43,6 +43,7 @@ class WorkflowSpec(Model):
     title: str = Field(min_length=1, max_length=120)
     guidance: str = Field(min_length=1, max_length=4000)
     productionProfile: Literal['standard','visual-studio','ppt-master'] = Field(default='standard',exclude_if=lambda value:value=='standard')
+    templateWorkspace: bool = Field(default=False,exclude_if=lambda value:value is False)
     stages: list[WorkflowStage] = Field(min_length=1, max_length=12)
 
     @property
@@ -170,6 +171,7 @@ WORKFLOWS['presentation@9']=APP/'agent-skills/workflows/presentation-v9.json'
 WORKFLOWS['presentation@10']=APP/'agent-skills/workflows/presentation-v10.json'
 WORKFLOWS['presentation@11']=APP/'agent-skills/workflows/presentation-v11.json'
 WORKFLOWS['presentation@12']=APP/'agent-skills/workflows/presentation-v12.json'
+WORKFLOWS['presentation@13']=APP/'agent-skills/workflows/presentation-v13.json'
 SKILLS = {f'{name}@1': APP / 'agent-skills' / name for name in ('deck-compose', 'deck-revise', 'deck-deliver')}
 SKILLS['deck-inspect@1'] = APP / 'agent-skills/deck-inspect'
 SKILLS['deck-export@1'] = APP / 'agent-skills/deck-export'

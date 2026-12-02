@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-01",
   "kind": "delivery-state",
-  "version": "1.5.0",
-  "defaultWorkflow": "presentation@12",
+  "version": "1.6.0",
+  "defaultWorkflow": "presentation@13",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "上游原生制作、五阶段共享设计、全稿看图重设计与选页返修；同资料真实模型及Office对照完成",
+  "productState": "内置模板工作区、模板总览与优先选择、原生数据及图标工具、图片上下文压缩及针对性返修完成",
   "tasks": [
     {
       "id": "office-handoff",
@@ -63,6 +63,18 @@
     {
       "id": "five-stage-methods",
       "status": "completed"
+    },
+    {
+      "id": "template-workspace-and-gallery",
+      "status": "completed"
+    },
+    {
+      "id": "typed-native-visual-tools",
+      "status": "completed"
+    },
+    {
+      "id": "source-cell-data-binding",
+      "status": "completed"
     }
   ],
   "evidence": [
@@ -76,7 +88,9 @@
     "experiments/visual-studio-20261201/browser-check.json",
     "experiments/scoped-polish-20261201/delivery-summary.json",
     "experiments/upstream-studio-20261201/delivery-summary.json",
-    "experiments/upstream-studio-20261201/browser-check.json"
+    "experiments/upstream-studio-20261201/browser-check.json",
+    "experiments/template-studio-20261201/delivery-summary.json",
+    "experiments/template-studio-20261201/browser-check.json"
   ],
   "limitations": [
     "WPS application not live-tested",

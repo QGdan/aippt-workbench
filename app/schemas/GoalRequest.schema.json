@@ -152,6 +152,16 @@
       "title": "Designstyle",
       "type": "string"
     },
+    "templateId": {
+      "default": "auto",
+      "enum": [
+        "auto",
+        "presentation_core",
+        "editorial_bleed"
+      ],
+      "title": "Templateid",
+      "type": "string"
+    },
     "reviewSlides": {
       "anyOf": [
         {

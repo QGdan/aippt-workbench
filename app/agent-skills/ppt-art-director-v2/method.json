@@ -1,0 +1,14 @@
+{
+  "stage": "design",
+  "inputs": [
+    "当前需求、来源及整稿设计上下文"
+  ],
+  "outputs": [
+    "建立整稿视觉计划，选择上游视觉方法、模板参考和素材。"
+  ],
+  "references": [
+    "strategist-template.md",
+    "native-shape-authoring.md",
+    "executor-image.md"
+  ]
+}

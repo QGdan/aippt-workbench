@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deck-editor",
+  "revision": 2,
+  "title": "精修返修",
+  "description": "结合全稿缩略图和实际页图诊断，允许针对性重做构图。",
+  "tools": [
+    "build_preview",
+    "revise_slide",
+    "review_slide",
+    "read_slide",
+    "generate_image"
+  ]
+}

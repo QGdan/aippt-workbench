@@ -1,0 +1,26 @@
+{
+  "templates": [
+    {
+      "id": "presentation_core",
+      "title": "通用演示",
+      "description": "标题、论证、流程、数据图表与表格等20种原生版式。",
+      "pages": 20,
+      "overview": "/template-library/presentation_core.png",
+      "download": "/template-library/presentation_core.pptx",
+      "source": "templates/layouts/presentation_core",
+      "renderer": "Microsoft PowerPoint",
+      "editable": true
+    },
+    {
+      "id": "editorial_bleed",
+      "title": "图文叙事",
+      "description": "主视觉、图文分栏、引述与收束等10种原生版式。",
+      "pages": 10,
+      "overview": "/template-library/editorial_bleed.png",
+      "download": "/template-library/editorial_bleed.pptx",
+      "source": "templates/layouts/editorial_bleed",
+      "renderer": "Microsoft PowerPoint",
+      "editable": true
+    }
+  ]
+}
