@@ -392,7 +392,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                         events=active.store.events(active.root,run_id,after)
                         return self.respond(200,dict(events=events))
                     return self.respond(200,active.store.get(active.root,run_id))
-                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/progress.js":"progress.js", "/style.css": "style.css"}
+                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/templates.js":"templates.js", "/progress.js":"progress.js", "/style.css": "style.css"}
                 name = None
                 if path in static:
                     file = WEB / static[path]
@@ -402,6 +402,8 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 elif re.fullmatch(r'/template-library/(presentation_core|editorial_bleed)\.(png|pptx)',path):
                     file=WEB/path.lstrip('/')
                     if file.suffix=='.pptx':name=file.name
+                elif re.fullmatch(r'/template-library/(presentation_core|editorial_bleed)/[0-9]{2}\.jpg',path):
+                    file=WEB/path.lstrip('/')
                 elif image_match:
                     file,expected=active.generated_image(*image_match.groups())
                     if sha256(file)!=expected:raise ValueError('生成图片已改变')

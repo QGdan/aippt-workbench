@@ -4,7 +4,91 @@
       "id": "presentation_core",
       "title": "通用演示",
       "description": "标题、论证、流程、数据图表与表格等20种原生版式。",
+      "kind": "layout",
       "pages": 20,
+      "cover": "/template-library/presentation_core/01.jpg",
+      "slides": [
+        {
+          "title": "封面",
+          "image": "/template-library/presentation_core/01.jpg"
+        },
+        {
+          "title": "标题与正文",
+          "image": "/template-library/presentation_core/02.jpg"
+        },
+        {
+          "title": "章节过渡",
+          "image": "/template-library/presentation_core/03.jpg"
+        },
+        {
+          "title": "双栏内容",
+          "image": "/template-library/presentation_core/04.jpg"
+        },
+        {
+          "title": "双侧对比",
+          "image": "/template-library/presentation_core/05.jpg"
+        },
+        {
+          "title": "开放内容",
+          "image": "/template-library/presentation_core/06.jpg"
+        },
+        {
+          "title": "自由编排",
+          "image": "/template-library/presentation_core/07.jpg"
+        },
+        {
+          "title": "内容与说明",
+          "image": "/template-library/presentation_core/08.jpg"
+        },
+        {
+          "title": "配图与说明",
+          "image": "/template-library/presentation_core/09.jpg"
+        },
+        {
+          "title": "核心主张",
+          "image": "/template-library/presentation_core/10.jpg"
+        },
+        {
+          "title": "编辑分栏",
+          "image": "/template-library/presentation_core/11.jpg"
+        },
+        {
+          "title": "三个要点",
+          "image": "/template-library/presentation_core/12.jpg"
+        },
+        {
+          "title": "关键指标",
+          "image": "/template-library/presentation_core/13.jpg"
+        },
+        {
+          "title": "时间与进程",
+          "image": "/template-library/presentation_core/14.jpg"
+        },
+        {
+          "title": "数据叙事",
+          "image": "/template-library/presentation_core/15.jpg"
+        },
+        {
+          "title": "标题与配图",
+          "image": "/template-library/presentation_core/16.jpg"
+        },
+        {
+          "title": "双图说明",
+          "image": "/template-library/presentation_core/17.jpg"
+        },
+        {
+          "title": "截图聚焦",
+          "image": "/template-library/presentation_core/18.jpg"
+        },
+        {
+          "title": "图表与洞察",
+          "image": "/template-library/presentation_core/19.jpg"
+        },
+        {
+          "title": "表格汇总",
+          "image": "/template-library/presentation_core/20.jpg"
+        }
+      ],
       "overview": "/template-library/presentation_core.png",
       "download": "/template-library/presentation_core.pptx",
       "source": "templates/layouts/presentation_core",
@@ -15,7 +99,51 @@
       "id": "editorial_bleed",
       "title": "图文叙事",
       "description": "主视觉、图文分栏、引述与收束等10种原生版式。",
+      "kind": "layout",
       "pages": 10,
+      "cover": "/template-library/editorial_bleed/01.jpg",
+      "slides": [
+        {
+          "title": "全幅主视觉",
+          "image": "/template-library/editorial_bleed/01.jpg"
+        },
+        {
+          "title": "侧边遮罩",
+          "image": "/template-library/editorial_bleed/02.jpg"
+        },
+        {
+          "title": "左图右文",
+          "image": "/template-library/editorial_bleed/03.jpg"
+        },
+        {
+          "title": "左文右图",
+          "image": "/template-library/editorial_bleed/04.jpg"
+        },
+        {
+          "title": "章节主视觉",
+          "image": "/template-library/editorial_bleed/05.jpg"
+        },
+        {
+          "title": "图上引述",
+          "image": "/template-library/editorial_bleed/06.jpg"
+        },
+        {
+          "title": "三联图",
+          "image": "/template-library/editorial_bleed/07.jpg"
+        },
+        {
+          "title": "四格配图",
+          "image": "/template-library/editorial_bleed/08.jpg"
+        },
+        {
+          "title": "全幅主张",
+          "image": "/template-library/editorial_bleed/09.jpg"
+        },
+        {
+          "title": "收束主视觉",
+          "image": "/template-library/editorial_bleed/10.jpg"
+        }
+      ],
       "overview": "/template-library/editorial_bleed.png",
       "download": "/template-library/editorial_bleed.pptx",
       "source": "templates/layouts/editorial_bleed",

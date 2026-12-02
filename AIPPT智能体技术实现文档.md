@@ -1,6 +1,6 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本1.6.0 · 2026-12-01 · 当前交付
+版本1.6.1 · 2026-12-01 · 当前交付
 
 ## 1. 产品与架构
 
@@ -106,7 +106,7 @@ reviewSlides只限制本次诊断与重设计页，其他页复用已有SVG。up
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包 dist/aippt-workbench-1.6.0/aippt-workbench-1.6.0.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包 dist/aippt-workbench-1.6.1/aippt-workbench-1.6.1.zip 与 manifest.json 对应，附文件 SHA256；安装依赖、凭据和用户数据库不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
@@ -133,3 +133,10 @@ data_mapping先让模型选原始单元格范围，再由程序读取数值；�
 前页设计上下文保留SVG几何与资源ID，去除文字通道中的图片Base64；实际图片仍保留在设计源和PPTX。实测中暴露的约1.53MB请求因此降至约143KB，原始失败记录保留，封面及图片缓存复用。生图调用使用网页当前独立连接。
 
 模板总览由官方模板预览导出和实际PowerPoint导图生成，抽象示例图片附生成来源。业务验证使用网页真实模型及明确标注的合成演示CSV，不把演示数据当真实经营结果。模板总览与生成PPT分别核对，未接动画或旁白。
+
+
+## 16. 1.6.1模板浏览更新
+
+模板资源catalog.json新增kind、cover、slides（名称与图片路径）。模板预览图片由同一份PPTX通过Office导图生成；build-template-library.py --refresh-previews仅刷新现有PPTX的图片，不重新编译模板。templates.js隔离模板卡片、原生dialog、逐页导航、总览切换与项目偏好展示，workbench.py开放受限的静态图片路径。内容策划入口继续向既有GoalRequest传递templateId，制作链路与冻结工作流保持presentation@13。
+
+本轮只改善模板浏览与选择，未新增成品主题；真实模型制作验证仍以1.6.0证据为准。本轮在实际浏览器检查30张图片、下载、项目偏好、方向键/Esc/焦点恢复和四个响应尺寸。生成请求只核对templateId后在浏览器中止，没有提交制作任务。后续主题贯穿母版、图表和返修的实现方向见app/docs/template-library-roadmap.md。
