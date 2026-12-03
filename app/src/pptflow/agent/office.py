@@ -5,7 +5,7 @@ from ..audit import inspect_office
 from ..compiler import find_build, render_project
 from ..contracts import contained
 from ..runtime import read_json, sha256, write_json
-from .quality import inspect_export
+from ..checks import check_presentation
 
 
 def export_files(root,result):
@@ -40,7 +40,7 @@ def render_office(ctx,action):
     exported=ctx.step('office','PowerPoint 导出 PDF 与页图',render,lambda r:export_files(ctx.root,r))
     report_file=ctx.folder/'export/quality.json'
     def inspect():
-        quality=inspect_export(ctx.root,built['buildId'],ctx.metadata['layouts'])
+        quality=check_presentation(ctx.root,ctx.metadata['layouts'],build_id=built['buildId'])
         write_json(report_file,quality)
         return quality
     quality=ctx.step('office-check','核对 Office 导出与文字边界',inspect,lambda r:[report_file])

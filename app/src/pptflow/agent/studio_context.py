@@ -1,7 +1,7 @@
 """Focused upstream references and source passages for new studio tasks."""
 from hashlib import sha256
 from pathlib import Path
-import re
+import re,json
 from lxml import etree as E
 from ..runtime import APP
 from ..planning.pages import terms
@@ -93,4 +93,19 @@ def source_lookup(spec, queries, allowed_sources):
                 blockId=block['blockId'], locator={k:v for k,v in block['locator'].items() if v is not None},
                 characterOffset=offset, text=excerpt)])
         result.append(answer)
+    return result
+
+
+def shared_source_lookups(evidence,reads,scope):
+    """Reuse only host-returned passages from sources frozen for each target page."""
+    pool=[r for values in reads.values() for r in values if r['status']=='found']
+    result={}
+    for ident in scope:
+        allowed={d['sourceId'] for d in evidence['pages'][ident]}
+        selected=[];seen=set()
+        for reading in [*reads.get(ident,[]),*pool]:
+            if reading['query']['sourceId'] not in allowed:continue
+            key=json.dumps(reading,ensure_ascii=False,sort_keys=True)
+            if key not in seen:selected.append(reading);seen.add(key)
+        result[ident]=selected
     return result

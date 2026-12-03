@@ -90,15 +90,16 @@ class DeckVerdict(Model):
     pages:list[PageVerdict]
 
 
-def repair_targets(verdict,round_number,*,delivery_evidence=False):
+def repair_targets(verdict,round_number,*,delivery_evidence=False,verified_facts=()):
     if round_number>=3:return []
     targets=[]
     for page in verdict['pages']:
-        issues=[i for i in page['issues'] if not delivery_evidence or i.get('category','page')!='delivery']
+        issues=[i for i in page['issues'] if not delivery_evidence or
+            (i.get('category','page')!='delivery' and (i.get('category')!='fact' or page['slideId'] in verified_facts))]
         if delivery_evidence and page['issues'] and not issues:continue
         fixes=[issue['fix'] for issue in issues if issue['severity'] in ('error','warning') and issue['fix']]
-        instruction=page['instruction'] or '\n'.join(fixes)
-        if instruction and (page['redesign'] or fixes):targets.append({**page,'instruction':instruction})
+        instruction=(page['instruction'] or '\n'.join(fixes)) if not delivery_evidence or page['redesign'] else '\n'.join(fixes)
+        if instruction and (page['redesign'] or fixes):targets.append({**page,'instruction':instruction,'issues':issues})
     return targets
 
 
@@ -377,8 +378,10 @@ def studio(ctx,source=None,revisions=None):
         system='''Return AuthoredPage JSON. Author the actual complete 1280x720 SVG slide using the full upstream methods in context. It will be converted by the official PPT-master exporter to editable native DrawingML. This is a designed slide, not a web page. Use the WHOLE canvas; choose your own title position, scale, information field and composition. Preserve all important facts, numbers, source limitations, and the exact currentPage.title (manual line breaks allowed). Put full explanations in existing speaker notes, not every sentence on screen. Distinguish display typography, statement, body and source. Use visual weight, meaningful geometry, actual images and carefully chosen local emphasis, not just rectangles around every bullet. Follow direction and previousPages for deck continuity but vary page construction with its job. Background, title and page field are not fixed slots. Use native SVG paths, gradients, text/tspan and shapes. Root viewBox="0 0 1280 720", lang="zh-CN", font-family with an installed CJK face, and data-pptx-page-role="content" (cover/section/closing when appropriate). Explicit text line breaks through positioned tspan; no CSS, script or foreignObject. All text remains native, never an entire-slide image. Image href="asset:ID" uses a supplied asset ID; never invent URLs or local paths. Icons may use upstream <use data-icon="..."> only if resolvable. SVG prototypes are references; remove prototype placeholders and master/layout/placeholder metadata unless implementing their complete contract. Group logical objects with stable IDs. When revision is supplied, solve its actual design problem; redesign composition when needed while preserving facts, title and limitations. Return only JSON, no markdown fences.'''
         system+=' Use the visualBlueprint as a communication plan: make its main relationship visible, remove redundant restatements while retaining distinct facts and qualifications, and vary the information field with the page task. Display sources using the exact materials.sourceName and actual locator values. Plain text is located by paragraphs or characterOffset; never invent a page number when pageIndex is absent. Do not print internal source IDs. keep internal source IDs and retrieval implementation notes in speaker notes. Keep only essential source qualifications on the slide. Use consistent two-digit page numbering throughout the deck.'
         system+='\nCanonical authoring: every root-level g module declares data-pptx-bounds="x y width height" in root coordinates enclosing its content. Every background/decoration element with data-pptx-role also has a stable id. Keep labels inside declared module bounds. Do not omit these exporter contracts.'
+        if delivery_evidence:system+=' Direct-root ordinary module bounds must be disjoint. A diagram whose lanes, connectors, nodes and labels share one visual region belongs in one bounded root module with nested paint layers, not multiple overlapping root modules. Keep an overlaid image caption inside its image module, or put it completely outside the image bounds.'
         if workspace:system+='\nACTUAL TEMPLATE WORKSPACE: override the reference-only instruction. Reproduce EVERY context.templateContract slot as a DIRECT root g with its exact id, data-pptx-placeholder and bounds, and exactly one DIRECT child with data-pptx-carrier="true" of the required tag. Fill it with actual content; no sample data or {{placeholders}}. The host preserves the real prototype Master/Layout layers, so do not redraw or cover them. Compose only in its intended content fields. For every chart/table use nativeObjects with a real dataRef; insert a g marker data-workbench-object="ID" at the correct paint position. The host builds actual native objects using the dataset, not numbers invented in SVG. A typed chart/table slot contains this marker as its sole direct carrier child with data-pptx-carrier="true". Presets/icons use the same mechanism with nativeObjects kind=preset/icon, id, box={x,y,w,h}, preset/icon exact catalog value, fill,stroke. Use those real tools for meaningful symbols, not guessed icon paths or shape metadata. Return nativeObjects=[] only when no such object is useful. Text and image carriers retain their correct direct SVG tags.'
         if theme_pack:system+='\nUse templateDesign.theme colors and typography across text, diagrams, icons and images. Native chart/table styles are supplied by the host from this same theme. The template is a design system, never source facts. In a text placeholder use ONE text carrier, with x/dy-stacked tspans for multiple lines, never independently y-positioned text fragments. Keep title complete and use the source footer slot for source/limitations when relevant, not production logs. The exact frozen template and theme remain authoritative during revision.'
+        if workspace:system+=' Tables support tableHeaders for display labels (one per actual column) and tableTotal=true for a computed additive total row. Use these native fields instead of drawing totals outside the table or adding a total as another dataset category. Do not sum non-additive measures.'
         if focused:system+='\nMethods contain selected, hash-recorded upstream sections relevant to this task; the actual converter contracts above remain mandatory. Make the structured blueprint readerQuestion, takeaway and dominantVisual visible in the composition. Preserve every mustKeepFacts qualification; evidencePlacement guides concise visible citations and full notes. Use adjacentContrast to avoid repeating the neighboring construction. Previous pages are geometry/text summaries for continuity, not templates to copy.'
         value=None
         attempts=3 if workspace else 2
@@ -436,6 +439,8 @@ def studio(ctx,source=None,revisions=None):
         (initial/'notes'/f'{index:03d}.md').write_text(page.get('notes',''),encoding='utf-8')
     current=initial;reviews={};changes=requested_changes;exported=None;last_images=None
     review_scope=set(scope);source_reads={}
+    if delivery_evidence and source and source.get('evidenceSha256')==frozen['sha256']:
+        source_reads=source.get('sourceLookups',{})
     visual_rounds=[visual_round(before,pages,0)] if before else []
     for round_number in range(1,4):
         stage=root/f'round-{round_number:02d}';stage.mkdir(exist_ok=True)
@@ -453,8 +458,11 @@ def studio(ctx,source=None,revisions=None):
         exported=rendered_pages(local);last_images=Path(exported['images'])
         if delivery_evidence:
             from .studio_delivery import delivery_receipt
-            delivery=delivery_receipt(ctx.root,current,pages,exported,source=source,before=before,scope=set(revisions or scope))
-            write_json(stage/'delivery-evidence.json',delivery)
+            receipt_file=stage/'delivery-evidence.json'
+            if receipt_file.is_file():delivery=read_json(receipt_file)
+            else:
+                delivery=delivery_receipt(ctx.root,current,pages,exported,source=source,before=before,scope=set(revisions or scope))
+                write_json(receipt_file,delivery)
         visual_rounds.append(visual_round(exported,pages,round_number))
         sheet=stage/'contact-sheet.png';width=900;columns=2;rows=(len(pages)+1)//2
         canvas=Image.new('RGB',(width*columns,rows*535),'#E8EBEF');draw=ImageDraw.Draw(canvas)
@@ -475,13 +483,16 @@ def studio(ctx,source=None,revisions=None):
                 context['sourceContext']=[dict(slideId=ident,documents=[dict(sourceId=d['sourceId'],sourceName=d['sourceName'],
                     blocks=[{k:b[k] for k in ('blockId','locator','characterOffset')} for b in d['blocks']])
                     for d in evidence['pages'][ident]]) for ident in sorted(active_scope)]
+                if delivery_evidence:
+                    from .studio_context import shared_source_lookups
+                    source_reads.update(shared_source_lookups(evidence,source_reads,active_scope))
                 context['sourceLookups']={ident:source_reads.get(ident,[]) for ident in sorted(active_scope)}
                 if workspace:context['nativeChartCapabilities']=dict(requestFields=['chartType','showValues','majorUnit','axisTitle','categoryLabel','includePeriod','fill','stroke'],rendererManaged=['axis maximum','legend','point markers'])
             images=['data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode() for file in image_files]
             system='Return DeckVerdict JSON after inspecting the ACTUAL attached whole-deck contact sheet and target page images. Evaluate the communication job, factual relationships, professional visual construction, meaningful imagery, typographic hierarchy, whitespace, density and whole-deck rhythm. A clean but generic box-and-text page is not finished merely because it has no clipping. Prefer specific design improvements to a beauty score. Flag redesign when the actual construction needs it, with concrete, actionable instructions. Preserve title, numbers, sources, limitations and speaker notes. Return exactly the slideIds in context.scope; never request other-page modifications. Use supplied upstream review methods as design guidance, but our workbench handles execution and does not require human approvals or extra agents. On verificationOnly report remaining problems without requesting another redesign.'
             if focused:system+=' Compare the actual page with each structured blueprint field, especially the dominant visual and mustKeepFacts. Source names and locators alone do NOT verify facts. Before certifying numeric/date/causal claims or alleging a factual error, request the needed original passage through sourceQueries (sourceId, optional blockId, query), unless an existing sourceLookups passage already resolves it. Do not ask for unrelated sources or repeatedly reread resolved passages. Keep factual conclusions provisional until the host returns exact source text. After round one, unchanged pages retain their earlier review; inspect the whole contact sheet for continuity and only return scope pages.'
             if focused and workspace:system+=' Respect nativeChartCapabilities: optional renderer-managed styling preferences are suggestions when the data and reading remain clear. Continue to flag real misrepresentation, overlap, clipping or unreadability; do not repeatedly request unsupported styling changes.'
-            if delivery_evidence:system+=' Host deliveryEvidence records actual SVG module differences, speaker-notes XML comparisons and hash-verified Office export artifacts. Use these receipts for edit scope and same-build delivery; unavailable/false values remain unverified. Classify EVERY issue.category: page for an actual visual/content construction defect, fact for a factual contradiction or unresolved source question, delivery for missing/mismatched scope, notes or export evidence. Delivery checks are not page defects and must never request page redesign. Set redesign=false when only delivery checks remain. Do not invent a defect merely because an image cannot itself prove a condition covered by the host receipt. Keep independent fact and visual findings distinct.'
+            if delivery_evidence:system+=' Host deliveryEvidence records actual SVG module differences, speaker-notes XML checks, native object counts and hash-verified Office export artifacts. Object counts prove native structure, not a saved/reopened editing exercise. Use these receipts for edit scope, notes and same-build delivery; unavailable/false values remain unverified. Classify EVERY issue.category: page for an actual visual/content construction defect, fact for a factual contradiction or unresolved source question, delivery for missing/mismatched scope, notes or export evidence. Delivery checks are not page defects and must never request page redesign. Set redesign=false when only delivery checks remain. Do not invent a defect merely because an image cannot itself prove a condition covered by the host receipt. Keep independent fact and visual findings distinct.'
             verdict_schema=DeckVerdict.model_json_schema()
             if delivery_evidence:verdict_schema['$defs']['Issue']['required'].append('category')
             verdict=DeckVerdict.model_validate(invoke(ctx,system,context,verdict_schema,stage/'review-model',images))
@@ -510,9 +521,40 @@ def studio(ctx,source=None,revisions=None):
         saved=ctx.step('upstream-review-'+str(round_number),'保存全稿视觉诊断',critique,
             lambda r:[Path(r['path']),sheet]+([stage/'source-lookups.json'] if (stage/'source-lookups.json').is_file() else [])+([stage/'delivery-evidence.json'] if delivery_evidence else []));verdict=read_json(saved['path'])
         if focused and (stage/'source-lookups.json').is_file():source_reads=read_json(stage/'source-lookups.json')
+        if delivery_evidence:
+            from .studio_context import shared_source_lookups
+            pending={p['slideId'] for p in verdict['pages'] if not source_reads.get(p['slideId']) and
+                any(i.get('category')=='fact' for i in p['issues'])}
+            shared=shared_source_lookups(evidence,source_reads,pending) if pending else {}
+            pending={ident for ident in pending if shared[ident]}
+            if pending:
+                def confirm_shared():
+                    context=dict(goal=ctx.request.goal,scope=sorted(pending),sourceLookups={ident:shared[ident] for ident in sorted(pending)},
+                        provisionalReview=dict(overall=verdict['overall'],pages=[p for p in verdict['pages'] if p['slideId'] in pending]))
+                    images=['data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode() for file in
+                        [sheet]+[last_images/f'slide-{index:03d}.png' for index,page in enumerate(pages,1) if page['slideId'] in pending]]
+                    value=DeckVerdict.model_validate(invoke(ctx,
+                        'Return DeckVerdict JSON for exactly context.scope. Resolve ONLY the provisional factual doubts using the exact host-returned sourceLookups shared from another page of this same frozen task. Do not infer verification from a filename. Preserve the prior page-design and delivery findings; the host merges only your fact-category issues. Use category=fact for a proven contradiction or unavailable evidence. A proven contradiction gets a specific page correction; unavailable evidence gets fix="" and remains unverified. Return sourceQueries=[]; do not request page redesign merely to obtain evidence.',
+                        context,DeckVerdict.model_json_schema(),stage/'shared-source-review-model',images))
+                    if sorted(p.slideId for p in value.pages)!=sorted(pending):raise ValueError('共享原文复核范围与本次目标不一致')
+                    for page_verdict in value.pages:
+                        if page_verdict.sourceQueries:page_verdict.issues.append(Issue(category='fact',severity='warning',problem='共享原文仍不足以解决全部疑点，需继续核对原文',fix=''))
+                    write_json(stage/'shared-source-review.json',value.model_dump(mode='json'))
+                    write_json(stage/'shared-source-lookups.json',{ident:shared[ident] for ident in sorted(pending)})
+                    return dict(path=str(stage/'shared-source-review.json'),lookups=str(stage/'shared-source-lookups.json'))
+                checked=ctx.step('upstream-shared-source-review-'+str(round_number),'复用原文核对关联页事实',confirm_shared,
+                    lambda r:[Path(r['path']),Path(r['lookups'])])
+                confirmations={p['slideId']:p for p in read_json(checked['path'])['pages']}
+                source_reads.update(read_json(checked['lookups']))
+                for page in verdict['pages']:
+                    if page['slideId'] in confirmations:
+                        resolved=confirmations[page['slideId']]
+                        page['issues']=[i for i in page['issues'] if i.get('category')!='fact']+[i for i in resolved['issues'] if i.get('category')=='fact']
+                        page['summary']=resolved['summary']
         if focused:reviews.update({p['slideId']:p for p in verdict['pages']})
         else:reviews={p['slideId']:p for p in verdict['pages']}
-        targets=repair_targets(verdict,round_number,delivery_evidence=delivery_evidence)
+        verified_facts={ident for ident,reads in source_reads.items() if reads and all(r['status']=='found' for r in reads)}
+        targets=repair_targets(verdict,round_number,delivery_evidence=delivery_evidence,verified_facts=verified_facts)
         if not targets:break
         next_project=stage/'revised';(next_project/'svg_output').mkdir(parents=True,exist_ok=True);shutil.copytree(current/'notes',next_project/'notes',dirs_exist_ok=True)
         for index,page in enumerate(pages,1):
@@ -544,6 +586,7 @@ def studio(ctx,source=None,revisions=None):
     write_json(folder/'polish-report.json',report)
     snapshot=dict(projectToken=token,project=str(current.relative_to(ctx.root)),direction=direction,outline=outline,assets=assets,templateWorkspace=workspace,datasetBindings=dataset_bindings)
     if focused:snapshot.update(evidenceFile=str(Path(frozen['path']).relative_to(ctx.root)),evidenceSha256=frozen['sha256'])
+    if delivery_evidence:snapshot['sourceLookups']=source_reads
     if theme_pack:snapshot['templatePack']=theme_pack
     write_json(ctx.root/'upstream-authoring/current.json',snapshot)
     progress('delivery',f'原生PPT已生成，检查 {len(reviews)} 页，返修 {report["repairedPages"]} 页，剩余 {len(remaining)} 项')

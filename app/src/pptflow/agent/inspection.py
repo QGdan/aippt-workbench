@@ -117,7 +117,7 @@ def task_trace(store, root, run_id):
         quality=value.get('quality',value)
         if isinstance(quality,dict) and isinstance(quality.get('checks'),list) and quality.get('buildId')==trace['buildId'] and quality.get('projectToken')==run['expectedToken']:
             trace['exportQuality']=quality
-            trace['exportQualityCurrent']=quality['projectToken']==token and quality['buildId']==(builds[-1] if builds else None)
+            trace['exportQualityCurrent']=quality['projectToken']==token and quality.get('buildId')==(builds[-1] if builds else None)
     for name, decision in sorted(results.items(), key=lambda item:(len(item[0]),item[0])):
         if not name.endswith(':decision'):
             continue

@@ -266,6 +266,11 @@ def edit_plan(spec, mapping=None):
             elif kind=="image": op["delta"]=2
             plan.append(op)
     if mapping:
+        for op in plan:
+            entry=mapping['slides'][op['slide']-1]['elements'].get(op['name'])
+            if entry:
+                op['name']=entry['name']
+                if entry.get('path'):op['path']=entry['path']
         selected=set();group_moves=[]
         for page,slide in enumerate(mapping["slides"],1):
             for entry in slide["elements"].values():

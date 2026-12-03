@@ -12,6 +12,29 @@ from pptflow.audit import inspect_structure
 
 
 class OfficeBridge(GoalFixture):
+    def test_imported_chart_checks_cache_and_embedded_workbook(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from pptflow.runtime import init_project,write_json
+        from pptflow.checks import check_presentation
+        original=self.base/'chart-origin';init_project(original,True)
+        source=build_project(original,self.config)
+        import_pptx(self.root,source['file'],'charts.pptx')
+        built=build_project(self.root,self.config);dest=self.root/'builds'/built['buildId']
+        report=check_presentation(self.root)
+        self.assertTrue(report['package']['charts'])
+        self.assertEqual(report['modelRequests'],0)
+        workbook=report['package']['charts'][0]['workbookPart']
+        with zipfile.ZipFile(dest/'deck.pptx') as z:parts={n:z.read(n) for n in z.namelist()}
+        book=load_workbook(BytesIO(parts[workbook]));book.active.cell(2,2).value=999999
+        stream=BytesIO();book.save(stream);book.close();parts[workbook]=stream.getvalue()
+        with zipfile.ZipFile(dest/'deck.pptx','w') as z:
+            for name,data in parts.items():z.writestr(name,data)
+        manifest=read_json(dest/'build.json');manifest['outputSha256']=sha256(dest/'deck.pptx');write_json(dest/'build.json',manifest)
+        failed=check_presentation(self.root)
+        self.assertEqual(failed['status'],'needs_attention')
+        self.assertIn('workbook/cache mismatch',failed['issues'][0]['message'])
+
     def test_source_footer_before_title_is_not_used_as_slide_headline(self):
         deck=native.create();page=native.add_slide(deck)
         footer=native.add_text(page,'来源：合成演示',[40,490,600,25],size=12);footer.name='source-footer'

@@ -34,3 +34,5 @@ python -B -X utf8 workflow/check-release-package.py
 稳定前缀及原生工具传输见[缓存对照报告](prefix-cache-report.md)。`check-prefix-cache-live.py`通过工作台内存连接执行四组小规模交错对照，原始usage与缺失字段分别保留；`check-prefix-business-live.py`另行验证一次指定页改稿和实际Office交付，不混入诊断指标。默认复用本机journal，新测试请换目录并提供存在的项目/任务。
 
 1.11.1交付收据及问题分类的真实验证见[减少无效返修](studio-delivery-report.md)，复用上述指定页脚本并提供`--expect-delivery-evidence`。缓存问题保留，重点转回PPT实际制作；本地Codex驱动暂作后备，未切换。
+
+1.11.2的[八页业务演示](business-demo-report.md)含原生图表、复杂关系图、原生预算表和真实模型配图。检查使用统一的[CLI/工作台工具](../app/docs/presentation-checks.md)，案例脚本只保留材料断言、采集和已知修正，不自动追加最后一轮模型审核。

@@ -1,0 +1,358 @@
+{
+  "version": "1.11.2",
+  "date": "2026-12-03",
+  "buildId": "20261203T032826-e8c4017a",
+  "case": "八页合成业务案例，非真实经营数据",
+  "models": {
+    "text": "gpt-6.1-sol",
+    "image": "gpt-image-2.6"
+  },
+  "checks": {
+    "schemaVersion": 1,
+    "projectToken": "dacd3729d80bf52a08e1d843bc666a5f18d58cd732fabb08138e33b49e99c757",
+    "revision": 10,
+    "buildId": "20261203T032826-e8c4017a",
+    "pptxSha256": "787c1bb982155dc59246d157abd20b6a120cf94fec3d1e373a326d22dc9b6a9e",
+    "status": "passed",
+    "checks": [
+      {
+        "name": "layout_capacity",
+        "status": "not_run",
+        "message": "没有与当前主题和画布匹配的布局目录。"
+      },
+      {
+        "name": "build_structure",
+        "status": "passed",
+        "message": "冻结输入、资源、PPTX 包、对象映射与内嵌数据一致。"
+      },
+      {
+        "name": "visual",
+        "status": "not_run",
+        "message": "未执行视觉模型或人工视觉审核。"
+      },
+      {
+        "name": "facts",
+        "status": "not_run",
+        "message": "未对自然语言事实作独立核实。"
+      },
+      {
+        "name": "office",
+        "status": "passed",
+        "message": "已核对实际 PDF、逐页 PNG、来源哈希和 Office 文字边界；轻微不换行框宽偏差保留为提示，未运行编辑回查。"
+      },
+      {
+        "name": "upstream_delivery",
+        "status": "passed",
+        "message": "复用固定版本PPT-master检查包关系、媒体、字体和播放属性；建议不自动触发页面重绘。"
+      },
+      {
+        "name": "editing_roundtrip",
+        "status": "not_run",
+        "message": "只读检查不等于编辑保存；需要时复用 render --edit-probe 在副本实测。"
+      }
+    ],
+    "issues": [],
+    "package": {
+      "slides": [
+        {
+          "slideId": "office_256",
+          "objects": 10
+        },
+        {
+          "slideId": "office_257",
+          "objects": 24
+        },
+        {
+          "slideId": "office_258",
+          "objects": 6
+        },
+        {
+          "slideId": "office_259",
+          "objects": 10
+        },
+        {
+          "slideId": "office_260",
+          "objects": 37
+        },
+        {
+          "slideId": "office_261",
+          "objects": 10
+        },
+        {
+          "slideId": "office_262",
+          "objects": 32
+        },
+        {
+          "slideId": "office_263",
+          "objects": 8
+        }
+      ],
+      "charts": [
+        {
+          "chartPart": "ppt/charts/chart1.xml",
+          "workbookPart": "ppt/embeddings/Microsoft_Excel_Worksheet.xlsx",
+          "series": 2,
+          "categories": 6
+        },
+        {
+          "chartPart": "ppt/charts/chart2.xml",
+          "workbookPart": "ppt/embeddings/Microsoft_Excel_Worksheet1.xlsx",
+          "series": 1,
+          "categories": 4
+        }
+      ],
+      "counts": {
+        "image": 2,
+        "text": 132,
+        "chart": 2,
+        "table": 1
+      },
+      "officeOriginalPreserved": true
+    },
+    "nativeContent": {
+      "status": "inspected",
+      "pages": [
+        {
+          "slideId": "office_256",
+          "notesCharacters": 169,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 9,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 1,
+          "groups": 9,
+          "nativePaths": 2
+        },
+        {
+          "slideId": "office_257",
+          "notesCharacters": 198,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 23,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 1,
+          "groups": 10,
+          "nativePaths": 3
+        },
+        {
+          "slideId": "office_258",
+          "notesCharacters": 254,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 5,
+          "charts": 1,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 2,
+          "nativePaths": 0
+        },
+        {
+          "slideId": "office_259",
+          "notesCharacters": 209,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 9,
+          "charts": 1,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 7,
+          "nativePaths": 2
+        },
+        {
+          "slideId": "office_260",
+          "notesCharacters": 277,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 37,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 8,
+          "nativePaths": 21
+        },
+        {
+          "slideId": "office_261",
+          "notesCharacters": 263,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 9,
+          "charts": 0,
+          "tables": 1,
+          "pictures": 0,
+          "groups": 3,
+          "nativePaths": 1
+        },
+        {
+          "slideId": "office_262",
+          "notesCharacters": 286,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 32,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 5,
+          "nativePaths": 13
+        },
+        {
+          "slideId": "office_263",
+          "notesCharacters": 240,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 8,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 5,
+          "nativePaths": 1
+        }
+      ],
+      "editingRoundtrip": "not_exercised",
+      "allOutlineNotesPresent": true,
+      "note": "Object counts prove native structure; saved/reopened edits require a separate exercise."
+    },
+    "upstreamDelivery": {
+      "engine": "PPT-master pinned vendor",
+      "pptxSha256": "787c1bb982155dc59246d157abd20b6a120cf94fec3d1e373a326d22dc9b6a9e",
+      "status": "passed",
+      "errors": [],
+      "advisories": []
+    },
+    "modelRequests": 0
+  },
+  "editing": {
+    "status": "passed",
+    "sourcePptxUnchanged": true,
+    "chartCachesAndEmbeddedWorkbooksChanged": true,
+    "editKinds": [
+      "text",
+      "table",
+      "chart",
+      "chart",
+      "image",
+      "text",
+      "svg-group"
+    ],
+    "untouchedPagePixelsPreserved": [
+      2,
+      7,
+      8
+    ]
+  },
+  "originalAgentRuns": [
+    {
+      "stage": "compose",
+      "status": "cancelled",
+      "requests": 43,
+      "roles": {
+        "text": {
+          "requests": 41,
+          "total_tokens": 1142699
+        },
+        "image": {
+          "requests": 2,
+          "total_tokens": 899
+        }
+      },
+      "activeSeconds": 2076.578999999998,
+      "createdAt": "2026-12-03T02:37:17.769625+00:00",
+      "updatedAt": "2026-12-03T03:21:33.960544+00:00"
+    },
+    {
+      "stage": "finalCheck",
+      "status": "failed",
+      "requests": 7,
+      "roles": {
+        "text": {
+          "requests": 7,
+          "total_tokens": 67538
+        }
+      },
+      "activeSeconds": 81.20300000000861,
+      "createdAt": "2026-12-03T03:28:41.220229+00:00",
+      "updatedAt": "2026-12-03T03:33:44.637596+00:00"
+    }
+  ],
+  "visual": {
+    "status": "inspected",
+    "kind": "actual_page_visual_observations",
+    "buildId": "20261203T032826-e8c4017a",
+    "artifacts": [
+      {
+        "file": "青岚预约协同试点方案.pptx",
+        "sha256": "787c1bb982155dc59246d157abd20b6a120cf94fec3d1e373a326d22dc9b6a9e"
+      },
+      {
+        "file": "青岚预约协同试点方案.pdf",
+        "sha256": "efab6df759edc4e88e3d361bd080a6424f9706db09727f401a451fa44a645148"
+      },
+      {
+        "file": "page-01.png",
+        "sha256": "54346ae1b44aef9719e40d9f377508bfe9db2f219c17391ec5d4824d86da4e66"
+      },
+      {
+        "file": "page-02.png",
+        "sha256": "9fcb10a4332f7fe5e2623963529538381d4603db94423c409f70ca357c722814"
+      },
+      {
+        "file": "page-03.png",
+        "sha256": "50417010d8c7fdff7ffb0bf85431c68448a3c484c7cfbbae422a4781de6b08cc"
+      },
+      {
+        "file": "page-04.png",
+        "sha256": "e7ad9dbe2f6fba6028114daf90648d30ca8acb6be926a0f7e9ec4b0b243f4ea4"
+      },
+      {
+        "file": "page-05.png",
+        "sha256": "345840917ce7a0927357735568cf906400b039f60c74c2bb1f6c6198145b0001"
+      },
+      {
+        "file": "page-06.png",
+        "sha256": "4b2a2e1412081ce91660c016a90eae4ffc47911c47e6610dbebd67cea8cead0a"
+      },
+      {
+        "file": "page-07.png",
+        "sha256": "33d7c3e30100d93e103a7c8d7b1f45699b881ca6332222670d00bc380f3b882e"
+      },
+      {
+        "file": "page-08.png",
+        "sha256": "9917f1cdabbf9a6b153fdb00f1b69a174d38e2f40620d4647b6959416878ad07"
+      }
+    ],
+    "pages": [
+      {
+        "page": 1,
+        "observation": "右半幅服务场景配图与原生标题；合成案例及待决状态明确。"
+      },
+      {
+        "page": 2,
+        "observation": "建议、交接路径与三项决策分层；定向修正重复正文，配图无文字图表。"
+      },
+      {
+        "page": 3,
+        "observation": "原生双折线六个月数据清楚，移除交叉点标签；87.0%与拟议90%区分，备注完整。"
+      },
+      {
+        "page": 4,
+        "observation": "原生柱形图41/27/19/13；68件明确为100件互斥抽样，不外推总体。"
+      },
+      {
+        "page": 5,
+        "observation": "六角色原生泳道，补件、候补、人工复核及运营反馈完整；交叉处使用跳线，关系不烘焙成图片。"
+      },
+      {
+        "page": 6,
+        "observation": "原生预算表12/6/10/8，合计36万元；单位、拟议预算及责任说明保持。"
+      },
+      {
+        "page": 7,
+        "observation": "12周阶段长度、两站范围及2027-03-01拟定时间一致；目标与未达处理清楚。"
+      },
+      {
+        "page": 8,
+        "observation": "深色结尾与全稿同字体/强调色；范围、预算、启动三项待决，未写成已获批准。"
+      }
+    ],
+    "note": "Actual final PowerPoint PNGs inspected individually and as a contact sheet; this is not a user approval or an assertion that the cancelled model agent completed."
+  },
+  "cacheIssue": "retained, no new cache probes",
+  "limitations": [
+    "非全自动一次完成：模型整稿循环已取消，另一次模型检查TLS失败",
+    "WPS本体未测",
+    "关系线为原生路径，未验证移动节点自动吸附"
+  ]
+}

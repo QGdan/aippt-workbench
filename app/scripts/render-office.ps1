@@ -8,7 +8,30 @@ $ErrorActionPreference='Stop'
 $report=@{status='failed';renderer='Microsoft PowerPoint COM';started=[DateTimeOffset]::Now.ToString('o');textBounds=@();svgObjects=@();edits=@();artifacts=@()}
 $app=$null;$pres=$null;$owned=$false;$created=$false;$excelSession=$null
 function Release-Com($value){if($null -ne $value){[Runtime.InteropServices.Marshal]::ReleaseComObject($value)|Out-Null}}
+function Shape-ById($shapes,[int]$id,[bool]$recursive=$false){
+ for($i=1;$i -le $shapes.Count;$i++){
+  $shape=$shapes.Item($i)
+  if([int]$shape.Id -eq $id){return $shape}
+  if($recursive -and $shape.Type -eq 6){
+   $found=Shape-ById $shape.GroupItems $id $true
+   if($null -ne $found){Release-Com $shape;return $found}
+  }
+  Release-Com $shape
+ }
+ return $null
+}
 function Edit-Target($op){
+ if($op.path){
+  $ids=@($op.path);$shape=Shape-ById $pres.Slides.Item([int]$op.slide).Shapes ([int]$ids[0])
+  if($null -eq $shape){throw ('Mapped root shape ID not found: '+$ids[0])}
+  if($ids.Count -gt 1){
+   # PowerPoint flattens some nested groups in GroupItems. Slide shape IDs remain
+   # unique, so resolve the leaf within the mapped root rather than each XML group.
+   $parent=$shape;$shape=Shape-ById $parent.GroupItems ([int]$ids[-1]) $true;Release-Com $parent
+   if($null -eq $shape){throw ('Mapped descendant shape ID not found: '+$ids[-1])}
+  }
+  return $shape
+ }
  $shape=$pres.Slides.Item([int]$op.slide).Shapes.Item([string]$op.name)
  if($op.targetName){$child=$shape.GroupItems.Item([string]$op.targetName);Release-Com $shape;return $child}
  return $shape
@@ -108,6 +131,21 @@ try{
      $shape.Nodes.SetPosition(1,$edit.x,$edit.y);$shape.Fill.Solid();$shape.Fill.ForeColor.RGB=[int]$op.color;$edit.color=[int]$op.color
     }
     'text' {$shape.TextFrame.TextRange.Text=[string]$op.value;$edit.expected=[string]$op.value}
+    'fit-text-frame' {
+     if($shape.TextFrame.WordWrap -ne 0){throw 'Frame fitting is limited to nonwrapping text.'}
+     $range=$shape.TextFrame.TextRange;$edit.text=[string]$range.Text
+     $right=[double]$range.BoundLeft+[double]$range.BoundWidth;$bottom=[double]$range.BoundTop+[double]$range.BoundHeight
+     if($right -gt $pres.PageSetup.SlideWidth -or $bottom -gt $pres.PageSetup.SlideHeight){throw 'Text is outside the canvas; re-layout is required.'}
+     $edit.before=@([double]$shape.Width,[double]$shape.Height)
+     $shape.Width=[Math]::Min($pres.PageSetup.SlideWidth-$shape.Left,[Math]::Max($shape.Width,$right-$shape.Left+[double]$op.padding))
+     $shape.Height=[Math]::Min($pres.PageSetup.SlideHeight-$shape.Top,[Math]::Max($shape.Height,$bottom-$shape.Top+[double]$op.padding))
+     $edit.expected=@([double]$shape.Width,[double]$shape.Height);Release-Com $range
+    }
+    'chart-labels' {
+     $chart=$shape.Chart
+     for($s=1;$s -le $chart.SeriesCollection().Count;$s++){$series=$chart.SeriesCollection($s);$series.HasDataLabels=[bool]$op.show;Release-Com $series}
+     $edit.expected=[bool]$op.show;Release-Com $chart
+    }
     'table' {$shape.Table.Cell([int]$op.row,[int]$op.column).Shape.TextFrame.TextRange.Text=[string]$op.value;$edit.expected=[string]$op.value}
     'image' {$edit.expected=[double]$shape.Left+[double]$op.delta;$shape.Left=$edit.expected}
     'shape' {$shape.Fill.Solid();$shape.Fill.ForeColor.RGB=[int]$op.color;$edit.expected=[int]$op.color}
@@ -164,6 +202,16 @@ try{
      $edit.passed=([Math]::Abs($edit.actual[0]-$edit.x) -lt .1 -and [Math]::Abs($edit.actual[1]-$edit.y) -lt .1 -and $edit.actual[2] -eq $edit.color)
     }
     'text' {$edit.actual=[string]$shape.TextFrame.TextRange.Text;$edit.passed=($edit.actual.Replace("`r","`n") -eq $edit.expected.Replace("`r","`n"))}
+    'fit-text-frame' {
+     $range=$shape.TextFrame.TextRange;$edit.actual=@([double]$shape.Width,[double]$shape.Height)
+     $edit.passed=([string]$range.Text -ceq $edit.text -and $range.BoundLeft+$range.BoundWidth -le $shape.Left+$shape.Width+.5 -and $range.BoundTop+$range.BoundHeight -le $shape.Top+$shape.Height+.5)
+     Release-Com $range
+    }
+    'chart-labels' {
+     $chart=$shape.Chart;$edit.passed=$true;$actual=@()
+     for($s=1;$s -le $chart.SeriesCollection().Count;$s++){$series=$chart.SeriesCollection($s);$shown=([bool]$series.HasDataLabels);$actual+=$shown;if($shown -ne $edit.expected){$edit.passed=$false};Release-Com $series}
+     $edit.actual=$actual;Release-Com $chart
+    }
     'table' {$edit.actual=[string]$shape.Table.Cell([int]$op.row,[int]$op.column).Shape.TextFrame.TextRange.Text;$edit.passed=($edit.actual -eq $edit.expected)}
     'image' {$edit.actual=[double]$shape.Left;$edit.passed=([Math]::Abs($edit.actual-$edit.expected) -lt .1)}
     'shape' {$edit.actual=[int]$shape.Fill.ForeColor.RGB;$edit.passed=($edit.actual -eq $edit.expected)}

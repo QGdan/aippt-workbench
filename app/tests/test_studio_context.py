@@ -110,6 +110,8 @@ class StudioContext(unittest.TestCase):
             self.assertEqual(seen[-1][0]['scope'],['two'])
             self.assertEqual(seen[-1][1],2)
             self.assertEqual(report['sourceLookups']['one'][0]['status'],'found')
+            saved_source=read_json(root/'upstream-authoring/current.json')
+            self.assertEqual(saved_source['sourceLookups']['one'][0]['status'],'found')
 
 
 if __name__=='__main__':unittest.main()

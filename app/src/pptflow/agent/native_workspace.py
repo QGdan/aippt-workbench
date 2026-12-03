@@ -5,6 +5,7 @@ from typing import Literal
 import json
 import sys
 from functools import lru_cache
+from decimal import Decimal
 from lxml import etree as E
 from pydantic import Field
 from ..contracts import Model,Id,Box,contained
@@ -30,6 +31,8 @@ class NativeObject(Model):
     axisTitle:str=''
     categoryLabel:str=''
     includePeriod:bool=True
+    tableHeaders:list[str]=Field(default_factory=list,max_length=12)
+    tableTotal:bool=Field(default=False,description='Append a computed total row for additive numeric amounts only; keep the original dataset unchanged.')
     fill:str='#246B98'
     stroke:str='none'
 
@@ -116,14 +119,21 @@ def data_object(item,data,theme=None):
         period=[str(data['period'])] if item.includePeriod and data.get('period') else []
         rows=[[str(category),*[display(s['values'][i]) for s in data['series']],*period] for i,category in enumerate(data['categories'])]
         headers=[item.categoryLabel or data.get('categoryLabel') or '类别']+[s['name'] for s in data['series']]+(['报告期'] if period else [])
+        if item.tableHeaders:
+            if len(item.tableHeaders)!=len(headers):raise ValueError('tableHeaders必须与实际表格列数一致')
+            headers=item.tableHeaders
+        if item.tableTotal:rows.append(['合计',*[display(sum(Decimal(str(v)) for v in s['values'])) for s in data['series']],*period])
         metadata=dict(schema='ppt-master.semantic-table.v2',name=item.id,x=x,y=y,width=w,height=h,strict_grid=True,columns=[dict(text=v) for v in headers],rows=rows,style=dict(font_family=font,font_size=size,header_font_size=size,header_fill=colors['accent'] if theme else colors['soft'],header_text=colors['inverse'] if theme else colors['ink'],body_fill=colors['surface'],body_text=colors['ink'],border_color=colors['line'],border_width=1))
         metadata['columns']=[dict(text=v,align='r' if c else 'l') for c,v in enumerate(headers)]
         metadata['rows']=[[dict(text=v,align='r' if c else 'l') for c,v in enumerate(row)] for row in rows]
+        if item.tableTotal:
+            for cell in metadata['rows'][-1]:cell.update(bold=True,fill=colors['soft'])
         cells=[headers,*rows];cw=w/len(cells[0]);rh=h/len(cells)
         for r,row in enumerate(cells):
             for c,value in enumerate(row):
-                element(root,'rect',x=x+c*cw,y=y+r*rh,width=cw,height=rh,fill=metadata['style']['header_fill'] if r==0 else colors['surface'],stroke=colors['line'])
-                node=element(root,'text',x=x+(c+1)*cw-12 if c else x+12,y=y+r*rh+rh*.6,font_size=size,font_family=font,text_anchor='end' if c else 'start',fill=metadata['style']['header_text'] if r==0 else colors['ink']);node.text=value
+                total=item.tableTotal and r==len(cells)-1
+                element(root,'rect',x=x+c*cw,y=y+r*rh,width=cw,height=rh,fill=metadata['style']['header_fill'] if r==0 else colors['soft'] if total else colors['surface'],stroke=colors['line'])
+                node=element(root,'text',x=x+(c+1)*cw-12 if c else x+12,y=y+r*rh+rh*.6,font_size=size,font_family=font,font_weight='bold' if total else 'normal',text_anchor='end' if c else 'start',fill=metadata['style']['header_text'] if r==0 else colors['ink']);node.text=value
     else:
         values=[v for s in data['series'] for v in s['values']]
         style=dict(colors=series_colors,font_family=font,font_size=20 if theme else 18,text_color=colors['ink'])

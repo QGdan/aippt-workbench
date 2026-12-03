@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-03",
   "kind": "delivery-state",
-  "version": "1.11.1",
+  "version": "1.11.2",
   "defaultWorkflow": "presentation@14",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "1.11.1本地候选新增宿主修改范围、备注及同版Office导出收据，交付核验问题与页面返修分开；既有结构化蓝图、原文回查、精简上下文和稳定前缀保留。缓存统计问题保留跟踪，当前优先PPT制作效果与效率；本地Codex驱动作为后备方案，尚未切换。",
+  "productState": "八页带原生图表、复杂关系图、原生表格和配图的合成演示已完成；脚本统一复用结构/数据/Office证据，按需调用固定PPT-master检查器，模型只做需要的视觉和语义修复。生产稿与编辑验证副本分开。缓存问题保留；真实WPS及连接线自动吸附未验证。",
   "tasks": [
     {
       "id": "office-handoff",

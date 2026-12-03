@@ -59,5 +59,32 @@ class StudioDelivery(unittest.TestCase):
         self.assertEqual(targets[0]['instruction'],'拉开文字间距')
         self.assertEqual(repair_targets({'pages':[page]},3,delivery_evidence=True),[])
 
+    def test_factual_edit_requires_returned_passages(self):
+        page=dict(slideId='one',redesign=False,instruction='先核对原文',issues=[dict(category='fact',severity='warning',problem='预算需核对',fix='将预算改为36万元')])
+        self.assertEqual(repair_targets({'pages':[page]},1,delivery_evidence=True),[])
+        targets=repair_targets({'pages':[page]},1,delivery_evidence=True,verified_facts={'one'})
+        self.assertEqual(targets[0]['instruction'],'将预算改为36万元')
+
+    def test_shared_passages_are_deduplicated_and_stay_in_page_source_scope(self):
+        from pptflow.agent.studio_context import shared_source_lookups
+        passage=dict(status='found',query=dict(sourceId='brief',query='预算'),passages=[dict(text='预算36万元')])
+        evidence=dict(pages={'one':[dict(sourceId='brief')],'two':[dict(sourceId='brief')],'three':[dict(sourceId='other')]})
+        reads={'one':[passage],'two':[passage]}
+        shared=shared_source_lookups(evidence,reads,{'two','three'})
+        self.assertEqual(shared['two'],[passage]);self.assertEqual(shared['three'],[])
+        self.assertEqual(reads,{'one':[passage],'two':[passage]})
+
+    def test_content_receipt_reads_native_text_and_expected_notes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);exported,pages=self.fixture(root)
+            slide='<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:sp><p:txBody><a:p><a:r><a:t>标题</a:t></a:r></a:p></p:txBody></p:sp></p:sld>'
+            note='<p:notes xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:sp><p:nvSpPr><p:nvPr><p:ph type="body"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>完整讲稿</a:t></a:r></a:p></p:txBody></p:sp></p:notes>'
+            with ZipFile(root/'builds/after/deck.pptx','w') as package:
+                for n,page in enumerate(pages,1):
+                    page['notes']='完整讲稿';package.writestr(f'ppt/slides/slide{n}.xml',slide);package.writestr(f'ppt/notesSlides/notesSlide{n}.xml',note)
+            content=self.receipt(root,exported,pages)['content']
+            self.assertEqual(content['status'],'inspected');self.assertTrue(content['allOutlineNotesPresent'])
+            self.assertEqual([p['nativeTextObjects'] for p in content['pages']],[1,1])
+
 
 if __name__=='__main__':unittest.main()

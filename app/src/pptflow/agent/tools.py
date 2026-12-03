@@ -37,6 +37,7 @@ class BuildPreview(Model):
 
 class InspectBuild(Model):
     tool: Literal['inspect_build']
+    upstream: bool = False
 
 
 class RenderOffice(Model):
@@ -183,10 +184,10 @@ def build_preview(ctx, action):
 
 
 def inspect_build(ctx, action):
-    from .quality import inspect_build as inspect
+    from ..checks import check_presentation
     report_file = ctx.folder/'inspection/report.json'
     def check():
-        report = inspect(ctx.root,ctx.metadata['layouts'])
+        report = check_presentation(ctx.root,ctx.metadata['layouts'],upstream=action.upstream)
         write_json(report_file,report)
         return dict(status='inspected',quality=report,message='结构检查通过' if report['status']=='passed' else '结构检查发现需要处理的问题')
     return ctx.step('inspection','检查文稿与 PPTX 结构',check,lambda r:[report_file])
@@ -205,7 +206,7 @@ TOOLS = {
     'create_deck': RegisteredTool(CreateDeck, '按当前目标和资料重新制作整稿；需 create 授权。', create_deck),
     'revise_slide': RegisteredTool(ReviseSlide, '使用现有对象和主题修改指定页。', revise_slide),
     'build_preview': RegisteredTool(BuildPreview, '编译当前修订，生成可编辑 PPTX 与网页预览。', build_preview),
-    'inspect_build': RegisteredTool(InspectBuild, '检查当前稿布局容量和最近 PPTX 的文件结构，返回定位问题；不运行 Office 或视觉审核。', inspect_build),
+    'inspect_build': RegisteredTool(InspectBuild, '零模型调用检查结构、原生对象、图表与工作簿数据，并复用已有Office导出/边界证据；upstream可调用固定PPT-master交付检查。不启动Office，不代替看图。', inspect_build),
     'render_office': RegisteredTool(RenderOffice, '按需用 PowerPoint 导出当前稿 PDF 和逐页 PNG，核对实际文件与文字边界；保留用户 Office 会话。', render_office),
     'generate_image': RegisteredTool(GenerateImage, '用独立生图模型生成一张插图；替换指定图片，或用 boxPt 在指定页新增独立图片。', generate_page_image),
 }

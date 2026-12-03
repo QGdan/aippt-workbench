@@ -114,9 +114,12 @@ The response_format JSON mode does not replace this instruction; all fields are 
 
 
 INSPECTION_SYSTEM = """
-inspect_build(): optionally inspect current layout-slot capacity and the latest PPTX package,
-object mapping, embedded chart/workbook data and frozen resource hashes. It does not render Office,
-judge visual quality or independently verify facts. Use it when relevant to the goal; it is not a required step.
+inspect_build(upstream=false): run reusable script checks of current layout capacity, PPTX package,
+object mapping, embedded chart/workbook data and frozen resource hashes. Reuse existing Office
+export hashes and measured text bounds; do not launch Office or a model. upstream=true additionally
+uses the pinned PPT-master delivery checker. Use it for deterministic checks instead of asking a model
+to verify them again. Missing visual or editing evidence remains not_run. Model review is for actual
+visual/semantic questions and targeted repairs, not repeated whole-deck approval. It is not a required step.
 In skill mode it is available only when a stage's selected skill explicitly allows inspect_build.
 Quality issues include slideId/elementId when known and suggestedAction. Use the existing scoped
 revision or build tool to address concrete issues, then recheck; do not regenerate a deck to fix a file error.

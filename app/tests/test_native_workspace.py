@@ -82,3 +82,20 @@ class NativeWorkspace(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             item=NativeObject(id='data',kind='chart',dataRef='missing',box=dict(x=50,y=50,w=400,h=300))
             with self.assertRaisesRegex(ValueError,'已有数据集'):materialize_objects('<svg xmlns="http://www.w3.org/2000/svg"><g data-workbench-object="data"/></svg>',[item],[],Path(temporary),runtime())
+
+    def test_native_table_total_and_headers_preserve_original_dataset(self):
+        from copy import deepcopy
+        from lxml import etree as E
+        original=deepcopy(DATA)
+        with tempfile.TemporaryDirectory() as temporary:
+            folder=Path(temporary);(folder/'svg_output').mkdir();config=runtime()
+            path,root,item=prototype('20_table_summary.svg','table')
+            item=item.model_copy(update=dict(tableTotal=True,tableHeaders=['季度','拟议金额（万元）','报告期']))
+            value=apply_template(materialize_objects(E.tostring(root,encoding='unicode'),[item],[DATA],folder/'objects',config),path)
+            (folder/'svg_output/001.svg').write_text(value,encoding='utf-8')
+            deck=Presentation(export_native(folder,config,native=True))
+            table=next(s.table for s in deck.slides[0].shapes if s.has_table)
+            self.assertEqual(table.cell(0,1).text,'拟议金额（万元）')
+            self.assertEqual((table.cell(4,0).text,table.cell(4,1).text),('合计','60'))
+            self.assertTrue(table.cell(4,1).text_frame.paragraphs[0].runs[0].font.bold)
+        self.assertEqual(DATA,original)

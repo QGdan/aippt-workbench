@@ -1,6 +1,6 @@
 # AIPPT 智能体工作台
 
-当前本地候选1.11.1。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。本轮新增结构化页面蓝图、按疑点回查冻结原文、按章节精简上下文及稳定前缀拆分；1.11.1补充交付核验收据，避免无效页面返修，见[实现与对照说明](app/docs/studio-context.md)。
+当前本地候选1.11.2。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。本轮新增结构化页面蓝图、按疑点回查冻结原文、按章节精简上下文及稳定前缀拆分；1.11.1补充交付核验收据，避免无效页面返修，见[实现与对照说明](app/docs/studio-context.md)。
 
 [私有源码仓库](https://github.com/QGdan/aippt-workbench) · [版本提交树](https://github.com/QGdan/aippt-workbench/commits/main/) · [版本标签](https://github.com/QGdan/aippt-workbench/tags)
 
@@ -25,6 +25,8 @@
 - 设置展示五阶段Skill、四套内置设计模板、两套结构版式及本机私有制作包，支持筛选、搜索、逐页与总览，旧风格样页作为参考保留。
 
 [技术交接报告](技术交接报告.md) · [交付说明](交付说明.md) · [完整技术实现](AIPPT智能体技术实现文档.md) · [操作说明](app/docs/workbench.md) · [方法接入](app/docs/lightweight-skills.md)
+
+1.11.2提供[可复用PPT检查工具](app/docs/presentation-checks.md)：工作台和CLI共用结构、图表/工作簿、原生对象及已有Office证据检查，按需复用固定开源检查器；确定性检查不再交给模型重复审核。[八页含配图业务演示](workflow/business-demo-report.md)已做实际页图与原生编辑保存核对。
 
 [三轮效果审核与后续优化路线](workflow/quality-review-and-roadmap.md)：第四轮修复、原版模板保持和记录工作区已做专项核对；第五轮旧视觉结论已撤回，后续重点仍是整稿质量与真实桌面往返。
 

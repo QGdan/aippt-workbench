@@ -2,6 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 from hashlib import sha256 as digest
+import re
 from lxml import etree as E
 from ..runtime import read_json,sha256
 
@@ -34,6 +35,8 @@ def delivery_receipt(root,current,pages,exported,*,source=None,before=None,scope
         requestedSlides=sorted(scope),limitations=['SVG module equality is structural, not an independent factual or visual assessment.'],
         export=dict(status='unverified',renderer=exported['renderer']),comparison=dict(status='not_applicable_new_deck'))
     if pptx.is_file():result['export']['pptxSha256']=sha256(pptx)
+    from ..checks import native_content
+    result['content']=native_content(pptx,pages)
     if exported.get('officeReport'):
         file=resource(build,exported['officeReport'])
         if file.is_file() and pptx.is_file():

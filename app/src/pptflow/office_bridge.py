@@ -211,14 +211,24 @@ def open_in_desktop(root,build_id,application):
 
 
 def inspect_office_package(file,spec,mapping):
+    from .audit import chart_data
+    from .compiler import NS, relationships
     with zipfile.ZipFile(file) as archive:
         if archive.testzip():raise ValueError('PPTX ZIP 文件损坏')
     deck=Presentation(file)
     if len(deck.slides)!=len(spec['deck']['slides']):raise ValueError('Office 稿页数与当前规格不一致')
-    counts={};pages=[]
+    counts={};pages=[];charts=[]
+    datasets={d['datasetId']:d for d in spec['datasets']}
     for native,page,record in zip(deck.slides,spec['deck']['slides'],mapping['slides']):
         for element in page['elements']:
             shape=find_shape(native,record['elements'][element['id']]['path']);kind=element['type'];counts[kind]=counts.get(kind,0)+1
             if kind=='text' and shape.text!=element['text']:raise ValueError('Office 文字与当前修改不一致：'+element['id'])
+            if kind=='table' and [[cell.text for cell in row.cells] for row in shape.table.rows]!=element['rows']:
+                raise ValueError('Office 表格与当前修改不一致：'+element['id'])
+            if kind=='chart':
+                with zipfile.ZipFile(file) as archive:
+                    part=str(native.part.partname).lstrip('/')
+                    ref=shape._element.find('.//c:chart',{**NS,'c':'http://schemas.openxmlformats.org/drawingml/2006/chart'})
+                    charts.append(chart_data(archive,relationships(archive,part)[ref.get('{'+NS['r']+'}id')],datasets[element['dataRef']]))
         pages.append(dict(slideId=page['slideId'],objects=len(page['elements'])))
-    return dict(slides=pages,charts=[],counts=counts,officeOriginalPreserved=True)
+    return dict(slides=pages,charts=charts,counts=counts,officeOriginalPreserved=True)

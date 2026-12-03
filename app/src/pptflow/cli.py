@@ -17,6 +17,11 @@ def main(argv=None):
     p.add_argument("--project", required=True)
     p.add_argument("--example", action="store_true")
     sub.add_parser("schemas")
+    p=sub.add_parser('check',help='Reusable model-free PPTX/data/Office evidence checks')
+    p.add_argument('--project',required=True)
+    p.add_argument('--build')
+    p.add_argument('--upstream',action='store_true',help='Also run the pinned PPT-master delivery checker')
+    p.add_argument('--output',help='Save the same JSON report returned to stdout')
     p=sub.add_parser('agent',help='Use the running web workbench Agent and its configured models')
     p.add_argument('agent_action',choices=['start','status','resume','pause','cancel','extend','continue','deliverables'])
     p.add_argument('--url',default='http://127.0.0.1:8080/')
@@ -93,6 +98,10 @@ def main(argv=None):
         if args.command=='agent':
             from .agent.client import run_client
             result=run_client(args)
+        elif args.command=='check':
+            from .checks import check_presentation
+            result=check_presentation(args.project,build_id=args.build,upstream=args.upstream)
+            if args.output:write_json(args.output,result)
         elif args.command == "serve":
             from .workbench import serve
             serve(args.project, runtime(args.runtime), args.port, args.example, args.layouts, new=args.new,
@@ -152,7 +161,7 @@ def main(argv=None):
             from .audit import audit_project
             result=audit_project(args.project,args.build)
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 1 if result.get("status") in ("incomplete", "failed", "blocked", "needs_visual_review", "needs_ocr", "needs_materials") else 0
+        return 1 if result.get("status") in ("incomplete", "failed", "blocked", "needs_attention", "needs_visual_review", "needs_ocr", "needs_materials") else 0
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2
