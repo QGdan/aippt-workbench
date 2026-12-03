@@ -36,3 +36,5 @@ python -B -X utf8 -m pptflow check --project <项目目录> --compare-build <改
 ## 本轮案例入口
 
 `workflow/check-business-demo-live.py`通过工作台API和内存模型完成资料、大纲、制作；`collect-business-demo.py`收集同版产物并复用`audit.chart_data`；`correct-business-demo-native.py`只执行已知问题的原生修正与导入导图，不再自动追加模型复核。原始失败与取消记录保留。结果见[业务演示报告](../../workflow/business-demo-report.md)。
+
+1.14.0修正原版适配的误报：备注按实际notesSlide关系读取，不能假设与页号同名；表格使用Office实际边距，旧回执可从同版PPTX回查，避免统一扣9pt；单行轻微横向宽差需有COM行数证据才作为提示，多行、离画布和表格溢出仍报错。模块外接框相交只作为视觉建议，上游原始报告保留。

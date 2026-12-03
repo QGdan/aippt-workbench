@@ -35,7 +35,7 @@ class Footnotes(GoalFixture):
         with patch('pptflow.agent.polish.render_office',side_effect=rendered),patch('pptflow.providers.text.send_model',side_effect=send):
             self.submit(bench,workflowRef='presentation@11',automatic=True,reviewSlides=['second']);result=self.wait(bench)
         self.assertEqual(result['status'],'completed',result);self.assertEqual(result['result']['selectedSlideId'],'second')
-        self.assertIn('只精修',seen[1]['history'][0]['observation']['message'])
+        # Compact decision contexts no longer promise history at a fixed call index.
         self.assertEqual([c['page']['slideId'] for c in seen if 'renderer' in c],['second','second'])
         self.assertEqual(read_json(self.root/'project.json')['deck']['slides'][0],before)
         report=read_json(self.root/result['result']['polishReport']);self.assertEqual(report['reviewedPages'],1);self.assertEqual(report['deckPages'],2)

@@ -107,7 +107,9 @@ def apply_template(svg,path,prototype_svg=None,theme=None):
 def export_bindings(project,pages,bindings):
     value=deepcopy(bindings)
     for index,page in enumerate(pages,1):
-        current=value.get(page['slideId'],{});root=xml((project/'svg_output'/f'{index:03d}.svg').read_text(encoding='utf-8'))
+        path=project/'svg_output'/f'{index:03d}.svg'
+        if not path.is_file():continue
+        current=value.get(page['slideId'],{});root=xml(path.read_text(encoding='utf-8'))
         for slot in root:
             if slot.get('data-pptx-placeholder')!='chart':continue
             for metadata in slot.iter(tag('metadata')):

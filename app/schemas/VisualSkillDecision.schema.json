@@ -166,6 +166,11 @@
           "const": "inspect_build",
           "title": "Tool",
           "type": "string"
+        },
+        "upstream": {
+          "default": false,
+          "title": "Upstream",
+          "type": "boolean"
         }
       },
       "required": [

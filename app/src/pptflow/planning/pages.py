@@ -28,7 +28,7 @@ def native_page(value,catalog,theme):
         ids.add(id)
         if element['type']=='svg':raise ValueError('自由编排使用原生对象或已登记图片，不生成未转换SVG')
         b=element.get('boxPt')
-        if b and (b['y']<174 or b['y']+b['h']>488):raise ValueError('自由正文对象应位于y=174..488pt区域，避开标题和页脚')
+        # Canvas bounds are validated by the shared object contract; layout is content-led.
         layout['elements'].append(element)
     if background=='dark':
         for name,style in [('headline','whiteTitle'),('label','whiteLabel'),('footer','whiteSmall'),('page','whiteSmall')]:layout['slots'][name]['defaults']['style']=style
@@ -145,7 +145,7 @@ def compose_outline(ctx,directory):
                 catalogRef=f"{catalog['catalogId']}@{catalog['revision']}",layouts=compact_catalog(catalog),stageMethods=chosen)
             if direction:
                 context['artDirection']=dict(style=direction['style'],typography=direction['typography'],rationale=direction['rationale'],page=direction['pages'][index-1],previousLayouts=[p['slides'][0]['layoutId'] for p in plans[-3:]])
-                context['nativeBodyContract']=dict(canvas=dict(widthPt=960,heightPt=540,bodyY=[174,488]),theme=theme,text='id,type=text,text,style,boxPt={x,y,w,h}',shape='id,type=shape,shape=rect/roundRect/ellipse/chevron/rightArrow/downArrow/hexagon/parallelogram/triangle,fill,optional line/text/style,boxPt',connector='id,type=connector,sourceElementId,targetElementId,color,widthPt',image='id,type=image,assetRef=existing ID,fit=contain/cover,boxPt',chart='id,type=chart,dataRef=existing ID,chartType=bar/line,boxPt',table='id,type=table,rows,fontSize,boxPt')
+                context['nativeBodyContract']=dict(canvas=dict(widthPt=960,heightPt=540,bodyY=[0,540]),theme=theme,text='id,type=text,text,style,boxPt={x,y,w,h}',shape='id,type=shape,shape=rect/roundRect/ellipse/chevron/rightArrow/downArrow/hexagon/parallelogram/triangle,fill,optional line/text/style,boxPt',connector='id,type=connector,sourceElementId,targetElementId,color,widthPt',image='id,type=image,assetRef=existing ID,fit=contain/cover,boxPt',chart='id,type=chart,dataRef=existing ID,chartType=bar/line,boxPt',table='id,type=table,rows,fontSize,boxPt')
             context_file=folder/'page-context.json'
             if context_file.is_file():context=read_json(context_file)
             elif (folder/'request.json').is_file():
@@ -153,7 +153,7 @@ def compose_outline(ctx,directory):
                 context=json.loads(prompt)['context'];write_json(context_file,context)
             else:write_json(context_file,context)
             system=PLAN_PROMPT+'\nReturn a PlanningInput JSON for ONLY context.currentPage, exactly one slide. Use its stable slideId and exact title. Preserve its bullets and notes, using compact wording only for layout. Use context.layouts contentSlots exactly. A native flow-content layout needs no external SVG. New source facts must be unverified with an explicit qualifier and exact supplied locators; never invent verified claims. Existing verified claims in context.ledger stay unchanged. Asset tasks supply their slots: never also fill those slots. Do not generate an entire deck or import other pages. Target duration is the overall brief duration divided by pageCount.'
-            if context.get('nativeBodyContract'):system+='\nUse artDirection as a design reference, not a forced content container. If a preset cannot represent the real relationship (branches, asymmetric argument, layered system), choose layoutId=freeform and slots={body:{type:"native",background:"paper" or "dark",elements:[...]}}. Native object fields and actual typography/color roles are in nativeBodyContract. Compose meaningful editable text/shapes/connectors inside y174..488pt, not a wall of text. Keep headline, label, footer as normal slide fields. Do not invent relationships to fit a preset. All shapes stay native; no scripts or fabricated asset paths.'
+            if context.get('nativeBodyContract'):system+='\nUse artDirection as a design reference, not a forced content container. If a preset cannot represent the real relationship (branches, asymmetric argument, layered system), choose layoutId=freeform and slots={body:{type:"native",background:"paper" or "dark",elements:[...]}}. Native object fields and actual typography/color roles are in nativeBodyContract. Compose meaningful editable objects within the actual canvas, respecting the chosen title and content regions. Leave label/footer empty; retain provenance in speaker notes. Do not invent relationships to fit a preset. All shapes stay native; no scripts or fabricated asset paths.'
             error=None;new_calls=0
             repair=0
             while True:

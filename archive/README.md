@@ -36,3 +36,5 @@ v1.8.2源码ZIP及其校验记录归档在`archive/workbench-1.8.2-20261202/`；
 1.12.0源码ZIP及校验文件归档在本机`archive/workbench-1.12.0-before-execution-trace-20261203/`，当前1.12.1发行入口见dist/README.md；旧业务产物和Git历史保留。
 
 1.12.1源码ZIP和校验记录保存在本机`archive/workbench-1.12.1-before-stage-reviews-20261203/`，当前1.13.0输出以dist/README.md为准。两套真实对照按独立experiments目录及audit-rounds保存，不覆盖原任务或失败历史。
+
+1.14.0之前的1.13.0源码发行包保存在本机`archive/workbench-1.13.0-before-template-adaptation-20261203/`，当前发行入口为`dist/aippt-workbench-1.14.0/`。旧业务页图保留作真实对照，不混充本轮首稿。

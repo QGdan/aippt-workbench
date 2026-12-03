@@ -76,3 +76,7 @@ preview.json包含renderer、packRevision、sourceFile和slides；每个slide有
 精修中断续跑会读取任务内源检查点；只有稿件指纹仍与自身发布一致才恢复，用户后续改稿时不覆盖。导出保留源SVG明确指定的两位页码为可编辑文字，桌面重排后需更新这些页码文字。
 
 Office轻量导出检查记录实际WordWrap属性。仅对画布内、非表格且不换行的轻微宽度偏差（不超过半字号且最多6pt，垂直容差2pt）保留warning；其他溢出仍为error。提示不能证明没有对象遮挡，需结合实际页图。原CLI严格编辑回查不变。
+
+## 单套外部原版内容适配
+
+私有blue-gold-sail包声明adaptation.pages和实际内容区，支持Codex；旧绿金包仅原有驱动填字。两个原版包均明确选择才执行，不纳入全库自动选型。公开源码只保存蓝金适配清单；原版PPTX和预览留本机，见[原版适配](original-template-adaptation.md)。

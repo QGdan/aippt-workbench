@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-03",
   "kind": "delivery-state",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "defaultWorkflow": "presentation@14",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "逐阶段/轮次审核、无损分页上下文、真实boxPt与旧CLI对象参数适配已落实。两套八页及指定页修复完成，原生编辑保存重开通过；整稿段降量但完整链路含故障修复未降本。精选外部模板下一阶段，缓存专项和自研Agent保留。",
+  "productState": "单套原版蓝金Codex内容适配、八页制作、定向改稿与原生编辑保存已实测；工具误报和协议问题修正。真实首稿4/8页返工，全链路96次请求，未证明提效。下一步优先设计/制作Skill与生成工具，减少返修。全库标注、自研Agent和缓存保留。",
   "tasks": [
     {
       "id": "office-handoff",
@@ -190,6 +190,18 @@
     {
       "id": "codex-context-stage-reviews",
       "status": "completed"
+    },
+    {
+      "id": "single-original-template-codex-adaptation",
+      "status": "completed"
+    },
+    {
+      "id": "first-draft-design-and-authoring-quality",
+      "status": "planned"
+    },
+    {
+      "id": "scoped-context-and-batched-deterministic-edits",
+      "status": "planned"
     }
   ],
   "evidence": [
@@ -224,16 +236,19 @@
     "workflow/evidence/current/prefix-cache-20261203/business.json",
     "workflow/evidence/current/studio-delivery-20261203/summary.json",
     "workflow/evidence/current/execution-records-20261203/browser-check.json",
-    "workflow/evidence/current/codex-context-20261203/summary.json"
+    "workflow/evidence/current/codex-context-20261203/summary.json",
+    "workflow/evidence/current/template-adaptation-20261203/summary.json"
   ],
   "limitations": [
     "模型视觉结论不等于用户审美认可；多题材丰富图像整稿质量未全面验收",
     "WPS应用本体未实测",
     "100GB全库系统标注按用户要求暂停",
-    "原版PPTX路径尚无自动复制页面或复杂图表重构",
+    "原版复杂内容适配当前仅验证单套声明区域；未实现任意PPTX全自动适配",
     "通用taste站点检查未全通过，部分报告需另行甄别与定向处理",
     "隔离发行检查复用本机依赖，不等于全新Windows安装验收"
   ],
   "handover": "技术交接报告.md",
-  "audit": "workflow/project-audit-20261203.md"
+  "audit": "workflow/project-audit-20261203.md",
+  "firstDraftPlan": "workflow/first-draft-quality-plan.md",
+  "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json"
 }

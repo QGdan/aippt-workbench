@@ -81,3 +81,5 @@ python workflow/process-template-index.py label --query 工作汇报 --journal .
 清单可以携带`templatePackId`，指向已发布的内置或本机私有制作包。索引查询根据包是否实际可用返回`adapted`及名称，网页可将该选择带回当前大纲。未关联、包未发布或资源已移除时仍按视觉参考展示。关联导入复用已有预览和标签，不启动批量标注。
 
 1.12.1核对运行索引：17份资源、11份已标注、16张独立预览，不代表完整网盘清单。关联制作包返回模板模式与supportedDrivers；原版PPTX仅支持studio，界面明确提示切换后使用。详见[项目审核](../../workflow/project-audit-20261203.md)。
+
+1.14.0仅关联并适配blue-gold-sail这一条已有资源，条目/标注数量保持，全库扫描和标注暂停。该包支持Codex原版内容适配；旧绿金仍为原有驱动填字。能力与回执见[原版适配](original-template-adaptation.md)。

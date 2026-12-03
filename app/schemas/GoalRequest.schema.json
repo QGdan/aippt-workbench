@@ -55,6 +55,15 @@
       "title": "Goal",
       "type": "string"
     },
+    "driver": {
+      "default": "studio",
+      "enum": [
+        "studio",
+        "codex"
+      ],
+      "title": "Driver",
+      "type": "string"
+    },
     "mode": {
       "default": "improve",
       "enum": [

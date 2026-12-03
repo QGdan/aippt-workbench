@@ -8,8 +8,8 @@ class PlanningPage(Model):
     slideId: Id
     layoutId: Id
     headline: str = Field(min_length=1)
-    label: str = Field(min_length=1)
-    footer: str = Field(min_length=1)
+    label: str = ''
+    footer: str = ''
     objective: str = Field(min_length=1)
     speakerNotes: str = Field(min_length=1)
     durationSeconds: float = Field(gt=0)

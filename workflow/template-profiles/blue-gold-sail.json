@@ -1,0 +1,166 @@
+{
+  "description": "蓝金扬帆原版模板：母版、渐变与图片保持；仅适配声明的标题、文字和内容占位区，可制作原生图表、表格、复杂关系图。明确选择后使用Codex驱动；全库标注暂停。",
+  "theme": {
+    "colors": {
+      "paper": "#FFFFFF",
+      "surface": "#FFFFFF",
+      "ink": "#123A62",
+      "muted": "#56718B",
+      "accent": "#0B5CA2",
+      "secondary": "#4D9BE8",
+      "tertiary": "#C9AD69",
+      "line": "#C9DCEE",
+      "soft": "#E8F1FA",
+      "dark": "#07375D",
+      "inverse": "#FFFFFF"
+    },
+    "typography": {
+      "heading": "阿里巴巴普惠体 R",
+      "body": "思源黑体 CN Regular"
+    }
+  },
+  "rules": [
+    "保留原版母版、布局、背景、图片及声明内容区之外的原生图形。",
+    "原文字逐一填充或清空样例；不增加来源页脚、审核眉题等说明性小字。",
+    "仅替换适配清单声明的内容对象；透明新增内容不得遮盖原模板设计。",
+    "原图表样例数据不是业务事实；使用来源单元格映射的原生图表和表格。"
+  ],
+  "adaptation": {
+    "schemaVersion": 1,
+    "canvas": [
+      1280,
+      720
+    ],
+    "pages": [
+      {
+        "sourceSlide": 1,
+        "role": "封面",
+        "replaceableShapeIds": []
+      },
+      {
+        "sourceSlide": 7,
+        "role": "背景与交接：原版人物场景图片",
+        "replaceableShapeIds": [],
+        "textBoxOverrides": [
+          {
+            "shapeId": 7,
+            "widthPt": 760,
+            "name": "headline"
+          }
+        ],
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+      },
+      {
+        "sourceSlide": 9,
+        "role": "六个月原生双折线：替换原样例图表",
+        "replaceableShapeIds": [
+          87
+        ],
+        "contentBox": [
+          439,
+          148,
+          775,
+          286
+        ],
+        "textBoxOverrides": [
+          {
+            "shapeId": 7,
+            "widthPt": 760,
+            "name": "headline"
+          }
+        ],
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+      },
+      {
+        "sourceSlide": 12,
+        "role": "延迟样本原生柱图：替换原样例图表",
+        "replaceableShapeIds": [
+          53
+        ],
+        "contentBox": [
+          68,
+          125,
+          1144,
+          230
+        ],
+        "textBoxOverrides": [
+          {
+            "shapeId": 7,
+            "widthPt": 760,
+            "name": "headline"
+          }
+        ],
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+      },
+      {
+        "sourceSlide": 18,
+        "role": "六角色异常回路：保留六角色框，替换中心平板照片内容",
+        "replaceableShapeIds": [
+          66
+        ],
+        "contentBox": [
+          66,
+          135,
+          1149,
+          535
+        ],
+        "textBoxOverrides": [
+          {
+            "shapeId": 7,
+            "widthPt": 760,
+            "name": "headline"
+          }
+        ],
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+      },
+      {
+        "sourceSlide": 24,
+        "role": "预算原生表格：保留右侧工程照片，替换左下内容卡",
+        "replaceableShapeIds": [
+          33,
+          34
+        ],
+        "contentBox": [
+          87,
+          310,
+          700,
+          324
+        ],
+        "textBoxOverrides": [
+          {
+            "shapeId": 7,
+            "widthPt": 760,
+            "name": "headline"
+          }
+        ],
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+      },
+      {
+        "sourceSlide": 23,
+        "role": "十二周实施：复用原五阶进程",
+        "replaceableShapeIds": [],
+        "textBoxOverrides": [
+          {
+            "shapeId": 7,
+            "widthPt": 760,
+            "name": "headline"
+          }
+        ],
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+      },
+      {
+        "sourceSlide": 6,
+        "role": "三项决策：复用原三栏",
+        "replaceableShapeIds": [],
+        "textBoxOverrides": [
+          {
+            "shapeId": 7,
+            "widthPt": 760,
+            "name": "headline"
+          }
+        ],
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+      }
+    ]
+  }
+}

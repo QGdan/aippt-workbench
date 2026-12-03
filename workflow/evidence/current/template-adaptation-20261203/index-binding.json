@@ -1,0 +1,10 @@
+{
+  "resources": 17,
+  "labels": 10,
+  "boundTemplate": "blue-gold-sail",
+  "changedEntries": 1,
+  "fullLibraryResumed": false,
+  "supportedDrivers": [
+    "codex"
+  ]
+}

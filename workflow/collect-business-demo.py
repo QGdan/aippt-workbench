@@ -6,7 +6,7 @@ from datetime import datetime
 from lxml import etree as E
 from PIL import Image,ImageDraw,ImageFont
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app/src'))
-from pptflow.compiler import relationships
+from pptflow.compiler import relationships,related_part
 from pptflow.audit import chart_data
 
 NS={'p':'http://schemas.openxmlformats.org/presentationml/2006/main','a':'http://schemas.openxmlformats.org/drawingml/2006/main',
@@ -75,7 +75,7 @@ def main():
                     for name,v in zip(expected[match]['names'],values)]))
                 charts.append(dict(slideId=actual_id,outlineSlideId=page['slideId'],pageNumber=n,part=chart_part,sourceId=match,categories=categories,values=values,
                     embeddedWorkbook=embedded,sourceAndWorkbookMatch=True,chartType='line' if cx.find('.//c:lineChart',NS) is not None else 'column'))
-            note=E.fromstring(package.read(f'ppt/notesSlides/notesSlide{n}.xml'))
+            note=E.fromstring(package.read(related_part(package,part,'notesSlide')))
             actual=''.join(note.xpath('//a:t/text()',namespaces=NS));normalize=lambda v:re.sub(r'\s+','',v)
             row['outlineNotesPreserved']=normalize(page['notes']) in normalize(actual)
             notes_matching.append(row['outlineNotesPreserved']);inventory.append(row)

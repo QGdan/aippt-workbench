@@ -10,6 +10,21 @@ from pptflow.agent.goal import GoalRequest
 
 
 class CodexPpt(unittest.TestCase):
+    def test_review_accepts_existing_host_warning_vocabulary(self):
+        from pptflow.agent.codex_reviews import ReviewFinding
+        value=ReviewFinding(slideId='P01',category='existing_out_of_scope',severity='warning',problem='existing frame warning',fix='preserve scope')
+        self.assertEqual((value.category,value.severity),('delivery','advisory'))
+        with self.assertRaises(ValueError):ReviewFinding(category='unknown',severity='warning',problem='x',fix='x')
+    def test_module_bounds_overlap_is_advisory_but_real_errors_remain(self):
+        from pptflow.agent.upstream_studio import classify_svg_gate
+        overlap='g1 overlaps g2; keep ordinary direct-root module zones disjoint beyond tolerance'
+        invalid='Invalid chart data reference'
+        report=dict(summary=dict(errors=1),categories=dict(blocking=dict(count=2,issues=[dict(file='a.svg',message=overlap),dict(file='a.svg',message=invalid)])),files=[dict(errors=[overlap,invalid],warnings=[])])
+        result=classify_svg_gate(report)
+        self.assertEqual(result['categories']['blocking']['issues'],[dict(file='a.svg',message=invalid)])
+        self.assertEqual(result['summary']['errors'],1)
+        self.assertEqual(report['categories']['blocking']['count'],2)
+
     def test_mcp_patch_decodes_object_strings_but_keeps_literal_text(self):
         from pptflow.agent.codex_tools import patch_operations
         request=PatchInput(operations=[dict(slideId='P03',elementId='headline',op='setBox',value='{"w":850}'),dict(slideId='P03',elementId='headline',op='setText',value='{"w":850}')])

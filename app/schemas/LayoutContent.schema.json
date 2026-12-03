@@ -19,14 +19,14 @@
           "type": "string"
         },
         "label": {
+          "default": "",
           "maxLength": 40,
-          "minLength": 1,
           "title": "Label",
           "type": "string"
         },
         "footer": {
+          "default": "",
           "maxLength": 80,
-          "minLength": 1,
           "title": "Footer",
           "type": "string"
         },
@@ -58,8 +58,6 @@
         "slideId",
         "layoutId",
         "headline",
-        "label",
-        "footer",
         "slots"
       ],
       "title": "ContentPage",

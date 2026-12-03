@@ -51,8 +51,8 @@ class ContentPage(Model):
     slideId: Id
     layoutId: Id
     headline: str = Field(min_length=1)
-    label: str = Field(min_length=1, max_length=40)
-    footer: str = Field(min_length=1, max_length=80)
+    label: str = Field(default='', max_length=40)
+    footer: str = Field(default='', max_length=80)
     notes: str = ''
     claimIds: list[Id] = Field(default_factory=list)
     slots: dict[Id, dict]
@@ -115,6 +115,7 @@ def compose(spec, content, theme, catalog):
         elements = [e.model_dump(mode='json') for e in layout.elements]
         for name, slot in layout.slots.items():
             value = values[name]
+            if name in ('label','footer') and not value.get('text'):continue
             at = f'{page.slideId}/{name}'
             if value.get('type') not in slot.types: raise ValueError(f'{at}: allowed types: {slot.types}')
             # A content replacement may not override template geometry or typography.

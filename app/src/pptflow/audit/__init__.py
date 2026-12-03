@@ -187,11 +187,22 @@ def inspect_office(dest, result_path=None):
         with Image.open(render/f'slide-{i:03}.png') as image:
             require(image.width==1600 and image.height>0,'Invalid Office PNG')
     require((render/'deck.pdf').read_bytes().startswith(b'%PDF'),'Missing actual PDF')
-    overflow=[]
+    overflow=[];cell_margins={}
+    if any(t.get('coordinateSpace')=='cell-local-size-only' and not t.get('margins') for t in office['textBounds']):
+        from pptx import Presentation
+        def walk(shapes,number):
+            for shape in shapes:
+                if shape.shape_type==6:walk(shape.shapes,number)
+                elif shape.has_table:
+                    for r,row in enumerate(shape.table.rows,1):
+                        for c,cell in enumerate(row.cells,1):
+                            cell_margins[number,f'{shape.name}/cell-{r}-{c}']=[v.pt for v in (cell.margin_left,cell.margin_top,cell.margin_right,cell.margin_bottom)]
+        for number,slide in enumerate(Presentation(dest/'deck.pptx').slides,1):walk(slide.shapes,number)
     for text in office['textBounds']:
         x,y,w,h=text['frame'];bx,by,bw,bh=text['bound']
         if text.get('coordinateSpace')=='cell-local-size-only':
-            exceeded=bw>w-2*9+2 or bh>h-2*9+2
+            left,top,right,bottom=text.get('margins') or cell_margins.get((text['slide'],text['name']),(9,9,9,9))
+            exceeded=bw>w-left-right+2 or bh>h-top-bottom+2
         else: exceeded=bx<x-2 or by<y-2 or bx+bw>x+w+2 or by+bh>y+h+2
         if exceeded: overflow.append(text)
     return result_path,office,overflow

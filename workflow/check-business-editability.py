@@ -23,10 +23,14 @@ def main():
     original=build/'deck.pptx';original_hash=sha256(original.read_bytes()).hexdigest()
     probe=Path(tempfile.mkdtemp(prefix='ppt-edit-',dir=root/'tmp'));source=probe/'source.pptx';shutil.copyfile(original,source)
     plan=[p for p in edit_plan(spec,mapping) if p['kind'] in ('text','table','chart','image')]
+    for op in plan:
+        if op['kind']=='text':op['value']='验'  # Fit the original frame; the probe must not manufacture overflow.
     slide=spec['deck']['slides'][4];entries=mapping['slides'][4]['elements']
-    target=next(e for e in slide['elements'] if e['type']=='text' and e['id']!='headline' and any(w in e.get('text','') for w in ('核验资料','检查容量','候补安排','补齐资料')) and len(e.get('text',''))<30)
+    candidates=[e for e in slide['elements'] if e['type']=='text' and e['id']!='headline' and any(w in e.get('text','') for w in ('核验资料','检查容量','候补安排','补齐资料')) and len(e.get('text',''))<30]
+    exact=('受理核验资料','调度检查容量','核验资料','检查容量','候补安排','补齐资料')
+    target=next((e for e in candidates if e['text'] in exact),candidates[0])
     binding=entries[target['id']]
-    plan.append(dict(kind='text',slide=5,name=binding['name'],path=binding['path'],value=target['text']+'（编辑验证）'))
+    plan.append(dict(kind='text',slide=5,name=binding['name'],path=binding['path'],value='核验编辑'))
     pns={'p':'http://schemas.openxmlformats.org/presentationml/2006/main'}
     with zipfile.ZipFile(original) as package:
         xml=E.fromstring(package.read('ppt/slides/slide5.xml'))

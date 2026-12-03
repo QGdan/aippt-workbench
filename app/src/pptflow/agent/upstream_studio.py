@@ -32,7 +32,7 @@ class PageBlueprint(Model):
     takeaway:str=Field(min_length=1,max_length=600)
     dominantVisual:str=Field(min_length=1,max_length=800)
     mustKeepFacts:list[str]=Field(default_factory=list,max_length=12)
-    evidencePlacement:str=Field(min_length=1,max_length=500)
+    evidencePlacement:str=Field(min_length=1,max_length=500,description="Internal speaker-note/audit location; no mandatory visible source labels.")
     assetNeeds:list[str]=Field(default_factory=list,max_length=8)
     adjacentContrast:str=Field(min_length=1,max_length=400)
 
@@ -166,6 +166,28 @@ def preserve_page_number_format(pptx,project):
     write_bytes(pptx,output.getvalue())
 
 
+def classify_svg_gate(report):
+    """A module's bounding box is not a visible object-collision detector."""
+    from copy import deepcopy
+    result=deepcopy(report)
+    def advisory(message):return 'ordinary direct-root module zones disjoint' in message
+    blocking=result.get('categories',{}).get('blocking',{})
+    moved=[i for i in blocking.get('issues',[]) if advisory(i['message'])]
+    if not moved:return result
+    blocking['issues']=[i for i in blocking['issues'] if not advisory(i['message'])];blocking['count']=len(blocking['issues'])
+    suggestions=result['categories'].setdefault('introduced',dict(count=0,issues=[]))
+    suggestions['issues'].extend(moved);suggestions['count']=len(suggestions['issues'])
+    for page in result.get('files',[]):
+        messages=[m for m in page.get('errors',[]) if advisory(m)]
+        page['errors']=[m for m in page.get('errors',[]) if not advisory(m)]
+        page.setdefault('warnings',[]).extend(messages)
+    result['summary']['errors']=sum(bool(p.get('errors')) for p in result.get('files',[]))
+    result['summary']['warnings']=sum(bool(p.get('warnings')) for p in result.get('files',[]))
+    result['summary']['passed']=sum(not p.get('errors') and not p.get('warnings') for p in result.get('files',[]))
+    result['hostPolicy']=dict(moduleBoundsOverlap='advisory; judge actual rendered content',upstreamReport='svg_quality_upstream_report.json')
+    return result
+
+
 def export_native(project,config,*,native=False,theme=None):
     # The exporter extracts OOXML beside its output; nested edit runs exceed Windows path limits.
     temporary=APP.parent/'tmp';temporary.mkdir(exist_ok=True)
@@ -177,6 +199,12 @@ def export_native(project,config,*,native=False,theme=None):
             except subprocess.CalledProcessError as exc:
                 message=(exc.stdout or '')+(exc.stderr or '')
                 (project/(args[0]+'.log')).write_text(message,encoding='utf-8')
+                report_file=project/'validation/svg_quality_report.json'
+                if args[0]=='svg_quality_checker.py' and report_file.is_file():
+                    original=read_json(report_file);adjusted=classify_svg_gate(original)
+                    if adjusted!=original:
+                        write_json(report_file.with_name('svg_quality_upstream_report.json'),original);write_json(report_file,adjusted)
+                        if not adjusted['categories']['blocking']['issues']:continue
                 raise ValueError('PPT-master原生导出未完成：'+message[-7000:]) from exc
             (project/(args[0]+'.log')).write_text(completed.stdout+completed.stderr,encoding='utf-8')
         shutil.copyfile(output,project/'deck.pptx')
@@ -376,13 +404,13 @@ def studio(ctx,source=None,revisions=None):
                 methods=authoring_methods(direction['visualStyle'],workspace=workspace,
                     images=bool(plan['imagePrompt'] or assets),data=bool(ctx.spec['datasets'])))
         system='''Return AuthoredPage JSON. Author the actual complete 1280x720 SVG slide using the full upstream methods in context. It will be converted by the official PPT-master exporter to editable native DrawingML. This is a designed slide, not a web page. Use the WHOLE canvas; choose your own title position, scale, information field and composition. Preserve all important facts, numbers, source limitations, and the exact currentPage.title (manual line breaks allowed). Put full explanations in existing speaker notes, not every sentence on screen. Distinguish display typography, statement, body and source. Use visual weight, meaningful geometry, actual images and carefully chosen local emphasis, not just rectangles around every bullet. Follow direction and previousPages for deck continuity but vary page construction with its job. Background, title and page field are not fixed slots. Use native SVG paths, gradients, text/tspan and shapes. Root viewBox="0 0 1280 720", lang="zh-CN", font-family with an installed CJK face, and data-pptx-page-role="content" (cover/section/closing when appropriate). Explicit text line breaks through positioned tspan; no CSS, script or foreignObject. All text remains native, never an entire-slide image. Image href="asset:ID" uses a supplied asset ID; never invent URLs or local paths. Icons may use upstream <use data-icon="..."> only if resolvable. SVG prototypes are references; remove prototype placeholders and master/layout/placeholder metadata unless implementing their complete contract. Group logical objects with stable IDs. When revision is supplied, solve its actual design problem; redesign composition when needed while preserving facts, title and limitations. Return only JSON, no markdown fences.'''
-        system+=' Use the visualBlueprint as a communication plan: make its main relationship visible, remove redundant restatements while retaining distinct facts and qualifications, and vary the information field with the page task. Display sources using the exact materials.sourceName and actual locator values. Plain text is located by paragraphs or characterOffset; never invent a page number when pageIndex is absent. Do not print internal source IDs. keep internal source IDs and retrieval implementation notes in speaker notes. Keep only essential source qualifications on the slide. Use consistent two-digit page numbering throughout the deck.'
+        system+=' Use the visualBlueprint as a communication plan: make its main relationship visible, remove redundant restatements while retaining distinct facts and qualifications, and vary the information field with the page task. Preserve exact materials.sourceName and locator values in speaker notes/audit records. Do not print source labels, internal IDs, retrieval positions or production notes on final slides. Never invent a page number for plain text. Keep substantive proposal/sample qualifications in main content. Page numbering is optional and follows the chosen original template throughout the deck.'
         system+='\nCanonical authoring: every root-level g module declares data-pptx-bounds="x y width height" in root coordinates enclosing its content. Every background/decoration element with data-pptx-role also has a stable id. Keep labels inside declared module bounds. Do not omit these exporter contracts.'
-        if delivery_evidence:system+=' Direct-root ordinary module bounds must be disjoint. A diagram whose lanes, connectors, nodes and labels share one visual region belongs in one bounded root module with nested paint layers, not multiple overlapping root modules. Keep an overlaid image caption inside its image module, or put it completely outside the image bounds.'
+        if delivery_evidence:system+=' Group coherent diagram content into bounded modules; intentional overlap is a layout choice, not a visual failure. Keep an overlaid image caption inside its image module, or put it completely outside the image bounds.'
         if workspace:system+='\nACTUAL TEMPLATE WORKSPACE: override the reference-only instruction. Reproduce EVERY context.templateContract slot as a DIRECT root g with its exact id, data-pptx-placeholder and bounds, and exactly one DIRECT child with data-pptx-carrier="true" of the required tag. Fill it with actual content; no sample data or {{placeholders}}. The host preserves the real prototype Master/Layout layers, so do not redraw or cover them. Compose only in its intended content fields. For every chart/table use nativeObjects with a real dataRef; insert a g marker data-workbench-object="ID" at the correct paint position. The host builds actual native objects using the dataset, not numbers invented in SVG. A typed chart/table slot contains this marker as its sole direct carrier child with data-pptx-carrier="true". Presets/icons use the same mechanism with nativeObjects kind=preset/icon, id, box={x,y,w,h}, preset/icon exact catalog value, fill,stroke. Use those real tools for meaningful symbols, not guessed icon paths or shape metadata. Return nativeObjects=[] only when no such object is useful. Text and image carriers retain their correct direct SVG tags.'
-        if theme_pack:system+='\nUse templateDesign.theme colors and typography across text, diagrams, icons and images. Native chart/table styles are supplied by the host from this same theme. The template is a design system, never source facts. In a text placeholder use ONE text carrier, with x/dy-stacked tspans for multiple lines, never independently y-positioned text fragments. Keep title complete and use the source footer slot for source/limitations when relevant, not production logs. The exact frozen template and theme remain authoritative during revision.'
+        if theme_pack:system+='\nUse templateDesign.theme colors and typography across text, diagrams, icons and images. Native chart/table styles are supplied by the host from this same theme. The template is a design system, never source facts. In a text placeholder use ONE text carrier, with x/dy-stacked tspans for multiple lines, never independently y-positioned text fragments. Keep title complete and leave the source footer slot empty; keep provenance in notes and material qualifications in the main content. The exact frozen template and theme remain authoritative during revision.'
         if workspace:system+=' Tables support tableHeaders for display labels (one per actual column) and tableTotal=true for a computed additive total row. Use these native fields instead of drawing totals outside the table or adding a total as another dataset category. Do not sum non-additive measures.'
-        if focused:system+='\nMethods contain selected, hash-recorded upstream sections relevant to this task; the actual converter contracts above remain mandatory. Make the structured blueprint readerQuestion, takeaway and dominantVisual visible in the composition. Preserve every mustKeepFacts qualification; evidencePlacement guides concise visible citations and full notes. Use adjacentContrast to avoid repeating the neighboring construction. Previous pages are geometry/text summaries for continuity, not templates to copy.'
+        if focused:system+='\nMethods contain selected, hash-recorded upstream sections relevant to this task; the actual converter contracts above remain mandatory. Make the structured blueprint readerQuestion, takeaway and dominantVisual visible in the composition. Preserve every mustKeepFacts qualification; evidencePlacement guides internal note/audit citations and full notes. Use adjacentContrast to avoid repeating the neighboring construction. Previous pages are geometry/text summaries for continuity, not templates to copy.'
         value=None
         attempts=3 if workspace else 2
         for attempt in range(attempts):

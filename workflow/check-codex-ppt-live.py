@@ -8,7 +8,7 @@ from pptflow.planning.draft import source_fingerprint
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--phase',choices=('create','refine','repair'),default='create');p.add_argument('--resume',action='store_true');p.add_argument('--directory',default='experiments/codex-ppt-20261203');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--template',default='editorial-story');p.add_argument('--goal-file');p.add_argument('--review-slides',nargs='+');p.add_argument('--phase',choices=('create','polish','refine','repair'),default='create');p.add_argument('--resume',action='store_true');p.add_argument('--directory',default='experiments/codex-ppt-20261203');args=p.parse_args()
     root=Path(__file__).resolve().parents[1];folder=root/args.directory;folder.mkdir(parents=True,exist_ok=True)
     file=folder/'journal.json';journal=read_json(file) if file.is_file() else dict(credentialFilesRead=False)
     def req(path,body=None,headers=None):
@@ -23,7 +23,7 @@ def main():
         if name not in journal:
             journal[name]=req(prefix+'api/'+route,body,{'X-Project-Token':req(prefix+'api/state')['token'],**(headers or {})})['id'];save()
         path=prefix+'api/agent/runs/'+journal[name];job=req(path)
-        if args.resume and job['status'] in ('failed','interrupted','attention','waiting_environment','waiting_credentials'):
+        if args.resume and job['status'] in ('failed','interrupted','attention','paused','waiting_environment','waiting_credentials'):
             req(path+'/control',dict(action='resume',revision=job['revision']))
         previous=None
         while True:
@@ -54,10 +54,14 @@ def main():
             'P05六角色原生复杂泳道，完整体现资料补件回受理、候补确认新时段回调度、主管复核回调度、记录复盘更新规则反馈调度；回流避开文字，跳线区分交叉。'
             'P06原生预算表合计36万元，可用tableTotal=true及tableHeaders；P07十二周计划和拟议指标；P08三项待决。不得整页图片或每页堆卡片。'
             '调用PPT工具完成数据映射、设计蓝图、逐页制作和实际PowerPoint导图，利用脚本检查，再查看实际页图做需要的定向修复；不调用额外审核智能体，不反复审查未改页。交付同版PPTX/PDF。')
-        job=action('create','agent',dict(goal=goal,driver='codex',mode='create',automatic=True,workflowRef='presentation@14',templateId='editorial-story',outlineRevision=outline['revision'],
+        if args.goal_file:goal=Path(args.goal_file).read_text(encoding='utf-8')
+        job=action('create','agent',dict(goal=goal,driver='codex',mode='create',automatic=True,workflowRef='presentation@14',templateId=args.template,outlineRevision=outline['revision'],
             output='pptx_pdf',maxModelRequests=64,maxActiveSeconds=5400))
+    elif args.phase=='polish':
+        if not args.goal_file or not args.review_slides:p.error('polish needs --goal-file and --review-slides')
+        job=action('polish','agent',dict(goal=Path(args.goal_file).read_text(encoding='utf8'),driver='codex',mode='improve',reviewSlides=args.review_slides,output='pptx_pdf',maxModelRequests=min(128,16*len(args.review_slides)),maxActiveSeconds=1800))
     elif args.phase=='refine':
-        parent=req(prefix+'api/agent/runs/'+journal['create']);state=req(prefix+'api/state');page=state['deck']['slides'][2]
+        parent=req(prefix+'api/agent/runs/'+journal.get('polish',journal['create']));state=req(prefix+'api/state');page=state['deck']['slides'][2]
         journal.setdefault('beforeRefineBuildId',parent['result']['buildId']);save()
         job=action('refine','agent',dict(goal='只修改第3页标题为“9月履约率约87.0%，仍低于拟议目标”。读取实际对象，用ppt_patch修改原生标题；其他内容、图表数据、图片、备注及其余7页保持。发布当前修改稿并查看P03实际页图，简短描述折线图与87.0%数字区的相对位置、标题及曲线有无重叠；如果图像不可见如实说明。不重绘整稿、不再生图。',
             driver='codex',mode='improve',reviewSlides=[page['slideId']],output='pptx_pdf',maxModelRequests=16,maxActiveSeconds=1800))

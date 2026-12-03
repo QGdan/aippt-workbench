@@ -49,7 +49,9 @@ function Measure-Text($shape,[int]$page,[string]$name,[bool]$cell=$false){
   $range=$shape.TextFrame.TextRange
   $report.textBounds+=@{slide=$page;name=$name;wordWrap=[int]$shape.TextFrame.WordWrap;coordinateSpace=$(if($cell){'cell-local-size-only'}else{'slide'});text=[string]$range.Text;fontSize=[double]$range.Font.Size;
    frame=@([double]$shape.Left,[double]$shape.Top,[double]$shape.Width,[double]$shape.Height);
-   bound=@([double]$range.BoundLeft,[double]$range.BoundTop,[double]$range.BoundWidth,[double]$range.BoundHeight)}
+   bound=@([double]$range.BoundLeft,[double]$range.BoundTop,[double]$range.BoundWidth,[double]$range.BoundHeight);
+   margins=@([double]$shape.TextFrame.MarginLeft,[double]$shape.TextFrame.MarginTop,[double]$shape.TextFrame.MarginRight,[double]$shape.TextFrame.MarginBottom);
+   lineCount=[int]$range.Lines().Count}
   Release-Com $range
  }
 }

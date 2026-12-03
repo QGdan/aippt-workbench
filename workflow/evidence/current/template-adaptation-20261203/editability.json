@@ -1,0 +1,84 @@
+{
+  "status": "passed",
+  "software": "Microsoft PowerPoint COM + embedded Excel workbook",
+  "sourcePptxUnchanged": true,
+  "sourceSha256": "296915e71bf29657631542a6ccdd2994224025f637c126829102c4c048d8c7b4",
+  "edits": [
+    {
+      "kind": "text",
+      "actual": "验",
+      "expected": "验",
+      "passed": true,
+      "name": "文本框 10",
+      "slide": 1
+    },
+    {
+      "kind": "table",
+      "actual": "编辑回读通过",
+      "expected": "编辑回读通过",
+      "passed": true,
+      "name": "budget-table",
+      "slide": 6
+    },
+    {
+      "kind": "chart",
+      "actual": [
+        361.0,
+        290.0
+      ],
+      "expected": [
+        361.0,
+        290.0
+      ],
+      "passed": true,
+      "name": "appointment-lines",
+      "slide": 3
+    },
+    {
+      "kind": "chart",
+      "actual": [
+        42.0
+      ],
+      "expected": [
+        42.0
+      ],
+      "passed": true,
+      "name": "delay-columns",
+      "slide": 4
+    },
+    {
+      "kind": "image",
+      "actual": 479.4377136230469,
+      "expected": 479.4377136230469,
+      "passed": true,
+      "name": "图片 45",
+      "slide": 1
+    },
+    {
+      "kind": "text",
+      "actual": "核验编辑",
+      "expected": "核验编辑",
+      "passed": true,
+      "name": "TextBox 21",
+      "slide": 5
+    },
+    {
+      "kind": "svg-group",
+      "anchorActual": 454.2216491699219,
+      "slide": 5,
+      "anchorExpected": 454.2216491699219,
+      "passed": true,
+      "name": "Group 44",
+      "actual": 322.8299865722656,
+      "expected": 322.8299865722656
+    }
+  ],
+  "chartCachesAndEmbeddedWorkbooksChanged": true,
+  "untargetedChartValuesPreserved": true,
+  "untouchedPagePixelsPreserved": [
+    2,
+    7,
+    8
+  ],
+  "notes": "Validation copy only. Original production PPTX/PDF are delivered separately. Connector automatic rerouting was not exercised."
+}

@@ -30,6 +30,14 @@ def relationships(archive, part):
     return {r.get("Id"):posixpath.normpath(posixpath.join(str(path.parent),r.get("Target"))).lstrip("/")
             for r in root if r.get("TargetMode")!="External"}
 
+def related_part(archive,part,kind):
+    """Resolve a typed relationship; imported part numbers need not match slides."""
+    path=PurePosixPath(part);relpart=str(path.parent/'_rels'/(path.name+'.rels'))
+    if relpart not in archive.namelist():return ''
+    targets=relationships(archive,part)
+    return next((targets[r.get('Id')] for r in E.fromstring(archive.read(relpart))
+        if r.get('Type','').endswith('/'+kind) and r.get('Id') in targets),'')
+
 def connector_geometry(slide, item):
     elements={e.id:e for e in slide.elements}
     a=elements[item.sourceElementId].boxPt;b=elements[item.targetElementId].boxPt

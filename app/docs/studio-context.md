@@ -1,6 +1,6 @@
 # 结构化设计与原文回查
 
-当前1.13.0本地候选；已完成的主对照结果见[优化报告](../../workflow/studio-optimization-report.md)，供应商原始用量与单次验证边界分别记录。
+当前1.14.0本地候选；已完成的主对照结果见[优化报告](../../workflow/studio-optimization-report.md)，供应商原始用量与单次验证边界分别记录。
 
 新建任务通过`studioContextVersion=2`启用本轮SVG制作优化。默认仍为`presentation@14`，原版PPTX填字路径保持原有实现。旧任务没有此标记时沿用原上下文；已经冻结的模型请求和输出不会因更新提示而重写。
 

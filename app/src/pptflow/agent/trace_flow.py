@@ -8,6 +8,8 @@ CODEX_TOOLS={
     'ppt_context':('planning','读取资料与对象','项目资料 / 表格读取'),
     'ppt_map_data':('planning','绑定事实数据','源单元格读取 / 数据映射'),
     'ppt_save_design':('design','保存设计蓝图','结构化设计存储'),
+    'ppt_template_view':('design','查看原版模板页','已导出的原版 PowerPoint 页图（不启动 Office）'),
+    'ppt_fill_template_page':('production','适配原版内容','原版文字填充 / 声明内容区原生对象物化'),
     'ppt_write_page':('production','制作原生页面','原生图表表格 / SVG 对象物化'),
     'ppt_generate_image':('production','生成配图','工作台生图连接'),
     'ppt_patch':('refinement','定向修改对象','原生对象修订'),

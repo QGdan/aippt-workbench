@@ -127,10 +127,12 @@ def inspect_export(project,build_id,catalog=None):
 def minor_unwrapped_overrun(text,canvas):
     """COM frame width is not a clipping boundary for nonwrapping text.
 
-    Keep small width differences as observations, never waive wrapping, table
-    cells, significant overruns, vertical overflow or off-canvas drawing.
+    Keep small width differences as observations when COM confirms one rendered
+    line (or wrapping is disabled). Never waive table cells, multiline wrapping,
+    significant overruns, vertical overflow or off-canvas drawing.
     """
-    if text.get('wordWrap')!=0 or text.get('coordinateSpace')!='slide':return False
+    single_line=text.get('wordWrap')==0 or (text.get('wordWrap')==-1 and text.get('lineCount')==1)
+    if not single_line or text.get('coordinateSpace')!='slide':return False
     x,y,w,h=text['frame'];bx,by,bw,bh=text['bound']
     tolerance=min(6.0,float(text.get('fontSize',0))*0.5)
     return (0<=bx and 0<=by and bx+bw<=canvas['widthPt'] and by+bh<=canvas['heightPt']

@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "actualCodexCreate": true,
+  "actualScopedBeforeAfter": true,
+  "stageRoundReviewsVisible": true,
+  "legacyRecords": true,
+  "stageToolServiceVisible": true,
+  "providerRequests": 67,
+  "unknownStagePreserved": true,
+  "templateDriverSwitchExplicit": true,
+  "indexStats": {
+    "total": 17,
+    "tagged": 11,
+    "uniquePreviews": 16
+  },
+  "widths": [
+    1440,
+    768,
+    390
+  ],
+  "pageErrors": [],
+  "modelCalls": 0,
+  "credentialFilesRead": false
+}

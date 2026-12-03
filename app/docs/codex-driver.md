@@ -22,6 +22,8 @@ python -m pptflow agent start --url http://127.0.0.1:8080/p/<项目ID>/ --reques
 | `ppt_map_data` | `CellMap/resolve_map`，模型选单元格，宿主读取真实值 |
 | `ppt_save_design` | 既有整稿设计及逐页蓝图契约 |
 | `ppt_write_page` | `AuthoredPage/NativeObject`、原生图表/表格物化、资源替换 |
+| `ppt_template_view` | 已导出的实际原版页图；不重新启动Office |
+| `ppt_fill_template_page` | 原文字填充 + 声明内容区的现有原生对象导出，详见[原版适配](original-template-adaptation.md) |
 | `ppt_generate_image` | 既有生图服务及工作台内存连接 |
 | `ppt_patch` | 既有`RevisionOperation/revise_project`，校验指定页范围 |
 | `ppt_publish` | 固定PPT-master原生导出、Office导入、编译、预览及实际导图 |
@@ -41,7 +43,7 @@ Chat Completions转发保留MCP文字回执，将tool消息中的图像移至随
 
 确定性检查直接用工具结果，实际视觉关系由Codex读取页图判断；没有固定整稿审核轮次或另一个审核Agent。完成稿必须有当前项目对应的PPTX/PDF；未解决的脚本错误保留attention。检查详情见[可复用工具](presentation-checks.md)。
 
-当前MVP支持保存大纲后的自由原生制作和现有对象改稿，真实模型定向修改已验证原生标题；图表、表格、图片及关系图节点/组合的编辑保存由脚本副本实测。复杂关系图几何重构未做Codex定向验证。原版PPTX模板填字继续使用原有驱动；动画、WPS本体和Claude Code驱动不在本轮范围。中断后完成页面和图片保留，跨轮上下文复用仍需依据真实记录继续优化。
+当前MVP支持保存大纲后的自由原生制作和现有对象改稿，真实模型定向修改已验证原生标题；图表、表格、图片及关系图节点/组合的编辑保存由脚本副本实测。复杂关系图几何重构未做Codex定向验证。旧绿金原版填字使用原有驱动，新蓝金内容适配使用Codex；动画、WPS本体和Claude Code驱动不在本轮范围。中断后完成页面和图片保留，跨轮上下文复用仍需依据真实记录继续优化。
 
 真实验证入口为`workflow/check-codex-ppt-live.py`，通过工作台API和内存连接运行，不读取密钥。复用之前八页案例的上传字节及冻结大纲，完整制作与定向改稿分开记录，不把本地故障注入测试计为真实模型验证。
 

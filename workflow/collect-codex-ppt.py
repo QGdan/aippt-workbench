@@ -9,7 +9,7 @@ from pptflow.runtime import read_json,write_json
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--directory',default='experiments/codex-ppt-20261203');parser.add_argument('--baseline-directory',default='experiments/business-demo-20261203');parser.add_argument('--baseline-driver',choices=('studio','codex'),default='studio');parser.add_argument('--evidence-id',default='codex-ppt-20261203');args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--comparison-kind',choices=('context','template'),default='context');parser.add_argument('--directory',default='experiments/codex-ppt-20261203');parser.add_argument('--baseline-directory',default='experiments/business-demo-20261203');parser.add_argument('--baseline-driver',choices=('studio','codex'),default='studio');parser.add_argument('--evidence-id',default='codex-ppt-20261203');args=parser.parse_args()
     root=Path(__file__).resolve().parents[1];folder=root/args.directory;j=read_json(folder/'journal.json')
     baseline=root/args.baseline_directory;old=read_json(baseline/'journal.json')
     project=root/'aippt-projects'/j['url'].strip('/').split('/')[-1];prior=root/'aippt-projects'/old['url'].strip('/').split('/')[-1]
@@ -101,17 +101,37 @@ def main():
                 activeSecondsReported=round((first.get('activeSecondsReported') or 0)+(last.get('activeSecondsReported') or 0),2),
                 endToEndSeconds=round((datetime.fromisoformat(final_job['updatedAt'])-datetime.fromisoformat(initial_job['createdAt'])).total_seconds(),2),
                 timingNote='Two actual tasks; summedTaskWallSeconds includes a budget pause inside the repair task. End-to-end also includes host diagnosis, code correction and service reload between tasks. activeSecondsReported is separately recorded execution time, not end-to-end time. The initial attention result is retained.'))
+    if args.comparison_kind=='template':
+        def aggregate(tasks):
+            return dict(runIds=[t['runId'] for t in tasks],requests=sum(t['requests'] for t in tasks),
+                reportedTokens=sum(v['reportedTokens'] for t in tasks for v in t['roles'].values()),
+                missingUsage=sum(v['missingUsage'] for t in tasks for v in t['roles'].values()),
+                taskWallSeconds=sum(t['wallSeconds'] for t in tasks),
+                providerSeconds=sum(v['recordedProviderSeconds'] for t in tasks for v in t['roles'].values()))
+        current=[evidence['codexCreate'],evidence['codexTargetedEdit']]
+        previous=[evidence['baselineCreate'],evidence['baselineTargetedEdit']]
+        if j.get('polish'):
+            evidence['codexDeliveryCleanup']=stats(j['url'],j['polish']);current.insert(1,evidence['codexDeliveryCleanup'])
+        if old.get('repair'):
+            evidence['baselineRepair']=stats(old['url'],old['repair']);previous.append(evidence['baselineRepair'])
+        evidence.update(comparisonKind='single_external_template',wholeChain=aggregate(current),baselineWholeChain=aggregate(previous),
+            originalFidelity=read_json(folder/'final/fidelity.json'))
+        evidence['limitations']=['Same four source files, frozen outline and workbench main model; different design/template and image workload, not strict A/B.',
+            'Includes every recorded creation failure, provider retry and delivery cleanup; first integration is not a steady-state benchmark.',
+            'Task wall time includes development pauses; provider durations are recorded attempt durations, not invoice time.',
+            'Production-agent self-reviews and deterministic checks do not constitute human aesthetic approval.',
+            'Full-library annotation, custom Agent, cache diagnosis and WPS application validation remain deferred.']
     write_json(folder/'comparison.json',evidence)
     public=root/'workflow/evidence/current'/args.evidence_id;public.mkdir(parents=True,exist_ok=True);write_json(public/'summary.json',evidence)
     font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',22)
     out=folder/'comparison';out.mkdir(exist_ok=True)
     canvas=Image.new('RGB',(1640,8*490+55),'#E9EDEB');draw=ImageDraw.Draw(canvas)
-    draw.text((18,12),'原有驱动成稿（左） / Codex + PPT MCP成稿（右） · 同一合成案例' if args.baseline_driver=='studio' else 'Codex长回包基线（左） / 按需分页上下文（右） · 同一合成案例',font=font,fill='#183F38')
+    draw.text((18,12),'前轮自由制作（左） / 单套原版模板适配（右） · 同一八页案例' if args.comparison_kind=='template' else '原有驱动成稿（左） / Codex + PPT MCP成稿（右） · 同一合成案例' if args.baseline_driver=='studio' else 'Codex长回包基线（左） / 按需分页上下文（右） · 同一合成案例',font=font,fill='#183F38')
     for n in range(1,9):
         for col,src in enumerate((baseline/'final',folder/'final')):
             image=Image.open(src/f'page-{n:02d}.png').convert('RGB');image.thumbnail((800,450));x=col*820+10;y=(n-1)*490+50
             canvas.paste(image,(x,y));draw.text((x,y+452),f'P{n:02d}',font=font,fill='#183F38')
-    canvas.save(out/('legacy-vs-codex.png' if args.baseline_driver=='studio' else 'context-before-after.png'))
+    canvas.save(out/('template-before-after.png' if args.comparison_kind=='template' else 'legacy-vs-codex.png' if args.baseline_driver=='studio' else 'context-before-after.png'))
     canvas=Image.new('RGB',(1640,520),'#E9EDEB');draw=ImageDraw.Draw(canvas)
     for col,(label,src) in enumerate((('改稿前',folder/'archive/initial'),('仅修改标题后',folder/'final'))):
         draw.text((col*820+10,8),label,font=font,fill='#183F38');image=Image.open(src/'page-03.png').convert('RGB');image.thumbnail((800,450));canvas.paste(image,(col*820+10,50))

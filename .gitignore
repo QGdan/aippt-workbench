@@ -46,3 +46,5 @@ node_modules/
 
 # Local design checker snapshots and browser profiles.
 /.taste-skill/
+
+/output/playwright/

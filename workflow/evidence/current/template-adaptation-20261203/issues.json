@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-03",
+  "version": "1.14.0",
+  "purpose": "Feedback to project Skills, shared tools and workflow; no upstream issue sent for host-owned defects.",
+  "firstDraft": {
+    "buildId": "20261203T110126-c03d0c71",
+    "definition": "First successful eight-page actual PowerPoint export, before visual repair; earlier unopenable packages are engineering failures.",
+    "pptxSha256": "c7d20e866a7890322a8e2ebd1f59fa553f7025a700dd9f9fa0231ffd49ca9bc3",
+    "visualIssuePages": [
+      1,
+      3,
+      5,
+      6
+    ],
+    "firstDraftPages": 8,
+    "firstDraftVisualReworkPageRate": 0.5,
+    "notAestheticUserApproval": true
+  },
+  "issues": [
+    {
+      "id": "Q01",
+      "kind": "first_draft",
+      "firstObservedPhase": "production",
+      "slides": [
+        1,
+        3,
+        6
+      ],
+      "observedProblem": "P01封面短标题断行，P03百分号换行叠住说明，P06说明与预算表相压。",
+      "rootCause": "已有蓝图没有把真实文本容量、单位布局和内容区域分配落实为制作输入；原槽位填字后才发现空间不匹配。",
+      "owner": "ppt-art-director / ppt-upstream-author",
+      "artifactStatus": "corrected_in_artifact",
+      "preventiveStatus": "open",
+      "evidence": "first-draft.json; create production round 1"
+    },
+    {
+      "id": "Q02",
+      "kind": "first_draft",
+      "firstObservedPhase": "design",
+      "slides": [
+        5
+      ],
+      "observedProblem": "P05主流程与候补、补件回路标签挤叠，后续多次移动文字。",
+      "rootCause": "单套原版六角色布局留下狭窄中心区域；选型、保护边界与新流程构图不完全匹配，不能只归因为坐标偶误。",
+      "owner": "design skill / template profile / diagram authoring",
+      "artifactStatus": "corrected_in_artifact",
+      "preventiveStatus": "open",
+      "evidence": "first-draft.json; P05 actual image and production round 1"
+    },
+    {
+      "id": "Q03",
+      "kind": "visible_metadata",
+      "firstObservedPhase": "production",
+      "slides": [
+        1,
+        5,
+        6,
+        7
+      ],
+      "observedProblem": "作者日期和说明小字被改成重复限定，新增流程免责声明、预算核查措辞和缺失基线说明进入可见页。",
+      "rootCause": "来源/审计信息与演示正文的职责混杂；原logo、日期和注释容器没有显式角色。",
+      "owner": "content/design/authoring skill",
+      "artifactStatus": "corrected_in_artifact",
+      "preventiveStatus": "partially_fixed",
+      "evidence": "visible-label-check.json; cleanup-comparison.json"
+    },
+    {
+      "id": "T01",
+      "kind": "false_gate",
+      "firstObservedPhase": "planning",
+      "slides": [],
+      "observedProblem": "固定y174..488正文区域及固定editorial参考约束版式。",
+      "rootCause": "布局规则被当成通用画布规则和默认审美。",
+      "owner": "planning / codex context",
+      "artifactStatus": "fixed",
+      "preventiveStatus": "targeted_verified",
+      "evidence": "source diff; planning and MCP targeted tests"
+    },
+    {
+      "id": "T02",
+      "kind": "false_positive",
+      "firstObservedPhase": "delivery",
+      "slides": [
+        6
+      ],
+      "observedProblem": "原生表格每格都被误报文字溢出。",
+      "rootCause": "检查器统一扣除9pt边距，未读实际单元格边距。",
+      "owner": "shared Office checks",
+      "artifactStatus": "fixed",
+      "preventiveStatus": "real_deck_verified",
+      "evidence": "editability.json; final shared checks"
+    },
+    {
+      "id": "T03",
+      "kind": "false_positive",
+      "firstObservedPhase": "delivery",
+      "slides": [
+        1
+      ],
+      "observedProblem": "P01实图完整的单行轻微横向宽差被阻断。",
+      "rootCause": "只看wordWrap开关，未区分实际单行和多行；已增加COM行数与实际边距。",
+      "owner": "Office renderer / quality",
+      "artifactStatus": "advisory_retained",
+      "preventiveStatus": "real_deck_verified",
+      "evidence": "final check warning; actual P01; 10 targeted Office tests"
+    },
+    {
+      "id": "T04",
+      "kind": "package_failure",
+      "firstObservedPhase": "production",
+      "slides": [],
+      "observedProblem": "原生内容合并稿两次不能由PowerPoint打开。",
+      "rootCause": "本项目移除原样例图表/中心内容后仍保留指向旧shape ID的动画时间线；非上游克隆器自身缺陷。",
+      "owner": "template_adaptation",
+      "artifactStatus": "fixed",
+      "preventiveStatus": "real_office_open_and_edit_verified",
+      "evidence": "three isolated Office open probes; fidelity.json; editability.json"
+    },
+    {
+      "id": "T05",
+      "kind": "false_unknown",
+      "firstObservedPhase": "delivery",
+      "slides": [],
+      "observedProblem": "实际备注存在但nativeContent被报unverified。",
+      "rootCause": "检查器猜测notesSlideN文件名；原版克隆后的编号不保证与页号相同。",
+      "owner": "compiler related_part / shared checks / collector",
+      "artifactStatus": "fixed",
+      "preventiveStatus": "eight_notes_and_clone_fixture_verified",
+      "evidence": "final allOutlineNotesPresent; template adaptation targeted test"
+    },
+    {
+      "id": "T06",
+      "kind": "tool_contract",
+      "firstObservedPhase": "production",
+      "slides": [
+        3,
+        4,
+        6
+      ],
+      "observedProblem": "有类型坐标的图表占位仍被要求重复声明边界；SVG画布缺省使发布失败。",
+      "rootCause": "宿主可确定的信息被交给模型逐字段补齐。",
+      "owner": "template tool adapter",
+      "artifactStatus": "fixed",
+      "preventiveStatus": "targeted_verified_not_fresh_cold_run",
+      "evidence": "real failed tool receipts; current normalization code"
+    },
+    {
+      "id": "T07",
+      "kind": "transport",
+      "firstObservedPhase": "refinement",
+      "slides": [],
+      "observedProblem": "八页照片PNG及原版参考页回传触发本地413。",
+      "rootCause": "临时会话8MB上限不适配真实配图整稿。",
+      "owner": "Codex broker",
+      "artifactStatus": "fixed",
+      "preventiveStatus": "real_multimodal_roundtrip_verified",
+      "evidence": "actualTargetImageInUserMessages; real actual-page reviews"
+    },
+    {
+      "id": "T08",
+      "kind": "tool_contract",
+      "firstObservedPhase": "refinement",
+      "slides": [],
+      "observedProblem": "创建阶段反复尝试仅改稿可用的ppt_patch。",
+      "rootCause": "工具目录暴露了当前模式无法执行的操作。",
+      "owner": "MCP capability selection",
+      "artifactStatus": "fixed",
+      "preventiveStatus": "real_scoped_edit_verified",
+      "evidence": "current create tools / scoped 6 tools; targeted edit 8 requests"
+    },
+    {
+      "id": "F01",
+      "kind": "workflow_overhead",
+      "firstObservedPhase": "refinement",
+      "slides": [
+        5,
+        6,
+        7
+      ],
+      "observedProblem": "三页交付清理消耗21次模型请求、552479已报告token；整链路96次。",
+      "rootCause": "大量对象/备注的分页读取、回合恢复和二次导图；不是21次独立审核，仍需缩小读取与合并确定性操作。",
+      "owner": "context tools / orchestration",
+      "artifactStatus": "artifact_completed",
+      "preventiveStatus": "open",
+      "evidence": "summary.json codexDeliveryCleanup / wholeChain"
+    },
+    {
+      "id": "F02",
+      "kind": "false_gate",
+      "firstObservedPhase": "evaluation",
+      "slides": [
+        3
+      ],
+      "observedProblem": "浏览器断言必须有两份模型审核，真实P03已有精修声明和宿主交付核验仍报失败。",
+      "rootCause": "固定声明数量代替阶段证据覆盖。",
+      "owner": "verification script / review protocol",
+      "artifactStatus": "script_fixed",
+      "preventiveStatus": "browser_verified_protocol_followup_open",
+      "evidence": "browser-check.json; refinement review + delivery host stage"
+    },
+    {
+      "id": "F03",
+      "kind": "measurement",
+      "firstObservedPhase": "evaluation",
+      "slides": [],
+      "observedProblem": "改稿前基线命名initial，容易被误当未经修复的首稿。",
+      "rootCause": "首稿和最终制作稿没有单独指针。",
+      "owner": "run receipts / metrics",
+      "artifactStatus": "first_draft_archived",
+      "preventiveStatus": "automatic_metric_open",
+      "evidence": "first-draft.json; first successful Office build 20261203T110126-c03d0c71"
+    },
+    {
+      "id": "F04",
+      "kind": "budget",
+      "firstObservedPhase": "execution",
+      "slides": [],
+      "observedProblem": "首次接入与三页清理均因测试脚本额度提前结束，再续跑收尾。",
+      "rootCause": "测试请求额度未充分反映任务范围和实际工程故障；额度仍应作为成本控制，不能替代质量判断。",
+      "owner": "live harness",
+      "artifactStatus": "scope_budget_adjusted",
+      "preventiveStatus": "fresh_run_not_verified",
+      "evidence": "real attention/resume records; proportional polish request budget"
+    },
+    {
+      "id": "T09",
+      "kind": "review_vocabulary",
+      "firstObservedPhase": "refinement",
+      "slides": [
+        3
+      ],
+      "observedProblem": "P03自查复制宿主warning和existing_out_of_scope词汇时被拒绝，需多一次模型调用改词。",
+      "rootCause": "宿主检查与StageReview枚举不同，兼容层未转换已知等价词。",
+      "owner": "codex_reviews / shared review schema",
+      "artifactStatus": "fixed",
+      "preventiveStatus": "targeted_test_verified",
+      "evidence": "P03 review tool 6 failed -> 7 succeeded; test_review_accepts_existing_host_warning_vocabulary"
+    }
+  ]
+}

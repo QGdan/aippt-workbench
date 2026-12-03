@@ -140,6 +140,8 @@ class OfficeExport(GoalFixture):
         self.assertEqual(quality['issues'][0]['severity'],'warning')
         text=dict(coordinateSpace='slide',wordWrap=0,fontSize=20,frame=[10,10,100,50],bound=[10,10,104,45])
         canvas=dict(widthPt=960,heightPt=540)
+        self.assertTrue(minor_unwrapped_overrun({**text,'wordWrap':-1,'lineCount':1},canvas))
+        self.assertFalse(minor_unwrapped_overrun({**text,'wordWrap':-1,'lineCount':2},canvas))
         for change in (dict(wordWrap=-1),dict(wordWrap=None),dict(coordinateSpace='cell-local-size-only'),
                        dict(bound=[10,10,120,45]),dict(bound=[10,10,104,54]),dict(frame=[858,10,100,50],bound=[858,10,104,45])):
             self.assertFalse(minor_unwrapped_overrun({**text,**change},canvas),change)

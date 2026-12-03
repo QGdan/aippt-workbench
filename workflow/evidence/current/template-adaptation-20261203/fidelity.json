@@ -1,0 +1,76 @@
+{
+  "status": "declared_original_design_preserved",
+  "pages": [
+    {
+      "page": 1,
+      "sourceSlide": 1,
+      "replacedShapeIds": [],
+      "addedRootObjects": 0,
+      "protectedOriginalObjects": 15
+    },
+    {
+      "page": 2,
+      "sourceSlide": 7,
+      "replacedShapeIds": [],
+      "addedRootObjects": 0,
+      "protectedOriginalObjects": 5
+    },
+    {
+      "page": 3,
+      "sourceSlide": 9,
+      "replacedShapeIds": [
+        87
+      ],
+      "addedRootObjects": 1,
+      "protectedOriginalObjects": 9
+    },
+    {
+      "page": 4,
+      "sourceSlide": 12,
+      "replacedShapeIds": [
+        53
+      ],
+      "addedRootObjects": 1,
+      "protectedOriginalObjects": 6
+    },
+    {
+      "page": 5,
+      "sourceSlide": 18,
+      "replacedShapeIds": [
+        66
+      ],
+      "addedRootObjects": 1,
+      "protectedOriginalObjects": 8
+    },
+    {
+      "page": 6,
+      "sourceSlide": 24,
+      "replacedShapeIds": [
+        33,
+        34
+      ],
+      "addedRootObjects": 1,
+      "protectedOriginalObjects": 5
+    },
+    {
+      "page": 7,
+      "sourceSlide": 23,
+      "replacedShapeIds": [],
+      "addedRootObjects": 0,
+      "protectedOriginalObjects": 9
+    },
+    {
+      "page": 8,
+      "sourceSlide": 6,
+      "replacedShapeIds": [],
+      "addedRootObjects": 0,
+      "protectedOriginalObjects": 5
+    }
+  ],
+  "protectedRootObjectsChecked": 62,
+  "originalSharedResourcesByteIdentical": 41,
+  "sourceSha256": "aff4331efa9039e1e18de1d643c141848aa02cd678b8d46d87d63bce6dbad982",
+  "outputSha256": "296915e71bf29657631542a6ccdd2994224025f637c126829102c4c048d8c7b4",
+  "textFrameExceptions": "Only the explicitly declared title frame width/name; filled text is expected to change.",
+  "visualApproval": "Requires actual page inspection; structural fidelity is not a visual verdict."
+}

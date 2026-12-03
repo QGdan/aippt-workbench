@@ -123,6 +123,7 @@ class PersistentTasks:
                     from ..template_library import snapshot
                     outline=metadata.get('outlineSnapshot',{}).get('outline',{})
                     metadata['templatePackages']=snapshot(request.templateId,request.goal+' '+json.dumps(outline.get('brief',{}),ensure_ascii=False)+' '+outline.get('title',''))
+                    if request.driver!='codex' and any(p.get('adaptation') for p in metadata['templatePackages']):raise ValueError('此原版内容适配包使用Codex驱动，请在设置切换后制作')
             if action=='ai-apply':
                 proposal=self.proposal
                 if not proposal or proposal['token']!=token or json.loads(data).get('id')!=proposal['id']:

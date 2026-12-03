@@ -1,0 +1,1085 @@
+{
+  "version": "1.14.0",
+  "date": "2026-12-03",
+  "credentialFilesRead": false,
+  "collectorModelRequests": 0,
+  "controls": {
+    "sameUploadedBytes": true,
+    "sameFrozenOutline": true,
+    "sameMainModel": "gpt-6.1-sol",
+    "sameImageModel": "gpt-image-2.6",
+    "sameTheme": "editorial-story"
+  },
+  "codexCreate": {
+    "runId": "e94a83b13df8492793833d4dd5a178ba",
+    "status": "completed",
+    "requests": 67,
+    "roles": {
+      "codex": {
+        "requests": 67,
+        "reportedTokens": 4929706,
+        "missingUsage": 2,
+        "unknownOutcome": 1,
+        "recordedProviderSeconds": 1177.39
+      }
+    },
+    "tools": {
+      "ppt_context": {
+        "calls": 33,
+        "successfulReceipts": 33,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_record_review": {
+        "calls": 7,
+        "successfulReceipts": 6,
+        "missingSuccessReceipts": 1
+      },
+      "ppt_check": {
+        "calls": 4,
+        "successfulReceipts": 4,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_map_data": {
+        "calls": 2,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 1
+      },
+      "ppt_template_view": {
+        "calls": 8,
+        "successfulReceipts": 8,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_save_design": {
+        "calls": 1,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_fill_template_page": {
+        "calls": 21,
+        "successfulReceipts": 19,
+        "missingSuccessReceipts": 2
+      },
+      "ppt_publish": {
+        "calls": 8,
+        "successfulReceipts": 5,
+        "missingSuccessReceipts": 3
+      },
+      "ppt_view": {
+        "calls": 16,
+        "successfulReceipts": 15,
+        "missingSuccessReceipts": 1
+      },
+      "ppt_patch": {
+        "calls": 2,
+        "successfulReceipts": 0,
+        "missingSuccessReceipts": 2
+      }
+    },
+    "stageReviews": [
+      {
+        "stageId": "delivery",
+        "round": 1,
+        "status": "passed",
+        "findings": 2,
+        "pageImagesRead": 2
+      },
+      {
+        "stageId": "design",
+        "round": 1,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 0
+      },
+      {
+        "stageId": "planning",
+        "round": 1,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 0
+      },
+      {
+        "stageId": "production",
+        "round": 1,
+        "status": "needs_repair",
+        "findings": 4,
+        "pageImagesRead": 8
+      },
+      {
+        "stageId": "production",
+        "round": 2,
+        "status": "needs_repair",
+        "findings": 2,
+        "pageImagesRead": 4
+      },
+      {
+        "stageId": "production",
+        "round": 3,
+        "status": "passed",
+        "findings": 1,
+        "pageImagesRead": 2
+      }
+    ],
+    "truncatedToolReplies": 0,
+    "requestsContainingTruncatedToolReplies": 0,
+    "wallSeconds": 1902.11,
+    "activeSecondsReported": 1350.5310000000463
+  },
+  "codexTargetedEdit": {
+    "runId": "0a68aaec1a8846c4afc0b4315823a21b",
+    "status": "completed",
+    "requests": 8,
+    "roles": {
+      "codex": {
+        "requests": 8,
+        "reportedTokens": 97740,
+        "missingUsage": 0,
+        "unknownOutcome": 0,
+        "recordedProviderSeconds": 51.54
+      }
+    },
+    "tools": {
+      "ppt_context": {
+        "calls": 2,
+        "successfulReceipts": 2,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_patch": {
+        "calls": 1,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_publish": {
+        "calls": 1,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_view": {
+        "calls": 1,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_record_review": {
+        "calls": 2,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 1
+      }
+    },
+    "stageReviews": [
+      {
+        "stageId": "refinement",
+        "round": 1,
+        "status": "passed",
+        "findings": 1,
+        "pageImagesRead": 1
+      }
+    ],
+    "truncatedToolReplies": 0,
+    "requestsContainingTruncatedToolReplies": 0,
+    "wallSeconds": 70.67,
+    "activeSecondsReported": 70.60899999999674
+  },
+  "checks": {
+    "schemaVersion": 1,
+    "projectToken": "951e413330b72aa0fcf09b9c2e43d756988c730f9c46d592ea6b0e064a25211e",
+    "revision": 12,
+    "buildId": "20261203T113701-01e5d5d8",
+    "pptxSha256": "296915e71bf29657631542a6ccdd2994224025f637c126829102c4c048d8c7b4",
+    "status": "passed",
+    "checks": [
+      {
+        "name": "layout_capacity",
+        "status": "not_run",
+        "message": "没有与当前主题和画布匹配的布局目录。"
+      },
+      {
+        "name": "build_structure",
+        "status": "passed",
+        "message": "冻结输入、资源、PPTX 包、对象映射与内嵌数据一致。"
+      },
+      {
+        "name": "visual",
+        "status": "not_run",
+        "message": "未执行视觉模型或人工视觉审核。"
+      },
+      {
+        "name": "facts",
+        "status": "not_run",
+        "message": "未对自然语言事实作独立核实。"
+      },
+      {
+        "name": "office",
+        "status": "passed",
+        "message": "已核对实际 PDF、逐页 PNG、来源哈希和 Office 文字边界；轻微不换行框宽偏差保留为提示，未运行编辑回查。"
+      },
+      {
+        "name": "upstream_delivery",
+        "status": "passed",
+        "message": "复用固定版本PPT-master检查包关系、媒体、字体和播放属性；建议不自动触发页面重绘。"
+      },
+      {
+        "name": "editing_roundtrip",
+        "status": "not_run",
+        "message": "只读检查不等于编辑保存；需要时复用 render --edit-probe 在副本实测。"
+      }
+    ],
+    "issues": [
+      {
+        "code": "office_tight_text_frame",
+        "detector": "office",
+        "severity": "warning",
+        "message": "P01/TextBox 10: 不换行文字略超文本框，仍在画布内；请结合实际页图检查相邻对象。",
+        "slideId": "P01",
+        "elementId": "TextBox 10",
+        "suggestedAction": "revise_slide"
+      }
+    ],
+    "package": {
+      "slides": [
+        {
+          "slideId": "P01",
+          "objects": 9
+        },
+        {
+          "slideId": "P02",
+          "objects": 8
+        },
+        {
+          "slideId": "P03",
+          "objects": 11
+        },
+        {
+          "slideId": "P04",
+          "objects": 14
+        },
+        {
+          "slideId": "P05",
+          "objects": 41
+        },
+        {
+          "slideId": "P06",
+          "objects": 5
+        },
+        {
+          "slideId": "P07",
+          "objects": 13
+        },
+        {
+          "slideId": "P08",
+          "objects": 10
+        }
+      ],
+      "charts": [
+        {
+          "chartPart": "ppt/charts/adapted-chart101.xml",
+          "workbookPart": "ppt/embeddings/adapted-Microsoft_Excel_Sheet101.xlsx",
+          "series": 2,
+          "categories": 6
+        },
+        {
+          "chartPart": "ppt/charts/adapted-chart201.xml",
+          "workbookPart": "ppt/embeddings/adapted-Microsoft_Excel_Sheet201.xlsx",
+          "series": 1,
+          "categories": 4
+        }
+      ],
+      "counts": {
+        "image": 11,
+        "text": 97,
+        "chart": 2,
+        "table": 1
+      },
+      "officeOriginalPreserved": true
+    },
+    "nativeContent": {
+      "status": "inspected",
+      "pages": [
+        {
+          "slideId": "P01",
+          "notesCharacters": 250,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 6,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 9,
+          "groups": 1,
+          "nativePaths": 4
+        },
+        {
+          "slideId": "P02",
+          "notesCharacters": 259,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 16,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 3,
+          "groups": 6,
+          "nativePaths": 5
+        },
+        {
+          "slideId": "P03",
+          "notesCharacters": 334,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 16,
+          "charts": 1,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 6,
+          "nativePaths": 0
+        },
+        {
+          "slideId": "P04",
+          "notesCharacters": 250,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 18,
+          "charts": 1,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 9,
+          "nativePaths": 0
+        },
+        {
+          "slideId": "P05",
+          "notesCharacters": 364,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 42,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 17,
+          "nativePaths": 11
+        },
+        {
+          "slideId": "P06",
+          "notesCharacters": 350,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 5,
+          "charts": 0,
+          "tables": 1,
+          "pictures": 1,
+          "groups": 3,
+          "nativePaths": 1
+        },
+        {
+          "slideId": "P07",
+          "notesCharacters": 350,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 29,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 13,
+          "nativePaths": 5
+        },
+        {
+          "slideId": "P08",
+          "notesCharacters": 315,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 23,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 4,
+          "nativePaths": 9
+        }
+      ],
+      "editingRoundtrip": "not_exercised",
+      "allOutlineNotesPresent": true,
+      "note": "Object counts prove native structure; saved/reopened edits require a separate exercise."
+    },
+    "upstreamDelivery": {
+      "engine": "PPT-master pinned vendor",
+      "pptxSha256": "296915e71bf29657631542a6ccdd2994224025f637c126829102c4c048d8c7b4",
+      "status": "passed-with-advisories",
+      "errors": [],
+      "advisories": [
+        {
+          "code": "font_portability",
+          "message": "Some fonts declared or referenced by the presentation are outside the common Office/OS portability set; target-system availability was not verified.",
+          "faces": [
+            "Aa墨癫体",
+            "Calibri Light",
+            "思源宋体 CN Heavy",
+            "思源黑体 CN Bold",
+            "思源黑体 CN Regular",
+            "游ゴシック",
+            "游ゴシック Light",
+            "阿里巴巴普惠体 B",
+            "阿里巴巴普惠体 R"
+          ]
+        },
+        {
+          "code": "external_media",
+          "message": "The presentation contains externally linked media; offline delivery may depend on those targets.",
+          "targets": [
+            "NULL"
+          ]
+        }
+      ]
+    },
+    "modelRequests": 0,
+    "comparison": {
+      "beforeBuildId": "20261203T112531-2a229c2f",
+      "afterBuildId": "20261203T113701-01e5d5d8",
+      "beforePptxSha256": "0fa3f50c8e70956fe9153c4940669d8f826d6b4f31530df42e143a802b915bc9",
+      "afterPptxSha256": "296915e71bf29657631542a6ccdd2994224025f637c126829102c4c048d8c7b4",
+      "changedParts": [
+        "ppt/slides/slide3.xml"
+      ],
+      "notesXmlUnchanged": true,
+      "chartsAndWorkbooksBytesUnchanged": true,
+      "mediaBytesUnchanged": true,
+      "pageImages": {
+        "status": "compared",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "beforeSlideId": "P01",
+            "afterSlideId": "P01",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 2,
+            "beforeSlideId": "P02",
+            "afterSlideId": "P02",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 3,
+            "beforeSlideId": "P03",
+            "afterSlideId": "P03",
+            "pixelsUnchanged": false
+          },
+          {
+            "pageNumber": 4,
+            "beforeSlideId": "P04",
+            "afterSlideId": "P04",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 5,
+            "beforeSlideId": "P05",
+            "afterSlideId": "P05",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 6,
+            "beforeSlideId": "P06",
+            "afterSlideId": "P06",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 7,
+            "beforeSlideId": "P07",
+            "afterSlideId": "P07",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 8,
+            "beforeSlideId": "P08",
+            "afterSlideId": "P08",
+            "pixelsUnchanged": true
+          }
+        ],
+        "changedPages": [
+          3
+        ]
+      }
+    }
+  },
+  "editing": {
+    "status": "passed",
+    "sourcePptxUnchanged": true,
+    "edits": [
+      {
+        "kind": "text",
+        "actual": "验",
+        "expected": "验",
+        "passed": true,
+        "name": "文本框 10",
+        "slide": 1
+      },
+      {
+        "kind": "table",
+        "actual": "编辑回读通过",
+        "expected": "编辑回读通过",
+        "passed": true,
+        "name": "budget-table",
+        "slide": 6
+      },
+      {
+        "kind": "chart",
+        "actual": [
+          361.0,
+          290.0
+        ],
+        "expected": [
+          361.0,
+          290.0
+        ],
+        "passed": true,
+        "name": "appointment-lines",
+        "slide": 3
+      },
+      {
+        "kind": "chart",
+        "actual": [
+          42.0
+        ],
+        "expected": [
+          42.0
+        ],
+        "passed": true,
+        "name": "delay-columns",
+        "slide": 4
+      },
+      {
+        "kind": "image",
+        "actual": 479.4377136230469,
+        "expected": 479.4377136230469,
+        "passed": true,
+        "name": "图片 45",
+        "slide": 1
+      },
+      {
+        "kind": "text",
+        "actual": "核验编辑",
+        "expected": "核验编辑",
+        "passed": true,
+        "name": "TextBox 21",
+        "slide": 5
+      },
+      {
+        "kind": "svg-group",
+        "anchorActual": 454.2216491699219,
+        "slide": 5,
+        "anchorExpected": 454.2216491699219,
+        "passed": true,
+        "name": "Group 44",
+        "actual": 322.8299865722656,
+        "expected": 322.8299865722656
+      }
+    ]
+  },
+  "actualTargetImageInUserMessages": [
+    "0006",
+    "0007",
+    "0008"
+  ],
+  "hostVisualPagesInspected": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "limitations": [
+    "Same four source files, frozen outline and workbench main model; different design/template and image workload, not strict A/B.",
+    "Includes every recorded creation failure, provider retry and delivery cleanup; first integration is not a steady-state benchmark.",
+    "Task wall time includes development pauses; provider durations are recorded attempt durations, not invoice time.",
+    "Production-agent self-reviews and deterministic checks do not constitute human aesthetic approval.",
+    "Full-library annotation, custom Agent, cache diagnosis and WPS application validation remain deferred."
+  ],
+  "baselineCreate": {
+    "runId": "2f869f474a174342993fdfed02efea41",
+    "status": "completed",
+    "requests": 26,
+    "roles": {
+      "codex": {
+        "requests": 24,
+        "reportedTokens": 870203,
+        "missingUsage": 0,
+        "unknownOutcome": 0,
+        "recordedProviderSeconds": 481.19
+      },
+      "image": {
+        "requests": 2,
+        "reportedTokens": 1070,
+        "missingUsage": 0,
+        "unknownOutcome": 0,
+        "recordedProviderSeconds": 53.3
+      }
+    },
+    "tools": {
+      "ppt_context": {
+        "calls": 20,
+        "successfulReceipts": 20,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_map_data": {
+        "calls": 2,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 1
+      },
+      "ppt_record_review": {
+        "calls": 6,
+        "successfulReceipts": 5,
+        "missingSuccessReceipts": 1
+      },
+      "ppt_save_design": {
+        "calls": 1,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_generate_image": {
+        "calls": 2,
+        "successfulReceipts": 2,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_write_page": {
+        "calls": 10,
+        "successfulReceipts": 10,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_publish": {
+        "calls": 3,
+        "successfulReceipts": 3,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_view": {
+        "calls": 9,
+        "successfulReceipts": 9,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_check": {
+        "calls": 1,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 0
+      }
+    },
+    "stageReviews": [
+      {
+        "stageId": "delivery",
+        "round": 1,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 1
+      },
+      {
+        "stageId": "design",
+        "round": 1,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 0
+      },
+      {
+        "stageId": "planning",
+        "round": 1,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 0
+      },
+      {
+        "stageId": "production",
+        "round": 1,
+        "status": "passed",
+        "findings": 1,
+        "pageImagesRead": 8
+      },
+      {
+        "stageId": "production",
+        "round": 2,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 1
+      }
+    ],
+    "truncatedToolReplies": 0,
+    "requestsContainingTruncatedToolReplies": 0,
+    "wallSeconds": 590.61,
+    "activeSecondsReported": 590.5310000000172
+  },
+  "baselineTargetedEdit": {
+    "runId": "d595c7f24d46429f822f1408229633c8",
+    "status": "attention",
+    "requests": 12,
+    "roles": {
+      "codex": {
+        "requests": 12,
+        "reportedTokens": 152867,
+        "missingUsage": 0,
+        "unknownOutcome": 0,
+        "recordedProviderSeconds": 66.6
+      }
+    },
+    "tools": {
+      "ppt_context": {
+        "calls": 2,
+        "successfulReceipts": 2,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_record_review": {
+        "calls": 5,
+        "successfulReceipts": 4,
+        "missingSuccessReceipts": 1
+      },
+      "ppt_patch": {
+        "calls": 2,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 1
+      },
+      "ppt_publish": {
+        "calls": 1,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_view": {
+        "calls": 1,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 0
+      }
+    },
+    "stageReviews": [
+      {
+        "stageId": "delivery",
+        "round": 1,
+        "status": "passed",
+        "findings": 1,
+        "pageImagesRead": 1
+      },
+      {
+        "stageId": "design",
+        "round": 1,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 0
+      },
+      {
+        "stageId": "planning",
+        "round": 1,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 0
+      },
+      {
+        "stageId": "production",
+        "round": 1,
+        "status": "passed",
+        "findings": 1,
+        "pageImagesRead": 1
+      }
+    ],
+    "truncatedToolReplies": 0,
+    "requestsContainingTruncatedToolReplies": 0,
+    "wallSeconds": 84.39,
+    "activeSecondsReported": 84.34399999998277
+  },
+  "hostVisualReview": {
+    "status": "inspected_with_advisories",
+    "pagesViewed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "fullSizePagesViewed": [
+      3,
+      5,
+      6,
+      7
+    ],
+    "currentBuildId": "20261203T113701-01e5d5d8",
+    "checks": [
+      "Original master/photos/gradients retained; declared content replacements verified separately.",
+      "No visible source footers, author/date labels, AI-scene labels or P05 audit caption.",
+      "Actual P03, P05, P06 and P07 images inspected after scoped cleanup; chart/table and flow labels readable."
+    ],
+    "advisories": [
+      "Cover text frame is slightly tight; actual text visible.",
+      "Original template typography/header/cards remain a design choice, not a proof of professional aesthetics.",
+      "First-draft visual quality needs preventive improvement; final repair success is not first-draft success."
+    ],
+    "userAestheticApproval": false
+  },
+  "codexDeliveryCleanup": {
+    "runId": "607f123f8350459da7c904ee7e14f3c9",
+    "status": "completed",
+    "requests": 21,
+    "roles": {
+      "codex": {
+        "requests": 21,
+        "reportedTokens": 552479,
+        "missingUsage": 0,
+        "unknownOutcome": 0,
+        "recordedProviderSeconds": 722.21
+      }
+    },
+    "tools": {
+      "ppt_context": {
+        "calls": 7,
+        "successfulReceipts": 7,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_view": {
+        "calls": 5,
+        "successfulReceipts": 5,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_patch": {
+        "calls": 2,
+        "successfulReceipts": 2,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_publish": {
+        "calls": 2,
+        "successfulReceipts": 2,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_check": {
+        "calls": 1,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_record_review": {
+        "calls": 3,
+        "successfulReceipts": 2,
+        "missingSuccessReceipts": 1
+      }
+    },
+    "stageReviews": [
+      {
+        "stageId": "delivery",
+        "round": 1,
+        "status": "passed",
+        "findings": 1,
+        "pageImagesRead": 1
+      },
+      {
+        "stageId": "refinement",
+        "round": 1,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 1
+      }
+    ],
+    "truncatedToolReplies": 0,
+    "requestsContainingTruncatedToolReplies": 0,
+    "wallSeconds": 811.71,
+    "activeSecondsReported": 764.2969999999914
+  },
+  "baselineRepair": {
+    "runId": "201297cdc2ff4bebae60728650cf1bdb",
+    "status": "completed",
+    "requests": 19,
+    "roles": {
+      "codex": {
+        "requests": 19,
+        "reportedTokens": 326820,
+        "missingUsage": 0,
+        "unknownOutcome": 0,
+        "recordedProviderSeconds": 119.94
+      }
+    },
+    "tools": {
+      "ppt_context": {
+        "calls": 6,
+        "successfulReceipts": 5,
+        "missingSuccessReceipts": 1
+      },
+      "ppt_patch": {
+        "calls": 6,
+        "successfulReceipts": 1,
+        "missingSuccessReceipts": 5
+      },
+      "ppt_publish": {
+        "calls": 2,
+        "successfulReceipts": 2,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_view": {
+        "calls": 2,
+        "successfulReceipts": 2,
+        "missingSuccessReceipts": 0
+      },
+      "ppt_record_review": {
+        "calls": 2,
+        "successfulReceipts": 2,
+        "missingSuccessReceipts": 0
+      }
+    },
+    "stageReviews": [
+      {
+        "stageId": "delivery",
+        "round": 1,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 1
+      },
+      {
+        "stageId": "refinement",
+        "round": 2,
+        "status": "passed",
+        "findings": 0,
+        "pageImagesRead": 1
+      }
+    ],
+    "truncatedToolReplies": 0,
+    "requestsContainingTruncatedToolReplies": 0,
+    "wallSeconds": 384.56,
+    "activeSecondsReported": 156.4220000000205
+  },
+  "comparisonKind": "single_external_template",
+  "wholeChain": {
+    "runIds": [
+      "e94a83b13df8492793833d4dd5a178ba",
+      "607f123f8350459da7c904ee7e14f3c9",
+      "0a68aaec1a8846c4afc0b4315823a21b"
+    ],
+    "requests": 96,
+    "reportedTokens": 5579925,
+    "missingUsage": 2,
+    "taskWallSeconds": 2784.49,
+    "providerSeconds": 1951.14
+  },
+  "baselineWholeChain": {
+    "runIds": [
+      "2f869f474a174342993fdfed02efea41",
+      "d595c7f24d46429f822f1408229633c8",
+      "201297cdc2ff4bebae60728650cf1bdb"
+    ],
+    "requests": 57,
+    "reportedTokens": 1350960,
+    "missingUsage": 0,
+    "taskWallSeconds": 1059.56,
+    "providerSeconds": 721.03
+  },
+  "originalFidelity": {
+    "status": "declared_original_design_preserved",
+    "pages": [
+      {
+        "page": 1,
+        "sourceSlide": 1,
+        "replacedShapeIds": [],
+        "addedRootObjects": 0,
+        "protectedOriginalObjects": 15
+      },
+      {
+        "page": 2,
+        "sourceSlide": 7,
+        "replacedShapeIds": [],
+        "addedRootObjects": 0,
+        "protectedOriginalObjects": 5
+      },
+      {
+        "page": 3,
+        "sourceSlide": 9,
+        "replacedShapeIds": [
+          87
+        ],
+        "addedRootObjects": 1,
+        "protectedOriginalObjects": 9
+      },
+      {
+        "page": 4,
+        "sourceSlide": 12,
+        "replacedShapeIds": [
+          53
+        ],
+        "addedRootObjects": 1,
+        "protectedOriginalObjects": 6
+      },
+      {
+        "page": 5,
+        "sourceSlide": 18,
+        "replacedShapeIds": [
+          66
+        ],
+        "addedRootObjects": 1,
+        "protectedOriginalObjects": 8
+      },
+      {
+        "page": 6,
+        "sourceSlide": 24,
+        "replacedShapeIds": [
+          33,
+          34
+        ],
+        "addedRootObjects": 1,
+        "protectedOriginalObjects": 5
+      },
+      {
+        "page": 7,
+        "sourceSlide": 23,
+        "replacedShapeIds": [],
+        "addedRootObjects": 0,
+        "protectedOriginalObjects": 9
+      },
+      {
+        "page": 8,
+        "sourceSlide": 6,
+        "replacedShapeIds": [],
+        "addedRootObjects": 0,
+        "protectedOriginalObjects": 5
+      }
+    ],
+    "protectedRootObjectsChecked": 62,
+    "originalSharedResourcesByteIdentical": 41,
+    "sourceSha256": "aff4331efa9039e1e18de1d643c141848aa02cd678b8d46d87d63bce6dbad982",
+    "outputSha256": "296915e71bf29657631542a6ccdd2994224025f637c126829102c4c048d8c7b4",
+    "textFrameExceptions": "Only the explicitly declared title frame width/name; filled text is expected to change.",
+    "visualApproval": "Requires actual page inspection; structural fidelity is not a visual verdict."
+  },
+  "firstDraft": {
+    "buildId": "20261203T110126-c03d0c71",
+    "definition": "First successful eight-page actual PowerPoint export, before visual repair; earlier unopenable packages are engineering failures.",
+    "pptxSha256": "c7d20e866a7890322a8e2ebd1f59fa553f7025a700dd9f9fa0231ffd49ca9bc3",
+    "visualIssuePages": [
+      1,
+      3,
+      5,
+      6
+    ],
+    "firstDraftPages": 8,
+    "firstDraftVisualReworkPageRate": 0.5,
+    "notAestheticUserApproval": true
+  },
+  "feedbackLedger": "issues.json",
+  "browserCheck": {
+    "status": "passed",
+    "actualCodexCreate": true,
+    "actualScopedBeforeAfter": true,
+    "stageRoundReviewsVisible": true,
+    "legacyRecords": true,
+    "stageToolServiceVisible": true,
+    "providerRequests": 67,
+    "unknownStagePreserved": true,
+    "templateDriverSwitchExplicit": true,
+    "indexStats": {
+      "total": 17,
+      "tagged": 11,
+      "uniquePreviews": 16
+    },
+    "widths": [
+      1440,
+      768,
+      390
+    ],
+    "pageErrors": [],
+    "modelCalls": 0,
+    "credentialFilesRead": false
+  },
+  "visibleLabelCheck": {
+    "status": "passed",
+    "checkedStrings": [
+      "来源：",
+      "AI场景示意",
+      "tangfeng",
+      "唐峰",
+      "ENTER THE TITLE",
+      "非报价或实支",
+      "基线未提供",
+      "拟议流程，尚未实施，非已实现自动化"
+    ],
+    "originalSourceNotesPreserved": true,
+    "mainContentProposalAndSampleQualifiersRetained": true
+  },
+  "firstDraftQualityImprovementProven": false,
+  "efficiencyImprovementProven": false,
+  "credentialScope": "Business harness only; service memory connections were separately restored from the user-authorized file during maintenance. No credentials printed or included in artifacts."
+}

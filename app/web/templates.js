@@ -1,7 +1,7 @@
 "use strict";
 let templateCatalog=[],templatePreview=null,templatePage=0,templateOverview=false,templateLoading=false;
 const templateNames={auto:'由 AI 选择',presentation_core:'通用演示',editorial_bleed:'图文叙事'};
-function templateChoiceLabel(template){return template.supportedDrivers?.length===1&&template.supportedDrivers[0]!==el('agent-driver').value?'切换原有驱动并使用':'使用此模板';}
+function templateChoiceLabel(template){return template.supportedDrivers?.length===1&&template.supportedDrivers[0]!==el('agent-driver').value?'切换兼容驱动并使用':'使用此模板';}
 let templateCatalogRequest;
 function getTemplateCatalog(){
   if(!templateCatalogRequest)templateCatalogRequest=json(prefix+'/api/template-library').then(value=>{
@@ -68,7 +68,7 @@ async function loadTemplateLibrary(){
     for(const template of templateCatalog){
       const row=node('article',undefined,'template-entry'),heading=node('div',undefined,'template-heading'),title=node('div');
       row.dataset.kind=template.kind;row.dataset.search=[template.title,template.description,...(template.categories||[])].join(' ').toLowerCase();
-      title.append(node('span',(template.kind==='design'?(template.categories||[]).join(' / '):'结构版式')+' · 16:9','template-kind'),node('h3',template.title),node('p',template.pages+(template.kind==='design'?' 页完整样稿':' 种布局')+' · 原生可编辑'+(template.mode==='native-pptx'?' · 原有驱动填字':'')));
+      title.append(node('span',(template.kind==='design'?(template.categories||[]).join(' / '):'结构版式')+' · 16:9','template-kind'),node('h3',template.title),node('p',template.pages+(template.kind==='design'?' 页完整样稿':' 种布局')+' · 原生可编辑'+(template.mode==='native-pptx'?(template.supportedDrivers?.includes('codex')?' · 原版内容适配':' · 原有驱动填字'):'')));
       heading.append(title);const preview=node('button',undefined,'template-cover');preview.type='button';
       preview.setAttribute('aria-label','预览'+template.title+'的封面和全部版式');
       const image=node('img');image.src=prefix+template.cover;image.alt=template.title+'的 PowerPoint 实际封面';image.loading='lazy';

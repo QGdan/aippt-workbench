@@ -1,0 +1,72 @@
+{
+  "beforeBuildId": "20261203T111444-2e00f3b6",
+  "afterBuildId": "20261203T112531-2a229c2f",
+  "beforePptxSha256": "189f216e2d56d693a8dc1ea6bad2c63d299e0f8a4ba72be77f8a71a1a50f3f94",
+  "afterPptxSha256": "0fa3f50c8e70956fe9153c4940669d8f826d6b4f31530df42e143a802b915bc9",
+  "changedParts": [
+    "ppt/slides/slide5.xml",
+    "ppt/slides/slide6.xml",
+    "ppt/slides/slide7.xml"
+  ],
+  "notesXmlUnchanged": true,
+  "chartsAndWorkbooksBytesUnchanged": true,
+  "mediaBytesUnchanged": true,
+  "pageImages": {
+    "status": "compared",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beforeSlideId": "P01",
+        "afterSlideId": "P01",
+        "pixelsUnchanged": true
+      },
+      {
+        "pageNumber": 2,
+        "beforeSlideId": "P02",
+        "afterSlideId": "P02",
+        "pixelsUnchanged": true
+      },
+      {
+        "pageNumber": 3,
+        "beforeSlideId": "P03",
+        "afterSlideId": "P03",
+        "pixelsUnchanged": true
+      },
+      {
+        "pageNumber": 4,
+        "beforeSlideId": "P04",
+        "afterSlideId": "P04",
+        "pixelsUnchanged": true
+      },
+      {
+        "pageNumber": 5,
+        "beforeSlideId": "P05",
+        "afterSlideId": "P05",
+        "pixelsUnchanged": false
+      },
+      {
+        "pageNumber": 6,
+        "beforeSlideId": "P06",
+        "afterSlideId": "P06",
+        "pixelsUnchanged": false
+      },
+      {
+        "pageNumber": 7,
+        "beforeSlideId": "P07",
+        "afterSlideId": "P07",
+        "pixelsUnchanged": false
+      },
+      {
+        "pageNumber": 8,
+        "beforeSlideId": "P08",
+        "afterSlideId": "P08",
+        "pixelsUnchanged": true
+      }
+    ],
+    "changedPages": [
+      5,
+      6,
+      7
+    ]
+  }
+}

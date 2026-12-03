@@ -1,6 +1,10 @@
 # AIPPT 智能体工作台
 
-当前本地候选1.13.0。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。本轮新增结构化页面蓝图、按疑点回查冻结原文、按章节精简上下文及稳定前缀拆分；1.11.1补充交付核验收据，避免无效页面返修，见[实现与对照说明](app/docs/studio-context.md)。
+当前本地候选1.14.0。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。本轮新增结构化页面蓝图、按疑点回查冻结原文、按章节精简上下文及稳定前缀拆分；1.11.1补充交付核验收据，避免无效页面返修，见[实现与对照说明](app/docs/studio-context.md)。
+
+1.14.0清理强制可见来源标签、固定正文框和固定风格参考，增加单套原版模板的Codex内容适配；实际页图、编辑性及全轮开销见[本轮记录](workflow/template-adaptation-report.md)，实现见[原版适配](app/docs/original-template-adaptation.md)。
+
+后续重心前移到首次生成的质量：真实首稿4/8页需返工，本轮未证明提效。问题、责任和定向修复顺序见[首稿质量计划](workflow/first-draft-quality-plan.md)。
 
 [私有源码仓库](https://github.com/QGdan/aippt-workbench) · [版本提交树](https://github.com/QGdan/aippt-workbench/commits/main/) · [版本标签](https://github.com/QGdan/aippt-workbench/tags)
 

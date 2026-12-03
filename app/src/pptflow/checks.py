@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .compiler import find_build
+from .compiler import find_build,related_part
 from .runtime import APP, read_json, sha256
 
 
@@ -60,7 +60,7 @@ def native_content(pptx,pages):
                 rows=[]
                 for number,page in enumerate(pages,1):
                     slide=E.fromstring(package.read(f'ppt/slides/slide{number}.xml'))
-                    note=E.fromstring(package.read(f'ppt/notesSlides/notesSlide{number}.xml'))
+                    note=E.fromstring(package.read(related_part(package,f'ppt/slides/slide{number}.xml','notesSlide')))
                     text=''.join(note.xpath('//p:sp[p:nvSpPr/p:nvPr/p:ph[@type="body"]]//a:t/text()',namespaces=ns))
                     normalize=lambda value:re.sub(r'\s+','',value)
                     rows.append(dict(slideId=page['slideId'],notesCharacters=len(text),

@@ -83,6 +83,8 @@ class Planning(unittest.TestCase):
         revision=Path(result['receipt']).parent;receipt=read_json(result['receipt'])
         for name,digest in receipt['files'].items():self.assertEqual(sha256(revision/name),digest)
         spec=load_project(self.root);self.assertEqual(spec.deck.slides[0].elements[-1].text,'339个城市')
+        self.assertFalse(any(e.id in ('label','footer') for e in spec.deck.slides[0].elements))
+        self.assertIn('审核标签',spec.deck.slides[0].notes)
         self.assertIn('CSV!B2:B3',spec.deck.slides[0].notes);self.assertIn('{attained}+{exceeded}',spec.deck.slides[0].notes)
         self.assertEqual(read_json(self.root/'claims.json'),spec.ledger.model_dump(mode='json'))
         self.assertEqual(manifest,(self.root/'manifest.json').read_bytes())

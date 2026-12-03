@@ -1,6 +1,6 @@
 """Stage/round self-review receipts; observations are distinct from host checks."""
 from typing import Literal
-from pydantic import Field
+from pydantic import Field,field_validator
 from ..contracts import Model,Id,contained,load_project
 from ..runtime import read_json,write_json,sha256
 from .store import now
@@ -11,6 +11,17 @@ class ReviewFinding(Model):
     severity:Literal['blocking','advisory']
     problem:str=Field(min_length=1,max_length=600)
     fix:str=Field(min_length=1,max_length=600)
+
+    @field_validator('severity',mode='before')
+    @classmethod
+    def host_severity(cls,value):
+        # Inspectors already use these names; copying a warning is not a new review.
+        return {'error':'blocking','warning':'advisory','suggestion':'advisory'}.get(value,value) if isinstance(value,str) else value
+
+    @field_validator('category',mode='before')
+    @classmethod
+    def host_category(cls,value):
+        return {'page':'visual','existing_out_of_scope':'delivery'}.get(value,value) if isinstance(value,str) else value
 
 class StageReview(Model):
     stageId:Literal['planning','design','production','refinement','delivery']

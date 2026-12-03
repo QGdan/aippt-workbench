@@ -659,12 +659,12 @@
           "type": "string"
         },
         "label": {
-          "minLength": 1,
+          "default": "",
           "title": "Label",
           "type": "string"
         },
         "footer": {
-          "minLength": 1,
+          "default": "",
           "title": "Footer",
           "type": "string"
         },
@@ -715,8 +715,6 @@
         "slideId",
         "layoutId",
         "headline",
-        "label",
-        "footer",
         "objective",
         "speakerNotes",
         "durationSeconds"
