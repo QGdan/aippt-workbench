@@ -9,9 +9,13 @@ $env:PYTHONPATH="$PWD/app/src"
 python -B -X utf8 -m pptflow check --project <项目目录> --output <报告.json>
 # 需要检查更多交付属性时，复用固定版本的上游检查器：
 python -B -X utf8 -m pptflow check --project <项目目录> --upstream
+# 对比两次构建的实际页图、备注、图表/工作簿和媒体：
+python -B -X utf8 -m pptflow check --project <项目目录> --compare-build <改稿前构建ID>
 ```
 
 工作台Agent已有的`inspect_build(upstream=false)`与CLI调用同一个`checks.check_presentation`；`render_office`导出后也使用该服务。报告带文稿、构建和PPTX哈希，已有Office证据必须与当前文件一致。工具不调用模型、不启动Office、不修改稿件；有错误CLI退出1，执行失败退出2。
+
+1.12.0的Codex MCP也复用此入口。`ppt_check(beforeBuildId)`与CLI构建比较调用同一`compare_builds`，按真实关系核对包部件、备注与已有Office像素，不重新导图、不调用模型；缺少有效Office证据时图像比较明确not_run。
 
 | 检查 | 复用实现 | 结果范围 |
 | --- | --- | --- |

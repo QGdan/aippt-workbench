@@ -72,3 +72,30 @@ def native_content(pptx,pages):
                 note='Object counts prove native structure; saved/reopened edits require a separate exercise.')
         except (KeyError,E.XMLSyntaxError):result['note']='Slide or speaker-notes XML is unavailable; content remains unverified.'
     return result
+
+
+def compare_builds(project,before_id,after_id=None):
+    """Compare immutable PPTX parts and existing real Office pages; never render."""
+    from .audit import inspect_structure,inspect_office
+    from PIL import Image,ImageChops
+    before=find_build(project,before_id);after=find_build(project,after_id)
+    old,_,_=inspect_structure(before);new,_,_=inspect_structure(after)
+    with ZipFile(before/'deck.pptx') as a,ZipFile(after/'deck.pptx') as b:
+        names=set(a.namelist())|set(b.namelist())
+        changed=sorted(n for n in names if n not in a.namelist() or n not in b.namelist() or a.read(n)!=b.read(n))
+    result=dict(beforeBuildId=before.name,afterBuildId=after.name,
+        beforePptxSha256=sha256(before/'deck.pptx'),afterPptxSha256=sha256(after/'deck.pptx'),
+        changedParts=changed,notesXmlUnchanged=not any(n.startswith('ppt/notesSlides/') for n in changed),
+        chartsAndWorkbooksBytesUnchanged=not any(n.startswith(('ppt/charts/','ppt/embeddings/')) for n in changed),
+        mediaBytesUnchanged=not any(n.startswith('ppt/media/') for n in changed),pageImages=dict(status='not_run',pages=[]))
+    try:
+        a,_,_=inspect_office(before);b,_,_=inspect_office(after)
+        pages=[]
+        if len(old['deck']['slides'])!=len(new['deck']['slides']):raise ValueError('Page counts differ')
+        for i,(p,q) in enumerate(zip(old['deck']['slides'],new['deck']['slides']),1):
+            with Image.open(a.parent/f'slide-{i:03d}.png') as x,Image.open(b.parent/f'slide-{i:03d}.png') as y:
+                same=x.size==y.size and ImageChops.difference(x.convert('RGB'),y.convert('RGB')).getbbox() is None
+            pages.append(dict(pageNumber=i,beforeSlideId=p['slideId'],afterSlideId=q['slideId'],pixelsUnchanged=same))
+        result['pageImages']=dict(status='compared',pages=pages,changedPages=[p['pageNumber'] for p in pages if not p['pixelsUnchanged']])
+    except (ValueError,OSError,KeyError) as exc:result['pageImages']['reason']=str(exc)
+    return result

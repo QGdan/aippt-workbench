@@ -13,6 +13,8 @@ const proposalRegions = new Map();
 const slide = () => state.deck.slides.find(page => page.slideId === selectedPage);
 const currentBuild = () => state.build?.current ? state.build : null;
 const currentTemplate = () => localStorage.getItem('ppt-template:'+prefix)||'auto';
+el('agent-driver').value=localStorage.getItem('ppt-agent-driver')||'codex';
+el('agent-driver').addEventListener('change',()=>localStorage.setItem('ppt-agent-driver',el('agent-driver').value));
 const textValue = (object, page) => object.textFrom === "headline" ? page.headline : object.text || "";
 const objects = () => slide().elements;
 
@@ -479,6 +481,7 @@ async function waitForJob() {
 
 async function submit(action, body = "{}", extra = {}) {
   if (busy) return;
+  if(action==='agent')body=JSON.stringify({driver:el('agent-driver').value,...JSON.parse(body)});
   if (action==='patch') body=JSON.stringify({...JSON.parse(body),manual:true});
   busy = true;
   setWorkflow(({upload:"materials",plan:"generate","ai-plan":"generate","ai-revise":"edit",

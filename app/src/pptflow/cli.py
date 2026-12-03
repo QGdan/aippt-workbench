@@ -17,10 +17,13 @@ def main(argv=None):
     p.add_argument("--project", required=True)
     p.add_argument("--example", action="store_true")
     sub.add_parser("schemas")
+    p=sub.add_parser('mcp',help='Serve PPT tools over stdio for a workbench-owned session')
+    p.add_argument('--url',required=True)
     p=sub.add_parser('check',help='Reusable model-free PPTX/data/Office evidence checks')
     p.add_argument('--project',required=True)
     p.add_argument('--build')
     p.add_argument('--upstream',action='store_true',help='Also run the pinned PPT-master delivery checker')
+    p.add_argument('--compare-build',help='Compare this earlier build with --build/latest using existing Office images')
     p.add_argument('--output',help='Save the same JSON report returned to stdout')
     p=sub.add_parser('agent',help='Use the running web workbench Agent and its configured models')
     p.add_argument('agent_action',choices=['start','status','resume','pause','cancel','extend','continue','deliverables'])
@@ -95,12 +98,19 @@ def main(argv=None):
         if command=="render": p.add_argument("--edit-probe",action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.command=='mcp':
+            from .mcp import serve_stdio
+            serve_stdio(args.url)
+            return 0
         if args.command=='agent':
             from .agent.client import run_client
             result=run_client(args)
         elif args.command=='check':
             from .checks import check_presentation
             result=check_presentation(args.project,build_id=args.build,upstream=args.upstream)
+            if args.compare_build:
+                from .checks import compare_builds
+                result['comparison']=compare_builds(args.project,args.compare_build,args.build)
             if args.output:write_json(args.output,result)
         elif args.command == "serve":
             from .workbench import serve

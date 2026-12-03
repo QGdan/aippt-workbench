@@ -1,0 +1,460 @@
+{
+  "version": "1.12.0",
+  "date": "2026-12-03",
+  "credentialFilesRead": false,
+  "collectorModelRequests": 0,
+  "controls": {
+    "sameUploadedBytes": true,
+    "sameFrozenOutline": true,
+    "sameMainModel": "gpt-6.1-sol",
+    "sameImageModel": "gpt-image-2.6",
+    "sameTheme": "editorial-story"
+  },
+  "legacyCreate": {
+    "runId": "866eb55a622442ec960e1587ea53285b",
+    "status": "cancelled",
+    "requests": 43,
+    "roles": {
+      "text": {
+        "requests": 41,
+        "reportedTokens": 1142699,
+        "missingUsage": 4,
+        "unknownOutcome": 4,
+        "recordedProviderSeconds": 1803.95
+      },
+      "image": {
+        "requests": 2,
+        "reportedTokens": 899,
+        "missingUsage": 0,
+        "unknownOutcome": 0,
+        "recordedProviderSeconds": 55.03
+      }
+    },
+    "wallSeconds": 2656.19,
+    "activeSecondsReported": 2076.578999999998
+  },
+  "legacyExtraReview": {
+    "runId": "c8bf863019b44d53ab41e90c78e2bd1e",
+    "status": "failed",
+    "requests": 7,
+    "roles": {
+      "text": {
+        "requests": 7,
+        "reportedTokens": 67538,
+        "missingUsage": 2,
+        "unknownOutcome": 2,
+        "recordedProviderSeconds": 76.47
+      }
+    },
+    "wallSeconds": 303.42,
+    "activeSecondsReported": 81.20300000000861
+  },
+  "codexCreate": {
+    "runId": "2d270b20471047318955e507c6a8e050",
+    "status": "completed",
+    "requests": 53,
+    "roles": {
+      "codex": {
+        "requests": 49,
+        "reportedTokens": 1193784,
+        "missingUsage": 2,
+        "unknownOutcome": 1,
+        "recordedProviderSeconds": 614.07
+      },
+      "image": {
+        "requests": 4,
+        "reportedTokens": 2196,
+        "missingUsage": 0,
+        "unknownOutcome": 0,
+        "recordedProviderSeconds": 93.9
+      }
+    },
+    "wallSeconds": 2257.32,
+    "activeSecondsReported": 473.2970000000496
+  },
+  "codexTargetedEdit": {
+    "runId": "68d173764a4b4e8ea4ccaebe0577bb63",
+    "status": "completed",
+    "requests": 5,
+    "roles": {
+      "codex": {
+        "requests": 5,
+        "reportedTokens": 80131,
+        "missingUsage": 0,
+        "unknownOutcome": 0,
+        "recordedProviderSeconds": 23.77
+      }
+    },
+    "wallSeconds": 37.06,
+    "activeSecondsReported": 37.03100000001723
+  },
+  "checks": {
+    "schemaVersion": 1,
+    "projectToken": "9252b51e04946cf238a390e4247a9a283771d5185bc87b0eef035a3a32478797",
+    "revision": 7,
+    "buildId": "20261203T044939-2d85e501",
+    "pptxSha256": "4c1c3a7f4567daa3046d058f589381bcc0c472ad64e3b82b1cfc619349748425",
+    "status": "passed",
+    "checks": [
+      {
+        "name": "layout_capacity",
+        "status": "not_run",
+        "message": "没有与当前主题和画布匹配的布局目录。"
+      },
+      {
+        "name": "build_structure",
+        "status": "passed",
+        "message": "冻结输入、资源、PPTX 包、对象映射与内嵌数据一致。"
+      },
+      {
+        "name": "visual",
+        "status": "not_run",
+        "message": "未执行视觉模型或人工视觉审核。"
+      },
+      {
+        "name": "facts",
+        "status": "not_run",
+        "message": "未对自然语言事实作独立核实。"
+      },
+      {
+        "name": "office",
+        "status": "passed",
+        "message": "已核对实际 PDF、逐页 PNG、来源哈希和 Office 文字边界；轻微不换行框宽偏差保留为提示，未运行编辑回查。"
+      },
+      {
+        "name": "upstream_delivery",
+        "status": "passed",
+        "message": "复用固定版本PPT-master检查包关系、媒体、字体和播放属性；建议不自动触发页面重绘。"
+      },
+      {
+        "name": "editing_roundtrip",
+        "status": "not_run",
+        "message": "只读检查不等于编辑保存；需要时复用 render --edit-probe 在副本实测。"
+      }
+    ],
+    "issues": [],
+    "package": {
+      "slides": [
+        {
+          "slideId": "P01",
+          "objects": 12
+        },
+        {
+          "slideId": "P02",
+          "objects": 16
+        },
+        {
+          "slideId": "P03",
+          "objects": 14
+        },
+        {
+          "slideId": "P04",
+          "objects": 13
+        },
+        {
+          "slideId": "P05",
+          "objects": 34
+        },
+        {
+          "slideId": "P06",
+          "objects": 12
+        },
+        {
+          "slideId": "P07",
+          "objects": 27
+        },
+        {
+          "slideId": "P08",
+          "objects": 18
+        }
+      ],
+      "charts": [
+        {
+          "chartPart": "ppt/charts/chart301.xml",
+          "workbookPart": "ppt/embeddings/Microsoft_Excel_Sheet301.xlsx",
+          "series": 2,
+          "categories": 6
+        },
+        {
+          "chartPart": "ppt/charts/chart401.xml",
+          "workbookPart": "ppt/embeddings/Microsoft_Excel_Sheet401.xlsx",
+          "series": 1,
+          "categories": 4
+        }
+      ],
+      "counts": {
+        "text": 141,
+        "image": 2,
+        "chart": 2,
+        "table": 1
+      },
+      "officeOriginalPreserved": true
+    },
+    "nativeContent": {
+      "status": "inspected",
+      "pages": [
+        {
+          "slideId": "P01",
+          "notesCharacters": 169,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 11,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 1,
+          "groups": 3,
+          "nativePaths": 1
+        },
+        {
+          "slideId": "P02",
+          "notesCharacters": 198,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 15,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 1,
+          "groups": 4,
+          "nativePaths": 2
+        },
+        {
+          "slideId": "P03",
+          "notesCharacters": 254,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 13,
+          "charts": 1,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 3,
+          "nativePaths": 3
+        },
+        {
+          "slideId": "P04",
+          "notesCharacters": 209,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 12,
+          "charts": 1,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 3,
+          "nativePaths": 3
+        },
+        {
+          "slideId": "P05",
+          "notesCharacters": 277,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 34,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 9,
+          "nativePaths": 32
+        },
+        {
+          "slideId": "P06",
+          "notesCharacters": 263,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 11,
+          "charts": 0,
+          "tables": 1,
+          "pictures": 0,
+          "groups": 3,
+          "nativePaths": 3
+        },
+        {
+          "slideId": "P07",
+          "notesCharacters": 286,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 27,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 7,
+          "nativePaths": 7
+        },
+        {
+          "slideId": "P08",
+          "notesCharacters": 240,
+          "notesMatchOutline": true,
+          "nativeTextObjects": 18,
+          "charts": 0,
+          "tables": 0,
+          "pictures": 0,
+          "groups": 8,
+          "nativePaths": 2
+        }
+      ],
+      "editingRoundtrip": "not_exercised",
+      "allOutlineNotesPresent": true,
+      "note": "Object counts prove native structure; saved/reopened edits require a separate exercise."
+    },
+    "upstreamDelivery": {
+      "engine": "PPT-master pinned vendor",
+      "pptxSha256": "4c1c3a7f4567daa3046d058f589381bcc0c472ad64e3b82b1cfc619349748425",
+      "status": "passed",
+      "errors": [],
+      "advisories": []
+    },
+    "modelRequests": 0,
+    "comparison": {
+      "beforeBuildId": "20261203T044546-52c8041f",
+      "afterBuildId": "20261203T044939-2d85e501",
+      "beforePptxSha256": "907cac1acda5d43fb2dee5ad16c82e915f4d68507a8e29c13631a1356c7bab6f",
+      "afterPptxSha256": "4c1c3a7f4567daa3046d058f589381bcc0c472ad64e3b82b1cfc619349748425",
+      "changedParts": [
+        "ppt/slides/slide3.xml"
+      ],
+      "notesXmlUnchanged": true,
+      "chartsAndWorkbooksBytesUnchanged": true,
+      "mediaBytesUnchanged": true,
+      "pageImages": {
+        "status": "compared",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "beforeSlideId": "P01",
+            "afterSlideId": "P01",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 2,
+            "beforeSlideId": "P02",
+            "afterSlideId": "P02",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 3,
+            "beforeSlideId": "P03",
+            "afterSlideId": "P03",
+            "pixelsUnchanged": false
+          },
+          {
+            "pageNumber": 4,
+            "beforeSlideId": "P04",
+            "afterSlideId": "P04",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 5,
+            "beforeSlideId": "P05",
+            "afterSlideId": "P05",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 6,
+            "beforeSlideId": "P06",
+            "afterSlideId": "P06",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 7,
+            "beforeSlideId": "P07",
+            "afterSlideId": "P07",
+            "pixelsUnchanged": true
+          },
+          {
+            "pageNumber": 8,
+            "beforeSlideId": "P08",
+            "afterSlideId": "P08",
+            "pixelsUnchanged": true
+          }
+        ],
+        "changedPages": [
+          3
+        ]
+      }
+    }
+  },
+  "editing": {
+    "status": "passed",
+    "sourcePptxUnchanged": true,
+    "edits": [
+      {
+        "passed": true,
+        "expected": "青岚服务中心 / 决策讨论 · 复核",
+        "slide": 1,
+        "name": "TextBox 2",
+        "actual": "青岚服务中心 / 决策讨论 · 复核",
+        "kind": "text"
+      },
+      {
+        "passed": true,
+        "expected": "编辑回读通过",
+        "slide": 6,
+        "name": "budget-table",
+        "actual": "编辑回读通过",
+        "kind": "table"
+      },
+      {
+        "passed": true,
+        "expected": [
+          361.0,
+          290.0
+        ],
+        "slide": 3,
+        "name": "appointments-chart",
+        "actual": [
+          361.0,
+          290.0
+        ],
+        "kind": "chart"
+      },
+      {
+        "passed": true,
+        "expected": [
+          42.0
+        ],
+        "slide": 4,
+        "name": "delays-chart",
+        "actual": [
+          42.0
+        ],
+        "kind": "chart"
+      },
+      {
+        "passed": true,
+        "expected": 482.0,
+        "slide": 1,
+        "name": "Image 12",
+        "actual": 482.0,
+        "kind": "image"
+      },
+      {
+        "passed": true,
+        "expected": "核验资料（编辑验证）",
+        "slide": 5,
+        "name": "TextBox 60",
+        "actual": "核验资料（编辑验证）",
+        "kind": "text"
+      },
+      {
+        "passed": true,
+        "anchorExpected": 121.66401672363281,
+        "anchorActual": 121.66401672363281,
+        "expected": 51.0,
+        "slide": 5,
+        "name": "six-role-swimlane",
+        "actual": 51.0,
+        "kind": "svg-group"
+      }
+    ]
+  },
+  "actualTargetImageInUserMessages": [
+    "0005"
+  ],
+  "hostVisualPagesInspected": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "limitations": [
+    "Integration retries/resumes and four image generations are included in Codex create, two images adopted.",
+    "Whole-case wall time includes development pauses; activeSeconds lost an interval at forced process interruption.",
+    "Different authoring prompts/outputs: same-case comparison, not strict A/B or a statistical speed claim.",
+    "Initial create image replies used tool-role parts and were not reliably perceived; targeted edit verifies corrected user-image transport.",
+    "WPS and automatic connector rerouting not exercised; self-built agent and cache diagnosis held."
+  ]
+}

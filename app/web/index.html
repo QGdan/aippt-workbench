@@ -184,6 +184,8 @@
   <details class="external-template-help"><summary>如何接入网盘中的模板？</summary><p>先通过官方网盘连接取得文件清单和所需预览，由处理节点生成JSON或JSONL索引。这里只导入索引与小预览，不导入整套PPT。尚未取得预览的条目会单独标记。</p><p>AI标注依据实际图片判断场景、风格、配色和页型；可编辑性、母版、动画和素材授权需要检查原件。索引标签不等于已适配制作。</p></details>
 </section><section id="model-dialog" class="settings-content" data-settings-panel="main">
   <div class="settings-heading"><h2>主模型</h2><p class="muted">用于生成演示文稿和修改框选区域。</p></div>
+  <label>制作驱动<select id="agent-driver"><option value="codex">Codex · PPT工具</option><option value="studio">原有智能体</option></select></label>
+  <p class="muted">Codex沿用下方主模型连接，调用共用的PPT制作与检查工具。原有智能体保留。</p>
   <form id="model-connect">
     <p id="model-info" class="muted"></p>
     <section class="settings-section" aria-labelledby="endpoint-heading"><h3 id="endpoint-heading">接口配置</h3>

@@ -24,6 +24,7 @@ def matches_saved_outline(metadata,spec):
 
 class GoalRequest(Model):
     goal: str = Field(min_length=1, max_length=2500)
+    driver: Literal['studio','codex'] = Field(default='studio',exclude_if=lambda value:value=='studio')
     mode: Literal['improve', 'create'] = 'improve'
     brief: Brief | None = None
     maxTurns: int = Field(default=8, ge=2, le=12)
@@ -170,6 +171,9 @@ def overview(spec):
 
 
 def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: DecisionDriver | None = None):
+    if request.driver=='codex':
+        from .codex_driver import run_codex
+        return run_codex(bench,job,request,metadata,catalog)
     root = bench.root
     directory = root / 'ai-runs' / job['id']
     history, built, quality, exported = [], None, None, None

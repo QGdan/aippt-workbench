@@ -90,6 +90,7 @@ def task_trace(store, root, run_id):
         trace['polishHistory']=history;trace['polishChanges']=list(changes.values())
         trace['polishTotals']=dict(reviewedPages=trace['polish']['reviewedPages'],repairedPages=len({c['slideId'] for c in changes.values()}),reports=len(history))
     request = json.loads(data)
+    trace['driver']=request.get('driver','studio')
     from .usage import usage_summary
     trace['usage']=usage_summary(store,run_id)
     trace['requestLimit']=run.get('requestLimit') or request.get('maxModelRequests',16)
@@ -153,6 +154,16 @@ def task_trace(store, root, run_id):
             qualityCurrent=(observation or {}).get('quality',{}).get('projectToken')==token and
                 (observation or {}).get('quality',{}).get('buildId')==(builds[-1] if builds else None),
             answer=(results.get(turn+':answer') or {}).get('input',{}).get('answer')))
+    if request.get('driver')=='codex':
+        for name,value in sorted(results.items(),key=lambda item:(len(item[0]),item[0])):
+            if not name.startswith('codex:tool-'):continue
+            file=Path(root)/'ai-runs'/run_id/'codex/tools'/name.removeprefix('codex:tool-')/'input.json'
+            if not file.is_file():continue
+            call=read_json(file);arguments=call.get('arguments',{});command=call['name']
+            trace['actions'].append(dict(step=name,tool=command,toolTitle=command,status='completed',
+                slideId=arguments.get('slideId'),buildId=value.get('buildId'),officeReport=value.get('officeReport'),
+                quality=value.get('quality') or (value if 'checks' in value else None),
+                message=value.get('status') or ('实际页图已读取' if command=='ppt_view' else '工具结果已保存')))
     from .progress import execution_state
     trace['execution']=execution_state(store,root,run_id)
     from .trace_stages import stage_trace

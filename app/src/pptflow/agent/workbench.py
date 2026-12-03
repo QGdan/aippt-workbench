@@ -128,6 +128,7 @@ class PersistentTasks:
                 if not proposal or proposal['token']!=token or json.loads(data).get('id')!=proposal['id']:
                     raise ProjectConflict('修改建议基于旧版本，请重新框选')
                 metadata['proposal']=proposal
+            if action=='agent' and request.driver=='codex':metadata['decisionDriver']='codex-cli-v1'
             job,lease=self.store.create(self.root,request_id,fingerprint,action,token,data,metadata,STAGES[action])
             self._launch(job,lease)
             return job
@@ -177,7 +178,7 @@ class PersistentTasks:
             conversation = followup_context(self.store,self.root,parent,parent_meta,parent_goal.goal)
             self.store.get(self.root,conversation.rootRunId)
             child = GoalRequest(goal=request.instruction,mode=request.mode,maxTurns=request.maxTurns,workflowRef=parent_goal.workflowRef,
-                output=request.output,visualReview=request.visualReview,maxModelRequests=request.maxModelRequests,maxActiveSeconds=request.maxActiveSeconds)
+                output=request.output,visualReview=request.visualReview,maxModelRequests=request.maxModelRequests,maxActiveSeconds=request.maxActiveSeconds,driver=parent_goal.driver)
             catalog,_ = self.catalog(load_project(self.root))
             metadata = self.task_metadata('','','',catalog)
             metadata.update(conversationVersion=1,toolsetVersion=6,decisionContextVersion=3,taskGoal=child.goal,parentRunId=parent_id,
@@ -195,6 +196,7 @@ class PersistentTasks:
                 if not parent_meta.get('skillBundle'):
                     raise ProjectConflict('上一轮缺少冻结的 Skill 工作流，请从任务入口重新提交')
                 metadata.update(decisionDriver='json-skills-v1',skillBundle=parent_meta['skillBundle'])
+            if child.driver=='codex':metadata['decisionDriver']='codex-cli-v1'
             data = json.dumps(child.model_dump(mode='json'),ensure_ascii=False).encode()
             job,lease = self.store.create(self.root,request_id,fingerprint,'agent',request.projectToken,data,metadata,'理解下一轮要求')
             self._launch(job,lease)

@@ -36,6 +36,14 @@ function Edit-Target($op){
  if($op.targetName){$child=$shape.GroupItems.Item([string]$op.targetName);Release-Com $shape;return $child}
  return $shape
 }
+function Group-Anchor($shape,$op){
+ if($op.anchorId){
+  $anchor=Shape-ById $shape.GroupItems ([int]$op.anchorId) $true
+  if($null -eq $anchor){throw ('Mapped group anchor ID not found: '+$op.anchorId)}
+  return $anchor
+ }
+ return $shape.GroupItems.Item([string]$op.anchorName)
+}
 function Measure-Text($shape,[int]$page,[string]$name,[bool]$cell=$false){
  if($shape.HasTextFrame -eq -1 -and $shape.TextFrame.HasText -eq -1){
   $range=$shape.TextFrame.TextRange
@@ -113,7 +121,7 @@ try{
    switch($op.kind){
     'svg-text' {$shape.TextFrame.TextRange.Text=[string]$op.value;$edit.expected=[string]$op.value}
     'svg-group' {
-     $anchor=$shape.GroupItems.Item([string]$op.anchorName)
+     $anchor=Group-Anchor $shape $op
      $edit.anchorExpected=[double]$anchor.Left+[double]$op.delta;Release-Com $anchor
      $edit.expected=[double]$shape.Left+[double]$op.delta;$shape.Left=$edit.expected
      # Child edit expectations use slide coordinates, so compose this later move.
@@ -193,7 +201,7 @@ try{
     'svg-group' {
      # Child edits make PowerPoint recompute the group's bounding box. A stable
      # child's slide coordinate verifies group movement across that normalization.
-     $anchor=$shape.GroupItems.Item([string]$op.anchorName);$edit.actual=[double]$shape.Left
+     $anchor=Group-Anchor $shape $op;$edit.actual=[double]$shape.Left
      $edit.anchorActual=[double]$anchor.Left;$edit.passed=([Math]::Abs($edit.anchorActual-$edit.anchorExpected) -lt .1);Release-Com $anchor
     }
     'svg-image' {$edit.actual=[double]$shape.Left;$edit.passed=([Math]::Abs($edit.actual-$edit.expected) -lt .1)}

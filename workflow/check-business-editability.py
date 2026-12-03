@@ -10,7 +10,8 @@ from pptflow.runtime import APP,runtime,run,write_json
 from pptflow.agent.mutation import office_write
 from lxml import etree as E
 
-NS={'c':'http://schemas.openxmlformats.org/drawingml/2006/chart','r':'http://schemas.openxmlformats.org/officeDocument/2006/relationships'}
+NS={'c':'http://schemas.openxmlformats.org/drawingml/2006/chart','r':'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+    'p':'http://schemas.openxmlformats.org/presentationml/2006/main'}
 
 
 def main():
@@ -23,7 +24,7 @@ def main():
     probe=Path(tempfile.mkdtemp(prefix='ppt-edit-',dir=root/'tmp'));source=probe/'source.pptx';shutil.copyfile(original,source)
     plan=[p for p in edit_plan(spec,mapping) if p['kind'] in ('text','table','chart','image')]
     slide=spec['deck']['slides'][4];entries=mapping['slides'][4]['elements']
-    target=next(e for e in slide['elements'] if e['type']=='text' and e['id']!='headline' and any(w in e.get('text','') for w in ('核验','调度','补件')) and len(e.get('text',''))<40)
+    target=next(e for e in slide['elements'] if e['type']=='text' and e['id']!='headline' and any(w in e.get('text','') for w in ('核验资料','检查容量','候补安排','补齐资料')) and len(e.get('text',''))<30)
     binding=entries[target['id']]
     plan.append(dict(kind='text',slide=5,name=binding['name'],path=binding['path'],value=target['text']+'（编辑验证）'))
     pns={'p':'http://schemas.openxmlformats.org/presentationml/2006/main'}
@@ -32,9 +33,7 @@ def main():
         group=next(g for g in xml.findall('.//p:spTree/p:grpSp',pns)
             if int(g.find('p:nvGrpSpPr/p:cNvPr',pns).get('id'))==binding['path'][0])
         node=group.find('p:nvGrpSpPr/p:cNvPr',pns)
-        children=[c for c in group if E.QName(c).localname in ('sp','grpSp','pic','graphicFrame','cxnSp')]
-        anchor=next(children[-1].iter('{'+pns['p']+'}cNvPr'))
-        plan.append(dict(kind='svg-group',slide=5,name=node.get('name'),path=[int(node.get('id'))],anchorName=anchor.get('name'),delta=3))
+        plan.append(dict(kind='svg-group',slide=5,name=node.get('name'),path=[int(node.get('id'))],anchorId=binding['path'][-1],delta=3))
     assert sum(p['kind']=='chart' for p in plan)>=2 and any(p['kind']=='image' for p in plan)
     write_json(probe/'edit-plan.json',plan)
     @office_write
@@ -49,11 +48,17 @@ def main():
     with zipfile.ZipFile(probe/'render/edited.pptx') as package:
         for op in (p for p in plan if p['kind']=='chart'):
             chart=next(c for c in summary['charts'] if c['slideId']==spec['deck']['slides'][op['slide']-1]['slideId'])
-            xml=E.fromstring(package.read(chart['part']));series=xml.findall('.//c:ser',NS)
+            # PowerPoint can renumber chart parts on SaveCopyAs; follow the actual relation.
+            slide_part=f"ppt/slides/slide{op['slide']}.xml";slide_xml=E.fromstring(package.read(slide_part))
+            node=next(n for n in slide_xml.findall('.//p:cNvPr',NS)
+                if int(n.get('id'))==op['path'][-1]) if op.get('path') else next(n for n in slide_xml.findall('.//p:cNvPr',NS) if n.get('name')==op['name'])
+            ref=node.getparent().getparent().find('.//c:chart',NS)
+            chart_part=relationships(package,slide_part)[ref.get('{'+NS['r']+'}id')]
+            xml=E.fromstring(package.read(chart_part));series=xml.findall('.//c:ser',NS)
             values=[[float(v.text) for v in s.findall('.//c:val//c:pt/c:v',NS)] for s in series]
             assert [s[0] for s in values]==op['values'],('Saved chart cache did not change',chart['part'])
             for old,new in zip(chart['values'],values):assert old[1:]==new[1:],'Non-target chart values changed'
-            external=xml.find('.//c:externalData',NS);part=relationships(package,chart['part'])[external.get('{'+NS['r']+'}id')]
+            external=xml.find('.//c:externalData',NS);part=relationships(package,chart_part)[external.get('{'+NS['r']+'}id')]
             wb=load_workbook(io.BytesIO(package.read(part)),read_only=True,data_only=True)
             actual=[wb.active.cell(2,i+2).value for i in range(len(op['values']))];wb.close()
             assert actual==op['values'],('Saved embedded worksheet did not change',part,actual)

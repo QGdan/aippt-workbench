@@ -94,7 +94,9 @@ def main():
         image=Image.open(dest/f'page-{i+1:02d}.png').convert('RGB');image.thumbnail((800,450));x=i%2*820+10;y=i//2*510+55
         canvas.paste(image,(x,y));draw.text((x+10,y+454),f'P{i+1:02d} '+outline['pages'][i]['title'],font=font,fill='#183F38')
     canvas.save(dest/'overview.png')
-    snapshot=json.loads((project/'upstream-authoring/current.json').read_text(encoding='utf-8'));assets=[]
+    snapshot_file=project/'codex-authoring/current.json'
+    if not snapshot_file.is_file():snapshot_file=project/'upstream-authoring/current.json'
+    snapshot=json.loads(snapshot_file.read_text(encoding='utf-8'));assets=[]
     for item in snapshot.get('assets',[]):
         data=Path(item['path']).read_bytes();image=Image.open(io.BytesIO(data)).convert('RGBA');pixels=sha256(image.tobytes()).hexdigest()
         parts=[name for name,value in media.items() if value['sha256']==sha256(data).hexdigest() or value['pixelSha256']==pixels]
