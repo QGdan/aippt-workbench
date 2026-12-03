@@ -31,6 +31,8 @@ v1.8.2源码ZIP及其校验记录归档在`archive/workbench-1.8.2-20261202/`；
 
 稳定前缀优化前的1.11.0候选ZIP及校验记录归档在本机`archive/workbench-1.11.0-before-prefix-20261203/`，保留前一轮交付状态；当前候选以dist/README.md及对应manifest.json为准。
 
-1.11.0稳定前缀版本的源码ZIP及对应检查归档在本机`archive/workbench-1.11.0-20261203/`。当前1.12.1输出以dist/README.md及对应manifest.json为准，旧Git提交和原始实验记录保留。
+1.11.0稳定前缀版本的源码ZIP及对应检查归档在本机`archive/workbench-1.11.0-20261203/`。当前1.13.0输出以dist/README.md及对应manifest.json为准，旧Git提交和原始实验记录保留。
 
 1.12.0源码ZIP及校验文件归档在本机`archive/workbench-1.12.0-before-execution-trace-20261203/`，当前1.12.1发行入口见dist/README.md；旧业务产物和Git历史保留。
+
+1.12.1源码ZIP和校验记录保存在本机`archive/workbench-1.12.1-before-stage-reviews-20261203/`，当前1.13.0输出以dist/README.md为准。两套真实对照按独立experiments目录及audit-rounds保存，不覆盖原任务或失败历史。

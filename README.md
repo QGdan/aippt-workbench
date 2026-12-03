@@ -1,12 +1,14 @@
 # AIPPT 智能体工作台
 
-当前本地候选1.12.1。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。本轮新增结构化页面蓝图、按疑点回查冻结原文、按章节精简上下文及稳定前缀拆分；1.11.1补充交付核验收据，避免无效页面返修，见[实现与对照说明](app/docs/studio-context.md)。
+当前本地候选1.13.0。网页沟通资料与大纲、查看真实成稿、框选交给AI修改；复杂排版在PowerPoint/WPS完成后导入继续修改。本轮新增结构化页面蓝图、按疑点回查冻结原文、按章节精简上下文及稳定前缀拆分；1.11.1补充交付核验收据，避免无效页面返修，见[实现与对照说明](app/docs/studio-context.md)。
 
 [私有源码仓库](https://github.com/QGdan/aippt-workbench) · [版本提交树](https://github.com/QGdan/aippt-workbench/commits/main/) · [版本标签](https://github.com/QGdan/aippt-workbench/tags)
 
 1.12.0新增[Codex驱动与PPT MCP](app/docs/codex-driver.md)：设置可选Codex或原有智能体，制作/改稿/检查复用同一PPT工具内核，模型仍使用工作台内存连接。[八页完整制作及P03定向改稿](workflow/codex-ppt-report.md)已实际验证；完整制作含接入修正，未证明降本，自研Agent和缓存问题保留。
 
 本轮补齐生成记录的 Codex 蓝图、实际前后页图、阶段工具与服务追踪，明确外部模板的驱动兼容。后续顺序与后端流程图见[项目审核](workflow/project-audit-20261203.md)。
+
+1.13.0增加逐阶段/轮次审核收据、原文按需分页和旧CLI对象参数适配。两套八页实测已完成，整稿段调用减少，含故障修复的完整链路未降本；实际页图与全部开销见[本轮报告](workflow/codex-context-report.md)。
 
 ## 启动
 

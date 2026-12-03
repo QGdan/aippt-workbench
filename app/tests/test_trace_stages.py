@@ -50,6 +50,8 @@ class StageTrace(unittest.TestCase):
         store=Store();store.event('tool.failed',dict(progress=dict(stageId='refinement',tool='ppt_patch',toolStep='codex:tool-2',toolError='Unknown object')),1)
         stages=stage_trace(store,None,dict(id='run',action='agent',status='running'),{})
         step=stages[3]['steps'][0];self.assertEqual(step['status'],'error');self.assertEqual(step['outcome'],'Unknown object')
+        completed=stage_trace(store,None,dict(id='run',action='agent',status='completed',result=dict(driver='codex',quality=dict(status='passed'))),{})
+        self.assertEqual(completed[3]['status'],'completed_with_history');self.assertEqual(completed[3]['steps'][0]['status'],'error')
 
     def test_model_requests_are_bound_by_operation_never_by_nearby_time(self):
         stages=[dict(id='production',steps=[dict(id='codex:tool-image',stageId='production',title='ppt_generate_image')])]

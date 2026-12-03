@@ -69,7 +69,7 @@ flowchart TD
 | 顺序 | 工作 | 完成依据 |
 | --- | --- | --- |
 | P0，本轮 | 修复生成记录和模板驱动入口 | 已有 Codex / 原有记录、真实前后页图、模板切换和窄屏视图可用 |
-| P1，下一轮 | 跑一次不中断的八页 Codex 制作，再做指定页改稿；按收据减少重复读资料、重复生图、重复发布及无效返修 | 同一资料/大纲/主题/模型；实际页图与原生编辑保持，用量和墙钟耗时完整；失败原因能定位到工具或服务 |
+| P1，已完成首轮验证 | 跑一次不中断的八页 Codex 制作，再做指定页改稿；按收据减少重复读资料、重复生图、重复发布及无效返修 | 同一资料/大纲/主题/模型；实际页图与原生编辑保持，用量和墙钟耗时完整；失败原因能定位到工具或服务 |
 | P2 | 精选一套外部模板完成原件到制作包的贯通，补能力与适用范围 | 同一模板的预览、制作稿、编辑回查对应，来源与模式可查；其余索引仍作为参考 |
 | P3 | 稳定后接 Claude Code 驱动，复用同一工具和记录契约 | 同一工具输入输出与指定页保持，不复制 PPT 内核 |
 | 保留 | 自研 Agent、缓存专项、独立远程队列 | 等制作路径和使用需求提供具体证据再决定 |
@@ -79,3 +79,5 @@ P1 优先调整工具输入输出和复用策略，不添加固定轮次的全�
 ## 验证入口
 
 `python -m unittest test_trace_stages test_template_index.TemplateIndexTests.test_adapted_requires_an_available_registered_pack_and_keeps_preview_cache`（PYTHONPATH 包含 app/src 与 app/tests）。`node workflow/check-execution-records-browser.cjs` 复用已有真实任务，不发出模型请求、不读取密钥。详细截图保存在本机 experiments/execution-records-20261203；仅精简结果随源码保存。
+
+1.13.0已执行P1首轮真实对照并修正暴露的问题，具体审核、失败、页图与全部成本见[后续记录](codex-context-report.md)。制作段的小幅降量不代表全链路降本；P2仍按单套精选、逐阶段检查推进。

@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-03",
   "kind": "delivery-state",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "defaultWorkflow": "presentation@14",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "生成记录补齐Codex蓝图、真实前后页图、阶段工具与服务和模型请求；后续请求按operation绑定，旧记录及Codex决策请求单列。外部模板显式区分驱动；全库标注、自研Agent和缓存专项保留。下一步优先验证不中断的八页制作效率，再适配精选外部模板。",
+  "productState": "逐阶段/轮次审核、无损分页上下文、真实boxPt与旧CLI对象参数适配已落实。两套八页及指定页修复完成，原生编辑保存重开通过；整稿段降量但完整链路含故障修复未降本。精选外部模板下一阶段，缓存专项和自研Agent保留。",
   "tasks": [
     {
       "id": "office-handoff",
@@ -186,6 +186,10 @@
     {
       "id": "codex-mcp-eight-page-flow",
       "status": "completed"
+    },
+    {
+      "id": "codex-context-stage-reviews",
+      "status": "completed"
     }
   ],
   "evidence": [
@@ -219,7 +223,8 @@
     "workflow/evidence/current/prefix-cache-20261203/summary.json",
     "workflow/evidence/current/prefix-cache-20261203/business.json",
     "workflow/evidence/current/studio-delivery-20261203/summary.json",
-    "workflow/evidence/current/execution-records-20261203/browser-check.json"
+    "workflow/evidence/current/execution-records-20261203/browser-check.json",
+    "workflow/evidence/current/codex-context-20261203/summary.json"
   ],
   "limitations": [
     "模型视觉结论不等于用户审美认可；多题材丰富图像整稿质量未全面验收",

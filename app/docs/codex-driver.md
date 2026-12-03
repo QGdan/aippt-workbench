@@ -18,7 +18,7 @@ python -m pptflow agent start --url http://127.0.0.1:8080/p/<项目ID>/ --reques
 
 | 工具 | 复用实现 |
 | --- | --- |
-| `ppt_context` | 当前项目、冻结大纲、原始资料块与源表、上游制作参考 |
+| `ppt_context` | 概览与按sourceId/slideId/method读取的原文、冻结页、对象和参考；长内容显式分页 |
 | `ppt_map_data` | `CellMap/resolve_map`，模型选单元格，宿主读取真实值 |
 | `ppt_save_design` | 既有整稿设计及逐页蓝图契约 |
 | `ppt_write_page` | `AuthoredPage/NativeObject`、原生图表/表格物化、资源替换 |
@@ -27,6 +27,7 @@ python -m pptflow agent start --url http://127.0.0.1:8080/p/<项目ID>/ --reques
 | `ppt_publish` | 固定PPT-master原生导出、Office导入、编译、预览及实际导图 |
 | `ppt_check` | 共用`check_presentation`；beforeBuildId可复用构建差异/实际页图比较，不调用模型 |
 | `ppt_view` | 当前构建对应的实际PowerPoint PNG，校验导出证据后返回图像 |
+| `ppt_record_review` | 制作智能体阶段自查声明；宿主分配轮次、保存问题及已读页图证据，无额外审核模型 |
 
 MCP使用标准stdio JSON-RPC，由Codex启动`python -m pptflow mcp --url <本机任务会话地址>`。会话由工作台持有，临时令牌通过环境变量传入；工具绑定当前任务、项目和修改范围。它是工作台托管的MCP会话，尚未提供独立常驻、多用户远程服务。后续Claude Code可复用工具层与stdio适配，不需重写PPT内核。
 
@@ -45,3 +46,11 @@ Chat Completions转发保留MCP文字回执，将tool消息中的图像移至随
 真实验证入口为`workflow/check-codex-ppt-live.py`，通过工作台API和内存连接运行，不读取密钥。复用之前八页案例的上传字节及冻结大纲，完整制作与定向改稿分开记录，不把本地故障注入测试计为真实模型验证。
 
 1.12.1生成记录可查看保存的Codex设计、各阶段工具和实现服务，以及实际Office页图；改稿前版本需与冻结输入哈希一致。工具错误保存事件，后续模型请求保存operation；Codex决策请求仍单列。Office新收据区分实际导出与复用，历史记录不作追溯猜测。详见[流程审核](../../workflow/project-audit-20261203.md)。
+
+## 1.13.0 上下文、对象参数与轮次
+
+概览不再内嵌整套上游参考。sourceId、slideId、method每次选一个；json-fragment回包需按nextOffset继续读取，拼接text恢复完整JSON。编辑摘要包含真实boxPt、画布及引用文字样式。新增StageReview记录与宿主幂等轮次，不把保存页图声称为独立视觉验收。
+
+旧Codex0.89会丢失object/string联合类型。MCP的ppt_patch操作value明确按字符串传输：setText是字面文本，setBox/setStyle/updateData等是JSON对象字符串，例如`{"operations":[{"slideId":"P03","elementId":"headline","op":"setBox","value":"{\"w\":850}"}]}`。宿主解析后继续走原RevisionOperation；原有字典调用仍接受，未改写通用业务契约。
+
+实际验证和未达成的成本目标见[本轮报告](../../workflow/codex-context-report.md)。

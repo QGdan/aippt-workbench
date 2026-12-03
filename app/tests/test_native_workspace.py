@@ -21,6 +21,16 @@ def prototype(file,kind):
 
 
 class NativeWorkspace(unittest.TestCase):
+    def test_group_marker_inheritance_is_explicit_and_child_overrides_survive(self):
+        source='<svg xmlns="http://www.w3.org/2000/svg"><g marker-end="url(#end)"><line id="a"/><g marker-start="url(#start)" marker-end="none"><line id="b"/><path id="c" marker-end="url(#own)"/><rect id="d"/></g></g></svg>'
+        with tempfile.TemporaryDirectory() as directory:
+            result=xml(materialize_objects(source,[],[],Path(directory),{}))
+        by_id={n.get('id'):n for n in result.iter() if n.get('id')}
+        self.assertFalse(result.xpath('//*[local-name()="g"]/@marker-end'))
+        self.assertEqual(by_id['a'].get('marker-end'),'url(#end)')
+        self.assertEqual(by_id['b'].get('marker-end'),'none');self.assertEqual(by_id['b'].get('marker-start'),'url(#start)')
+        self.assertEqual(by_id['c'].get('marker-end'),'url(#own)');self.assertIsNone(by_id['d'].get('marker-end'))
+
     def test_design_context_uses_asset_id_instead_of_image_bytes(self):
         from pptflow.agent.upstream_studio import design_svg
         from PIL import Image

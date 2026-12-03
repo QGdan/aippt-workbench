@@ -116,7 +116,7 @@ def main():
         wallSeconds=round((datetime.fromisoformat(job['updatedAt'])-datetime.fromisoformat(job['createdAt'])).total_seconds(),2),
         chartAndEmbeddedWorkbookMatchSources=True,charts=charts,pageInventory=inventory,generatedAssets=assets,
         allOutlineNotesPreserved=all(notes_matching),budgetSourceTotal=36,modelRemainingIssues=polish.get('remainingIssues'),
-        modelSuggestions=polish.get('suggestions',[]),finalModelVisualReviews=(job.get('result') or {}).get('visualReviews',[]),officeIssues=trace.get('exportQuality',{}).get('issues',[]),
+        modelSuggestions=polish.get('suggestions',[]),finalModelVisualReviews=(job.get('result') or {}).get('visualReviews',[]),stageReviews=trace.get('stageReviews',[]),officeIssues=trace.get('exportQuality',{}).get('issues',[]),
         hostDeliveryEvidence=receipt,nativeEditingStatus='not_yet_exercised',visualReviewStatus='pending_actual_page_inspection')
     (dest/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(dict(directory=str(dest),requests=summary['requests'],usageByRole=roles,charts=len(charts),assets=assets,

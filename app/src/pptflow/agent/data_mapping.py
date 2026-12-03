@@ -35,7 +35,7 @@ def resolve_map(selection,source,tables,index):
     selected=rows[selection.firstDataRow-1:selection.lastDataRow];headers=rows[selection.headerRow-1]
     categories=[str(row[selection.categoryColumn-1] or '') for row in selected]
     if len(set(categories))!=len(categories) or any(not v.strip() for v in categories):raise ValueError('分类缺失或重复，需要明确的聚合口径')
-    if selection.unit and any(selection.unit not in str(headers[c-1] or '') for c in selection.valueColumns):raise ValueError('单位必须来自实际数值列标题且一致')
+    if selection.unit and any(selection.unit not in str(headers[c-1] or '') for c in selection.valueColumns):raise ValueError('单位必须来自实际数值列标题且一致；实际列标题：'+', '.join(str(headers[c-1]) for c in selection.valueColumns)+'。标题没有单位时请省略unit，并在图表文字中说明。')
     if selection.period and not any(selection.period==str(v) for row in rows for v in row):raise ValueError('报告期必须来自实际单元格')
     period_column=next((c for c in range(min(map(len,selected))) if all(str(row[c] or '')==selection.period for row in selected)),None) if selection.period else None
     if selection.period and period_column is None:raise ValueError('只有选中行共享同一报告期列时才能设置全局报告期；否则使用null')

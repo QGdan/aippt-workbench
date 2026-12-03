@@ -13,7 +13,8 @@ CODEX_TOOLS={
     'ppt_patch':('refinement','定向修改对象','原生对象修订'),
     'ppt_view':('refinement','读取实际页图','已有 Office 证据读取（不启动 Office）'),
     'ppt_publish':('delivery','构建与导出','构建 / 预览 / Office 导出或复用'),
-    'ppt_check':('delivery','检查交付文件','可复用检查工具（不调用模型）')}
+    'ppt_check':('delivery','检查交付文件','可复用检查工具（不调用模型）'),
+    'ppt_record_review':('refinement','保存阶段审核','阶段 / 轮次审核收据（不调用额外模型）')}
 
 
 def execution_flow(trace,metadata):

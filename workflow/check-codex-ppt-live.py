@@ -8,8 +8,8 @@ from pptflow.planning.draft import source_fingerprint
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--phase',choices=('create','refine'),default='create');p.add_argument('--resume',action='store_true');args=p.parse_args()
-    root=Path(__file__).resolve().parents[1];folder=root/'experiments/codex-ppt-20261203';folder.mkdir(parents=True,exist_ok=True)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--phase',choices=('create','refine','repair'),default='create');p.add_argument('--resume',action='store_true');p.add_argument('--directory',default='experiments/codex-ppt-20261203');args=p.parse_args()
+    root=Path(__file__).resolve().parents[1];folder=root/args.directory;folder.mkdir(parents=True,exist_ok=True)
     file=folder/'journal.json';journal=read_json(file) if file.is_file() else dict(credentialFilesRead=False)
     def req(path,body=None,headers=None):
         data=body if isinstance(body,bytes) else json.dumps(body,ensure_ascii=False).encode() if body is not None else None
@@ -31,6 +31,8 @@ def main():
             if marker!=previous:print(json.dumps(dict(action=name,status=marker[0],stage=marker[1],message=marker[2]),ensure_ascii=False),flush=True);previous=marker
             if job['status']!='running':break
             time.sleep(3)
+        write_json(folder/(name+'-task.json'),job)
+        if job['status']=='attention':write_json(folder/(name+'-trace.json'),req(path+'/trace'))
         assert job['status']=='completed',(job['status'],job.get('message'),job.get('error'))
         return job
     if args.phase=='create':
@@ -54,13 +56,20 @@ def main():
             '调用PPT工具完成数据映射、设计蓝图、逐页制作和实际PowerPoint导图，利用脚本检查，再查看实际页图做需要的定向修复；不调用额外审核智能体，不反复审查未改页。交付同版PPTX/PDF。')
         job=action('create','agent',dict(goal=goal,driver='codex',mode='create',automatic=True,workflowRef='presentation@14',templateId='editorial-story',outlineRevision=outline['revision'],
             output='pptx_pdf',maxModelRequests=64,maxActiveSeconds=5400))
-    else:
+    elif args.phase=='refine':
         parent=req(prefix+'api/agent/runs/'+journal['create']);state=req(prefix+'api/state');page=state['deck']['slides'][2]
         journal.setdefault('beforeRefineBuildId',parent['result']['buildId']);save()
         job=action('refine','agent',dict(goal='只修改第3页标题为“9月履约率约87.0%，仍低于拟议目标”。读取实际对象，用ppt_patch修改原生标题；其他内容、图表数据、图片、备注及其余7页保持。发布当前修改稿并查看P03实际页图，简短描述折线图与87.0%数字区的相对位置、标题及曲线有无重叠；如果图像不可见如实说明。不重绘整稿、不再生图。',
             driver='codex',mode='improve',reviewSlides=[page['slideId']],output='pptx_pdf',maxModelRequests=16,maxActiveSeconds=1800))
+    else:
+        state=req(prefix+'api/state');page=state['deck']['slides'][2]
+        job=action('repair','agent',dict(goal='延续上轮P03标题改稿的待处理项，仅修复标题原生对象headline的文本框过窄。标题保持“9月履约率约87.0%，仍低于拟议目标”。明确允许只扩大该标题框，保持原字体、字号及左上角位置；在页面上方空白标题区内适配，避免侵入图表区。页面是960×540pt，原标题框约x43.8/y52.25/w400.56/h46.2pt，可向右扩宽。用ppt_patch的setBox操作；其他对象、图表、图片、备注及其余7页保持。发布、只看P03实际图并记录refinement第2轮和delivery审核。不得重绘、生图或重做数据。',
+            driver='codex',mode='improve',reviewSlides=[page['slideId']],output='pptx_pdf',maxModelRequests=12,maxActiveSeconds=1200))
     trace=req(prefix+'api/agent/runs/'+job['id']+'/trace');write_json(folder/(args.phase+'-trace.json'),trace)
-    journal[args.phase+'BuildId']=job['result']['buildId'];journal[args.phase+'Complete']=True;save()
+    journal[args.phase+'BuildId']=job['result']['buildId'];journal[args.phase+'Complete']=True
+    journal.update(mainModel=journal['models']['mainModel'],imageModel=journal['models']['imageModel'],currentRun=job['id'])
+    if args.phase=='create':journal['compose']=job['id']
+    save()
     print(json.dumps(dict(phase=args.phase,buildId=job['result']['buildId'],requests=trace['usage']['requests'],usage=trace['usage']['returnedUsage'],activeSeconds=trace.get('activeSeconds')),ensure_ascii=False),flush=True)
 
 

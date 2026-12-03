@@ -168,7 +168,7 @@ def task_trace(store, root, run_id):
             call=read_json(file);arguments=call.get('arguments',{});command=call['name']
             from .trace_flow import CODEX_TOOLS
             info=CODEX_TOOLS.get(command,('production',command,''))
-            trace['actions'].append(dict(step=name,tool=command,toolTitle=info[1],stageId=info[0],
+            trace['actions'].append(dict(step=name,tool=command,toolTitle=info[1],stageId=arguments.get('stageId') if command=='ppt_record_review' else info[0],
                 status='attention' if value.get('status')=='needs_attention' else 'completed',
                 slideId=arguments.get('slideId'),buildId=value.get('buildId'),officeReport=value.get('officeReport'),
                 quality=value.get('quality') or (value if 'checks' in value else None),
@@ -179,5 +179,8 @@ def task_trace(store, root, run_id):
     trace['stageTrace']=stage_trace(store,root,run,metadata,trace['actions'])
     from .trace_flow import execution_flow,office_evidence
     trace['executionFlow']=execution_flow(trace,metadata)
-    if trace['driver']=='codex':trace['visualEvidence']=office_evidence(root,run,results)
+    if trace['driver']=='codex':
+        trace['visualEvidence']=office_evidence(root,run,results)
+        trace['stageReviews']=[read_json(f) for f in sorted((Path(root)/'ai-runs'/run_id/'codex/reviews').glob('*.json'))]
+        for stage in trace['stageTrace']:stage['reviews']=[r for r in trace['stageReviews'] if r['stageId']==stage['id']]
     return trace

@@ -1,6 +1,6 @@
 "use strict";
 const recordNames={agent:'AI 制作与修改',upload:'导入资料','outline-create':'生成大纲','outline-chat':'讨论大纲','outline-save':'保存大纲','office-import':'导入桌面修改稿',render:'Office 导出',build:'构建预览','ai-revise':'框选修改','ai-apply':'应用修改',patch:'页面调整','template-analyze':'模板标注'};
-const recordStates={completed:'已完成',running:'执行中',failed:'未完成',interrupted:'已中断',paused:'已暂停',attention:'待处理',waiting_credentials:'等待模型',waiting_environment:'等待环境',waiting_input:'等待补充',cancelled:'已取消',needs_reconcile:'文稿已变化',not_run:'本次未执行',error:'需处理',blocked:'受阻'};
+const recordStates={completed:'已完成',running:'执行中',failed:'未完成',interrupted:'已中断',paused:'已暂停',attention:'待处理',waiting_credentials:'等待模型',waiting_environment:'等待环境',waiting_input:'等待补充',cancelled:'已取消',needs_reconcile:'文稿已变化',completed_with_history:'已结束 · 留有告警',not_run:'本次未执行',error:'需处理',blocked:'受阻'};
 let recordTasks=[],selectedRecord=null,recordStage=new Map(),recordRevision='',recordFetch=0,recordListSignature='';
 const recordPages=new Map(),recordOpenSteps=new Map(),recordAllSteps=new Map();
 function recordStatus(value){return recordStates[value]||value||'未记录';}
@@ -86,23 +86,34 @@ function recordFlow(trace){
   const details=node('details',undefined,'record-provider-detail');details.append(node('summary','决策调度 / 未归属阶段的模型请求 · '+flow.unassignedRequests.length+' 次'),node('p',flow.note,'muted'),recordRequests(flow.unassignedRequests));box.append(details);
   return box;
 }
+function recordStageReviews(trace,stage){
+  const box=node('section',undefined,'record-reviews');box.append(node('h4','阶段 / 轮次审核'));
+  if(!stage.reviews?.length){box.append(node('p','本阶段没有单独的审核收据；工具检查与历史诊断仍可在下面查看。','muted'));return box;}
+  for(const review of stage.reviews){
+    const row=node('details',undefined,'record-step'),heading=node('summary');heading.append(node('span','第 '+review.round+' 轮 · '+(review.status==='passed'?'声明通过':'有待返修项')+' · '+review.findings.length+' 项发现'),node('span',recordTime(review.createdAt),'muted'));row.append(heading,node('p',review.summary));
+    for(const finding of review.findings)row.append(node('p',(finding.slideId?finding.slideId+' · ':'')+finding.problem+' → '+finding.fix,finding.severity==='blocking'?'record-error':'muted'));
+    row.append(node('p','制作智能体 '+review.model+' · 声明审核 '+review.reviewedSlides.length+' 页 · 当前版本页图工具已读取 '+Object.keys(review.pageImagesRead).length+' 页','muted'));
+    row.append(node('p',review.note+(review.projectToken!==trace.expectedToken?' 对应历史项目版本。':''),'muted'));const key=trace.runId+':review:'+stage.id+':'+review.round;row.open=recordOpenSteps.get(key)||false;row.addEventListener('toggle',()=>recordOpenSteps.set(key,row.open));box.append(row);
+  }return box;
+}
 function renderRecordDetail(trace,target){
   target.dataset.runId=trace.runId;target.dataset.revision=trace.revision;
   const header=node('header',undefined,'record-detail-header'),label=node('div',undefined,'record-kicker');label.append(node('span',recordNames[trace.action]||trace.action),recordBadge(trace.status),node('code',trace.runId.slice(0,8)));const title=trace.goal||trace.result?.summary||recordNames[trace.action]||'执行记录';header.append(label,node('h2',title.length>64?title.slice(0,64)+'…':title));if(title.length>64){const more=node('details',undefined,'record-goal');more.append(node('summary','查看本次完整要求'),node('p',title));header.append(more);}
   if(trace.error?.hint)header.append(node('p',trace.error.hint,'record-error'));
   const metrics=node('div',undefined,'record-metrics'),steps=(trace.stageTrace||[]).flatMap(s=>s.steps),report=trace.polish;
   const savedPages=new Set((report?.visualRounds||trace.visualEvidence?.visualRounds||[]).flatMap(r=>(r.images||[]).map(p=>p.slideId))).size;
-  metrics.append(recordMetric('已保存步骤',steps.filter(s=>s.status==='completed').length),recordMetric('模型请求',trace.usage?.requests??'—'),recordMetric('已存实际页图',savedPages),recordMetric('复查待处理项',report?report.remainingIssues.length:'未记录'));header.append(metrics);
+  metrics.append(recordMetric('已保存步骤',steps.filter(s=>s.status==='completed').length),recordMetric('模型请求',trace.usage?.requests??'—'),recordMetric('已存实际页图',savedPages),recordMetric(report?'复查待处理项':'阶段审核收据',report?report.remainingIssues.length:(trace.stageReviews||[]).length));header.append(metrics);
   const actions=node('div',undefined,'record-detail-actions');
   if(trace.buildId){actions.append(recordLink('下载 PPTX',prefix+'/artifacts/'+encodeURIComponent(trace.buildId)+'/deck.pptx'));if(trace.officeReport){const render=trace.officeReport.replaceAll('\\','/').split('/').at(-2);actions.append(recordLink('下载 PDF',prefix+'/artifacts/'+trace.buildId+'/deck.pdf?render='+encodeURIComponent(render)));}}
   if(trace.execution?.canResume){const button=node('button','从进度继续');button.type='button';button.disabled=busy||controlInFlight;button.addEventListener('click',async()=>controlTask('resume',await json(prefix+'/api/agent/runs/'+trace.runId)));actions.append(button);}if(trace.parentRunId){const previous=node('button','查看上一轮');previous.type='button';previous.addEventListener('click',()=>selectRecord(trace.parentRunId));actions.append(previous);}for(const follow of trace.followups||[]){const next=node('button','第 '+follow.roundNumber+' 轮 · '+recordStatus(follow.status));next.type='button';next.addEventListener('click',()=>selectRecord(follow.id));actions.append(next);}header.append(actions);
   const layout=node('div',undefined,'record-stage-layout'),rail=node('nav',undefined,'record-stage-rail');rail.setAttribute('aria-label','执行阶段');const content=node('div',undefined,'record-stage-content');
-  const stages=trace.stageTrace||[];let selected=recordStage.get(trace.runId)||stages.find(s=>s.status==='running')?.id||stages.find(s=>s.status==='error'||s.status==='attention')?.id||stages.find(s=>s.status==='completed')?.id||'production';
+  const stages=trace.stageTrace||[];let selected=recordStage.get(trace.runId)||stages.find(s=>s.status==='running')?.id||stages.find(s=>s.status==='error'||s.status==='attention')?.id||stages.find(s=>['completed','completed_with_history'].includes(s.status))?.id||'production';
   const draw=()=>{rail.replaceChildren();content.replaceChildren();
     for(const [i,stage] of stages.entries()){const button=node('button',undefined,'record-stage');button.type='button';button.dataset.stage=stage.id;button.setAttribute('aria-pressed',String(selected===stage.id));button.append(node('span',String(i+1).padStart(2,'0'),'record-stage-number'),node('strong',stage.title),node('span',recordStatus(stage.status),'record-stage-state'),node('span',stage.steps.length+' 步 · '+(stage.providerRequests||[]).length+' 请求','record-stage-count'));button.addEventListener('click',()=>{selected=stage.id;recordStage.set(trace.runId,selected);draw();});rail.append(button);}
     const stage=stages.find(s=>s.id===selected);if(!stage){content.append(node('p','旧记录没有可解析的阶段明细。','record-empty'));return;}
     const heading=node('div',undefined,'record-stage-heading');heading.append(node('h3',stage.title),recordBadge(stage.status));content.append(heading);
     const input=trace.inputSummary||{},context=node('p',undefined,'record-context');context.textContent=[input.filename,input.model,input.outlinePages?input.outlinePages+' 页大纲':null,...(input.templates||[]).map(p=>p.title+' r'+p.revision)].filter(Boolean).join(' · ');if(context.textContent)content.append(context);
+    if(trace.driver==='codex')content.append(recordStageReviews(trace,stage));if(stage.historicalIssues)content.append(node('p','最终任务已完成；此阶段保留 '+stage.historicalIssues+' 条此前失败或告警，最新审核见轮次收据。','muted'));
     if(stage.status==='not_run')content.append(node('p','本次任务未执行这个阶段。资料上传和大纲讨论可能保存在独立任务中，可从左侧记录选择。','record-empty'));
     if(stage.providerRequests?.length){const requests=node('details',undefined,'record-provider-detail');requests.append(node('summary','阶段模型与服务请求 · '+stage.providerRequests.length+' 次'),recordRequests(stage.providerRequests));content.append(requests);}
     const methods=node('details',undefined,'record-methods');methods.append(node('summary','Skill 与方法 · '+stage.configuredSkills.length+' 项配置 / '+stage.invocations.length+' 次工具调用'));const called=new Set(stage.invocations.map(a=>a.skillRef));

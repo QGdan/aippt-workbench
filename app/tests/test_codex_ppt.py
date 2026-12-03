@@ -10,6 +10,62 @@ from pptflow.agent.goal import GoalRequest
 
 
 class CodexPpt(unittest.TestCase):
+    def test_mcp_patch_decodes_object_strings_but_keeps_literal_text(self):
+        from pptflow.agent.codex_tools import patch_operations
+        request=PatchInput(operations=[dict(slideId='P03',elementId='headline',op='setBox',value='{"w":850}'),dict(slideId='P03',elementId='headline',op='setText',value='{"w":850}')])
+        result=patch_operations(request);self.assertEqual(result[0]['value'],dict(w=850));self.assertEqual(result[1]['value'],'{"w":850}')
+        tools=object.__new__(PptTools);tools.calls={'ppt_patch':(PatchInput,'patch',None)}
+        schema=tools.catalog()[0]['inputSchema']['properties']['operations']['items']['properties']['value']
+        self.assertEqual(schema['type'],'string');self.assertNotIn('anyOf',schema)
+        with self.assertRaisesRegex(ValueError,'JSON object'):patch_operations(PatchInput(operations=[dict(slideId='P03',elementId='headline',op='setBox',value='850')]))
+
+    def test_context_fragments_preserve_every_utf8_character(self):
+        from pptflow.agent.codex_context import context_part,CONTEXT_BYTES
+        source={'原文':'逐字核对🙂\n'*3000};offset=0;parts=[]
+        while True:
+            result=context_part('source',source,offset);parts.append(result['text'])
+            self.assertLessEqual(len(result['text'].encode('utf-8')),CONTEXT_BYTES)
+            if result['nextOffset'] is None:break
+            self.assertGreater(result['nextOffset'],offset);offset=result['nextOffset']
+        self.assertEqual(json.loads(''.join(parts)),source)
+        with self.assertRaisesRegex(ValueError,'nextOffset'):context_part('source',source,3)
+
+    def test_create_overview_omits_large_manuals_and_returns_frozen_unbuilt_page(self):
+        import tempfile
+        from pathlib import Path
+        tools=object.__new__(PptTools);tools.pages=[dict(slideId='P01',title='冻结标题',notes='原文备注')];tools.theme={}
+        spec=dict(deck=dict(slides=[]),sources=[],documents=[dict(text='large'*20000)],datasets=[],assetManifest=dict(assets=[]))
+        with tempfile.TemporaryDirectory() as directory:
+            tools.folder=Path(directory)/'authoring';tools.ctx=SimpleNamespace(folder=Path(directory),request=GoalRequest(goal='create',mode='create'),root='unused')
+            with patch('pptflow.agent.codex_tools.load_project',return_value=SimpleNamespace(model_dump=lambda **_:spec)):
+                overview=tools.context(ContextInput());page=tools.context(ContextInput(slideId='P01'))
+            self.assertNotIn('project',overview);self.assertNotIn('documents',overview)
+            self.assertEqual(page['outline']['title'],'冻结标题');self.assertIsNone(page['slide'])
+
+    def test_stage_review_keeps_rounds_and_binds_only_current_image_evidence(self):
+        import tempfile
+        from pathlib import Path
+        from pptflow.agent.codex_reviews import record_review,StageReview
+        from pptflow.runtime import write_json,sha256,read_json
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);folder=root/'codex';(root/'project.json').write_text('{}');(root/'page.png').write_bytes(b'page')
+            ctx=SimpleNamespace(root=root,folder=folder,metadata={'model':{'model':'test'},'outlineSnapshot':{}})
+            write_json(folder/'published.json',dict(buildId='new',projectToken=sha256(root/'project.json')))
+            write_json(folder/'tools/1/output.json',dict(buildId='new',slideId='P03',imageFile='page.png',sha256=sha256(root/'page.png')))
+            write_json(folder/'tools/2/output.json',dict(buildId='old',slideId='P04',imageFile='page.png',sha256=sha256(root/'page.png')))
+            spec=SimpleNamespace(model_dump=lambda **_:dict(deck=dict(slides=[dict(slideId='P03'),dict(slideId='P04')])))
+            with patch('pptflow.agent.codex_reviews.load_project',return_value=spec):
+                review=StageReview(stageId='refinement',round=1,summary='已查看目标页',reviewedSlides=['P03'])
+                record_review(ctx,review);saved=read_json(folder/'reviews/refinement-001.json')
+                self.assertEqual(list(saved['pageImagesRead']),['P03']);self.assertEqual(saved['status'],'passed')
+                self.assertTrue(record_review(ctx,review)['reused']);self.assertEqual(len(list((folder/'reviews').glob('*.json'))),1)
+                (root/'project.json').write_text('{"changed":true}')
+                record_review(ctx,review.model_copy(update={'round':2}))
+                self.assertFalse(read_json(folder/'reviews/refinement-002.json')['buildCurrent'])
+                self.assertEqual(read_json(folder/'reviews/refinement-002.json')['pageImagesRead'],{})
+                next_round=record_review(ctx,review.model_copy(update={'summary':'新一轮复查','round':1}))
+                self.assertEqual(next_round['round'],3);self.assertTrue((folder/'reviews/refinement-001.json').is_file())
+
     def test_provider_limit_is_rethrown_to_workbench_instead_of_generic_cli_failure(self):
         broker=object.__new__(Broker);broker.token='test';broker.fatal=None
         failure=RunLimit('limit')
@@ -19,7 +75,7 @@ class CodexPpt(unittest.TestCase):
         self.assertIs(broker.fatal,failure)
 
     def test_scoped_edit_context_omits_unrelated_objects_and_authoring_manuals(self):
-        spec=dict(deck=dict(slides=[dict(slideId='P03',headline='趋势',elements=[dict(type='chart',dataRef='trend')]),
+        spec=dict(deck=dict(slides=[dict(slideId='P03',headline='趋势',elements=[dict(type='chart',dataRef='trend',boxPt=dict(x=10,y=20,w=300,h=200))]),
             dict(slideId='P04',headline='其他页',elements=[dict(type='chart',dataRef='other')])]),
             datasets=[dict(datasetId='trend'),dict(datasetId='other')],assetManifest=dict(assets=[]))
         tools=object.__new__(PptTools)
@@ -28,6 +84,7 @@ class CodexPpt(unittest.TestCase):
             value=tools.context(ContextInput())
         self.assertEqual([p['slideId'] for p in value['project']['deck']['slides']],['P03'])
         self.assertEqual(value['project']['datasets'],[dict(datasetId='trend')])
+        self.assertEqual(value['project']['deck']['slides'][0]['elements'][0]['boxPt'],dict(x=10,y=20,w=300,h=200))
         self.assertNotIn('methods',value)
         self.assertEqual(len(spec['deck']['slides']),2)
 
@@ -42,6 +99,9 @@ class CodexPpt(unittest.TestCase):
         self.assertIsInstance(source[1]['content'],list)
 
     def test_mcp_schema_exposes_nested_native_chart_contract_without_refs(self):
+        from pptflow.agent.codex_tools import DataMapInput
+        with self.assertRaises(ValueError):DataMapInput(datasets=[])
+        self.assertIn('datasets',inline_schema(DataMapInput.model_json_schema())['required'])
         schema=inline_schema(PageInput.model_json_schema())
         item=schema['properties']['nativeObjects']['items']
         self.assertIn('kind',item['required'])

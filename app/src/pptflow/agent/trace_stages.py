@@ -72,4 +72,8 @@ def stage_trace(store,root,run,metadata,actions=()):
         stages['refinement']['status']='completed'
     if run['status']=='completed' and final.get('qualityCurrent') and final.get('quality',{}).get('status')=='passed' and stages['delivery']['steps']:
         stages['delivery']['status']='completed'
+    if run['status']=='completed' and final.get('driver')=='codex' and final.get('quality',{}).get('status')=='passed':
+        for stage in stages.values():
+            historical=sum(s['status'] in ('error','attention','interrupted') for s in stage['steps'])
+            if historical:stage.update(status='completed_with_history',historicalIssues=historical)
     return list(stages.values())

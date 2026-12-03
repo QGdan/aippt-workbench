@@ -17,6 +17,20 @@ SVG='http://www.w3.org/2000/svg'
 def tag(name):return '{'+SVG+'}'+name
 def xml(text):return E.fromstring(text.encode('utf-8'),E.XMLParser(resolve_entities=False,no_network=True))
 
+def expand_group_markers(root,inherited=None):
+    """Materialize SVG presentation-attribute inheritance for the native exporter."""
+    inherited=dict(inherited or {});changed=0
+    local=E.QName(root).localname
+    if local in ('g','svg'):
+        for key in ('marker-start','marker-mid','marker-end'):
+            if key in root.attrib:inherited[key]=root.attrib.pop(key);changed+=1
+    elif local in ('line','path','polyline','polygon'):
+        for key,value in inherited.items():
+            if key not in root.attrib:root.set(key,value)
+    for child in root:
+        if isinstance(child.tag,str):changed+=expand_group_markers(child,inherited)
+    return changed
+
 
 class NativeObject(Model):
     id:Id
@@ -187,5 +201,6 @@ def materialize_objects(svg,requests,datasets,folder,config,theme=None):
         if marker.get('data-pptx-carrier'):node.set('data-pptx-carrier','true')
         marker.getparent().replace(marker,node);receipts.append(dict(id=item.id,kind=item.kind,dataRef=item.dataRef or None,resource=item.preset or item.icon or None))
     if root.xpath('//*[@data-workbench-object]'):raise ValueError('存在未实现的原生对象标记')
-    write_json(folder/'native-tools.json',dict(objects=receipts))
+    markers=expand_group_markers(root)
+    write_json(folder/'native-tools.json',dict(objects=receipts,expandedGroupMarkerAttributes=markers))
     return E.tostring(root,encoding='unicode')

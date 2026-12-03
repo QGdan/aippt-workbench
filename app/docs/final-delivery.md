@@ -1,6 +1,6 @@
 # 当前交付范围
 
-当前本地候选1.12.1，默认presentation@14。已具备资料与大纲沟通、SVG设计重构、原版PPTX文字填充、实际Office导图与返修、生成记录及桌面修改稿导入能力。本轮新增结构化设计蓝图、冻结原文回查、按章节精简上下文及短路径导出修复，见[实现与对照说明](studio-context.md)。
+当前本地候选1.13.0，默认presentation@14。已具备资料与大纲沟通、SVG设计重构、原版PPTX文字填充、实际Office导图与返修、生成记录及桌面修改稿导入能力。本轮新增结构化设计蓝图、冻结原文回查、按章节精简上下文及短路径导出修复，见[实现与对照说明](studio-context.md)。
 
 源码包为`dist/aippt-workbench-1.11.1/aippt-workbench-1.11.1.zip`，相邻manifest.json和package-check.json记录哈希及解压检查；不含用户项目、运行数据库、私有模板原件、凭据或安装依赖。
 

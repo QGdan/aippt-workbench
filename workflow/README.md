@@ -40,3 +40,5 @@ python -B -X utf8 workflow/check-release-package.py
 1.12.0接入[Codex与PPT MCP](../app/docs/codex-driver.md)，真实制作入口`check-codex-ppt-live.py`，对照收集`collect-codex-ppt.py`；两者复用既有收集/编辑测试和共用检查服务。结果与开销限制见[本轮报告](codex-ppt-report.md)。
 
 1.12.1项目审核与调度可视化见[审核报告](project-audit-20261203.md)；`check-execution-records-browser.cjs`复用真实Codex/旧驱动记录检查工具服务、前后页图和模板兼容，不调用模型。
+
+1.13.0分阶段审核与分页上下文实测见[报告](codex-context-report.md)。`check-codex-ppt-live.py --directory <独立案例目录> --phase create|refine|repair`复用同案例输入；`collect-codex-ppt.py --directory <对照目录> --baseline-directory <基线目录> --baseline-driver codex --evidence-id <记录ID>`汇总实际历史。`check-svg-marker-normalization.cjs`对实际SVG转换前后做像素核对，不调用模型。

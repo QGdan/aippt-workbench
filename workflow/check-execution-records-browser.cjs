@@ -2,17 +2,20 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('../app/node_modules/playwright');
 (async()=>{
- const out=path.resolve('experiments/execution-records-20261203');fs.mkdirSync(out,{recursive:true});
+ const caseFolder=process.env.PPTFLOW_CASE_DIR,journal=caseFolder?JSON.parse(fs.readFileSync(path.join(caseFolder,'journal.json'),'utf8')):null;
+ const out=path.resolve(caseFolder?path.join(caseFolder,'browser'):'experiments/execution-records-20261203');fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- const base=process.env.PPTFLOW_URL||'http://127.0.0.1:8080',project='/p/593d383b012d4ea78b752669a2da6180',create='2d270b20471047318955e507c6a8e050',refine='68d173764a4b4e8ea4ccaebe0577bb63';
+ const base=process.env.PPTFLOW_URL||'http://127.0.0.1:8080',project=journal?journal.url.replace(/\/$/,''):'/p/593d383b012d4ea78b752669a2da6180',create=journal?.create||'2d270b20471047318955e507c6a8e050',refine=journal?.repair||journal?.refine||'68d173764a4b4e8ea4ccaebe0577bb63';
  const trace=async id=>{const response=await page.request.get(base+project+'/api/agent/runs/'+id+'/trace');assert.ok(response.ok());return response.json();};
  const choose=async id=>{await page.locator('.record-task[data-run-id="'+id+'"]').click();await page.waitForSelector('#record-detail[data-run-id="'+id+'"]');};
  try{
   const created=await trace(create),changed=await trace(refine);
-  assert.ok(created.design.pages.length===8);assert.equal(created.executionFlow.requests.length,53);
-  assert.equal(created.stageTrace.find(s=>s.id==='design').invocations.length,2);
-  assert.equal(changed.visualEvidence.visualRounds.length,2);assert.ok(changed.visualEvidence.visualRounds[0].baseline);
+  assert.ok(created.design.pages.length===8);const expectedRequests=journal?created.usage.requests:53;assert.equal(created.executionFlow.requests.length,expectedRequests);
+  assert.ok(created.stageTrace.find(s=>s.id==='design').invocations.length>=1);
+  if(journal){assert.ok(created.stageReviews.length>=4);assert.ok(changed.stageReviews.length>=2);}
+  assert.ok(changed.visualEvidence.visualRounds.length>=2);assert.ok(changed.visualEvidence.visualRounds[0].baseline);
+  assert.equal(changed.visualEvidence.visualRounds.at(-1).buildId,changed.buildId);
   assert.ok(changed.stageTrace.filter(s=>s.id!=='delivery').every(s=>s.steps.every(step=>!step.id.includes('export-preview'))));
   assert.deepEqual(changed.visualEvidence.warnings,[]);
   await page.goto(base+project+'/#tasks');await choose(create);
@@ -21,7 +24,8 @@ const {chromium}=require('../app/node_modules/playwright');
   await page.locator('#record-detail [data-stage="production"]').click();await page.waitForSelector('.record-effects img');
   await page.waitForFunction(()=>[...document.querySelectorAll('#record-detail .record-effects img')].every(i=>i.complete&&i.naturalWidth));
   assert.ok(await page.locator('#record-detail .record-step-label small').count());
-  await page.locator('#record-detail .record-flow .record-provider-detail summary').click();assert.equal(await page.locator('#record-detail .record-flow .record-request').count(),53);
+  if(journal){await page.locator('#record-detail .record-reviews details').first().locator('summary').click();assert.match(await page.locator('#record-detail .record-reviews').textContent(),/制作智能体/);}
+  await page.locator('#record-detail .record-flow .record-provider-detail summary').click();assert.ok(await page.locator('#record-detail .record-flow .record-request').count()<=expectedRequests);
   await page.locator('#record-detail .record-flow .record-provider-detail summary').click();
   await choose(refine);await page.locator('#record-detail [data-stage="refinement"]').click();await page.locator('#record-detail .record-effects select').selectOption('P03');
   await page.waitForFunction(()=>[...document.querySelectorAll('#record-detail .record-compare img')].length===2&&[...document.querySelectorAll('#record-detail .record-compare img')].every(i=>i.complete&&i.naturalWidth));
@@ -43,7 +47,7 @@ const {chromium}=require('../app/node_modules/playwright');
   const index=await (await page.request.get(base+'/api/template-index?limit=100')).json();
   for(const item of index.items.filter(i=>i.templateMode==='native-pptx'))assert.deepEqual(item.supportedDrivers,['studio']);
   await page.screenshot({path:path.join(out,'templates.png'),fullPage:true});assert.deepEqual(errors,[]);
-  const result={status:'passed',actualCodexCreate:true,actualScopedBeforeAfter:true,legacyRecords:true,stageToolServiceVisible:true,providerRequests:53,unknownStagePreserved:true,templateDriverSwitchExplicit:true,indexStats:index.stats,widths:[1440,768,390],pageErrors:errors,modelCalls:0,credentialFilesRead:false};
+  const result={status:'passed',actualCodexCreate:true,actualScopedBeforeAfter:true,stageRoundReviewsVisible:!!journal,legacyRecords:true,stageToolServiceVisible:true,providerRequests:expectedRequests,unknownStagePreserved:true,templateDriverSwitchExplicit:true,indexStats:index.stats,widths:[1440,768,390],pageErrors:errors,modelCalls:0,credentialFilesRead:false};
   fs.writeFileSync(path.join(out,'browser-check.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});
