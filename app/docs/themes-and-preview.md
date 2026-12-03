@@ -1,8 +1,8 @@
 # 科研主题、角色模板与离线预览
 
-旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+历史源码与已提交报告可查 [Git 历史](../../archive/HISTORY.md)；旧本地测试二进制已清理，本页历史路径不作为恢复或操作入口。
 
-当前主题是 `research-editorial@1`，画布 960×540 pt。主题定义微软雅黑、深绿/浅纸色、两色数据系列和固定字号；布局库 `research-editorial@1` 定义六种角色。布局模板实例化为已有的 DeckSpec，继续使用同一个 PPTX 编译器。
+这是兼容 compose CLI 的固定角色模板，不是当前网页默认设计约束。该模板是 `research-editorial@1`，画布 960×540 pt。主题定义微软雅黑、深绿/浅纸色、两色数据系列和固定字号；布局库 `research-editorial@1` 定义六种角色。布局模板实例化为已有的 DeckSpec，继续使用同一个 PPTX 编译器。
 
 | 角色 | 内容槽位 | 主要容量约束 |
 | --- | --- | --- |
@@ -25,9 +25,7 @@
 .\app\pptflow.ps1 audit --project .\work
 ```
 
-`compose` 在修改规格前校验全部替换内容与资源；成功后增加 deck.revision，在 `revisions/<revision>/` 保存原规格、内容输入、主题、布局、结果和哈希回执。失败输入保持当前规格。`--theme` 和 `--layouts` 可以选用自定义 JSON，但版本引用必须对应。`app/examples/research-content.json` 是当前八页科研样稿的内容示例，其资产与固定 SVG 转换引用依赖仓库中的 `work/`；它不是无资源的独立示例。通用最小项目仍用 `init --example`。
-
-`workflow/prepare-wf07-project.py` 仅用于重放本阶段合成样稿：会改写 `work/project.json` 的 brief/数据集，并准备 `work/layout-content.json`、河流图片和内容示例。正常改稿直接编辑内容输入并运行 compose，不需要重跑该准备脚本；它不会改动工作流任务状态。
+`compose` 在修改规格前校验全部替换内容与资源；成功后增加 deck.revision，在 `revisions/<revision>/` 保存原规格、内容输入、主题、布局、结果和哈希回执。失败输入保持当前规格。`--theme` 和 `--layouts` 可以选用自定义 JSON，但版本引用必须对应。旧八页科研样稿已清理，测试仅保留 `app/tests/fixtures/layout-content.json` 中两页合成槽位输入。通用最小项目使用 `init --example`；网页使用 presentation@14，不强加这些角色模板容量。
 
 内容结构示例：
 

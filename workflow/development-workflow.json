@@ -2,197 +2,22 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-03",
   "kind": "delivery-state",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "defaultWorkflow": "presentation@14",
-  "document": "项目开发工作流.md",
+  "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
   "productState": "单套原版蓝金Codex内容适配、八页制作、定向改稿与原生编辑保存已实测；工具误报和协议问题修正。真实首稿4/8页返工，全链路96次请求，未证明提效。下一步优先设计/制作Skill与生成工具，减少返修。全库标注、自研Agent和缓存保留。",
   "tasks": [
     {
-      "id": "office-handoff",
+      "id": "codex-mcp-ppt-and-scoped-edit",
       "status": "completed"
     },
     {
-      "id": "merged-planning",
+      "id": "single-original-template-adaptation",
       "status": "completed"
     },
     {
-      "id": "stage-skill-settings",
-      "status": "completed"
-    },
-    {
-      "id": "visual-design",
-      "status": "completed"
-    },
-    {
-      "id": "cleanup-package",
-      "status": "completed"
-    },
-    {
-      "id": "streaming-page-resume",
-      "status": "completed"
-    },
-    {
-      "id": "stage-methods-v2",
-      "status": "completed"
-    },
-    {
-      "id": "art-direction-and-native-layouts",
-      "status": "completed"
-    },
-    {
-      "id": "visual-polish-and-repair",
-      "status": "completed"
-    },
-    {
-      "id": "goal-aware-scoped-polish",
-      "status": "completed"
-    },
-    {
-      "id": "compact-factual-footers",
-      "status": "completed"
-    },
-    {
-      "id": "official-native-engine",
-      "status": "completed"
-    },
-    {
-      "id": "shared-deck-design-and-redesign",
-      "status": "completed"
-    },
-    {
-      "id": "five-stage-methods",
-      "status": "completed"
-    },
-    {
-      "id": "template-workspace-and-gallery",
-      "status": "completed"
-    },
-    {
-      "id": "typed-native-visual-tools",
-      "status": "completed"
-    },
-    {
-      "id": "source-cell-data-binding",
-      "status": "completed"
-    },
-    {
-      "id": "template-library-page-preview",
-      "status": "completed"
-    },
-    {
-      "id": "themed-template-packs",
-      "status": "completed"
-    },
-    {
-      "id": "git-history-and-archive-cleanup",
-      "status": "completed"
-    },
-    {
-      "id": "long-source-reading-and-planning-references",
-      "status": "completed"
-    },
-    {
-      "id": "preview-index-and-visual-labels",
-      "status": "completed"
-    },
-    {
-      "id": "visual-round-comparison",
-      "status": "completed"
-    },
-    {
-      "id": "quark-ppt-folder-authentication",
-      "status": "completed"
-    },
-    {
-      "id": "quark-ppt-folder-identification",
-      "status": "completed"
-    },
-    {
-      "id": "quark-real-preview-validation",
-      "status": "completed"
-    },
-    {
-      "id": "quark-full-library-labeling",
-      "status": "deferred_by_user"
-    },
-    {
-      "id": "round4-material-retrieval-and-quality",
-      "status": "verified_in_later_flow",
-      "followup": "已在原版与SVG新稿验证实际文件名；1.10.0修复视觉复查缺少来源名称的误判。"
-    },
-    {
-      "id": "round5-selected-template-adaptation",
-      "status": "original_template_fidelity_verified",
-      "followup": "1.9.0重构视觉结论已撤回；1.9.1验证原版PPTX保持，不等于用户视觉验收。"
-    },
-    {
-      "id": "generation-record-workspace",
-      "status": "verified",
-      "evidence": "workflow/evidence/current/records-chain-20261202/browser-check.json"
-    },
-    {
-      "id": "shared-source-context-for-review",
-      "status": "verified",
-      "evidence": "workflow/evidence/current/records-chain-20261202/summary.json"
-    },
-    {
-      "id": "technical-handover",
-      "status": "documented",
-      "document": "技术交接报告.md"
-    },
-    {
-      "id": "production-visual-quality",
-      "status": "ongoing",
-      "followup": "有目的的SVG重构继续允许；不以合成样稿或零模型问题宣称全面视觉验收。"
-    },
-    {
-      "id": "structured-blueprint-and-source-lookup",
-      "status": "verified_in_controlled_business_flow",
-      "evidence": "workflow/evidence/current/studio-optimization-20261202/summary.json"
-    },
-    {
-      "id": "focused-studio-context",
-      "status": "verified_in_controlled_business_flow",
-      "followup": "制作方法正文中位数减少55.21%；不等于供应商缓存命中改善。"
-    },
-    {
-      "id": "stable-provider-prefix",
-      "status": "verified_in_small_live_comparison",
-      "followup": "新任务拆分稳定与动态消息，旧请求兼容；12次真实诊断：拆分组单次94.13%，原生工具组两次44.00%，部分缓存字段缺失，未证明提速。",
-      "evidence": "workflow/evidence/current/prefix-cache-20261203/summary.json"
-    },
-    {
-      "id": "focused-source-edit-and-short-export",
-      "status": "verified_in_controlled_business_flow",
-      "followup": "关联P03改稿真实导出与复查完成，冻结证据复用，其他三页SVG字节及Office像素保持；额外用量单列。"
-    },
-    {
-      "id": "review-delivery-receipts-without-page-repair",
-      "status": "verified_in_live_business_flow",
-      "followup": "P03改稿6次/129862 token/138.91秒，无页面重绘或独立额外看图；实际范围、备注和导出核对通过。与上轮相近改稿对比非严格同输入A/B。",
-      "evidence": "workflow/evidence/current/studio-delivery-20261203/summary.json"
-    },
-    {
-      "id": "local-codex-agent-driver-fallback",
-      "status": "deferred_fallback",
-      "followup": "用户同意在直连持续受阻时使用本地Codex驱动；当前API能完成制作，暂不切换，重点PPT制作。"
-    },
-    {
-      "id": "provider-cache-statistics-consistency",
-      "status": "known_limitation_deprioritized",
-      "followup": "供应商部分请求缺失缓存字段，完整命中口径仍不明确；保留证据，当前优先PPT制作，直连持续受阻时才考虑本地Codex后备驱动。"
-    },
-    {
-      "id": "codex-mcp-eight-page-flow",
-      "status": "completed"
-    },
-    {
-      "id": "codex-context-stage-reviews",
-      "status": "completed"
-    },
-    {
-      "id": "single-original-template-codex-adaptation",
+      "id": "source-cleanup-and-directory-guides",
       "status": "completed"
     },
     {
@@ -205,50 +30,24 @@
     }
   ],
   "evidence": [
-    "workflow/evidence/current/themed-studio-20261201/delivery-summary.json",
-    "workflow/evidence/current/themed-studio-20261201/result.json",
-    "workflow/evidence/current/template-gallery-20261201/browser-check.json",
-    "workflow/evidence/current/template-packs-20261201/render-summary.json",
-    "workflow/evidence/current/template-studio-20261201/delivery-summary.json",
-    "workflow/evidence/current/template-studio-20261201/browser-check.json",
-    "workflow/evidence/current/template-studio-20261201/result.json",
-    "workflow/evidence/current/upstream-studio-20261201/delivery-summary.json",
-    "workflow/evidence/current/upstream-studio-20261201/browser-check.json",
-    "workflow/evidence/current/upstream-studio-20261201/result.json",
-    "workflow/evidence/current/scoped-polish-20261201/delivery-summary.json",
-    "workflow/evidence/current/scoped-polish-20261201/result.json",
-    "workflow/evidence/current/visual-studio-20261201/delivery-summary.json",
-    "workflow/evidence/current/visual-studio-20261201/browser-check.json",
-    "workflow/evidence/current/visual-studio-20261201/result.json",
-    "workflow/evidence/current/office-workbench-20261201/result.json",
-    "workflow/evidence/current/generation-recovery-20261201/browser-check.json",
-    "workflow/evidence/current/generation-recovery-20261201/result.json",
-    "workflow/evidence/current/iteration-18-20261202/delivery-summary.json",
-    "workflow/evidence/current/iteration-18-20261202/browser-check.json",
-    "workflow/evidence/current/iteration-18-20261202/quark-connection-summary.json",
-    "workflow/evidence/current/round4-20261202/summary.json",
-    "workflow/evidence/current/round5-20261202/summary.json",
-    "workflow/evidence/current/template-fidelity-20261202/summary.json",
-    "workflow/evidence/current/records-chain-20261202/summary.json",
-    "workflow/evidence/current/records-chain-20261202/browser-check.json",
-    "workflow/evidence/current/studio-optimization-20261202/summary.json",
-    "workflow/evidence/current/prefix-cache-20261203/summary.json",
-    "workflow/evidence/current/prefix-cache-20261203/business.json",
-    "workflow/evidence/current/studio-delivery-20261203/summary.json",
-    "workflow/evidence/current/execution-records-20261203/browser-check.json",
-    "workflow/evidence/current/codex-context-20261203/summary.json",
-    "workflow/evidence/current/template-adaptation-20261203/summary.json"
+    "workflow/evidence/current/template-adaptation-20261203/summary.json",
+    "workflow/evidence/current/template-adaptation-20261203/issues.json",
+    "workflow/cleanup-summary.json"
   ],
   "limitations": [
     "模型视觉结论不等于用户审美认可；多题材丰富图像整稿质量未全面验收",
     "WPS应用本体未实测",
     "100GB全库系统标注按用户要求暂停",
     "原版复杂内容适配当前仅验证单套声明区域；未实现任意PPTX全自动适配",
-    "通用taste站点检查未全通过，部分报告需另行甄别与定向处理",
     "隔离发行检查复用本机依赖，不等于全新Windows安装验收"
   ],
   "handover": "技术交接报告.md",
-  "audit": "workflow/project-audit-20261203.md",
+  "audit": "workflow/first-draft-quality-plan.md",
   "firstDraftPlan": "workflow/first-draft-quality-plan.md",
-  "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json"
+  "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json",
+  "developmentRoles": {
+    "reviewAndOptimize": "gpt-6.1-sol",
+    "execute": "gpt-6.1-terra",
+    "selection": "host-controlled; independent from workbench PPT connections"
+  }
 }

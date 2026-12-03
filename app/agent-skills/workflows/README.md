@@ -1,0 +1,30 @@
+# workflows
+
+<!-- directory-inventory -->
+
+## 目录、版本与调用
+
+`app/agent-skills/workflows` 的直接文件索引。功能边界由下列源码、配置和方法文件说明。
+
+产品版本统一读取 [pyproject.toml](../../pyproject.toml)；本目录不另设产品版本。工作流与 Skill 修订独立管理。
+
+| 文件 / 目录 | 作用 |
+| --- | --- |
+| [presentation-v10.json](presentation-v10.json) | 视觉设计、制作与自动精修 |
+| [presentation-v11.json](presentation-v11.json) | 按目标设计与选页精修 |
+| [presentation-v12.json](presentation-v12.json) | 完整设计与上游原生制作 |
+| [presentation-v13.json](presentation-v13.json) | 模板工作区与原生视觉工具 |
+| [presentation-v14.json](presentation-v14.json) | 成套设计模板与主题制作 |
+| [presentation-v2.json](presentation-v2.json) | 演示文稿制作与完善 |
+| [presentation-v3.json](presentation-v3.json) | 演示文稿制作与完善 |
+| [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |
+| [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |
+| [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
+| [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |
+| [presentation-v8.json](presentation-v8.json) | 内容策划、AI制作与桌面精修 |
+| [presentation-v9.json](presentation-v9.json) | 分阶段方法与逐页可恢复制作 |
+| [presentation.json](presentation.json) | 演示文稿制作与完善 |
+
+修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。
+
+<!-- /directory-inventory -->

@@ -1,6 +1,6 @@
 # Skill驱动接口
 
-旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+历史源码与已提交报告可查 [Git 历史](../../archive/HISTORY.md)；旧本地测试二进制已清理，本页历史路径不作为恢复或操作入口。
 
 当前默认presentation@14；阶段分配与方法文件见[方法接入](lightweight-skills.md)。旧@6接口说明归档至1.1版历史（归档原路径：`archive/workbench-1.1.0-20261201/app/docs/skill-driven-agent.md`）。
 

@@ -75,18 +75,10 @@ CSV的 `sheet` 为null；XLSX明确指定工作表。类别与数值必须为同
 
 ## 复现与已知边界
 
-```powershell
-python -X utf8 workflow/prepare-wf08-materials.py
-# 已保存的两页项目可直接检查；下面的 prepare 只用于首次生成独立项目。
-python -X utf8 workflow/prepare-wf08-smoke.py
-.\app\pptflow.ps1 build --project .\experiments\wf08-ingest-smoke\project
-.\app\pptflow.ps1 render --project .\experiments\wf08-ingest-smoke\project --edit-probe
-# 查看实际PNG并绑定视觉记录后再执行：
-python -X utf8 workflow/build-wf08-evidence.py
-```
+
 
 `prepare-wf08-materials.py` 复用已保存PDF和OCR，不联网；已发布来源跳过重导。`prepare-wf08-smoke.py` 对已有项目明确报错，避免覆盖已审查的验证稿。重新构建会有新哈希和render，需要重新看图并填写该构建的visual-review；不要复制旧签字。阶段证据脚本只检验本阶段明确的样本。
 
 原生文本型PDF的中文、表格、空格、单元格区域和图像通过合成fixture验证；**真实六页没有传统表格**。OCR公式裁片只是PM2.5标题，不等于复杂公式支持。尚未验证复杂公式数学等价性、多栏跨页自动合并、任意扫描论文准确率。Docling未安装、未实测，仍为后续比较候选；DOCX接入、自动主张/大纲和模型调用不在WF08实现范围。图片裁片的像素内部保持图片编辑边界。
 
-历史WF07证据脚本面向当时的冻结规格；如今主项目已增加资料，不能把“与WF07输入完全相等”作为当前阶段条件。WF07构建的快照、资源和已有审查记录仍保留。
+旧研究项目、OCR样本和一次性证据脚本已清理；独立解析检查见 `app/tests/test_ingest.py`。网页资料接入的当前能力见 [操作说明](workbench.md)。

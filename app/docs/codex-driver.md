@@ -47,7 +47,7 @@ Chat Completions转发保留MCP文字回执，将tool消息中的图像移至随
 
 真实验证入口为`workflow/check-codex-ppt-live.py`，通过工作台API和内存连接运行，不读取密钥。复用之前八页案例的上传字节及冻结大纲，完整制作与定向改稿分开记录，不把本地故障注入测试计为真实模型验证。
 
-1.12.1生成记录可查看保存的Codex设计、各阶段工具和实现服务，以及实际Office页图；改稿前版本需与冻结输入哈希一致。工具错误保存事件，后续模型请求保存operation；Codex决策请求仍单列。Office新收据区分实际导出与复用，历史记录不作追溯猜测。详见[流程审核](../../workflow/project-audit-20261203.md)。
+1.12.1生成记录可查看保存的Codex设计、各阶段工具和实现服务，以及实际Office页图；改稿前版本需与冻结输入哈希一致。工具错误保存事件，后续模型请求保存operation；Codex决策请求仍单列。Office新收据区分实际导出与复用，历史记录不作追溯猜测。详见[流程审核](../../workflow/first-draft-quality-plan.md)。
 
 ## 1.13.0 上下文、对象参数与轮次
 
@@ -55,4 +55,4 @@ Chat Completions转发保留MCP文字回执，将tool消息中的图像移至随
 
 旧Codex0.89会丢失object/string联合类型。MCP的ppt_patch操作value明确按字符串传输：setText是字面文本，setBox/setStyle/updateData等是JSON对象字符串，例如`{"operations":[{"slideId":"P03","elementId":"headline","op":"setBox","value":"{\"w\":850}"}]}`。宿主解析后继续走原RevisionOperation；原有字典调用仍接受，未改写通用业务契约。
 
-实际验证和未达成的成本目标见[本轮报告](../../workflow/codex-context-report.md)。
+实际验证和未达成的成本目标见[本轮报告](../../workflow/template-adaptation-report.md)。

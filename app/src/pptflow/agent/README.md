@@ -1,0 +1,54 @@
+# agent
+
+<!-- directory-inventory -->
+
+## 目录、版本与调用
+
+任务调度与工具执行；冻结 Skill 修订、追踪服务调用、维护项目事务和恢复状态。
+
+产品版本统一读取 [pyproject.toml](../../../pyproject.toml)；本目录不另设产品版本。工作流与 Skill 修订独立管理。
+
+| 文件 / 目录 | 作用 |
+| --- | --- |
+| [__init__.py](__init__.py) | Persistent execution shared by the workbench and command-line services. |
+| [capabilities.py](capabilities.py) | Explicit, configuration-specific capability experiments; no startup probes. |
+| [client.py](client.py) | CLI client for the one running workbench, sharing its connections and executor. |
+| [codex_context.py](codex_context.py) | Bounded, lossless reads for CLI tool-output limits; no silent truncation. |
+| [codex_driver.py](codex_driver.py) | Run local Codex over PPT MCP; provider credentials stay in the workbench. |
+| [codex_reviews.py](codex_reviews.py) | Stage/round self-review receipts; observations are distinct from host checks. |
+| [codex_tools.py](codex_tools.py) | PPT MCP operations reuse existing deterministic services, not the agent loop. |
+| [collaboration.py](collaboration.py) | Identify manual changes by object identity and protect them during continuation. |
+| [conversation.py](conversation.py) | Frozen user requirements and public results carried into a linked follow-up run. |
+| [data_mapping.py](data_mapping.py) | Let the model select source cells; read every actual value deterministically. |
+| [delivery.py](delivery.py) | Build delivery claims only from saved run and artifact receipts. |
+| [drivers.py](drivers.py) | Decision-driver seam; task persistence and tool execution stay in the host loop. |
+| [goal.py](goal.py) | A bounded, resumable goal loop over the existing presentation services. |
+| [images.py](images.py) | Generate one illustration and publish its asset and scoped page patch together. |
+| [inspection.py](inspection.py) | Read-only workflow discovery and task traces for the visual workbench. |
+| [memory.py](memory.py) | Source-linked semantic memory; complete conversation records remain available. |
+| [models.py](models.py) | Versioned task contracts shared by direct workbench actions and the goal agent. |
+| [mutation.py](mutation.py) | Cross-process project serialization and recoverable multi-file publication. |
+| [native_template.py](native_template.py) | Fill existing PPTX objects; the original package remains the design authority. |
+| [native_workspace.py](native_workspace.py) | Resolve real template contracts and materialize typed native object requests. |
+| [office.py](office.py) | Current-build Office export through the shared task and desktop-session locks. |
+| [polish.py](polish.py) | Render → targeted visual edits → render again, with durable per-page receipts. |
+| [production.py](production.py) | Workflow-selected production behavior, independent of the web layout. |
+| [progress.py](progress.py) | Public execution facts derived from durable receipts and stream checkpoints. |
+| [quality.py](quality.py) | Optional, evidence-bound draft checks; never publish a formal audit. |
+| [skills.py](skills.py) | Versioned workflow/skill contracts and dispatch over registered product tools. |
+| [stage_methods.py](stage_methods.py) | Select only relevant methods from a replaceable workflow, then freeze them. |
+| [store.py](store.py) | SQLite task snapshots, durable stages and incremental events. |
+| [studio_context.py](studio_context.py) | Focused upstream references and source passages for new studio tasks. |
+| [studio_delivery.py](studio_delivery.py) | Host receipts for scoped SVG edits, speaker notes and actual Office exports. |
+| [template_adaptation.py](template_adaptation.py) | Adapt declared content slots; original PPTX remains the design authority. |
+| [tools.py](tools.py) | Registered presentation tools shared by direct and skill-driven agents. |
+| [trace_flow.py](trace_flow.py) | Read-only execution views from saved task, provider and Office receipts. |
+| [trace_stages.py](trace_stages.py) | Stage views from actual receipts; configured methods are not skill invocations. |
+| [upstream_studio.py](upstream_studio.py) | Full upstream authoring resources and native export, with workbench checkpoints. |
+| [usage.py](usage.py) | Durable admission of actual provider attempts, including nested tool calls. |
+| [vision.py](vision.py) | Optional review of an actual Office-rendered page using the main model. |
+| [workbench.py](workbench.py) | Durable execution of the workbench's existing actions. |
+
+修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。
+
+<!-- /directory-inventory -->

@@ -1,5 +1,6 @@
 """Mixed builds exercise ID collisions, pinned conversions, placement and media relations."""
 from copy import deepcopy
+from svg_fixture import svg_project
 import base64
 from pathlib import Path
 import shutil
@@ -18,19 +19,10 @@ from pptflow.preview import preview_project
 ROOT=APP.parent
 
 def fixture(folder):
-    root=Path(folder)/'project';init_project(root,True)
-    spec=read_json(root/'project.json')
-    original=read_json(ROOT/'work/revisions/0005/project.json')
+    root,spec=svg_project(folder)
     slots=[]
     for aid in ('svg-controlled','svg-picture'):
-        asset=deepcopy(next(a for a in original['assetManifest']['assets'] if a['assetId']==aid))
-        pointer=read_json(ROOT/'work/assets'/aid/'conversion.json')
-        source=ROOT/'work'/asset['path'];target=root/asset['path'];target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,target)
-        report_path=ROOT/'work'/pointer['path'];report=read_json(report_path)
-        dest=root/Path(pointer['path']).parent
-        for name in [*report['files'],'conversion.json']:
-            out=dest/name;out.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(report_path.parent/name,out)
-        spec['assetManifest']['assets'].append(asset)
+        pointer=read_json(root/'assets'/aid/'conversion.json')
         for n in range(2):
             slots.append(dict(id=f'{aid}-{n}',type='svg',assetRef=aid,
                 boxPt=dict(x=40+440*n,y=100 if aid=='svg-controlled' else 320,w=410,h=190),
@@ -59,15 +51,15 @@ class ModuleImport(unittest.TestCase):
 
     def test_svg_contract_requires_explicit_version_and_asset_type(self):
         # Keep the SVG contract fixture independent of the current deck's content.
-        source=ROOT/'work/revisions/0005/project.json'
-        spec=read_json(source)
-        row=next(e for s in spec['deck']['slides'] for e in s['elements'] if e['type']=='svg')
-        row.pop('conversionRef')
-        with self.assertRaises(ValidationError):Project.model_validate(spec)
-        spec=read_json(source)
-        row=next(e for s in spec['deck']['slides'] for e in s['elements'] if e['type']=='svg')
-        row['assetRef']='village'
-        with self.assertRaisesRegex(ValidationError,'svg requires svg asset'):Project.model_validate(spec)
+        with tempfile.TemporaryDirectory() as folder:
+            root,spec=fixture(folder)
+            original=deepcopy(spec)
+            row=next(e for s in spec['deck']['slides'] for e in s['elements'] if e['type']=='svg')
+            row.pop('conversionRef')
+            with self.assertRaises(ValidationError):Project.model_validate(spec)
+            row=next(e for s in original['deck']['slides'] for e in s['elements'] if e['type']=='svg')
+            row['assetRef']='village'
+            with self.assertRaisesRegex(ValidationError,'svg requires svg asset'):Project.model_validate(original)
 
     def test_mixed_build_repeated_modules_and_frozen_media(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -105,8 +97,13 @@ class ModuleImport(unittest.TestCase):
                     if v['module']['assetId']=='svg-controlled':
                         title=next(c for c in v['children'] if c['sourceId']=='title')
                         tx=group.xpath('.//p:sp[p:nvSpPr/p:cNvPr[@name=$name]]',namespaces=NS,name=title['name'])[0]
-                        # The source title is 20 pt. Geometry-only grouping leaves it unscaled.
-                        self.assertEqual(int(tx.find('.//a:rPr',NS).get('sz')),round(2000*v['uniformScale']))
+                        # Compare the original converted native title, independent of historical sample fonts.
+                        conversion=next(e['conversionRef'] for e in spec['deck']['slides'][3]['elements'] if e.get('assetRef')=='svg-controlled')
+                        with zipfile.ZipFile((root/conversion['path']).parent/'module.pptx') as module:
+                            original=E.fromstring(module.read('ppt/slides/slide1.xml'))
+                        source_title=original.xpath('.//p:sp[p:nvSpPr/p:cNvPr[@id=$id]]',namespaces=NS,id=str(title['moduleShapeId']))[0]
+                        size=int(source_title.find('.//a:rPr',NS).get('sz'))
+                        self.assertEqual(int(tx.find('.//a:rPr',NS).get('sz')),round(size*v['uniformScale']))
             frozen=next(r for r in read_json(dest/'resources.json') if r['kind']=='svg-conversion' and r['path'].endswith('module.pptx'))
             before=sha256(dest/frozen['path'])
             # A changed latest pointer cannot alter an explicitly pinned build input.

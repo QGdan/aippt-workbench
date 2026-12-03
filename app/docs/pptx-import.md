@@ -1,6 +1,6 @@
 # SVG 页内模块导入（WF06）
 
-旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+历史源码与已提交报告可查 [Git 历史](../../archive/HISTORY.md)；旧本地测试二进制已清理，本页历史路径不作为恢复或操作入口。
 
 `build` 现在支持 `svg` 元素。它引用登记的 SVG 资产和**明确的转换报告版本**，以可编辑组合放入指定槽位；组内文字、路径和独立图片保留来源映射。图层顺序由 `elements` 数组决定。
 
@@ -17,7 +17,7 @@
 }
 ```
 
-先用 `convert-svg` 转换资产，再将其指针中的 `path` 与 `sha256` 写入元素的 `conversionRef`。后续构建始终使用这个明确版本；最新指针的改变不会改变既有规格。
+下面项目路径为自建项目示意，旧 work 测试目录已清理。先用 `convert-svg` 转换资产，再将其指针中的 `path` 与 `sha256` 写入元素的 `conversionRef`。后续构建始终使用这个明确版本；最新指针的改变不会改变既有规格。
 
 ```powershell
 .\app\pptflow.ps1 validate --project .\work
@@ -25,8 +25,6 @@
 .\app\pptflow.ps1 render --project .\work --edit-probe
 .\app\pptflow.ps1 audit --project .\work
 ```
-
-`workflow/prepare-wf06-project.py` 可从保留的资产生成四页验证规格；它明确改写 `work/project.json`，只在需要恢复本阶段样例时运行。`workflow/build-wf06-evidence.py` 从最近构建收集真实 Office 证据和联系图，不自动签署视觉通过。
 
 构建先验证源 SVG、转换报告和报告内全部文件哈希，再把依赖复制到 `builds/<buildId>/resources/svg/`。主稿由 PptxGenJS 写出，原生对象和连线先完成绑定；导入器再在槽位原位置替换成组合，保持原有图层和绑定关系。目标形状 ID 采用本页未使用的新编号，名称加元素 ID 前缀。图片复制到唯一媒体路径，重写关系 ID、相对目标和 Content Types，不覆盖图表工作簿或已有媒体。
 

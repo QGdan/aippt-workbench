@@ -10,12 +10,12 @@ def main():
     root=Path(__file__).resolve().parents[1]
     version=tomllib.loads((root/'app/pyproject.toml').read_text(encoding='utf-8'))['project']['version']
     out=root/f'dist/aippt-workbench-{version}';out.mkdir(parents=True,exist_ok=True)
-    roots=['app/template-packs','app/src','app/web','app/node','app/scripts','app/layouts','app/themes','app/schemas','app/agent-skills','app/vendor/ppt-master',
-        'app/docs','app/tests','app/examples','PPT技术路线验证/fusion/vendor/svg2pptx','workflow/evidence/current','workflow/template-profiles']
-    names=['README.md','AGENTS.md','技术交接报告.md','交付说明.md','AIPPT智能体技术实现文档.md','项目技术开发文档.md','项目开发工作流.md','start-aippt.ps1','setup-aippt.ps1',
+    roots=['app/template-packs','app/src','app/web','app/node','app/scripts','app/layouts','app/themes','app/schemas','app/agent-skills','app/vendor',
+        'app/docs','app/tests','app/examples','workflow/fixtures','workflow/evidence/current','workflow/template-profiles']
+    names=['README.md','AGENTS.md','技术交接报告.md','交付说明.md','AIPPT智能体技术实现文档.md','start-aippt.ps1','setup-aippt.ps1',
         'app/README.md','app/pyproject.toml','app/package.json','app/package-lock.json','app/pptflow.ps1','app/THIRD_PARTY_NOTICES.md',
-        'app/config/runtime.example.json','app/config/provider.example.json','app/config/svg-vendor.lock.json',
-        '.gitignore','archive/README.md','archive/HISTORY.md','dist/README.md','PPT技术路线验证/README.md']
+        'app/config/README.md','app/config/runtime.example.json','app/config/provider.example.json','app/config/pipeline.example.json','app/config/svg-vendor.lock.json','workflow/evidence/README.md',
+        '.gitignore','archive/README.md','archive/HISTORY.md','dist/README.md']
     names += [p.relative_to(root).as_posix() for p in (root/'workflow').iterdir() if p.is_file()]
     paths={root/name for name in names}
     for name in roots:paths.update(p for p in (root/name).rglob('*') if p.is_file())

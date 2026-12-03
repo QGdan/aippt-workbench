@@ -1,7 +1,0 @@
-{
-  "onlyTitleModuleChanged": true,
-  "changedModules": [
-    "p03-title"
-  ],
-  "method": "canonical XML with whitespace-only nodes removed"
-}

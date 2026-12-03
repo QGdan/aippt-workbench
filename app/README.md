@@ -1,28 +1,45 @@
-# 安装与开发
+# 产品源码
 
-当前入口以 [根 README](../README.md)、[技术实现](../AIPPT智能体技术实现文档.md)和 [交付说明](../交付说明.md)为准。
+产品版本以 [pyproject.toml](pyproject.toml) 为准，默认 `presentation@14`。在项目根目录使用 `setup-aippt.ps1` / `start-aippt.ps1`，不要在本目录另起一套配置。
 
-需要 Python 3.12+、Node、PowerShell 7、Microsoft YaHei、Edge；实际 PDF/页图需要 PowerPoint。在项目根执行 setup-aippt.ps1 安装，start-aippt.ps1 启动，打开 http://127.0.0.1:8080/。凭据在设置中保存到服务内存，服务重启后重新填写。
+Python 服务位于 `src/pptflow`，前端在 `web`，Node 原生编译在 `node`，Office 集成在 `scripts`。项目内 Skill 注册表在 `agent-skills`，固定上游在 `vendor`；产品版本、Skill 修订和上游提交各自独立。
 
-| 路径 | 内容 |
+配置以 `config/runtime.example.json` 为模板，本机覆盖写入忽略提交的 `runtime.local.json`。SVG 转换器位于 `vendor/svg2pptx`。密钥由网页设置保存在内存；测试脚本不得读取密钥文件。
+
+按具体改动选择 `tests` 中相关检查。可复用八页真实业务入口是 `workflow/check-codex-ppt-live.py`，使用工作台 API；它复用合成输入，不替换模型。文档和目录检查使用根目录的 `workflow/check-project-consistency.py`。
+
+[工作台操作](docs/workbench.md) · [技术实现](../AIPPT智能体技术实现文档.md) · [检查工具](docs/presentation-checks.md) · [原版适配](docs/original-template-adaptation.md)
+
+<!-- directory-inventory -->
+
+## 目录、版本与调用
+
+工作台产品源码、内置资源与依赖声明；从根目录 start-aippt.ps1 启动。
+
+产品版本统一读取 [pyproject.toml](pyproject.toml)；本目录不另设产品版本。工作流与 Skill 修订独立管理。
+
+| 文件 / 目录 | 作用 |
 | --- | --- |
-| web | 四区工作台、合并策划和桌面往返 |
-| src/pptflow/agent | 替换驱动、方法、工具和执行记录 |
-| src/pptflow/planning/draft* | 独立内容大纲和聊天 |
-| src/pptflow/editor.py | 历史与兼容页面服务 |
-| src/pptflow/native.py | python-pptx 基础 SDK |
-| node/compiler、node/preview | 原生编译、网页预览 |
-| agent-skills | 分阶段方法和上游出处 |
-| schemas | 导出的接口契约 |
+| [agent-skills/](agent-skills/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [config/](config/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [docs/](docs/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [examples/](examples/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [layouts/](layouts/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [node/](node/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [schemas/](schemas/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [scripts/](scripts/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [src/](src/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [template-packs/](template-packs/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [tests/](tests/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [themes/](themes/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [vendor/](vendor/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [web/](web/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [package-lock.json](package-lock.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
+| [package.json](package.json) | Native PPTX compiler used by the Python CLI |
+| [pptflow.ps1](pptflow.ps1) | PowerShell 启动或系统集成脚本。 |
+| [pyproject.toml](pyproject.toml) | 包元数据与版本依赖声明。 |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 上游与依赖记录 |
 
-开发验证按改动选取：test_stage_delivery.py、test_office_bridge.py、test_revision.py；当前界面脚本为workflow/check-template-library-browser.cjs，真实业务脚本为workflow/check-themed-studio-live.cjs；旧Office流程脚本已归档。真实模型脚本仅调用当前网页 API，不读取凭据。接口 Schema 用 app/pptflow.ps1 schemas 更新。
+修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。
 
-[操作说明](docs/workbench.md) · [方法接入](docs/lightweight-skills.md)。旧高级任务/问答 API 为历史兼容，不是当前产品操作流程。
-
-当前本地候选1.13.0，默认presentation@14，核心适配器为src/pptflow/agent/upstream_studio.py。app/vendor/ppt-master保存完整上游制作引擎、模板和许可；新任务使用结构化设计蓝图、冻结证据回查及按章节精简上下文，见[实现与验证](docs/studio-context.md)。旧编译器和冻结请求保留支持历史任务与对象修改。
-
-1.6.1曾补充模板卡片、原生预览弹窗、整套总览及30张实际内页。build-template-library.py --refresh-previews可从当前模板PPTX刷新导图；这不是成套设计主题生成器。后续方向见docs/template-library-roadmap.md。
-
-1.7成套模板资源位于template-packs，网页列表与后端读取pack.json，不为每套模板新增工具。presentation@14通过templateThemes启用主题制作；旧工作流和已冻结任务继续保留。详见docs/template-packs.md。
-
-1.9增加本机私有模板制作包和外部索引的已适配入口。私有资源放在.aippt/template-packs，单独备份，不进入源码发行包。工具及边界见docs/template-packs.md。
+<!-- /directory-inventory -->

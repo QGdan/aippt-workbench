@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-03",
+  "version": "1.14.1",
+  "scope": "authorized historical research and reproducible test artifacts",
+  "before": {
+    "bytes": 7870655618,
+    "files": 256719
+  },
+  "after": {
+    "bytes": 388475524,
+    "files": 18888
+  },
+  "removedEntries": 278,
+  "removedBytes": 7479990578,
+  "removedFiles": 237975,
+  "removedTestProjects": 33,
+  "remainingProjects": 9,
+  "clearedHistoricalRuns": 207,
+  "preservedUniqueUploads": 18,
+  "currentProject": {
+    "project": "50948eed3a4543de95cd1ee068f78094",
+    "buildId": "20261203T124645-d9ed3038",
+    "pptxSha256": "296915e71bf29657631542a6ccdd2994224025f637c126829102c4c048d8c7b4",
+    "sources": 5,
+    "assets": 10,
+    "officeImport": "office-imports\\189f216e2d56d693_e1d02fd1"
+  },
+  "modelCalls": 0,
+  "preserved": [
+    "current editable eight-page project and latest delivery",
+    "ambiguous manual projects",
+    "deduplicated original uploads",
+    "two private template packs and external preview index",
+    "settings and Git history"
+  ],
+  "removedCategories": [
+    "33 historical test projects",
+    "old builds/request logs of current eight-page case",
+    "old research/work/output directories",
+    "old release ZIPs and recovery bundle",
+    "old unpacked release checks",
+    "retired WSL runtime and Quark scan caches",
+    "superseded reports and one-off scripts"
+  ],
+  "measurementPhase": "after pruning; before rebuilding current release and Git commit",
+  "verification": {
+    "directoryGuides": 135,
+    "versionAndCurrentDocumentLinks": "passed",
+    "versionAndReleasePathFaultInjection": "passed",
+    "portableEightPageInputs": "passed",
+    "svgAndMixedPptxAndLayoutChecks": 12,
+    "currentPptxHashUnchanged": true,
+    "actualOfficePages": 8,
+    "workbenchRestarted": true,
+    "mainModelAndImageConnectionsRestored": true,
+    "businessModelRequestsForMaintenance": 0
+  }
+}

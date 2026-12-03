@@ -1,12 +1,5 @@
-# 当前源码发行包
+# 当前源码发行
 
-当前本地候选版本1.14.0。根目录执行：
+版本来自 `app/pyproject.toml`。根目录执行 `python -B -X utf8 workflow/package-aippt.py`，生成 `aippt-workbench-<version>/` 下的 ZIP 和 manifest.json；随后 `workflow/check-release-package.py` 写入 package-check.json 并清除临时解压副本。
 
-```powershell
-python -B -X utf8 workflow/package-aippt.py
-python -B -X utf8 workflow/check-release-package.py
-```
-
-输出到`dist/aippt-workbench-1.14.0/`：源码ZIP、`manifest.json`逐文件哈希和`package-check.json`解压检查结果。包中提供干净的起始文稿，不复制用户文稿、密钥、数据库、依赖或本地恢复包。
-
-发行输出不提交源码仓库。旧发行包已纳入本地恢复包，旧源码可从[版本标签](../archive/HISTORY.md)获取。新电脑运行`setup-aippt.ps1`安装依赖，然后运行`start-aippt.ps1`。详见[交付说明](../交付说明.md)。
+只保留当前发行，不积累旧 ZIP。文件不进入 Git，历史源码从 Git 查询。包内不含用户项目、私有模板、凭据、运行数据库或已安装依赖。

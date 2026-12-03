@@ -55,13 +55,13 @@ class Layouts(unittest.TestCase):
             self.assertEqual(set(receipt['files']),{'layout-content.json','theme.json','layouts.json','base-project.json','project.json'})
 
     def test_chart_and_table_replacements_respect_density_limits(self):
-        content=read_json(APP/'examples/research-content.json')
+        content=read_json(APP/'tests/fixtures/layout-content.json')
         spec=deepcopy(self.spec)
         spec['datasets']=[dict(datasetId='demo-bars',categories=['长类别标签超过上限十个字']*4,
             series=[dict(name='系列',values=[1,2,3,4])],unit='分',synthetic=True,sourceRefs=[])]
         # Test an actual chart slot independently of other resource-dependent pages.
         content['slides']=[next(p for p in content['slides'] if p['slideId']=='results-short')]
         with self.assertRaisesRegex(ValueError,'results-short/chart.*标签'):compose(spec,content,self.theme,self.catalog)
-        content=read_json(APP/'examples/research-content.json');content['slides']=[next(p for p in content['slides'] if p['layoutId']=='comparison')]
+        content=read_json(APP/'tests/fixtures/layout-content.json');content['slides']=[next(p for p in content['slides'] if p['layoutId']=='comparison')]
         content['slides'][0]['slots']['table']['rows'].extend([['x']*4]*2)
         with self.assertRaisesRegex(ValueError,'comparison/table.*行表格'):compose(spec,content,self.theme,self.catalog)

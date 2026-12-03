@@ -1,6 +1,6 @@
 > 历史与兼容接口记录。当前产品流程和范围以 [交付说明](../../交付说明.md) 及 [技术文档](../../AIPPT智能体技术实现文档.md) 为准。以下旧界面或人工审核步骤不作为当前使用要求。
 
-旧证据已收入[本地恢复包](../../archive/README.md)；本页标注的归档原路径用于恢复，不是当前操作入口。
+历史源码与已提交报告可查 [Git 历史](../../archive/HISTORY.md)；旧本地测试二进制已清理，本页历史路径不作为恢复或操作入口。
 
 # 模型接口与可恢复任务执行
 
@@ -65,5 +65,3 @@ $env:PPT_MODEL_API_KEY = [System.Net.NetworkCredential]::new('', $pptCredential)
 `audit` 保留既有视觉检查流程：自动检查成功后可返回 `needs_visual_review`，开发者检查实际导图并在构建目录保存绑定本稿的 `visual-review.json` 后，使用同一 run ID 恢复，复用导入、模型、规划、编译、预览和导图，仅更新审核。审核通过才推进 `manifest.currentBuild`；`lastRun` 记录最后运行。已完成运行也可恢复核对，不靠内存缓存。
 
 `run` 返回 `failed/needs_visual_review` 时退出码为1；命令输入错误为2；达到指定阶段为0。阶段失败不代表来源文件已回滚：已成功的导入和计划修订保留，可用构建指针保持原稿。
-
-真实模型与本地恢复接线见 阶段报告（归档原路径：`workflow/evidence/WF10-review.md`）。`workflow/run-wf10-local-smoke.py` 是显式本地模拟服务器加实际 Office 的一次性实验；结果可按隔离项目 run ID 继续验证，不能用于证明外部模型可用。WF10 当时未配置 image provider，使用已有图片和图表；当前网页 Agent 的独立生图配置与真实接入见 [生图说明](agent-images.md)。文档与JSON Schema定义提供方/流水线配置，图像生成不与文本接口混用。

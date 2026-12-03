@@ -1,6 +1,6 @@
 # 结构化设计与原文回查
 
-当前1.14.0本地候选；已完成的主对照结果见[优化报告](../../workflow/studio-optimization-report.md)，供应商原始用量与单次验证边界分别记录。
+当前产品1.14.1，历史验证沿用原版本记录；已完成的主对照结果见[优化报告](../../workflow/template-adaptation-report.md)，供应商原始用量与单次验证边界分别记录。
 
 新建任务通过`studioContextVersion=2`启用本轮SVG制作优化。默认仍为`presentation@14`，原版PPTX填字路径保持原有实现。旧任务没有此标记时沿用原上下文；已经冻结的模型请求和输出不会因更新提示而重写。
 
@@ -28,25 +28,14 @@
 
 每次模型请求旁保存`context-metrics.json`，记录实际冻结上下文各部分字符数和附图数量。供应商用量与耗时沿用原始收据，不推算费用。
 
-本地请求/页面缓存用于中断恢复，与供应商的KV前缀缓存不同。后续已落实稳定前缀重排：新任务记录`promptLayoutVersion=1`，按固定system、schema/方法、整稿资料、动态页/历史/图片拆分消息，JSON键顺序固定；参考继续保持user角色。主决策、策划和SVG制作采用此格式，旧任务和冻结请求保持兼容。`prompt-metrics.json`记录消息长度与哈希，`usage.json`保留原始及规范化缓存字段，未新增供应商专用缓存参数。小规模真实模型对照中，拆分组一次明确回报94.13%，原生工具组两次44.00%，其他请求部分缺失明细，未证明提速；详见[稳定前缀与工具协议报告](../../workflow/prefix-cache-report.md)。[官方前缀缓存说明](https://developers.openai.com/api/docs/guides/prompt-caching)解释了这一要求，但不能据此假设第三方网关采用完全相同的路由与计费策略。`usage`未返回缓存字段时记为未知；已报告命中量只是明确可见的统计，不把缺失项伪装为零命中或推算实际账单。
+本地请求/页面缓存用于中断恢复，与供应商的KV前缀缓存不同。后续已落实稳定前缀重排：新任务记录`promptLayoutVersion=1`，按固定system、schema/方法、整稿资料、动态页/历史/图片拆分消息，JSON键顺序固定；参考继续保持user角色。主决策、策划和SVG制作采用此格式，旧任务和冻结请求保持兼容。`prompt-metrics.json`记录消息长度与哈希，`usage.json`保留原始及规范化缓存字段，未新增供应商专用缓存参数。小规模真实模型对照中，拆分组一次明确回报94.13%，原生工具组两次44.00%，其他请求部分缺失明细，未证明提速；详见历史稳定前缀对照（完整旧报告查Git）。[官方前缀缓存说明](https://developers.openai.com/api/docs/guides/prompt-caching)解释了这一要求，但不能据此假设第三方网关采用完全相同的路由与计费策略。`usage`未返回缓存字段时记为未知；已报告命中量只是明确可见的统计，不把缺失项伪装为零命中或推算实际账单。
 
-## 业务对照入口
+## 当前验证入口
 
-```powershell
-python -B -X utf8 workflow/check-studio-optimization-live.py --phase before
-# 加载新实现后，在网页重新保存同一模型连接，再运行：
-python -B -X utf8 workflow/check-studio-optimization-live.py --phase after
-# 单列用量的指定页改稿补充验证：
-python -B -X utf8 workflow/check-studio-optimization-live.py --phase after --refine
-python -B -X utf8 workflow/collect-studio-optimization.py
-```
-
-`before`应在旧代码服务上执行，`after`在新代码服务上执行。脚本只通过工作台API使用服务内存连接，不读取凭据；会创建独立项目并产生真实模型用量。默认journal位于`experiments/studio-optimization-20261202/`，重新执行复用已有任务；失败后使用`--resume`显式继续，不自动循环重试。
-
-案例包含合成长文本、CSV、原生图表、关系图、行动安排及实际Office导图。两次均实际生成大纲并聊天修改；制作前复用基线保存的大纲，避免大纲差异干扰对照。收集器核对上传字节、大纲、任务目标、模型与端点一致性。制作阶段用量和耗时单独比较，两次的策划/聊天用量不混入；单次对照不代表统计性能或所有题材的视觉质量，也不涵盖生图与WPS本体。
+使用 `workflow/check-codex-ppt-live.py` 与 `workflow/fixtures/appointments-demo` 在新目录制作和定向改稿。旧 before/after 一次性脚本及请求明细已清理；当前问题、用量和限制见 [案例记录](../../workflow/template-adaptation-report.md)。这不是新一轮缓存或性能对照。
 
 ## 交付证据与返修范围（1.11.1）
 
 新任务记录`studioDeliveryVersion=1`。看图复查前，宿主生成`delivery-evidence.json`：比较目标页SVG模块、范围外页字节与实际PPTX备注XML，核对Office报告对应的PPTX及PDF/逐页图哈希。缺失或不一致保持未核对，不凭图像推断通过；SVG模块比较只证明结构变化范围，不代替事实或视觉判断。收据进入复查上下文、精修报告及外层工具观察，记录页显示交付状态。
 
-复查问题分为`page`、`fact`和`delivery`。页面与事实问题按实际需要修改；交付核验意见仍保留，但不触发页面重绘。旧任务不带该标记，继续使用冻结请求及原返修逻辑。缓存的供应商统计问题保留跟踪，当前优先减少PPT无效返修和改善实际制作效果；直连模型目前可执行制作，本地Codex驱动作为后备方案，尚未切换。
+复查问题分为`page`、`fact`和`delivery`。页面与事实问题按实际需要修改；交付核验意见仍保留，但不触发页面重绘。旧任务不带该标记，继续使用冻结请求及原返修逻辑。缓存的供应商统计问题保留跟踪，当前优先减少PPT无效返修和改善实际制作效果；直连模型目前可执行制作，Codex CLI驱动已接入并完成真实业务验证，详见 [驱动说明](codex-driver.md)。

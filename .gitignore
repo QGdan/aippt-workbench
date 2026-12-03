@@ -31,15 +31,6 @@ node_modules/
 /dist/*
 !/dist/README.md
 
-# Keep only the converter still used by the current application.
-/PPT技术路线验证/*
-!/PPT技术路线验证/README.md
-!/PPT技术路线验证/fusion/
-/PPT技术路线验证/fusion/*
-!/PPT技术路线验证/fusion/vendor/
-/PPT技术路线验证/fusion/vendor/*
-!/PPT技术路线验证/fusion/vendor/svg2pptx/
-
 # Publish concise validation evidence, not old project copies or request logs.
 /workflow/evidence/*
 !/workflow/evidence/current/
@@ -48,3 +39,5 @@ node_modules/
 /.taste-skill/
 
 /output/playwright/
+
+/materials/

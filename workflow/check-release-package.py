@@ -1,6 +1,6 @@
 """Extract the source release and check startup and compilation with installed dependencies."""
 from pathlib import Path
-import hashlib,json,os,posixpath,re,subprocess,sys,tempfile,time,tomllib,urllib.request,zipfile
+import hashlib,json,os,posixpath,re,shutil,subprocess,sys,tempfile,time,tomllib,urllib.request,zipfile
 
 
 def main():
@@ -15,7 +15,8 @@ def main():
         for entry in manifest['files']:
             assert hashlib.sha256(z.read(entry['path'])).hexdigest()==entry['sha256']
         names=set(z.namelist())
-        for name in ['README.md','技术交接报告.md','交付说明.md','AIPPT智能体技术实现文档.md','项目技术开发文档.md','app/README.md','app/docs/workbench.md','app/docs/lightweight-skills.md']:
+        guides={name for name in names if posixpath.basename(name).lower()=='readme.md' and not name.startswith(('app/vendor/ppt-master/','app/vendor/svg2pptx/','app/agent-skills/upstream/ppt-master/'))}
+        for name in guides | {'技术交接报告.md','交付说明.md','AIPPT智能体技术实现文档.md','app/docs/workbench.md','app/docs/lightweight-skills.md'}:
             for link in re.findall(r'\]\(([^)]+)\)',z.read(name).decode('utf-8')):
                 if '://' not in link and not link.startswith('#'):
                     assert posixpath.normpath(posixpath.join(posixpath.dirname(name),link.split('#')[0])) in names,(name,link)
@@ -61,6 +62,10 @@ print(json.dumps(dict(status='passed',buildId=built['buildId'])))
     finally:
         service.terminate();service.wait(timeout=10);log.close()
     result=dict(status='passed',archive=archive.name,sha256=manifest['sha256'],files=len(manifest['files']),extractedTo=str(destination),sourceBuild=json.loads(built.stdout),designPacks=4,templateResourcesAvailable=True,startup=True,currentDocLinksValid=True,modelCredentialsAbsent=True,installedDependenciesReused=True)
+    if not destination.resolve().is_relative_to((root/'tmp').resolve()):
+        raise ValueError('Temporary extraction must stay inside workspace tmp')
+    shutil.rmtree(destination)
+    result['extractedCopyRemoved']=True
     (release/'package-check.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,ensure_ascii=False))
 

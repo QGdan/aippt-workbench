@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "catalogRef": "research-editorial@1",
+  "slides": [
+    {
+      "slideId": "results-short",
+      "layoutId": "results",
+      "headline": "让数据成为结果页的视觉中心",
+      "label": "科研表达 / 混合视觉链",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "让数据成为结果页的视觉中心",
+      "slots": {
+        "chart": {
+          "type": "chart",
+          "chartType": "bar",
+          "dataRef": "demo-bars"
+        },
+        "metric": {
+          "type": "text",
+          "text": "4 项指标"
+        },
+        "insight": {
+          "type": "text",
+          "text": "每页用一句核心句\n解释图表的比较对象\n和需要关注的差异。"
+        },
+        "context": {
+          "type": "text",
+          "text": "左图全部数值为合成数据。\n仅验证数据替换和原生编辑。"
+        }
+      }
+    },
+    {
+      "slideId": "comparison",
+      "layoutId": "comparison",
+      "headline": "按编辑需求选择合适的视觉对象",
+      "label": "科研表达 / 混合视觉链",
+      "footer": "WF07 工程样稿 · 图表为合成示例，不能据此推断研究效果",
+      "claimIds": [
+        "synthetic-note"
+      ],
+      "notes": "按编辑需求选择合适的视觉对象",
+      "slots": {
+        "table": {
+          "type": "table",
+          "rows": [
+            [
+              "对象类型",
+              "主要用途",
+              "可编辑范围",
+              "使用边界"
+            ],
+            [
+              "原生图表",
+              "数据与比较",
+              "工作簿与样式",
+              "需要结构化数据"
+            ],
+            [
+              "受控 SVG",
+              "方法图与结构",
+              "文字、路径、填色",
+              "不支持的特性需处理"
+            ],
+            [
+              "独立图片",
+              "照片与复杂影像",
+              "移动、缩放、裁切",
+              "像素不能逐个编辑"
+            ]
+          ]
+        },
+        "conclusion": {
+          "type": "text",
+          "text": "用原生对象表达结构，用影像保留复杂细节。"
+        }
+      }
+    }
+  ]
+}

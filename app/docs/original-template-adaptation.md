@@ -42,7 +42,7 @@ python -B -X utf8 workflow/publish-original-template.py --source <原版PPTX> --
 
 ```powershell
 python -B -X utf8 workflow/check-codex-ppt-live.py --directory <本轮目录> --template blue-gold-sail --goal-file <本轮制作要求.txt>
-python -B -X utf8 workflow/check-codex-ppt-live.py --directory <本轮目录> --phase refine
+python -B -X utf8 workflow/check-codex-ppt-live.py --directory <本轮目录> --phase refine --goal-file <改稿要求.txt> --review-slides P03
 python -B -X utf8 workflow/collect-business-demo.py --directory <本轮目录>
 python -B -X utf8 workflow/check-business-editability.py --directory <本轮目录>
 python -B -X utf8 workflow/check-native-template-fidelity.py --directory <本轮目录> --source <原版PPTX> --profile workflow/template-profiles/blue-gold-sail.json --output <保持性证据.json>

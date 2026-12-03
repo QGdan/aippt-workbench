@@ -8,5 +8,5 @@
   "fontFiles": [
     "msyh.ttc"
   ],
-  "svgVendor": "../../PPT技术路线验证/fusion/vendor/svg2pptx"
+  "svgVendor": "../vendor/svg2pptx"
 }
