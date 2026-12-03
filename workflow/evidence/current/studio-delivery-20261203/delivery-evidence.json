@@ -1,0 +1,99 @@
+{
+  "buildId": "20261203T022213-c56b2352",
+  "projectToken": "aae3c7db372803003f64f6a5c24c19f06ee6d8058dcbd3bf883f0e071c537423",
+  "requestedSlides": [
+    "P03"
+  ],
+  "limitations": [
+    "SVG module equality is structural, not an independent factual or visual assessment."
+  ],
+  "export": {
+    "status": "verified",
+    "renderer": "Microsoft PowerPoint",
+    "pptxSha256": "2219c4f152692d3106a6b9c9dea2d4dad333b1b2f412987888fae0cf98cb3539",
+    "report": "builds\\20261203T022213-c56b2352\\render\\20261203T022213-f17f08\\office-result.json",
+    "reportSha256": "5f83d5f2a8ac4e6be9c5b19ef9ead7a869639b74a7155efd374fe8029530c1a5",
+    "sourceSha256": "2219c4f152692d3106a6b9c9dea2d4dad333b1b2f412987888fae0cf98cb3539",
+    "artifacts": [
+      {
+        "file": "deck.pdf",
+        "sha256": "4bf8eb277288fe35fcb77c68c619fb9a03e6f181867f2715c396707f7c7d53bd",
+        "verified": true
+      },
+      {
+        "file": "slide-001.png",
+        "sha256": "3661e7ee75f249f8387aafc45534026a6fb9ef85876bda2ceea38d39d3705573",
+        "verified": true
+      },
+      {
+        "file": "slide-002.png",
+        "sha256": "56d0240139f4d25c3360a30b222569171ca471b060cd543ad545b5eba0ca2c53",
+        "verified": true
+      },
+      {
+        "file": "slide-003.png",
+        "sha256": "205485043985a4a7fc52729e5fabc7d03dbbc029acd429a4b6c7269fe1ae3bea",
+        "verified": true
+      },
+      {
+        "file": "slide-004.png",
+        "sha256": "790a9e5e5cc69882a6507f160f5200b688afbbc3aba3af71afc88b279c7bbdf9",
+        "verified": true
+      }
+    ],
+    "sameBuildPptxPdfAndImages": true
+  },
+  "comparison": {
+    "status": "compared",
+    "pages": [
+      {
+        "slideId": "P01",
+        "inScope": false,
+        "status": "compared",
+        "bytesUnchanged": true,
+        "rootAttributesUnchanged": true,
+        "changedModules": [],
+        "addedModules": [],
+        "removedModules": []
+      },
+      {
+        "slideId": "P02",
+        "inScope": false,
+        "status": "compared",
+        "bytesUnchanged": true,
+        "rootAttributesUnchanged": true,
+        "changedModules": [],
+        "addedModules": [],
+        "removedModules": []
+      },
+      {
+        "slideId": "P03",
+        "inScope": true,
+        "status": "compared",
+        "bytesUnchanged": false,
+        "rootAttributesUnchanged": true,
+        "changedModules": [
+          "p03-title"
+        ],
+        "addedModules": [],
+        "removedModules": []
+      },
+      {
+        "slideId": "P04",
+        "inScope": false,
+        "status": "compared",
+        "bytesUnchanged": true,
+        "rootAttributesUnchanged": true,
+        "changedModules": [],
+        "addedModules": [],
+        "removedModules": []
+      }
+    ],
+    "outsideScopeSvgUnchanged": true,
+    "speakerNotes": {
+      "status": "compared",
+      "allUnchanged": true,
+      "changedParts": []
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "runId": "a9788d0d045740e3846dfc4a40727057",
+  "buildId": "20261203T022213-c56b2352",
+  "requests": 6,
+  "returnedUsage": {
+    "prompt_tokens": 125627,
+    "completion_tokens": 4235,
+    "total_tokens": 129862
+  },
+  "wallSeconds": 138.91,
+  "cacheFieldsMissing": 4,
+  "knownCachedInputTokens": 10814,
+  "allCoreRequestsSegmented": true,
+  "promptLayoutCounts": {
+    "segmented": 6
+  },
+  "onlyTitleModuleChanged": true,
+  "reviewScopes": [
+    [
+      "P03"
+    ]
+  ],
+  "nonTargetSvgPagesPreserved": [
+    1,
+    2,
+    4
+  ],
+  "nonTargetOfficePixelsIdentical": true,
+  "allNotesXmlIdentical": true,
+  "frozenEvidenceReused": true,
+  "remainingModelIssues": 0,
+  "visualReviewRounds": 1,
+  "nativeRedesignCalls": 0,
+  "credentialFilesRead": false,
+  "includedInPairedMetrics": false,
+  "hostDeliveryEvidenceVerified": true
+}

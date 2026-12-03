@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-03",
   "kind": "delivery-state",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "defaultWorkflow": "presentation@14",
   "document": "项目开发工作流.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "1.11.0本地候选已实现结构化设计蓝图、冻结证据与疑点原文回查、按章节精简上下文及Windows短路径导出修复；工作台四页同输入主对照已完成，真实页图、图表工作簿与备注已核对。单次合成对照非多题材质量验收；稳定前缀与流式原生工具解码已修复，小规模对照出现明确缓存命中但未证明稳定提速，WPS本体及全库标注未完成。",
+  "productState": "1.11.1本地候选新增宿主修改范围、备注及同版Office导出收据，交付核验问题与页面返修分开；既有结构化蓝图、原文回查、精简上下文和稳定前缀保留。缓存统计问题保留跟踪，当前优先PPT制作效果与效率；本地Codex驱动作为后备方案，尚未切换。",
   "tasks": [
     {
       "id": "office-handoff",
@@ -169,8 +169,19 @@
     },
     {
       "id": "review-delivery-receipts-without-page-repair",
-      "status": "identified_in_live_prefix_smoke",
-      "followup": "P03标题改稿实际文件保持已核对，但模型缺少交付凭证导致两次无效返修；后续提供对象/备注/导出证据并区分核验意见与页面修改。"
+      "status": "verified_in_live_business_flow",
+      "followup": "P03改稿6次/129862 token/138.91秒，无页面重绘或独立额外看图；实际范围、备注和导出核对通过。与上轮相近改稿对比非严格同输入A/B。",
+      "evidence": "workflow/evidence/current/studio-delivery-20261203/summary.json"
+    },
+    {
+      "id": "local-codex-agent-driver-fallback",
+      "status": "deferred_fallback",
+      "followup": "用户同意在直连持续受阻时使用本地Codex驱动；当前API能完成制作，暂不切换，重点PPT制作。"
+    },
+    {
+      "id": "provider-cache-statistics-consistency",
+      "status": "known_limitation_deprioritized",
+      "followup": "供应商部分请求缺失缓存字段，完整命中口径仍不明确；保留证据，当前优先PPT制作，直连持续受阻时才考虑本地Codex后备驱动。"
     }
   ],
   "evidence": [
@@ -202,7 +213,8 @@
     "workflow/evidence/current/records-chain-20261202/browser-check.json",
     "workflow/evidence/current/studio-optimization-20261202/summary.json",
     "workflow/evidence/current/prefix-cache-20261203/summary.json",
-    "workflow/evidence/current/prefix-cache-20261203/business.json"
+    "workflow/evidence/current/prefix-cache-20261203/business.json",
+    "workflow/evidence/current/studio-delivery-20261203/summary.json"
   ],
   "limitations": [
     "模型视觉结论不等于用户审美认可；多题材丰富图像整稿质量未全面验收",

@@ -5,6 +5,7 @@ from datetime import datetime
 from PIL import Image,ImageChops
 from lxml import etree as E
 
+DEFAULT_TITLE='访谈提示需求线索，不能证明效果'
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -12,6 +13,9 @@ def main():
     parser.add_argument('--project',default='/p/ba445cc28f7d4a7fa416b9640c97cd28/')
     parser.add_argument('--parent',default='194941dbadfa45a3b90e2af17b1b4962')
     parser.add_argument('--directory',default='experiments/prefix-cache-20261203/business')
+    parser.add_argument('--title',default=DEFAULT_TITLE)
+    parser.add_argument('--baseline-directory',default='experiments/studio-optimization-20261202/refined')
+    parser.add_argument('--expect-delivery-evidence',action='store_true')
     args=parser.parse_args();root=Path(__file__).resolve().parents[1];dest=root/args.directory;dest.mkdir(parents=True,exist_ok=True)
     journal_file=dest/'journal.json';journal=json.loads(journal_file.read_text(encoding='utf-8')) if journal_file.exists() else dict(credentialFilesRead=False)
     def save():journal_file.write_text(json.dumps(journal,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
@@ -24,10 +28,11 @@ def main():
         parent=req(args.project+'api/agent/runs/'+args.parent)
         job=req(args.project+'api/agent/runs/'+args.parent+'/followups',dict(revision=parent['revision'],
             projectToken=req(args.project+'api/state')['token'],mode='improve',output='pptx_pdf',
-            instruction='仅修改P03的主结论标题为“访谈提示需求线索，不能证明效果”。保持本页图形、来源脚注、正文与事实限定，其他页面和备注不变。使用现有设计源做指定页修改，实际PowerPoint导图，只看图复查目标页，导出同版PPTX/PDF。根据已保存的原文回查收据准确说明证据边界。',
+            instruction=f'仅修改P03的主结论标题为“{args.title}”。保持本页图形、来源脚注、正文与事实限定，其他页面和备注不变。使用现有设计源做指定页修改，实际PowerPoint导图，只看图复查目标页，导出同版PPTX/PDF。根据已保存的原文回查收据准确说明证据边界。',
             maxTurns=8,maxModelRequests=16,maxActiveSeconds=1800))
-        journal.update(runId=job['id'],project=args.project,parent=args.parent);save()
+        journal.update(runId=job['id'],project=args.project,parent=args.parent,title=args.title);save()
     assert journal['project']==args.project and journal['parent']==args.parent
+    assert journal.get('title',DEFAULT_TITLE)==args.title
     previous=None
     while True:
         job=req(args.project+'api/agent/runs/'+journal['runId'])
@@ -62,7 +67,7 @@ def main():
     assert primary and all(m['layout']=='segmented' and len(m['messages'])==4 for m in primary)
     layouts={layout:sum(m['layout']==layout for m in metrics.values()) for layout in {m['layout'] for m in metrics.values()}}
     office=build/trace['officeReport']
-    baseline=root/'experiments/studio-optimization-20261202/refined'
+    baseline=root/args.baseline_directory
     for n in range(1,5):
         image=office.parent/f'slide-{n:03d}.png';shutil.copyfile(image,dest/f'page-{n:02d}.png')
         if n!=3:assert ImageChops.difference(Image.open(baseline/f'page-{n:02d}.png').convert('RGB'),Image.open(image).convert('RGB')).getbbox() is None
@@ -78,7 +83,15 @@ def main():
         cacheFieldsMissing=sum(not c['cacheFieldPresent'] for c in caches),knownCachedInputTokens=sum(c['cachedInputTokens'] or 0 for c in caches),
         allCoreRequestsSegmented=True,promptLayoutCounts=layouts,onlyTitleModuleChanged=True,reviewScopes=scopes,nonTargetSvgPagesPreserved=preserved,nonTargetOfficePixelsIdentical=True,allNotesXmlIdentical=True,
         frozenEvidenceReused=current['evidenceSha256']==source['evidenceSha256'],remainingModelIssues=len(trace['polish']['remainingIssues']),
+        visualReviewRounds=sum(r['round']>0 for r in trace['polish']['visualRounds']),
+        nativeRedesignCalls=sum(c['kind']=='native-page-redesign' for c in trace['polish']['changes']),
         credentialFilesRead=False,includedInPairedMetrics=False)
+    if args.expect_delivery_evidence:
+        receipt=trace['polish']['deliveryEvidence']
+        assert receipt['export']['sameBuildPptxPdfAndImages'] and receipt['comparison']['outsideScopeSvgUnchanged']
+        assert receipt['comparison']['speakerNotes']['allUnchanged']
+        summary['hostDeliveryEvidenceVerified']=True
+        (dest/'delivery-evidence.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     assert summary['frozenEvidenceReused']
     (dest/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');journal['complete']=True;save()
     print(json.dumps(summary,ensure_ascii=False,indent=2),flush=True)

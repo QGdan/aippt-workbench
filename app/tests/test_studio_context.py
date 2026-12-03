@@ -91,7 +91,7 @@ class StudioContext(unittest.TestCase):
                 if name not in receipts:receipts[name]=fn()
                 return receipts[name]
             bench=SimpleNamespace(root=root,_step=step,store=SimpleNamespace(update=lambda *a,**k:None))
-            ctx=ToolContext(bench,{'id':'run'},'create',root/'local',GoalRequest(goal='核对原文并改善第二页'),{},read_json(root/'project.json'),dict(studioContextVersion=2,config={'python':'python'}),None,lambda _:None)
+            ctx=ToolContext(bench,{'id':'run'},'create',root/'local',GoalRequest(goal='核对原文并改善第二页'),{},read_json(root/'project.json'),dict(studioContextVersion=2,studioDeliveryVersion=1,config={'python':'python'}),None,lambda _:None)
             def page(ident,**values):return dict(slideId=ident,summary='已检查',redesign=False,instruction='',issues=[],sourceQueries=[],**values)
             first=dict(overall='回查预算并改第二页',pages=[page('one')|dict(sourceQueries=[dict(sourceId='brief',blockId='b1',query='135万元 尚未实施')]),page('two')|dict(redesign=True,instruction='清楚表达证据与行动',issues=[dict(severity='warning',problem='关系不清',fix='重排关系图')])])
             factual=dict(overall='预算与限定正确',pages=[page('one')])
@@ -104,6 +104,7 @@ class StudioContext(unittest.TestCase):
             report=read_json(root/result['polishReport'])
             self.assertEqual(set(report['reviews']),{'one','two'})
             self.assertEqual(report['remainingIssues'],[])
+            self.assertEqual(seen[0][0]['deliveryEvidence']['export']['status'],'unverified')
             passage=seen[1][0]['sourceLookups']['one'][0]['passages'][0]
             self.assertEqual(passage['text'],'预算135万元，尚未实施。')
             self.assertEqual(seen[-1][0]['scope'],['two'])

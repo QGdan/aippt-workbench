@@ -292,7 +292,7 @@ def run_goal(bench, job, request, metadata, catalog, key_for, *, driver: Decisio
             elif request.output=='pptx_pdf' and not pdf_current:
                 observed = dict(status='blocked',message='本次要求同时交付 PDF，请先导出当前最终版本（render_office）。')
             elif built and built['projectToken'] == current:
-                return dict(status='goal_completed', summary=action.summary+(f" 仍有{built['remainingIssues']}项视觉问题保留在精修报告中。" if built.get('remainingIssues') else ''), buildId=built['buildId'],
+                return dict(status='goal_completed', summary=action.summary+(f" 仍有{built['remainingIssues']}项待处理问题保留在精修报告中。" if built.get('remainingIssues') else ''), buildId=built['buildId'],
                     **(dict(selectedSlideId=request.reviewSlides[0]) if request.reviewSlides and len(request.reviewSlides)==1 else {}),
                     **{k:built[k] for k in ('polishReport','polishStatus','remainingIssues','reviewedPages','repairedPages') if k in built},
                     visualReviews=[v for v in visual_reviews if v['projectToken']==current and v['buildId']==built['buildId']],

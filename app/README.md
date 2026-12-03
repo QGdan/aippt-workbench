@@ -19,7 +19,7 @@
 
 [操作说明](docs/workbench.md) · [方法接入](docs/lightweight-skills.md)。旧高级任务/问答 API 为历史兼容，不是当前产品操作流程。
 
-当前本地候选1.11.0，默认presentation@14，核心适配器为src/pptflow/agent/upstream_studio.py。app/vendor/ppt-master保存完整上游制作引擎、模板和许可；新任务使用结构化设计蓝图、冻结证据回查及按章节精简上下文，见[实现与验证](docs/studio-context.md)。旧编译器和冻结请求保留支持历史任务与对象修改。
+当前本地候选1.11.1，默认presentation@14，核心适配器为src/pptflow/agent/upstream_studio.py。app/vendor/ppt-master保存完整上游制作引擎、模板和许可；新任务使用结构化设计蓝图、冻结证据回查及按章节精简上下文，见[实现与验证](docs/studio-context.md)。旧编译器和冻结请求保留支持历史任务与对象修改。
 
 1.6.1曾补充模板卡片、原生预览弹窗、整套总览及30张实际内页。build-template-library.py --refresh-previews可从当前模板PPTX刷新导图；这不是成套设计主题生成器。后续方向见docs/template-library-roadmap.md。
 

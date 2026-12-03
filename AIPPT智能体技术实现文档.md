@@ -1,6 +1,6 @@
 # AIPPT 可视化工作台技术实现文档
 
-版本1.11.0 · 2026-12-02 · 本地候选。新增结构化页面蓝图、冻结证据与疑点原文回查、按章节精简制作上下文；保留1.10.1交接基线与旧任务恢复。
+版本1.11.1 · 2026-12-03 · 本地候选。新增结构化页面蓝图、冻结证据与疑点原文回查、按章节精简制作上下文；保留1.10.1交接基线与旧任务恢复。
 
 ## 1. 产品与架构
 
@@ -106,7 +106,7 @@ reviewSlides只限制本次诊断与重设计页，其他页复用已有SVG。up
 
 Python 3.12+、Node、PowerShell 7、微软雅黑、Edge；实际 PDF/页图需要 PowerPoint。新电脑运行 setup-aippt.ps1，之后 start-aippt.ps1。默认端口 8080；默认演示项目 examples/workbench，用户项目 aippt-projects，运行库 .aippt。不要将密钥或用户项目混入源码包。
 
-源码包为 `dist/aippt-workbench-1.11.0/aippt-workbench-1.11.0.zip`，同目录 `manifest.json`记录ZIP及逐文件SHA256，`package-check.json`记录对应ZIP的解压检查。安装依赖、凭据、用户项目、运行数据库和私有模板原件不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
+源码包为 `dist/aippt-workbench-1.11.1/aippt-workbench-1.11.1.zip`，同目录 `manifest.json`记录ZIP及逐文件SHA256，`package-check.json`记录对应ZIP的解压检查。安装依赖、凭据、用户项目、运行数据库和私有模板原件不打包。上游方法与许可证随包保留。替代前的文档已归档，历史高级 API 只作兼容。
 
 ## 13. 验证与明确限制
 
@@ -216,3 +216,9 @@ studio_context.py选择完整上游章节并记录原文件及传入正文哈希
 新任务记录promptLayoutVersion=1；主决策、策划与SVG制作将schema/方法、整稿资料、动态页/历史/图片分为三条user消息，前置固定system，稳定JSON键顺序，来源材料不提升权限。旧任务和冻结请求保持原格式；恢复时仍验证完整输入。prompt-metrics.json保存消息长度和哈希，usage.json另存规范化缓存统计，缺失与显式零分别保存。
 
 流式Chat Completions现在按索引组装delta.tool_calls的函数名称和参数，保留用量；原生函数往返与真实流式请求均通过。生产动作仍由宿主执行JSON选择的注册工具，没有把MCP接入等同于缓存。小规模12次真实对照、CLI/MCP排查、用量与耗时边界见[稳定前缀报告](workflow/prefix-cache-report.md)。
+
+## 1.11.1 交付证据与返修路由
+
+新任务studioDeliveryVersion=1：studio_delivery.py在每轮实际导图后比较原/新SVG模块、范围外页面字节及真实构建的备注XML；核对Office报告sourceSha256与当前PPTX、PDF和逐页图哈希。完整收据进入review上下文和polish-report.json，外层工具观察携带收据及已看图页范围。缺失或不一致保留未知，不能据此声称事实独立核验或人工审美通过。
+
+Issue.category区分page、fact、delivery；delivery意见保留且不进入页面返修。记录页区分交付核验与事实问题，完成摘要统一称“待处理问题”，避免将交付核验误称视觉缺陷。旧任务保持原返修方式。供应商缓存统计继续保留跟踪，暂不切换本地Codex驱动，优先解决实际PPT制作问题。

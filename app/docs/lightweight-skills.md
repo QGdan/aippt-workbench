@@ -6,7 +6,7 @@ PPT-master固定提交ecc52633e52b010b42cc74264500d5b8aadf170b，完整Skill与�
 
 productionProfile=ppt-master选择upstream_studio适配器；create_deck会执行共享视觉计划、按需生图、逐页SVG创作、官方检查、官方原生导出、导入对象映射及全稿看图返修。SVG是设计源；交付的是原生文字、图形、路径、图片等对象，不是整页位图。1.11.0新任务按用途加载上游参考的完整章节并记录哈希，保留实际导出契约；结构化蓝图、冻结原文回查与上下文统计见[实现说明](studio-context.md)，旧请求仍按冻结输入恢复。
 
-上述为SVG重构路径。明确选择mode=native-pptx包时，同一适配器转入native_template.py，冻结原PPTX并仅填已有文字对象，不经过SVG重建或主题替换。当前1.11.0保留两种路径，原版保持与重构质量分别验证；本轮上下文优化主要用于SVG路径，详见[技术交接报告](../../技术交接报告.md)。
+上述为SVG重构路径。明确选择mode=native-pptx包时，同一适配器转入native_template.py，冻结原PPTX并仅填已有文字对象，不经过SVG重建或主题替换。当前1.11.1保留两种路径，原版保持与重构质量分别验证；本轮上下文优化主要用于SVG路径，详见[技术交接报告](../../技术交接报告.md)。
 
 build_preview对具有匹配设计源的稿件使用同一看图重设计链路；用户已修改稿件时，旧SVG失效，改用当前Office对象的修改路径，保留用户修改。reviewSlides限制返修页。已有create_deck结果不需要再次生成。
 

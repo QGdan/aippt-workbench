@@ -1,5 +1,6 @@
 """Full upstream authoring resources and native export, with workbench checkpoints."""
 from pathlib import Path
+from typing import Literal
 from dataclasses import replace
 import base64,json,re,shutil,tempfile
 from hashlib import sha256 as digest
@@ -66,6 +67,7 @@ class Issue(Model):
     severity:str=Field(pattern='^(error|warning|suggestion)$')
     problem:str
     fix:str
+    category:Literal['page','fact','delivery']='page'
 
 
 class SourceQuery(Model):
@@ -88,11 +90,13 @@ class DeckVerdict(Model):
     pages:list[PageVerdict]
 
 
-def repair_targets(verdict,round_number):
+def repair_targets(verdict,round_number,*,delivery_evidence=False):
     if round_number>=3:return []
     targets=[]
     for page in verdict['pages']:
-        fixes=[issue['fix'] for issue in page['issues'] if issue['severity'] in ('error','warning') and issue['fix']]
+        issues=[i for i in page['issues'] if not delivery_evidence or i.get('category','page')!='delivery']
+        if delivery_evidence and page['issues'] and not issues:continue
+        fixes=[issue['fix'] for issue in issues if issue['severity'] in ('error','warning') and issue['fix']]
         instruction=page['instruction'] or '\n'.join(fixes)
         if instruction and (page['redesign'] or fixes):targets.append({**page,'instruction':instruction})
     return targets
@@ -261,6 +265,7 @@ def studio(ctx,source=None,revisions=None):
         outline=read_json(ctx.root/'outlines'/f'{saved["outlineRevision"]:04d}'/'outline.json')['outline']
     pages=outline['pages'];scope=set(ctx.request.reviewSlides or [p['slideId'] for p in pages]);config=ctx.metadata['config']
     focused=ctx.metadata.get('studioContextVersion',1)>=2
+    delivery_evidence=ctx.metadata.get('studioDeliveryVersion')==1
     workspace=source.get('templateWorkspace',False) if source else ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('templateWorkspace',False)
     packs=[source['templatePack']] if source and source.get('templatePack') else ctx.metadata.get('templatePackages',[])
     if any(p['id']=='green-gold-report' and p['revision']<=3 for p in packs):
@@ -406,7 +411,7 @@ def studio(ctx,source=None,revisions=None):
     initial=root/'initial';(initial/'svg_output').mkdir(parents=True,exist_ok=True);(initial/'notes').mkdir(exist_ok=True)
     authored=[];requested_changes=[]
     before=None
-    if revisions:
+    if revisions or (delivery_evidence and source):
         before=rendered_pages(replace(ctx,name=ctx.name+':source-images',folder=root/'before',metadata={**ctx.metadata,'_polishing':True}))
     for index,page in enumerate(pages,1):
         destination=initial/'svg_output'/f'{index:03d}.svg'
@@ -446,6 +451,10 @@ def studio(ctx,source=None,revisions=None):
         local=replace(ctx,name=ctx.name+':upstream-render-'+str(round_number),folder=stage,spec=load_project(ctx.root).model_dump(mode='json'),metadata={**ctx.metadata,'_polishing':True})
         progress('refinement','查看全稿构图与实际PowerPoint页图',round=round_number)
         exported=rendered_pages(local);last_images=Path(exported['images'])
+        if delivery_evidence:
+            from .studio_delivery import delivery_receipt
+            delivery=delivery_receipt(ctx.root,current,pages,exported,source=source,before=before,scope=set(revisions or scope))
+            write_json(stage/'delivery-evidence.json',delivery)
         visual_rounds.append(visual_round(exported,pages,round_number))
         sheet=stage/'contact-sheet.png';width=900;columns=2;rows=(len(pages)+1)//2
         canvas=Image.new('RGB',(width*columns,rows*535),'#E8EBEF');draw=ImageDraw.Draw(canvas)
@@ -457,6 +466,7 @@ def studio(ctx,source=None,revisions=None):
             active_scope=review_scope if focused else scope
             context=dict(goal=ctx.request.goal,outline=outline,direction=direction,scope=sorted(active_scope),round=round_number,verificationOnly=round_number==3,previousReview=reviews,renderer=exported['renderer'],comparisonFocus='Compare the result with the prior review and the intended reader task. Identify repeated claims, weak visual relationships, ineffective changes, source clutter and inconsistent numbering. A useful sparse page can remain sparse; do not add decorative visuals or invent facts.',methods=dict(visualReview=reference('visual-review.md')))
             if theme_pack:context['templateDesign']=pack_summary(theme_pack)
+            if delivery_evidence:context['deliveryEvidence']=delivery
             context['sourceContext']=[dict(slideId=p['slideId'],documents=page_source_context(ctx.spec,p)) for p in pages if p['slideId'] in scope]
             if focused:
                 from .studio_context import review_methods,source_lookup
@@ -471,7 +481,10 @@ def studio(ctx,source=None,revisions=None):
             system='Return DeckVerdict JSON after inspecting the ACTUAL attached whole-deck contact sheet and target page images. Evaluate the communication job, factual relationships, professional visual construction, meaningful imagery, typographic hierarchy, whitespace, density and whole-deck rhythm. A clean but generic box-and-text page is not finished merely because it has no clipping. Prefer specific design improvements to a beauty score. Flag redesign when the actual construction needs it, with concrete, actionable instructions. Preserve title, numbers, sources, limitations and speaker notes. Return exactly the slideIds in context.scope; never request other-page modifications. Use supplied upstream review methods as design guidance, but our workbench handles execution and does not require human approvals or extra agents. On verificationOnly report remaining problems without requesting another redesign.'
             if focused:system+=' Compare the actual page with each structured blueprint field, especially the dominant visual and mustKeepFacts. Source names and locators alone do NOT verify facts. Before certifying numeric/date/causal claims or alleging a factual error, request the needed original passage through sourceQueries (sourceId, optional blockId, query), unless an existing sourceLookups passage already resolves it. Do not ask for unrelated sources or repeatedly reread resolved passages. Keep factual conclusions provisional until the host returns exact source text. After round one, unchanged pages retain their earlier review; inspect the whole contact sheet for continuity and only return scope pages.'
             if focused and workspace:system+=' Respect nativeChartCapabilities: optional renderer-managed styling preferences are suggestions when the data and reading remain clear. Continue to flag real misrepresentation, overlap, clipping or unreadability; do not repeatedly request unsupported styling changes.'
-            verdict=DeckVerdict.model_validate(invoke(ctx,system,context,DeckVerdict.model_json_schema(),stage/'review-model',images))
+            if delivery_evidence:system+=' Host deliveryEvidence records actual SVG module differences, speaker-notes XML comparisons and hash-verified Office export artifacts. Use these receipts for edit scope and same-build delivery; unavailable/false values remain unverified. Classify EVERY issue.category: page for an actual visual/content construction defect, fact for a factual contradiction or unresolved source question, delivery for missing/mismatched scope, notes or export evidence. Delivery checks are not page defects and must never request page redesign. Set redesign=false when only delivery checks remain. Do not invent a defect merely because an image cannot itself prove a condition covered by the host receipt. Keep independent fact and visual findings distinct.'
+            verdict_schema=DeckVerdict.model_json_schema()
+            if delivery_evidence:verdict_schema['$defs']['Issue']['required'].append('category')
+            verdict=DeckVerdict.model_validate(invoke(ctx,system,context,verdict_schema,stage/'review-model',images))
             if sorted(p.slideId for p in verdict.pages)!=sorted(active_scope):raise ValueError('复查页范围与本次目标不一致')
             if focused and any(p.sourceQueries for p in verdict.pages):
                 lookup_scope={p.slideId for p in verdict.pages if p.sourceQueries}
@@ -485,21 +498,21 @@ def studio(ctx,source=None,revisions=None):
                     provisionalReview=dict(overall=verdict.overall,pages=[p.model_dump(mode='json') for p in verdict.pages if p.slideId in lookup_scope]))
                 lookup_images=['data:image/png;base64,'+base64.b64encode(file.read_bytes()).decode() for file in
                     [sheet]+[last_images/f'slide-{index:03d}.png' for index,page in enumerate(pages,1) if page['slideId'] in lookup_scope]]
-                confirmed=DeckVerdict.model_validate(invoke(ctx,system+' Exact original passages are now supplied in sourceLookups with source hashes and offsets. Resolve the provisional factual doubts for ONLY context.scope using those passages; preserve prior visual findings unless resolved. Distinguish an actual contradiction from unavailable evidence. Do not rewrite correct facts. Return sourceQueries=[]; unavailable evidence remains an explicit warning, never a fabricated fact or citation.',context,DeckVerdict.model_json_schema(),stage/'source-review-model',lookup_images))
+                confirmed=DeckVerdict.model_validate(invoke(ctx,system+' Exact original passages are now supplied in sourceLookups with source hashes and offsets. Resolve the provisional factual doubts for ONLY context.scope using those passages; preserve prior visual findings unless resolved. Distinguish an actual contradiction from unavailable evidence. Do not rewrite correct facts. Return sourceQueries=[]; unavailable evidence remains an explicit warning, never a fabricated fact or citation.',context,verdict_schema,stage/'source-review-model',lookup_images))
                 if sorted(p.slideId for p in confirmed.pages)!=sorted(lookup_scope):raise ValueError('原文复核页范围与本次目标不一致')
                 for page_verdict in confirmed.pages:
                     unresolved=[v for v in source_reads.get(page_verdict.slideId,[]) if v['status']!='found']
                     if page_verdict.sourceQueries or unresolved:
-                        page_verdict.issues.append(Issue(severity='warning',problem='部分事实原文尚未取得或仍需回查；保留当前事实与限定，核对原始资料后再修改',fix=''))
+                        page_verdict.issues.append(Issue(category='fact',severity='warning',problem='部分事实原文尚未取得或仍需回查；保留当前事实与限定，核对原始资料后再修改',fix=''))
                 confirmations={p.slideId:p for p in confirmed.pages}
                 verdict.pages=[confirmations.get(p.slideId,p) for p in verdict.pages]
             write_json(stage/'review.json',verdict.model_dump(mode='json'));return dict(path=str(stage/'review.json'))
         saved=ctx.step('upstream-review-'+str(round_number),'保存全稿视觉诊断',critique,
-            lambda r:[Path(r['path']),sheet]+([stage/'source-lookups.json'] if (stage/'source-lookups.json').is_file() else []));verdict=read_json(saved['path'])
+            lambda r:[Path(r['path']),sheet]+([stage/'source-lookups.json'] if (stage/'source-lookups.json').is_file() else [])+([stage/'delivery-evidence.json'] if delivery_evidence else []));verdict=read_json(saved['path'])
         if focused and (stage/'source-lookups.json').is_file():source_reads=read_json(stage/'source-lookups.json')
         if focused:reviews.update({p['slideId']:p for p in verdict['pages']})
         else:reviews={p['slideId']:p for p in verdict['pages']}
-        targets=repair_targets(verdict,round_number)
+        targets=repair_targets(verdict,round_number,delivery_evidence=delivery_evidence)
         if not targets:break
         next_project=stage/'revised';(next_project/'svg_output').mkdir(parents=True,exist_ok=True);shutil.copytree(current/'notes',next_project/'notes',dirs_exist_ok=True)
         for index,page in enumerate(pages,1):
@@ -524,6 +537,7 @@ def studio(ctx,source=None,revisions=None):
     if theme_pack:report['templatePackage']={k:theme_pack[k] for k in ('id','title','revision','resourceHash')}
     report['methods']=[dict(ref=f"{s['skillId']}@{s['revision']}",title=s['title']) for s in ctx.metadata.get('skillBundle',{}).get('skills',[]) if s['skillId']=='ppt-deck-editor'] or report['methods']
     report['visualRounds']=visual_rounds
+    if delivery_evidence:report['deliveryEvidence']=delivery
     if focused:report.update(contextVersion=2,sourceLookups=source_reads,
         factualEvidenceStatus='needs_attention' if any(v['status']!='found' for reads in source_reads.values() for v in reads) else 'passages_returned' if source_reads else 'not_requested',
         evidenceFile=str(Path(frozen['path']).relative_to(ctx.root)))
@@ -539,5 +553,9 @@ def studio(ctx,source=None,revisions=None):
             placedImagePages=[p['slideId'] for i,p in enumerate(pages,1) if '<image' in (current/'svg_output'/f'{i:03d}.svg').read_text(encoding='utf-8')],
             nextActionHint='原生制作、实际导图和针对性返修已执行。依据remainingIssues与具体目标决定是否继续；已有主视觉无需重复生成。')
     result['quality']=exported['quality']
+    if delivery_evidence:
+        result['deliveryEvidence']=delivery
+        result['actualReviewedSlides']=sorted(reviews)
+        result['nextActionHint']='实际目标页看图、修改范围/备注核对及导出收据已保存于deliveryEvidence。按实际未解决问题行动；交付核验问题不通过重绘页面解决，已有看图和同版导出无需因缺少文字摘要重复执行。模型意见不等于人工验收。'
     write_json(result_file,result)
     return result
