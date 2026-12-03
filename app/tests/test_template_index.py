@@ -15,8 +15,9 @@ class TemplateIndexTests(GoalFixture):
         index.import_records([entry]);before=index.search()['items'][0]
         index.import_records([dict(title=entry['title'],pptRef=entry['pptRef'],previewRef=entry['previewRef'],templatePackId='private-example')])
         with patch('pptflow.template_library.catalog',return_value={'templates':[]}):self.assertFalse(index.get(before['id'])['adapted'])
-        with patch('pptflow.template_library.catalog',return_value={'templates':[dict(id='private-example',title='私有适配',kind='design')]}):
+        with patch('pptflow.template_library.catalog',return_value={'templates':[dict(id='private-example',title='私有适配',kind='design',mode='native-pptx',supportedDrivers=['studio'])]}):
             after=index.get(before['id']);self.assertTrue(after['adapted']);self.assertEqual(after['previewHash'],before['previewHash'])
+            self.assertEqual(after['supportedDrivers'],['studio']);self.assertEqual(after['templateMode'],'native-pptx')
 
     def test_quark_signatures_do_not_duplicate_resources_or_clear_cached_preview(self):
         image=self.base/'preview.png';Image.new('RGB',(20,20),'white').save(image)

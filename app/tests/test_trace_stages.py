@@ -1,6 +1,7 @@
 import json,sqlite3,unittest
 from contextlib import contextmanager
 from pptflow.agent.trace_stages import stage_trace
+from pptflow.agent.trace_flow import execution_flow
 
 
 class Store:
@@ -32,3 +33,45 @@ class StageTrace(unittest.TestCase):
         planning=next(s for s in stages if s['id']=='planning')
         self.assertEqual(planning['steps'][0]['status'],'interrupted')
         self.assertFalse(next(s for s in stages if s['id']=='production')['steps'])
+
+    def test_codex_tool_and_nested_export_use_their_actual_stage(self):
+        store=Store()
+        for i,(name,title) in enumerate([('codex:tool-1-abc','ppt_save_design'),('codex:publish-build:office','PowerPoint 导出'),('codex:tool-2-xyz:publish-build:export-preview','准备网页预览')],1):
+            store.event('step.started',dict(activeStep=name,stage=title),i)
+            store.receipt(name,dict(status='exported'))
+        stages=stage_trace(store,None,dict(id='run',action='agent',status='completed'),{},
+            [dict(step='codex:tool-1-abc',tool='ppt_save_design',stageId='design')])
+        self.assertEqual(stages[1]['steps'][0]['id'],'codex:tool-1-abc')
+        self.assertEqual(stages[4]['steps'][0]['id'],'codex:publish-build:office')
+        self.assertEqual(stages[4]['steps'][1]['id'],'codex:tool-2-xyz:publish-build:export-preview')
+        self.assertFalse(stages[2]['steps'])
+
+    def test_failed_tool_validation_is_visible_without_success_receipt(self):
+        store=Store();store.event('tool.failed',dict(progress=dict(stageId='refinement',tool='ppt_patch',toolStep='codex:tool-2',toolError='Unknown object')),1)
+        stages=stage_trace(store,None,dict(id='run',action='agent',status='running'),{})
+        step=stages[3]['steps'][0];self.assertEqual(step['status'],'error');self.assertEqual(step['outcome'],'Unknown object')
+
+    def test_model_requests_are_bound_by_operation_never_by_nearby_time(self):
+        stages=[dict(id='production',steps=[dict(id='codex:tool-image',stageId='production',title='ppt_generate_image')])]
+        attempts=[dict(id='a',model='image-model',role='image',status='returned',operation='run:codex:tool-image'),
+            dict(id='b',model='main-model',role='codex',status='returned',startedAt=100),
+            dict(id='c',model='main-model',role='legacy',status='unknown')]
+        trace=dict(runId='run',driver='codex',stageTrace=stages,usage=dict(attempts=attempts))
+        flow=execution_flow(trace,dict(imageModel=dict(endpoint='https://user:secret@example.com/v1/images?key=secret',protocol='openai-images')))
+        self.assertEqual([r['id'] for r in flow['unassignedRequests']],['b','c'])
+        self.assertEqual(stages[0]['providerRequests'][0]['host'],'example.com')
+        self.assertNotIn('secret',json.dumps(flow))
+        self.assertEqual(stages[0]['steps'][0]['tool'],'ppt_generate_image')
+
+    def test_provider_attempt_persists_exact_step_binding(self):
+        from types import SimpleNamespace
+        from pptflow.agent.usage import current_run,provider_attempt
+        from pptflow.agent.mutation import operation
+        store=Store();store.db.execute('CREATE TABLE provider_attempts(id,run_id,model,role,status,record)')
+        scope=current_run.set(SimpleNamespace(check=lambda:None,store=store,run_id='run',limit=10))
+        binding=operation.set('run:codex:tool-image')
+        try:
+            with provider_attempt('image-model','image') as record:record['usage']={'total_tokens':12}
+            result=json.loads(store.db.execute('SELECT record FROM provider_attempts').fetchone()[0])
+            self.assertEqual(result['operation'],'run:codex:tool-image');self.assertEqual(result['outcome'],'returned')
+        finally:operation.reset(binding);current_run.reset(scope)

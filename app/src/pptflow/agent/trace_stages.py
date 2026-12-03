@@ -12,11 +12,12 @@ def stage_id(value):
 
 
 def step_stage(name,fallback):
+    if re.fullmatch(r'codex:tool-[^:]+',name):return stage_id(fallback)
     if re.search(r'outline|materials|source-read',name):return 'planning'
     if re.search(r'direction|art-direct',name):return 'design'
-    if re.search(r'review|repair|vision|polish|upstream-render|native-template-[12]',name):return 'refinement'
-    if re.search(r'page-|compose|author|publish|native-template-page',name):return 'production'
+    if re.search(r'(?<![a-z])review|repair|vision|polish|upstream-render|native-template-[12]',name):return 'refinement'
     if re.search(r'export|office|preview|build',name):return 'delivery'
+    if re.search(r'page-|compose|author|publish|native-template-page',name):return 'production'
     return stage_id(fallback) if stage_id(fallback) in NAMES else 'production'
 
 
@@ -34,6 +35,7 @@ def stage_trace(store,root,run,metadata,actions=()):
         skills.update({s['ref']:s['title'] for s in methods['skills']})
         instructions.update({s['ref']:s.get('instructions','') for s in methods['skills']})
     stages={k:dict(id=k,title=v,steps=[],invocations=[],configuredSkills=[dict(ref=r,title=skills.get(r,r),instructions=instructions.get(r,'')) for r in configured.get(k,[])]) for k,v in NAMES.items()}
+    action_stages={a['step']:stage_id(a.get('stageId')) for a in actions if stage_id(a.get('stageId')) in NAMES}
     entries={};current=stage_id((methods or {}).get('stageId',{'upload':'planning','outline-create':'planning','outline-chat':'planning','outline-save':'planning','render':'delivery','build':'delivery','office-import':'delivery','template-analyze':'design'}.get(run['action'],'production')))
     for event in events:
         value=json.loads(event['payload']);progress=value.get('progress',{})
@@ -41,16 +43,22 @@ def stage_trace(store,root,run,metadata,actions=()):
         if event['type']=='step.started':
             name=value['activeStep']
             if name.endswith((':decision',':observation')):continue
-            entry=entries.setdefault(name,dict(id=name,title=value.get('stage',name),stageId=step_stage(name,current) if run['action']=='agent' else current,startedAt=event['created']))
+            entry=entries.setdefault(name,dict(id=name,title=value.get('stage',name),stageId=action_stages.get(name) or (step_stage(name,current) if run['action']=='agent' else current),startedAt=event['created']))
+            entry.pop('failure',None)
             entry['lastStartedAt']=event['created']
         elif event['type']=='step.completed' and value.get('completedStep') in entries:
             entry=entries[value['completedStep']];entry['finishedAt']=event['created']
             entry['seconds']=max(0,round((datetime.fromisoformat(event['created'])-datetime.fromisoformat(entry['lastStartedAt'])).total_seconds(),1))
+        elif event['type']=='tool.failed':
+            name=progress['toolStep'];entry=entries.setdefault(name,dict(id=name,title=progress['tool'],tool=progress['tool'],stageId=stage_id(progress['stageId']),startedAt=event['created']))
+            entry.update(finishedAt=event['created'],failure=progress['toolError'])
+            entry.setdefault('failures',[]).append(dict(at=event['created'],message=progress['toolError']))
     for name,entry in entries.items():
         result,files=receipts.get(name,({},{}))
         page=next((p for p in (metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[]) if name.endswith(p['slideId'])),None)
-        entry.update(status=('error' if result.get('status') in ('tool_error','blocked','incomplete_deck') else 'attention' if result.get('status') in ('needs_attention','repair_skipped') else 'completed') if name in receipts else 'running' if run['status']=='running' else 'interrupted',
-            outcome=result.get('message') or result.get('summary') or result.get('status'),fileCount=len(files),slideId=result.get('slideId') or (page or {}).get('slideId'),pageTitle=(page or {}).get('title'))
+        entry.update(status='error' if entry.get('failure') else (('error' if result.get('status') in ('tool_error','blocked','incomplete_deck') else 'attention' if result.get('status') in ('needs_attention','repair_skipped') else 'completed') if name in receipts else 'running' if run['status']=='running' else 'interrupted'),
+            outcome=entry.get('failure') or result.get('message') or result.get('summary') or result.get('status'),fileCount=len(files),slideId=result.get('slideId') or (page or {}).get('slideId'),pageTitle=(page or {}).get('title'))
+        entry['resultStatus']=result.get('status');entry['officeAction']=result.get('officeAction')
         stages[entry['stageId']]['steps'].append(entry)
     for action in actions:
         key=stage_id(action.get('stageId'))

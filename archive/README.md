@@ -27,8 +27,10 @@ v1.8.2源码ZIP及其校验记录归档在`archive/workbench-1.8.2-20261202/`；
 
 1.10.1补齐技术交接与状态一致性；1.10.0原始ZIP及其校验文件保留在`archive/workbench-1.10.0-20261202/`，对应Git标签不变。
 
-文档校准前的1.10.1源码ZIP及校验文件保留在本机`archive/workbench-1.10.1-before-doc-sync-20261202/`；校准后的1.10.1输出归档在`archive/workbench-1.10.1-20261203/`。当前1.11.1本地候选输出以dist/README.md为准，ZIP哈希以相邻manifest.json及package-check.json为准；Git标签未改写。
+文档校准前的1.10.1源码ZIP及校验文件保留在本机`archive/workbench-1.10.1-before-doc-sync-20261202/`；校准后的1.10.1输出归档在`archive/workbench-1.10.1-20261203/`。当前1.12.1本地候选输出以dist/README.md为准，ZIP哈希以相邻manifest.json及package-check.json为准；Git标签未改写。
 
 稳定前缀优化前的1.11.0候选ZIP及校验记录归档在本机`archive/workbench-1.11.0-before-prefix-20261203/`，保留前一轮交付状态；当前候选以dist/README.md及对应manifest.json为准。
 
-1.11.0稳定前缀版本的源码ZIP及对应检查归档在本机`archive/workbench-1.11.0-20261203/`。当前1.11.1输出以dist/README.md及对应manifest.json为准，旧Git提交和原始实验记录保留。
+1.11.0稳定前缀版本的源码ZIP及对应检查归档在本机`archive/workbench-1.11.0-20261203/`。当前1.12.1输出以dist/README.md及对应manifest.json为准，旧Git提交和原始实验记录保留。
+
+1.12.0源码ZIP及校验文件归档在本机`archive/workbench-1.12.0-before-execution-trace-20261203/`，当前1.12.1发行入口见dist/README.md；旧业务产物和Git历史保留。

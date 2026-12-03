@@ -46,7 +46,7 @@ def registered_workflows():
 
 def task_trace(store, root, run_id):
     run = store.get(root, run_id)
-    trace = dict(runId=run_id, revision=run['revision'], status=run['status'], goal=None,
+    trace = dict(runId=run_id, revision=run['revision'], status=run['status'], goal=None,createdAt=run['createdAt'],updatedAt=run['updatedAt'],
                  action=run['action'],expectedToken=run['expectedToken'],
                  workflow=None, actions=[], controlRequested=run.get('controlRequested'), pausedFrom=run.get('pausedFrom'),
                  error=run.get('error'),pendingQuestion=pending_question(run), result=run.get('result'),
@@ -58,7 +58,8 @@ def task_trace(store, root, run_id):
     outline=(metadata.get('outlineSnapshot') or {}).get('outline',{})
     trace['inputSummary']=dict(filename=metadata.get('filename'),model=(metadata.get('model') or {}).get('model'),outlineTitle=outline.get('title'),outlinePages=len(outline.get('pages',[])),templates=[dict(id=p['id'],title=p['title'],revision=p['revision']) for p in metadata.get('templatePackages',[])])
     from pathlib import Path
-    design=Path(root)/'ai-runs'/run_id/'upstream-studio/design.json'
+    design=Path(root)/'ai-runs'/run_id/'codex/authoring/design.json'
+    if not design.is_file():design=Path(root)/'ai-runs'/run_id/'upstream-studio/design.json'
     if design.is_file():
         value=read_json(design)
         trace['design']={k:value.get(k) for k in ('rationale','visualStyle','palette','typography','pages','templatePack')}
@@ -71,6 +72,10 @@ def task_trace(store, root, run_id):
         trace['execution']=execution_state(store,root,run_id)
         from .trace_stages import stage_trace
         trace['stageTrace']=stage_trace(store,root,run,metadata)
+        from .usage import usage_summary
+        from .trace_flow import execution_flow
+        trace['usage']=usage_summary(store,run_id)
+        trace['executionFlow']=execution_flow(trace,metadata)
         return trace
     metadata, data = store.request(root, run_id)
     polish_path=(run.get('result') or {}).get('polishReport')
@@ -91,6 +96,7 @@ def task_trace(store, root, run_id):
         trace['polishTotals']=dict(reviewedPages=trace['polish']['reviewedPages'],repairedPages=len({c['slideId'] for c in changes.values()}),reports=len(history))
     request = json.loads(data)
     trace['driver']=request.get('driver','studio')
+    trace['mode']=request.get('mode','improve')
     from .usage import usage_summary
     trace['usage']=usage_summary(store,run_id)
     trace['requestLimit']=run.get('requestLimit') or request.get('maxModelRequests',16)
@@ -160,7 +166,10 @@ def task_trace(store, root, run_id):
             file=Path(root)/'ai-runs'/run_id/'codex/tools'/name.removeprefix('codex:tool-')/'input.json'
             if not file.is_file():continue
             call=read_json(file);arguments=call.get('arguments',{});command=call['name']
-            trace['actions'].append(dict(step=name,tool=command,toolTitle=command,status='completed',
+            from .trace_flow import CODEX_TOOLS
+            info=CODEX_TOOLS.get(command,('production',command,''))
+            trace['actions'].append(dict(step=name,tool=command,toolTitle=info[1],stageId=info[0],
+                status='attention' if value.get('status')=='needs_attention' else 'completed',
                 slideId=arguments.get('slideId'),buildId=value.get('buildId'),officeReport=value.get('officeReport'),
                 quality=value.get('quality') or (value if 'checks' in value else None),
                 message=value.get('status') or ('实际页图已读取' if command=='ppt_view' else '工具结果已保存')))
@@ -168,4 +177,7 @@ def task_trace(store, root, run_id):
     trace['execution']=execution_state(store,root,run_id)
     from .trace_stages import stage_trace
     trace['stageTrace']=stage_trace(store,root,run,metadata,trace['actions'])
+    from .trace_flow import execution_flow,office_evidence
+    trace['executionFlow']=execution_flow(trace,metadata)
+    if trace['driver']=='codex':trace['visualEvidence']=office_evidence(root,run,results)
     return trace

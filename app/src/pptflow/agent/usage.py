@@ -34,14 +34,16 @@ def provider_attempt(model,role):
         yield {}
         return
     scope.check()
+    from .mutation import operation
+    binding=operation.get()
     attempt_id=uuid4().hex
     with scope.store.connection() as db:
         db.execute('BEGIN IMMEDIATE')
         used=db.execute('SELECT COUNT(*) FROM provider_attempts WHERE run_id=?',(scope.run_id,)).fetchone()[0]
         if used>=scope.limit:raise RunLimit('本轮模型请求额度已用完，进度已保存，可继续推进。')
         db.execute('INSERT INTO provider_attempts VALUES(?,?,?,?,?,?)',
-            (attempt_id,scope.run_id,model,role,'unknown',json.dumps(dict(startedAt=time.time()))))
-    record=dict(startedAt=time.time(),usage=None,cost=None)
+            (attempt_id,scope.run_id,model,role,'unknown',json.dumps(dict(startedAt=time.time(),operation=binding))))
+    record=dict(startedAt=time.time(),operation=binding,usage=None,cost=None)
     try:
         yield record
     except BaseException as exc:

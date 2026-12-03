@@ -30,13 +30,15 @@ def render_office(ctx,action):
     ctx.step('export-preview','准备网页预览',lambda:ctx.bench.preview_task(built['buildId'],ctx.metadata['config']),
         lambda r:[dest/'preview/index.html'])
     def render():
+        office_action='reused'
         try:
             report,_,_=inspect_office(dest)
         except (ValueError,OSError,KeyError,IndexError,TypeError):
             render_project(ctx.root,ctx.metadata['config'],built['buildId'])
+            office_action='rendered'
             report,_,_=inspect_office(dest)
         return dict(status='exported',buildId=built['buildId'],projectToken=built['projectToken'],
-            officeReport=str(report.relative_to(dest)))
+            officeReport=str(report.relative_to(dest)),officeAction=office_action)
     exported=ctx.step('office','PowerPoint 导出 PDF 与页图',render,lambda r:export_files(ctx.root,r))
     report_file=ctx.folder/'export/quality.json'
     def inspect():

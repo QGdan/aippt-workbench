@@ -81,14 +81,21 @@ class PptTools:
         from hashlib import sha256 as digest
         ident=str(ident)+'-'+digest(json.dumps([name,arguments],sort_keys=True).encode()).hexdigest()[:12]
         if name not in self.calls:raise ValueError('Unknown PPT tool')
-        model,_,handler=self.calls[name];value=model.model_validate(arguments)
+        model,_,handler=self.calls[name]
         stage={'ppt_context':'planning','ppt_map_data':'planning','ppt_save_design':'design',
             'ppt_patch':'refinement','ppt_view':'refinement','ppt_publish':'delivery','ppt_check':'delivery'}.get(name,'production')
         self.ctx.bench.store.update(self.ctx.root,self.ctx.job['id'],'stage.codex_tool',stage=name,
             progress=dict(stageId=stage,status='running',tool=name,driver='codex'))
         folder=self.ctx.folder/'tools'/str(ident);write_json(folder/'input.json',dict(name=name,arguments=arguments))
         mutates=name in ('ppt_map_data','ppt_patch','ppt_publish')
-        result=self.ctx.step('tool-'+str(ident),name,lambda:handler(value),mutates=mutates)
+        try:
+            value=model.model_validate(arguments)
+            result=self.ctx.step('tool-'+str(ident),name,lambda:handler(value),mutates=mutates)
+        except Exception as exc:
+            self.ctx.bench.store.update(self.ctx.root,self.ctx.job['id'],'tool.failed',
+                progress=dict(stageId=stage,status='error',tool=name,driver='codex',
+                    toolStep=self.ctx.name+':tool-'+ident,toolError=str(exc)))
+            raise
         write_json(folder/'output.json',result)
         if name=='ppt_view':
             return dict(content=[dict(type='text',text=json.dumps(result,ensure_ascii=False)),

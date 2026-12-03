@@ -96,7 +96,10 @@ class TemplateIndex:
         available=record.get('previewFile') or record.get('previewUrl')
         from .template_library import catalog
         pack=next((p for p in catalog()['templates'] if p['id']==record.get('templatePackId') and p['kind']=='design'),None) if record.get('templatePackId') else None
-        return {**record,'adapted':bool(pack),'templateTitle':pack['title'] if pack else None,'labels':json.loads(labels[0]) if labels else None,'labelModel':labels[1] if labels else None,'status':'tagged' if labels else 'pending' if available else 'preview_missing','preview':'/api/template-index/'+id+'/preview' if available else None}
+        return {**record,'adapted':bool(pack),'templateTitle':pack['title'] if pack else None,
+            'supportedDrivers':pack.get('supportedDrivers',['codex','studio']) if pack else [],
+            'templateMode':pack.get('mode') if pack else None,
+            'labels':json.loads(labels[0]) if labels else None,'labelModel':labels[1] if labels else None,'status':'tagged' if labels else 'pending' if available else 'preview_missing','preview':'/api/template-index/'+id+'/preview' if available else None}
 
     def search(self,query='',offset=0,limit=24,status='all'):
         terms=[x for x in re.split(r'[\s,，、;；]+',query.strip().lower()) if x]

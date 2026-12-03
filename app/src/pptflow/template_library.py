@@ -41,7 +41,9 @@ def catalog():
             revision=pack['revision'],categories=pack['categories'],colors=pack['theme']['colors'],
             pages=len(preview['slides']),cover=preview['slides'][0]['image'],slides=preview['slides'],
             overview=f'/template-library/{pack["id"]}/overview.png',download=f'/template-library/{pack["id"]}/template.pptx',
-            renderer=preview['renderer'],editable=True,private=pack_folder(pack['id']).parent==PRIVATE_PACKS))
+            renderer=preview['renderer'],editable=True,mode=pack.get('mode','design'),
+            supportedDrivers=['studio'] if pack.get('mode')=='native-pptx' else ['codex','studio'],
+            private=pack_folder(pack['id']).parent==PRIVATE_PACKS))
     return dict(templates=values+read_json(APP/'web/template-library/catalog.json')['templates'])
 
 
