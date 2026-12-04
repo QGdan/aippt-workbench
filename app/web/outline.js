@@ -93,7 +93,7 @@ el('compose-outline').addEventListener('click',async()=>{
   if(busy||!outlineDraft)return;if(!state.model.ready){openSettings('main');return;}
   try {
     await saveOutlineEdits();
-    const body={goal:'严格按照当前保存的大纲制作可编辑PPT。保留逐页顺序、标题、重点和讲稿，根据所选风格与已上传资料设计配色、字体层级和逐页构图，制作后自动看图精修、返修复查，再交付PPTX和预览，不重新规划内容。',mode:'create',automatic:true,workflowRef:state.workflowRef,designStyle:document.querySelector('.design-picker').hidden?'auto':el('design-style').value,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision,maxTurns:12,maxModelRequests:Math.min(128,16+outlineDraft.outline.pages.length*4)};
+    const body={goal:'严格按照当前保存的大纲和所选路线制作PPT。保留顺序、标题、事实限定和讲稿，以冻结模板规则决定对象处理。交付实际PPTX和页图；发现问题明确记录，不自动再次生成、重试或扩展范围，不重新规划内容。',mode:'create',route:el('creation-route').value,automatic:true,workflowRef:state.workflowRef,designStyle:document.querySelector('.design-picker').hidden?'auto':el('design-style').value,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision};
     body.templateId=currentTemplate();activateView('tasks');await submit('agent',JSON.stringify(body));
   }catch(error){el('outline-status').textContent=error.message;}
 });

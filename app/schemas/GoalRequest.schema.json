@@ -56,12 +56,20 @@
       "type": "string"
     },
     "driver": {
-      "default": "studio",
-      "enum": [
-        "studio",
-        "codex"
-      ],
+      "const": "codex",
+      "default": "codex",
       "title": "Driver",
+      "type": "string"
+    },
+    "route": {
+      "default": "auto",
+      "enum": [
+        "auto",
+        "template-fill",
+        "svg-native",
+        "image-slide"
+      ],
+      "title": "Route",
       "type": "string"
     },
     "mode": {
@@ -83,27 +91,6 @@
         }
       ],
       "default": null
-    },
-    "maxTurns": {
-      "default": 8,
-      "maximum": 12,
-      "minimum": 2,
-      "title": "Maxturns",
-      "type": "integer"
-    },
-    "maxModelRequests": {
-      "default": 16,
-      "maximum": 128,
-      "minimum": 1,
-      "title": "Maxmodelrequests",
-      "type": "integer"
-    },
-    "maxActiveSeconds": {
-      "default": 1800,
-      "maximum": 86400,
-      "minimum": 30,
-      "title": "Maxactiveseconds",
-      "type": "integer"
     },
     "workflowRef": {
       "anyOf": [

@@ -1,11 +1,18 @@
 """Versioned task contracts shared by direct workbench actions and the goal agent."""
 from typing import Literal
 import re
-from pydantic import Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
 from ..contracts import Model
 
 
+def _hide_legacy_limits(schema):
+    for name in ('turnLimit', 'requestLimit', 'activeLimit'):
+        schema.get('properties', {}).pop(name, None)
+
+
 class SavedTask(Model):
+    # Old snapshots retain these fields; current task contracts do not advertise them.
+    model_config = ConfigDict(json_schema_extra=_hide_legacy_limits)
     schemaVersion: Literal[1] = 1
     id: str = Field(pattern=r'^[0-9a-f]{32}$')
     action: Literal['upload','plan','patch','build','render','ai-plan','ai-revise','ai-apply','agent','outline-create','outline-chat','outline-save','editor-undo','editor-redo','slide-edit','office-import','template-analyze']
@@ -62,14 +69,6 @@ class TaskControl(Model):
     revision: int = Field(ge=1)
 
 
-class TaskExtend(Model):
-    action: Literal['extend']
-    revision: int = Field(ge=1)
-    additionalTurns: int = Field(default=8, ge=2, le=12)
-    additionalRequests: int = Field(default=16,ge=1,le=128)
-    additionalActiveSeconds: int = Field(default=1800,ge=30,le=86400)
-
-
 class TaskRebase(Model):
     revision: int = Field(ge=1)
     projectToken: str = Field(pattern=r'^[0-9a-f]{64}$')
@@ -80,11 +79,8 @@ class TaskFollowup(Model):
     projectToken: str = Field(pattern=r'^[0-9a-f]{64}$')
     instruction: str = Field(min_length=1, max_length=2500)
     mode: Literal['improve','create'] = 'improve'
-    maxTurns: int = Field(default=8, ge=2, le=12)
     output: Literal['pptx','pptx_pdf'] = 'pptx'
     visualReview: bool = False
-    maxModelRequests: int = Field(default=16,ge=1,le=128)
-    maxActiveSeconds: int = Field(default=1800,ge=30,le=86400)
 
     @field_validator('instruction')
     @classmethod

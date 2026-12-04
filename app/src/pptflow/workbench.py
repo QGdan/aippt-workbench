@@ -123,7 +123,8 @@ class Workbench(PersistentTasks):
             proposal = None
         from .editor import history_state
         from .agent.progress import execution_state
-        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow','presentation@14'),editorHistory=history_state(self.root),
+        from .agent.routes import DEFAULT_WORKFLOW,ROUTES
+        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow',DEFAULT_WORKFLOW),creationRoutes=ROUTES,editorHistory=history_state(self.root),
                     execution=execution_state(self.store,self.root,job['id']) if job else None,
                     officeSource=data.get('officeSource'),sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
                     catalog=catalog_ref, build=build, job=job, proposal=proposal,
@@ -276,6 +277,8 @@ class ModelSession:
 
 
 def serve(project, config, port, example=False, layouts=None, *, new=False, provider=None, projects_dir=None):
+    from .runtime_identity import RuntimeIdentity
+    identity = RuntimeIdentity(project, port)
     if config.get('skillRegistry'):
         from .agent.skills import register_skill_pack
         selected=register_skill_pack(config['skillRegistry'])
@@ -357,6 +360,8 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 image_match=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/images/(turn-[0-9]{2,})',path)
                 if path == "/api/state":
                     return self.respond(200, active.state())
+                if path == '/api/runtime':
+                    return self.respond(200, identity.report(active.root))
                 if path=='/api/outline':
                     from .planning.draft import outline_state
                     return self.respond(200,dict(draft=outline_state(active.root)))
@@ -383,13 +388,22 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 if skill_match:
                     from .agent.inspection import skill_detail
                     return self.respond(200,skill_detail(skill_match[1]))
-                task_match=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})(/events|/trace|/summary|/deliverables)?',path)
+                step_match=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/step',path)
+                if step_match:
+                    from .agent.inspection import step_detail
+                    step_id=parse_qs(urlsplit(self.path).query).get('id',[''])[0]
+                    return self.respond(200,step_detail(active.store,active.root,step_match[1],step_id))
+                task_match=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})(/events|/trace|/graph|/summary|/deliverables)?',path)
                 if task_match:
                     run_id=task_match[1]
                     if task_match[2] in ('/summary','/deliverables'):
                         from .agent.delivery import run_summary
                         summary=run_summary(active.store,active.root,run_id)
                         return self.respond(200,summary if task_match[2]=='/summary' else dict(deliverables=summary['deliverables'],checks=summary['checks']))
+                    if task_match[2] == '/graph':
+                        from .agent.trace_flow import execution_graph
+                        query=parse_qs(urlsplit(self.path).query);after=int(query.get('after',['0'])[0])
+                        return self.respond(200,execution_graph(active.store,active.root,run_id,after,query.get('projectToken',[None])[0]))
                     if task_match[2] == '/trace':
                         return self.respond(200,task_trace(active.store,active.root,run_id))
                     if task_match[2] == '/events':
@@ -488,8 +502,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 if control:
                     request=json.loads(data)
                     if request.get('action')=='extend':
-                        from .agent.models import TaskExtend
-                        return self.respond(202,active.resume_task(control[1],TaskExtend.model_validate(request)))
+                        raise ValueError('扩额操作已不支持；任务不再设置人工额度')
                     if request.get('action') in ('pause','cancel'):
                         from .agent.models import TaskControl
                         return self.respond(202,active.control_task(control[1],TaskControl.model_validate(request)))

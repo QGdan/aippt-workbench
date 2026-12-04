@@ -175,7 +175,7 @@ class OfficeExport(GoalFixture):
             self.submit(bench);parent=self.wait(bench)
         request=TaskFollowup(revision=parent['revision'],projectToken=sha256(self.root/'project.json'),instruction='继续完善标题')
         old=request.model_dump(mode='json')
-        for name in ('output','visualReview','maxModelRequests','maxActiveSeconds'):old.pop(name)
+        for name in ('output','visualReview'):old.pop(name)
         expected=hash_bytes(json.dumps(['followup-v1',parent['id'],old],ensure_ascii=False,sort_keys=True).encode()).hexdigest()
         with patch.object(bench,'_launch') as launch:bench.followup_task(parent['id'],request,'old-client-retry')
         launch.call_args.args[1].close()

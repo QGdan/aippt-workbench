@@ -1,7 +1,7 @@
 "use strict";
 
 let currentView = "editor", returnToGeneration = false;
-const viewNames = {editor:"文稿编辑", outline:"内容策划", tasks:"生成记录", settings:"设置"};
+const viewNames = {editor:"文稿编辑", outline:"内容策划", tasks:"运行控制中心", settings:"设置"};
 let controlInFlight = false;
 
 function retryTime(task) {

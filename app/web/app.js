@@ -13,7 +13,8 @@ const proposalRegions = new Map();
 const slide = () => state.deck.slides.find(page => page.slideId === selectedPage);
 const currentBuild = () => state.build?.current ? state.build : null;
 const currentTemplate = () => localStorage.getItem('ppt-template:'+prefix)||'auto';
-el('agent-driver').value=localStorage.getItem('ppt-agent-driver')||'codex';
+el('agent-driver').value='codex';
+localStorage.setItem('ppt-agent-driver','codex');
 el('agent-driver').addEventListener('change',()=>localStorage.setItem('ppt-agent-driver',el('agent-driver').value));
 const textValue = (object, page) => object.textFrom === "headline" ? page.headline : object.text || "";
 const objects = () => slide().elements;
@@ -26,6 +27,7 @@ function node(tag, text, className) {
 }
 
 function notice(message, kind = "", detail = null) {
+  if(state?.job?.result?.status==="request_limit" && String(message||"").includes("额度"))message="历史记录：当时因旧限制停止；当前版本不再施加该限制。";
   el("status").dataset.kind = kind;
   el("status").textContent = message;
   el("task-panel").dataset.kind = kind;
@@ -57,6 +59,7 @@ async function json(url, options) {
 
 async function refresh() {
   state = await json(prefix + "/api/state");
+  if(typeof drawTemplatePreference==='function')drawTemplatePreference();
   if (!slide()) {
     selectedPage = state.deck.slides[0].slideId;
     selectedRegion = null;
@@ -481,7 +484,7 @@ async function waitForJob() {
 
 async function submit(action, body = "{}", extra = {}) {
   if (busy) return;
-  if(action==='agent')body=JSON.stringify({driver:el('agent-driver').value,...JSON.parse(body)});
+  if(action==='agent')body=JSON.stringify({...JSON.parse(body),driver:'codex'});
   if (action==='patch') body=JSON.stringify({...JSON.parse(body),manual:true});
   busy = true;
   setWorkflow(({upload:"materials",plan:"generate","ai-plan":"generate","ai-revise":"edit",
@@ -687,9 +690,9 @@ el("test-model").addEventListener("click", () => configureModel(true));
 el("fix-model").addEventListener("click", () => openSettings(el('fix-model').dataset.modelRole==='image'?'image':'main'));
 el("recover-build").addEventListener("click", () => submit("build"));
 async function controlTask(action, task = state.job) {
-  if (!task || controlInFlight || (['resume','extend','rebase'].includes(action) && busy)) return;
+  if (!task || controlInFlight || (['resume','rebase'].includes(action) && busy)) return;
   if (action === 'resume' && retryTime(task) > Date.now()) { updateRunControls(); return; }
-  const continuing = ['resume','extend','rebase'].includes(action);
+  const continuing = ['resume','rebase'].includes(action);
   controlInFlight = true;
   if (continuing) busy = true;
   controls();

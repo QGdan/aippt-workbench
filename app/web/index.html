@@ -50,7 +50,7 @@
 <nav class="app-nav" aria-label="工作区导航">
   <a href="#editor" data-view="editor" aria-current="page">文稿编辑</a>
   <a href="#outline" data-view="outline">内容策划</a>
-  <a href="#tasks" data-view="tasks">生成记录<span id="task-nav-state" class="nav-count" hidden></span></a>
+  <a href="#tasks" data-view="tasks">运行控制中心<span id="task-nav-state" class="nav-count" hidden></span></a>
   <a href="#settings" data-view="settings">设置</a>
   <div class="project-context"><span id="flow-generate"></span><span id="flow-edit"></span><span id="flow-export"></span></div>
   <span id="flow-materials" class="sr-only"></span>
@@ -134,7 +134,7 @@
 </div>
 <section id="view-outline" class="page-view planning-page" data-page="outline" hidden>
   <div class="page-heading"><div><p class="eyebrow">从想法到演示</p><h1>一起理清这份 PPT</h1><p class="muted">上传参考资料，和 AI 讨论内容，再把大纲变成演示文稿。</p></div><div class="dialog-actions"><button id="new-outline" type="button">设置生成要求</button><button id="save-outline" type="button" disabled>保存大纲</button><label class="design-picker">制作风格<select id="design-style"><option value="auto">AI 根据内容选择</option><option value="cobalt">钴蓝 · 科技提案</option><option value="clay">陶土 · 编辑叙事</option><option value="forest">青绿 · 专业研究</option></select></label><button id="compose-outline" type="button" class="primary" disabled>生成 PPT</button></div></div>
-  <div class="outline-template"><span>制作版式 <strong id="outline-template-name">由 AI 选择</strong></span><button id="outline-template-browse" class="quiet-button" type="button">浏览模板库 →</button></div>
+  <div class="outline-template"><span>制作版式 <strong id="outline-template-name">由 AI 选择</strong></span><button id="outline-template-browse" class="quiet-button" type="button">浏览模板库 →</button><label class="route-picker">制作方式<select id="creation-route" aria-describedby="creation-route-note"><option value="auto">按所选模板匹配</option></select></label><span id="creation-route-note" class="muted">保留原版设计需选择原生模板。</span></div>
   <div class="planning-workspace">
     <section class="planning-main" aria-label="需求沟通与内容大纲">
       <div class="planning-scroll"><div id="outline-messages" class="outline-messages" role="log" aria-live="polite"></div><div id="outline-summary"></div><div id="outline-pages"><div class="planning-welcome"><span class="welcome-index">01</span><h2>先说说你想讲什么</h2><p>主题、听众、使用场景，或任何还没想清楚的想法。</p><p class="muted">右侧可添加资料；没有资料也能从主题开始。</p></div></div><button id="outline-add-page" type="button" hidden>添加一页</button></div>
@@ -148,7 +148,7 @@
   </div>
 </section>
 <section id="view-tasks" class="page-view" data-page="tasks" hidden>
-  <div class="page-heading"><div><p class="eyebrow">执行与效果</p><h1>生成记录</h1><p class="muted">从阶段找到方法，从实际页图判断效果。</p></div><a href="#editor" class="text-link">返回文稿 →</a></div>
+  <div class="page-heading"><div><p class="eyebrow">AIPPT / OPERATIONS CENTER</p><h1>运行控制中心</h1><p class="muted">追踪每个阶段、每次调用和每一项问题。</p></div><a href="#editor" class="text-link">返回文稿 →</a></div>
   <div class="tasks-layout"><section>
     <p class="record-current-label">最新任务状态</p>    <div id="task-panel" class="task-panel">
       <p id="status" role="status" aria-live="polite">正在连接本机项目…</p>
@@ -163,7 +163,16 @@
       <details id="task-history" hidden><summary>查看执行详情</summary><div id="task-events"></div></details>
     </div>
 <p id="task-empty" class="muted">还没有生成记录。点击顶部生成初稿开始制作。</p></section>
-  <section class="recent-tasks"><div class="record-library-heading"><h2>任务记录</h2><span id="record-task-count" class="muted"></span></div><div class="record-filters"><label>搜索任务<input id="record-search" type="search" placeholder="需求、任务类型或记录编号"></label><label>状态<select id="record-filter"><option value="all">全部记录</option><option value="agent">AI 制作与修改</option><option value="issues">中断与待处理</option><option value="completed">已完成</option></select></label></div><div class="record-workspace"><nav id="recent-task-list" aria-label="选择任务记录"></nav><div id="record-detail" aria-live="polite"><p class="muted">选择一条记录，查看阶段与效果。</p></div></div></section></div>
+  <section class="recent-tasks">
+    <div class="record-workspace">
+      <details class="ops-task-switcher"><summary><span>制作流程</span><strong id="record-current-label">选择制作记录</strong><span id="record-task-count" class="muted"></span></summary>
+        <div class="ops-switcher-body"><div id="record-portfolio" aria-label="最近任务概况"></div><p class="ops-switcher-note">选择制作流程；资料导入显示为对应流程的输入。</p>
+        <div class="record-filters"><label><span class="sr-only">搜索任务</span><input id="record-search" type="search" placeholder="搜索任务"></label><label><span class="sr-only">筛选任务</span><select id="record-filter"><option value="all">全部记录</option><option value="agent">AI 制作与修改</option><option value="issues">中断与待处理</option><option value="completed">已完成</option></select></label></div>
+        <label class="ops-advanced-toggle"><input id="record-include-raw" type="checkbox"> 显示导入等原始记录（高级）</label><nav id="recent-task-list" aria-label="切换制作流程"></nav></div>
+      </details>
+      <div id="record-detail" aria-live="polite"><div class="ops-empty-state"><strong>等待任务数据</strong><p>选择任务后查看执行画布与节点详情。</p></div></div>
+    </div>
+  </section></div>
 </section>
 <section id="view-settings" class="page-view settings-page" data-page="settings" hidden>
   <div class="page-heading"><div><p class="eyebrow">应用偏好与服务</p><h1>设置</h1><p class="muted">模型连接和界面外观统一在这里管理。</p></div></div>
@@ -175,7 +184,7 @@
     <button type="button" data-setting="template-index">外部模板索引</button>
     <button type="button" data-setting="design">风格与版式</button>
     <button type="button" data-setting="skills">阶段 Skill</button>
-  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>模板库</h2><p class="muted" id="template-library-count">选择适合内容的版式，查看封面与完整内页。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">让 AI 自动选择</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="design" aria-pressed="false">成套设计</button><button type="button" data-template-filter="layout" aria-pressed="false">结构版式</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><a class="template-return text-link" href="#outline">返回大纲制作 →</a><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">配色、字体层级与原生构图共同服务内容。生成后会自动看图精修和复查。</p></div><div id="design-library"></div></section><section class="settings-content" data-settings-panel="template-index" hidden>
+  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>模板库</h2><p class="muted" id="template-library-count">选择适合内容的版式，查看封面与完整内页。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">让 AI 自动选择</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="design" aria-pressed="false">成套设计</button><button type="button" data-template-filter="layout" aria-pressed="false">结构版式</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><a class="template-return text-link" href="#outline">返回大纲制作 →</a><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">配色、字体层级与原生构图共同服务内容；按所选路线制作，问题保留在实际页图与记录中。</p></div><div id="design-library"></div></section><section class="settings-content" data-settings-panel="template-index" hidden>
   <div class="settings-heading"><h2>外部模板索引</h2><p class="muted">按预览寻找合适的设计。原始PPT保留在网盘或外部目录。</p></div>
   <p id="external-template-count" class="muted"></p>
   <div class="external-template-toolbar"><label><span class="sr-only">搜索模板标签</span><input id="external-template-search" type="search" placeholder="搜索场景、风格或配色，用空格组合"></label><button id="external-template-refresh" type="button" class="secondary">刷新</button><button id="external-template-label-page" type="button" class="secondary" disabled>标注本页待处理预览</button><label class="secondary external-template-import-label">导入索引清单<input id="external-template-import" type="file" accept=".json,.jsonl" class="sr-only"></label></div>
@@ -184,7 +193,7 @@
   <details class="external-template-help"><summary>如何接入网盘中的模板？</summary><p>先通过官方网盘连接取得文件清单和所需预览，由处理节点生成JSON或JSONL索引。这里只导入索引与小预览，不导入整套PPT。尚未取得预览的条目会单独标记。</p><p>AI标注依据实际图片判断场景、风格、配色和页型；可编辑性、母版、动画和素材授权需要检查原件。索引标签不等于已适配制作。</p></details>
 </section><section id="model-dialog" class="settings-content" data-settings-panel="main">
   <div class="settings-heading"><h2>主模型</h2><p class="muted">用于生成演示文稿和修改框选区域。</p></div>
-  <label>制作驱动<select id="agent-driver"><option value="codex">Codex · PPT工具</option><option value="studio">原有智能体</option></select></label>
+  <label>制作驱动<select id="agent-driver"><option value="codex">Codex · PPT工具</option></select></label>
   <p class="muted">Codex沿用下方主模型连接，调用共用的PPT制作与检查工具。原有智能体保留。</p>
   <form id="model-connect">
     <p id="model-info" class="muted"></p>

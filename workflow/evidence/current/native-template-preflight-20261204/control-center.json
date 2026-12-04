@@ -1,0 +1,220 @@
+{
+  "date": "2026-12-04",
+  "version": "1.15.0",
+  "releaseStatus": "candidate",
+  "workflow": "presentation@16",
+  "design": "Layered operations workspace using Settings theme/accent; task sidebar, stage topology, actual tool ledger, method provenance, issue radar and exact evidence inspector",
+  "methodStates": {
+    "frozen": "saved task configuration",
+    "prepared": "exact frozen method body hash in prepared driver input",
+    "requested": "saved decision only; no invocation event",
+    "loaded": "exact method hash plus saved Codex thread.started event",
+    "invoked": "actual agent.skill event; exact step binding requires operationId"
+  },
+  "evidenceEndpoint": "GET /api/agent/runs/<id>/step?id=<encodedStepId>",
+  "browser": {
+    "status": "passed",
+    "checks": [
+      {
+        "width": 1600,
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "overflow": false
+      }
+    ],
+    "features": [
+      "stage topology",
+      "visible tool ledger",
+      "method provenance",
+      "service ledger",
+      "issue-to-step navigation",
+      "saved input/result inspector",
+      "actual page images"
+    ],
+    "appearance": [
+      {
+        "theme": "light",
+        "accent": "blue",
+        "effective": "light",
+        "background": "rgb(255, 255, 255)",
+        "text": "rgb(37, 43, 48)",
+        "code": "color(srgb 0.183686 0.313333 0.641647)",
+        "accentColor": "rgb(49, 88, 189)",
+        "buttonText": "rgb(255, 255, 255)",
+        "overflow": false
+      },
+      {
+        "theme": "light",
+        "accent": "teal",
+        "effective": "light",
+        "background": "rgb(255, 255, 255)",
+        "text": "rgb(37, 43, 48)",
+        "code": "color(srgb 0.103294 0.41302 0.381176)",
+        "accentColor": "rgb(24, 119, 108)",
+        "buttonText": "rgb(255, 255, 255)",
+        "overflow": false
+      },
+      {
+        "theme": "light",
+        "accent": "amber",
+        "effective": "light",
+        "background": "rgb(255, 255, 255)",
+        "text": "rgb(37, 43, 48)",
+        "code": "color(srgb 0.469882 0.351922 0.130353)",
+        "accentColor": "rgb(138, 100, 30)",
+        "buttonText": "rgb(255, 255, 255)",
+        "overflow": false
+      },
+      {
+        "theme": "dark",
+        "accent": "blue",
+        "effective": "dark",
+        "background": "rgb(32, 42, 37)",
+        "text": "rgb(228, 235, 231)",
+        "code": "color(srgb 0.636863 0.747922 0.96698)",
+        "accentColor": "rgb(148, 181, 250)",
+        "buttonText": "rgb(17, 33, 30)",
+        "overflow": false
+      },
+      {
+        "theme": "dark",
+        "accent": "teal",
+        "effective": "dark",
+        "background": "rgb(32, 42, 37)",
+        "text": "rgb(228, 235, 231)",
+        "code": "color(srgb 0.607922 0.812235 0.751529)",
+        "accentColor": "rgb(139, 201, 183)",
+        "buttonText": "rgb(17, 33, 30)",
+        "overflow": false
+      },
+      {
+        "theme": "dark",
+        "accent": "amber",
+        "effective": "dark",
+        "background": "rgb(32, 42, 37)",
+        "text": "rgb(228, 235, 231)",
+        "code": "color(srgb 0.849098 0.773647 0.587529)",
+        "accentColor": "rgb(214, 189, 132)",
+        "buttonText": "rgb(17, 33, 30)",
+        "overflow": false
+      },
+      {
+        "theme": "system",
+        "accent": "teal",
+        "effective": "dark",
+        "background": "rgb(32, 42, 37)",
+        "text": "rgb(228, 235, 231)",
+        "code": "color(srgb 0.607922 0.812235 0.751529)",
+        "accentColor": "rgb(139, 201, 183)",
+        "buttonText": "rgb(17, 33, 30)",
+        "overflow": false
+      },
+      {
+        "theme": "system",
+        "accent": "teal",
+        "effective": "light",
+        "background": "rgb(255, 255, 255)",
+        "text": "rgb(37, 43, 48)",
+        "code": "color(srgb 0.103294 0.41302 0.381176)",
+        "accentColor": "rgb(24, 119, 108)",
+        "buttonText": "rgb(255, 255, 255)",
+        "overflow": false
+      }
+    ],
+    "appearanceWrites": [
+      {
+        "theme": "light",
+        "accent": "blue"
+      },
+      {
+        "theme": "light",
+        "accent": "teal"
+      },
+      {
+        "theme": "light",
+        "accent": "amber"
+      },
+      {
+        "theme": "dark",
+        "accent": "blue"
+      },
+      {
+        "theme": "dark",
+        "accent": "teal"
+      },
+      {
+        "theme": "dark",
+        "accent": "amber"
+      },
+      {
+        "theme": "system",
+        "accent": "teal"
+      },
+      {
+        "theme": "light",
+        "accent": "blue",
+        "restored": true
+      }
+    ],
+    "browserErrors": [],
+    "writeRequests": [],
+    "modelTasksCreated": 0
+  },
+  "localChecks": {
+    "tests": 41,
+    "failures": 0,
+    "errors": 0,
+    "scope": "method provenance, exact/nested input isolation, direct and failed tool calls, unresolved failure/stale receipt handling, review binding, legacy and Codex compatibility; local fixtures only"
+  },
+  "modelCalls": 0,
+  "newPresentations": 0,
+  "newOfficeRenders": 0,
+  "limitations": [
+    "Old receipts without tool inputs/names remain explicitly unrecorded",
+    "Legacy events without operationId do not prove exact Skill-to-step binding",
+    "Loaded means a matching prepared method was included in a started CLI session; not proof the model followed it",
+    "Historical review findings are not necessarily resolved",
+    "Saved one-page case is local tool execution; fixtures/browser checks are not a real-model business benchmark"
+  ],
+  "artifacts": "experiments/native-template-20261204/control-center-audit/ (local only)",
+  "fixedFindings": [
+    "Settings theme/accent overridden by fixed console colors",
+    "Prepared methods and saved decisions overstated as loading/invocation",
+    "Direct legacy calls and failed Codex calls missing from ledger",
+    "Parent input misrepresented as independent child input",
+    "Task completion incorrectly implying tool completion or resolving failures",
+    "Restarted operation showing older result as current completion",
+    "Stage review findings absent from issue radar",
+    "New legacy calls lacked exact validated input and tool timing"
+  ],
+  "mainWorkbench": {
+    "date": "2026-12-04",
+    "port": 8080,
+    "status": "restarted_and_verified",
+    "project": "workbench",
+    "workflow": "presentation@16",
+    "currentCodeLoaded": true,
+    "appearancePreserved": {
+      "theme": "light",
+      "accent": "blue"
+    },
+    "savedTasks": 13,
+    "activeRuns": 0,
+    "browser": {
+      "status": "passed",
+      "ledgerRows": 8,
+      "exactReceipt": true,
+      "browserErrors": [],
+      "businessWrites": []
+    },
+    "modelConnectionReady": false,
+    "note": "In-memory model connections were cleared by the authorized restart; re-save them in Settings. No credential files read.",
+    "modelCalls": 0
+  }
+}

@@ -35,7 +35,16 @@
       {
         "sourceSlide": 1,
         "role": "封面",
-        "replaceableShapeIds": []
+        "replaceableShapeIds": [],
+        "titleGuide": "49（宽355pt）填写完整业务标题；11（宽165pt）只填适合的短标签或清空。52作者日期、53样例logo、47英文、50来源说明默认清空；审核证据放备注。",
+        "textRoles": {
+          "11": "short-label",
+          "49": "title",
+          "52": "sample-author-date",
+          "53": "sample-logo",
+          "47": "sample-english",
+          "50": "sample-source"
+        }
       },
       {
         "sourceSlide": 7,
@@ -67,9 +76,19 @@
             "shapeId": 7,
             "widthPt": 760,
             "name": "headline"
+          },
+          {
+            "shapeId": 84,
+            "widthPt": 125,
+            "name": "metricValue"
           }
         ],
-        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。 指标84原宽92.51pt、高48.47pt，完整数值和单位须安排在扩宽后的真实空间，协调相邻85/86，避免重叠；必要时替换声明的内容对象。",
+        "textRoles": {
+          "84": "metric-value",
+          "85": "body",
+          "86": "metric-label"
+        }
       },
       {
         "sourceSlide": 12,
@@ -94,8 +113,14 @@
       },
       {
         "sourceSlide": 18,
-        "role": "六角色异常回路：保留六角色框，替换中心平板照片内容",
+        "role": "六角色复杂关系：替换原六角色样例组合和中心内容，保留标题背景组10、母版与装饰，使用全宽内容区",
         "replaceableShapeIds": [
+          69,
+          71,
+          70,
+          51,
+          52,
+          53,
           66
         ],
         "contentBox": [
@@ -111,20 +136,21 @@
             "name": "headline"
           }
         ],
-        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。 将完整流程及回路分配到全宽内容区，而非挤在中心。"
       },
       {
         "sourceSlide": 24,
-        "role": "预算原生表格：保留右侧工程照片，替换左下内容卡",
+        "role": "预算原生表格：替换左侧样例正文组和内容卡，保护照片9、装饰28与母版",
         "replaceableShapeIds": [
+          25,
           33,
           34
         ],
         "contentBox": [
           87,
-          310,
+          220,
           700,
-          324
+          414
         ],
         "textBoxOverrides": [
           {
@@ -133,7 +159,7 @@
             "name": "headline"
           }
         ],
-        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。"
+        "titleGuide": "shape7填写完整原大纲标题，shape8清空；宿主仅扩宽原文字框以容纳标题，不改原栏背景。 联合分配说明与预算表区域，避免文字覆盖表格。 内容区从SVG y=220开始，避开保留的横线28（约y=211至217）和右侧照片9；上方安排职责说明，下方安排预算表。"
       },
       {
         "sourceSlide": 23,

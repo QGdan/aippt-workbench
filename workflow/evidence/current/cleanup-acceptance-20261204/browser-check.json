@@ -1,0 +1,146 @@
+{
+  "status": "passed",
+  "entry": "http://127.0.0.1:8080/p/6504ad5a12234498a59da60a73786f1b",
+  "acceptance": "main_workbench",
+  "runId": "37dc2269d3294e6998f23c55a6753c39",
+  "counts": {
+    "source": 2,
+    "outline": 1,
+    "skill": 4,
+    "check": 0,
+    "operation": 33
+  },
+  "relationships": {
+    "explicit_skill": 11,
+    "parent_call": 11
+  },
+  "geometry": {
+    "visibleNodes": 44,
+    "overlaps": 0,
+    "pathCount": 84,
+    "invalidPaths": 0
+  },
+  "viewport": [
+    {
+      "width": 1600,
+      "overflow": false,
+      "detail": {
+        "scrollWidth": 1600,
+        "innerWidth": 1600,
+        "offenders": []
+      },
+      "inspectorVisible": true
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "detail": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "offenders": [
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "ops-call-head",
+            "right": 559,
+            "width": 535
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "",
+            "right": 490,
+            "width": 94
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ops-call-row",
+            "right": 559,
+            "width": 535
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "ops-call-state",
+            "right": 490,
+            "width": 94
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "record-badge",
+            "right": 490,
+            "width": 94
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ops-call-row",
+            "right": 559,
+            "width": 535
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "ops-call-state",
+            "right": 490,
+            "width": 94
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "record-badge",
+            "right": 490,
+            "width": 94
+          },
+          {
+            "tag": "SMALL",
+            "id": "",
+            "cls": "",
+            "right": 490,
+            "width": 94
+          },
+          {
+            "tag": "BUTTON",
+            "id": "",
+            "cls": "ops-call-row",
+            "right": 559,
+            "width": 535
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "ops-call-state",
+            "right": 490,
+            "width": 94
+          },
+          {
+            "tag": "SPAN",
+            "id": "",
+            "cls": "record-badge",
+            "right": 490,
+            "width": 94
+          }
+        ]
+      },
+      "inspectorVisible": true
+    }
+  ],
+  "coverage": {
+    "sourceNodes": "matched saved graph",
+    "outlineNodes": "matched saved graph",
+    "explicitSkill": "matched saved graph",
+    "parentCalls": "matched saved graph",
+    "exactSavedInputOutput": "verified",
+    "missingOutput": "verified as 未记录",
+    "checkNode": "not present in selected task",
+    "skillRefs": "matched saved methods",
+    "ledger": "opened and matched saved steps"
+  },
+  "browserErrors": [],
+  "writeRequests": [],
+  "externalRequests": [],
+  "modelCalls": 0,
+  "officeCalls": 0
+}

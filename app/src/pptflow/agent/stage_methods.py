@@ -1,9 +1,10 @@
 """Select only relevant methods from a replaceable workflow, then freeze them."""
 from .skills import load_bundle
 from ..runtime import APP,sha256
+from .routes import DEFAULT_WORKFLOW
 
 
-def method_context(stage,workflow='presentation@14'):
+def method_context(stage,workflow=DEFAULT_WORKFLOW):
     bundle=load_bundle(workflow)
     if bundle.workflow.productionProfile=='ppt-master':
         stage={'intake':'planning','outline':'planning','outline-refine':'planning','draft':'production','visual':'production','refine':'refinement','polish':'refinement','review':'refinement','check':'refinement','deliver':'delivery','office':'delivery'}.get(stage,stage)

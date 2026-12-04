@@ -32,6 +32,7 @@ Python 服务与 CLI：资料导入、规划、Agent 调度、PPT 制作、Offic
 | [office_bridge.py](office_bridge.py) | Import editable objects while retaining the original PPTX as the export authority. |
 | [preview.py](preview.py) | Build an offline browser preview from a frozen, hash-checked build. |
 | [runtime.py](runtime.py) | Resolve external tools through one configuration, without starting Office. |
+| [runtime_identity.py](runtime_identity.py) | Read-only startup/source identity; never include provider settings or credentials. |
 | [settings.py](settings.py) | Non-secret application preferences and a separate image-provider session. |
 | [template_index.py](template_index.py) | External template references: small previews and annotations, never whole PPT libraries. |
 | [template_inventory.py](template_inventory.py) | Pair preview images with PPT references without opening any PPT bytes. |

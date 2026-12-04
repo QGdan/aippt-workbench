@@ -32,14 +32,14 @@ def execution_state(store,root,run_id):
     for index,event in enumerate(stage_events):
         if not event.get('skills') and event['stageId'] in stages:
             event['skills']=[dict(ref=ref,title=skill_names.get(ref,ref)) for ref in stages[event['stageId']]['skills']]
-        if event.get('status')=='running' and (index<len(stage_events)-1 or run['status']=='completed'):event['status']='completed'
+        if event.get('status')=='running' and (index<len(stage_events)-1 or run['status']!='running'):event['status']='unknown'
     if stage_events and run['status'] in ('failed','interrupted','paused','waiting_credentials','waiting_environment'):
         stage_events[-1]['status']='error' if run['status']=='failed' else run['status']
     for name,decision in results.items():
         if not name.endswith(':decision'):continue
         action=decision.get('action',{});observed=results.get(name.removesuffix(':decision')+':observation')
         if action.get('tool')!='invoke_skill' or not observed:continue
-        event=next((e for e in reversed(stage_events) if e.get('stageId')==action['stageId'] and e.get('tool')==action['action']['tool']),None)
+        event=next((e for e in reversed(stage_events) if e.get('operationId') and e.get('operationId')==name.removesuffix(':decision')),None)
         if event:
             event['status']='error' if observed.get('status') in ('blocked','tool_error') else 'completed'
             event['message']=observed.get('message') or {'planned':'整稿页面已保存','generated':'PPTX与网页预览已生成','revised':'指定页面修改已保存','exported':'Office导出已完成'}.get(observed.get('status'),'工具结果已保存')
@@ -49,17 +49,18 @@ def execution_state(store,root,run_id):
         latest=max(paths,key=lambda p:p.stat().st_mtime)
         try:stream=read_json(latest);stream['ageSeconds']=max(0,time.time()-stream.get('updatedAt',time.time()))
         except (OSError,ValueError):pass
-    current=run.get('progress') or (dict(stageId=methods['stageId'],skills=[dict(ref=s['ref'],title=s['title']) for s in methods['skills']],status=run['status']) if methods else None)
+    current=run.get('progress') or (dict(stageId=methods['stageId'],skills=[dict(ref=s['ref'],title=s['title']) for s in methods['skills']],status='running' if run['status']=='running' else 'unknown') if methods else None)
     if current and not current.get('skills') and current.get('stageId') in stages:
         current={**current,'skills':[dict(ref=ref,title=skill_names.get(ref,ref)) for ref in stages[current['stageId']]['skills']]}
-    if current and run['status']=='completed':current={**current,'status':'completed'}
+    if current and run['status']!='running' and current.get('status')=='running':current={**current,'status':'unknown'}
     if methods and not stage_events:stage_events.append(dict(**current,message=methods['goal']))
     expected=len((metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[]))
     if run['action']=='agent' and json.loads(data).get('mode','improve')=='improve':expected=0
-    retryable=run['status'] in ('failed','interrupted','paused','waiting_credentials','waiting_environment')
+    frozen=run['action']=='agent' and json.loads(data).get('driver','studio')!='codex'
+    retryable=not frozen and run['status'] in ('failed','interrupted','paused','waiting_credentials','waiting_environment')
     latest_stages={s['stageId']:s for s in stage_events}
     order={name:index for index,name in enumerate(('planning','intake','outline','outline-refine','design','production','draft','refinement','polish','repair','review','delivery','deliver','office','template-index'))}
     ordered_stages=sorted(latest_stages.values(),key=lambda s:order.get(s['stageId'],len(order)))
     return dict(runId=run_id,status=run['status'],stage=run['stage'],current=current,completedSteps=len(rows),
-        cachedPages=len(pages),pageCount=expected,pages=sorted(pages.values(),key=lambda p:p['index']),stream=stream,stages=ordered_stages,canResume=retryable,
+        cachedPages=len(pages),pageCount=expected,pages=sorted(pages.values(),key=lambda p:p['index']),stream=stream,stages=ordered_stages,canResume=retryable,readOnly=frozen,readOnlyReason='原生 Agent 驱动已冻结，历史任务仅供查看' if frozen else None,
         cacheMessage=f'已缓存 {len(pages)}/{expected} 页，完成的页面不会重新请求模型' if expected else f'已保存 {len(rows)} 个执行步骤')

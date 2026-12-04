@@ -244,4 +244,15 @@ def execute(ctx, action):
     if tool is None:
         raise ValueError('未注册的制作工具：' + action.tool)
     action = tool.parameters.model_validate(action.model_dump(mode='json'))
-    return tool.handler(ctx, action)
+    from time import monotonic
+    from .store import now
+    write_json(ctx.folder/'tool-call.json',dict(tool=action.tool,arguments=action.model_dump(mode='json')))
+    started=now();clock=monotonic()
+    ctx.bench.store.update(ctx.root,ctx.job['id'],'tool.started',progress=dict(operationId=ctx.name,tool=action.tool,startedAt=started))
+    failed=False
+    try:return tool.handler(ctx, action)
+    except Exception:
+        failed=True;raise
+    finally:
+        ctx.bench.store.update(ctx.root,ctx.job['id'],'tool.returned',progress=dict(operationId=ctx.name,tool=action.tool,
+            startedAt=started,finishedAt=now(),seconds=round(monotonic()-clock,3),raised=failed))

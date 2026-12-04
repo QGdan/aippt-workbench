@@ -26,13 +26,6 @@
       "title": "Mode",
       "type": "string"
     },
-    "maxTurns": {
-      "default": 8,
-      "maximum": 12,
-      "minimum": 2,
-      "title": "Maxturns",
-      "type": "integer"
-    },
     "output": {
       "default": "pptx",
       "enum": [
@@ -46,20 +39,6 @@
       "default": false,
       "title": "Visualreview",
       "type": "boolean"
-    },
-    "maxModelRequests": {
-      "default": 16,
-      "maximum": 128,
-      "minimum": 1,
-      "title": "Maxmodelrequests",
-      "type": "integer"
-    },
-    "maxActiveSeconds": {
-      "default": 1800,
-      "maximum": 86400,
-      "minimum": 30,
-      "title": "Maxactiveseconds",
-      "type": "integer"
     }
   },
   "required": [

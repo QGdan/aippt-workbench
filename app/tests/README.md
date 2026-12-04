@@ -17,7 +17,7 @@
 | [test_agent_delivery.py](test_agent_delivery.py) | Focused checks for the final workbench execution and delivery boundaries. |
 | [test_agent_dialog.py](test_agent_dialog.py) | Answers continue the original task with immutable inputs and existing publication receipts. |
 | [test_agent_execution.py](test_agent_execution.py) | Exercise publication, process interruption and durable workbench recovery. |
-| [test_agent_extension.py](test_agent_extension.py) | Action-budget continuation replays saved work and admits only new decisions. |
+| [test_agent_extension.py](test_agent_extension.py) | Deterministic regression for unbounded task progress and frozen requests. |
 | [test_agent_followups.py](test_agent_followups.py) | Completed runs become immutable parents of fresh, version-checked editing rounds. |
 | [test_agent_goal.py](test_agent_goal.py) | Goal decisions use real revisions/compilation and durable model receipts. |
 | [test_agent_images.py](test_agent_images.py) | Separate image credentials, scoped placement and no-duplicate image recovery. |
@@ -27,7 +27,9 @@
 | [test_audit_text.py](test_audit_text.py) | 实现：NativeText |
 | [test_canvas_editing.py](test_canvas_editing.py) | Manual canvas operations stay editable in the actual exported PPTX. |
 | [test_codex_ppt.py](test_codex_ppt.py) | Targeted transport/scope tests; real model validation is a separate workbench run. |
+| [test_codex_skill_invoke.py](test_codex_skill_invoke.py) | 实现：SchemaAndSkill |
 | [test_edit_targets.py](test_edit_targets.py) | Office-import object IDs differ from actual nested PowerPoint shape names. |
+| [test_frozen_native.py](test_frozen_native.py) | 实现：FrozenNativeTests |
 | [test_ingest.py](test_ingest.py) | Source linkage, extraction boundaries and failed-import preservation. |
 | [test_layouts.py](test_layouts.py) | Template replacement failures and browser input fidelity. |
 | [test_m1.py](test_m1.py) | Concrete contract failures, immutable builds, native data, and connector geometry. |
@@ -41,6 +43,8 @@
 | [test_pptx_import.py](test_pptx_import.py) | Mixed builds exercise ID collisions, pinned conversions, placement and media relations. |
 | [test_prompt_prefix.py](test_prompt_prefix.py) | Message-prefix stability, multimodal placement and frozen request compatibility. |
 | [test_revision.py](test_revision.py) | Object changes, shared data dependencies and atomic validation before publication. |
+| [test_routes.py](test_routes.py) | Route selection fails before paid work and preserves frozen template authority. |
+| [test_runtime_identity.py](test_runtime_identity.py) | Startup fingerprints detect changed/new/deleted source without exposing settings. |
 | [test_scoped_polish.py](test_scoped_polish.py) | Scope and recovery checks use model fixtures, not visual acceptance claims. |
 | [test_simple_workbench.py](test_simple_workbench.py) | The public flow generates autonomously and applies one selected-region edit. |
 | [test_source_reading.py](test_source_reading.py) | Long-source coverage, reusable readings and canonical production-stage events. |
@@ -52,6 +56,7 @@
 | [test_template_adaptation.py](test_template_adaptation.py) | Native grafting must preserve artwork, editable data and independent pages. |
 | [test_template_index.py](test_template_index.py) | Preview deduplication, incremental imports and resumable visual labels. |
 | [test_template_packs.py](test_template_packs.py) | Read the actual published PPTX files and exercise the frozen resource boundary. |
+| [test_trace_details.py](test_trace_details.py) | Read-only method provenance and operation evidence for the control center. |
 | [test_trace_stages.py](test_trace_stages.py) | 实现：Store、StageTrace |
 | [test_upstream_studio.py](test_upstream_studio.py) | Native export integration and source preservation; no model-quality claims. |
 | [test_visual_studio.py](test_visual_studio.py) | Targeted fault injection, not a claim about model visual quality. |

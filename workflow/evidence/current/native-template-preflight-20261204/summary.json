@@ -1,0 +1,78 @@
+{
+  "date": "2026-12-04",
+  "productVersion": "1.15.0",
+  "releaseStatus": "candidate",
+  "workflow": "presentation@16",
+  "changes": [
+    "route selection independent from driver",
+    "frozen template rule provenance",
+    "scoped method loading",
+    "native rich-text preservation",
+    "receipt-based execution console"
+  ],
+  "validation": {
+    "kind": "local deterministic; not real-model generation",
+    "pageCount": 1,
+    "sourceSlide": 7,
+    "modelCalls": 0,
+    "sourceSha256": "aff4331efa9039e1e18de1d643c141848aa02cd678b8d46d87d63bce6dbad982",
+    "noOpBytesIdentical": true,
+    "changedParts": [
+      "ppt/slides/slide1.xml"
+    ],
+    "richTextAndDesignStructurePreserved": true,
+    "originalObjectsChecked": 5,
+    "originalSharedResourcesByteIdentical": 30,
+    "pixelFidelity": {
+      "status": "unchanged_outside_edit_regions",
+      "outsideChangedPixels": 0,
+      "excludedTextFrames": 4,
+      "width": 1600,
+      "height": 900,
+      "note": "仅排除本次文字框及2px绘制边缘；像素比较不替代视觉判断。"
+    },
+    "officeRenderer": "Microsoft PowerPoint COM",
+    "editProbes": [
+      {
+        "kind": "text",
+        "passed": true
+      },
+      {
+        "kind": "image",
+        "passed": true
+      }
+    ],
+    "quality": "passed"
+  },
+  "localChecks": {
+    "tests": 43,
+    "failures": 0,
+    "errors": 0,
+    "kind": "local unit/fixture checks; not real-model verification"
+  },
+  "browser": {
+    "status": "passed",
+    "checks": [
+      {
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "overflow": false
+      }
+    ],
+    "browserErrors": [],
+    "writeRequests": [],
+    "modelTasksCreated": 0,
+    "startupNote": "Final browser check was started after the owned preview server was confirmed ready; initial immediate navigation after restart found the port not yet listening. No business task or model retry."
+  },
+  "issueResolved": "Own PowerPoint process still exiting caused a transient busy result. Wait only for that owned process after Quit; never kill user sessions. Same page completed after the local fix; original failure retained.",
+  "limitations": [
+    "native chart data replacement not validated",
+    "image generation/conversion route unavailable",
+    "no real-model first-draft quality or full-deck validation",
+    "source candidate not packaged or released"
+  ],
+  "localArtifacts": "experiments/native-template-20261204 (excluded from source distribution)"
+}

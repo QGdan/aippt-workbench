@@ -187,6 +187,7 @@ class Chart(Positioned):
     type: Literal["chart"]
     chartType: Literal["bar", "line"]
     dataRef: Id
+    showValues: bool | None = Field(default=None, strict=True, exclude_if=lambda value:value is None)
     editability: Literal["data"] = "data"
 
 class Shape(Positioned):
@@ -410,7 +411,7 @@ def export_schemas():
     from ..providers.tasks import MaterialDigest
     from ..planning.draft_models import DraftPage,DraftContent,OutlineResponse,OutlineGenerateRequest,OutlineChatRequest,OutlineSaveRequest,OutlineSnapshot
     from ..pipeline.models import PipelineInput
-    from ..agent.models import SavedTask, SavedTaskEvent, TaskReply, TaskControl, TaskFollowup, TaskExtend,TaskRebase
+    from ..agent.models import SavedTask, SavedTaskEvent, TaskReply, TaskControl, TaskFollowup, TaskRebase
     from ..agent.memory import MemoryItem,ProjectMemory
     from ..agent.vision import VisualIssue,VisualOpinion
     from ..agent.capabilities import CapabilityTest
@@ -427,7 +428,7 @@ def export_schemas():
                 AssetManifest, BuildManifest, RevisionPatch, OfficeSource, Project, LayoutCatalog, LayoutContent, PdfSelection, DataSelections,
                 PlanningInput, Outline, AssetPlan, ProviderConfig, MaterialDigest, PipelineInput, SavedTask, SavedTaskEvent, Appearance, ImageModelConfig, GoalRequest, Decision,
                 SkillSpec, WorkflowStage, WorkflowSpec, SkillBundle, SkillInvocation, SkillDecision, TaskReply, TaskControl,
-                TaskFollowup, TaskExtend, TaskRebase,MemoryItem,ProjectMemory,VisualIssue,VisualOpinion,CapabilityTest,VisualDecision,VisualSkillInvocation,VisualSkillDecision,ConversationAnswer, ConversationRound, ConversationContext,
+                TaskFollowup, TaskRebase,MemoryItem,ProjectMemory,VisualIssue,VisualOpinion,CapabilityTest,VisualDecision,VisualSkillInvocation,VisualSkillDecision,ConversationAnswer, ConversationRound, ConversationContext,
                 InspectionDecision, InspectionSkillInvocation, InspectionSkillDecision, QualityIssue, QualityCheck, QualityReport,
                 ExportDecision, ExportSkillInvocation, ExportSkillDecision,ImageDecision,ImageSkillInvocation,ImageSkillDecision,
                 ConversationDecision,ConversationSkillInvocation,ConversationSkillDecision,DiagnosticRequest,TemplateLabels,ReadingNotes,CondensedNotes,DraftPage,DraftContent,OutlineResponse,OutlineGenerateRequest,OutlineChatRequest,OutlineSaveRequest,OutlineSnapshot):

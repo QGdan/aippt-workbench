@@ -2,6 +2,10 @@
 
 当前使用本地私有包 `blue-gold-sail`。全库扫描和标注仍暂停。源码仅保存适配清单，不包含外部模板的PPTX、预览、下载引用或账号数据。
 
+`presentation@16`把路线与驱动分开；原生模板任务冻结模板规则来源，只提供模板填页工具。样例与保护对象角色来自包清单，不按 logo、日期等词语猜测删除。新版文字填充保留未改段落与混排 run；无变更直接复用原字节。含字段或软换行的复杂文字变更需明确槽位后处理，不静默压平。
+
+2026-12-04仅对同一原版第7页做本地换标题/正文、设计结构比较、实际导图及独立文字/图片编辑保存，模型调用为零。原生图表换数据、完整页型能力与任意外部模板仍未验证。可复用 `workflow/check-native-template-fidelity.py --local-page`，不再创建八页压测。
+
 原版保持以实际PPTX为依据：复用固定版本PPT-master的 `clone_presentation_slides` 选择或复用页面，保留原母版、布局、渐变、照片和未声明替换的原生图形。已有 `fill_slide` 修改原文字；图表、表格和复杂关系图继续复用现有SVG到DrawingML及数据物化实现。新增的代码只负责把这些原生对象及依赖装入原版的内容区。
 
 | 工具 | 行为 |
@@ -38,13 +42,11 @@ flowchart LR
 python -B -X utf8 workflow/publish-original-template.py --source <原版PPTX> --render <实际Office导出目录> --id blue-gold-sail --title "蓝金扬帆 · 原版内容适配" --revision 1 --profile workflow/template-profiles/blue-gold-sail.json
 ```
 
-复用原八页实测入口，业务脚本只调用工作台API，不读取密钥：
+后续只做单页最小验证。以下命令默认预览，不消耗模型额度；用户明确授权后才加 --run：
 
 ```powershell
-python -B -X utf8 workflow/check-codex-ppt-live.py --directory <本轮目录> --template blue-gold-sail --goal-file <本轮制作要求.txt>
+python -B -X utf8 workflow/check-codex-ppt-live.py --directory <单页目录> --slide P03 --template blue-gold-sail --goal-file <单页制作要求.txt>
 python -B -X utf8 workflow/check-codex-ppt-live.py --directory <本轮目录> --phase refine --goal-file <改稿要求.txt> --review-slides P03
-python -B -X utf8 workflow/collect-business-demo.py --directory <本轮目录>
-python -B -X utf8 workflow/check-business-editability.py --directory <本轮目录>
 python -B -X utf8 workflow/check-native-template-fidelity.py --directory <本轮目录> --source <原版PPTX> --profile workflow/template-profiles/blue-gold-sail.json --output <保持性证据.json>
 ```
 

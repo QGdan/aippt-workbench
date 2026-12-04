@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-upstream-author",
+  "revision": 6,
+  "title": "按路线制作",
+  "description": "用当前路线工具落实内容与对象，保持事实和设计。",
+  "tools": [
+    "create_deck",
+    "generate_image",
+    "read_slide",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_map_data",
+    "ppt_write_page",
+    "ppt_fill_template_page",
+    "ppt_generate_image"
+  ]
+}

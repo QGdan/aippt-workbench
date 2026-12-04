@@ -1,3 +1,5 @@
+> 本文的原生 Agent 决策循环为历史实现，已冻结；当前新任务使用本地 Codex，参见[冻结说明](../../frozen/native-agent-1.16.0/README.md)。
+
 > 历史与兼容接口记录。当前产品流程和范围以 [交付说明](../../交付说明.md) 及 [技术文档](../../AIPPT智能体技术实现文档.md) 为准。以下旧界面或人工审核步骤不作为当前使用要求。
 
 历史源码与已提交报告可查 [Git 历史](../../archive/HISTORY.md)；旧本地测试二进制已清理，本页历史路径不作为恢复或操作入口。
@@ -10,7 +12,7 @@
 
 「任务 → 交给智能体」接受自然语言目标，默认完善现有文稿，也可明确选择重新制作整稿。「AI 生成」提交主题与受众后，使用同一主循环制作初稿。无需逐步确认；框选改稿仍可使用原有的建议预览与应用入口。
 
-`POST /api/agent` 接受 `GoalRequest`：`goal`（1–2500 字）、`mode`（`improve` / `create`）、可选 `brief`、`maxTurns`（默认 8，范围 2–12）、`maxModelRequests`（默认16）、`maxActiveSeconds`（默认1800）、`visualReview`（默认false）、`workflowRef` 和 `output`（默认 pptx，可选 pptx_pdf）。提交仍需工作台请求头、当前项目 token 与请求 ID。新任务固定 toolsetVersion: 6，默认使用 `VisualDecision`；显式选择已注册工作流时，使用 `VisualSkillDecision` 经 skill 调用工具。旧任务继续使用原 v1–v5 决策类型与提示。两者都采用带辨别字段的 Pydantic 联合类型，拒绝额外字段和未注册工具。
+`POST /api/agent` 接受 `GoalRequest`：`goal`（1–2500 字）、`mode`（`improve` / `create`）、可选 `brief`、`visualReview`（默认false）、`workflowRef` 和 `output`（默认 pptx，可选 pptx_pdf）。提交仍需工作台请求头、当前项目 token 与请求 ID。新任务固定 toolsetVersion: 6，默认使用 `VisualDecision`；显式选择已注册工作流时，使用 `VisualSkillDecision` 经 skill 调用工具。旧任务继续使用原 v1–v5 决策类型与提示。两者都采用带辨别字段的 Pydantic 联合类型，拒绝额外字段和未注册工具。
 
 Skill 驱动的接口、方法包和冻结快照已预留，当前参考工作流为 `presentation@6`。任务页支持选择工作流、预览可用技能与查看实际执行轨迹，默认仍按目标执行。后续驱动 Agent 可通过 `DecisionDriver` 替换决策实现，详见 [Skill 接入文档](skill-driven-agent.md)。
 
@@ -34,7 +36,7 @@ Skill 驱动的接口、方法包和冻结快照已预留，当前参考工作�
 
 每轮上下文、模型决策、候选、发布及观察结果分别保存，路径为 `ai-runs/<id>/turn-NN/`。恢复复用已保存结果，已发布修订不会重复应用。完成时校验构建与当前项目 token 一致；观察记录保存 PPTX 和预览摘要，文件变化会触发冲突。编译、范围和内容校验错误可以作为下一轮观察；凭据、项目冲突和结果未知的模型请求沿用原有恢复语义。
 
-默认首轮最多 8 次行动；每次一次决策，制作、改稿或生图工具最多另调用一次对应模型，因此首轮最多 16 个逻辑模型请求，HTTP 重试仍受主模型 `maxAttempts` 限制。该限制不是费用或 token 预算。达到上限会保留产物并标记需要处理，不伪报完成；用户可点击「继续推进」在同一任务增加 8 次行动，后续请求按累计额度继续，已有模型结果与修订复用。`ask_user` 支持原任务内补充与续接，回答和暂停不重置额度；完成后的新要求通过 [关联修改轮次](task-followups.md) 新建任务，默认 8 次行动；前轮历史预览与按需找回已接通，见 [历史说明](conversation-history.md)；带来源记忆、真实页图视觉意见、人工改稿接续及请求账本已完成，见 [1.0 交付实现](../../交付说明.md)。
+任务不设人工行动轮数、请求数或累计活跃时间上限；持续推进到完成、需要用户输入、取消或真实错误。暂停和恢复保留已完成步骤；历史额度停止记录保持原样，不自动续跑。
 
 任务在 `waiting_input` 时结束执行线程，任务详情可填写「补充并继续」。回答与 running 状态在同一事务中保存，恢复沿用原工作流并复用已完成步骤；完整接口、去重与人工修改边界见 [补充与续接说明](task-dialog.md)。
 
@@ -69,7 +71,7 @@ Skill 驱动的接口、方法包和冻结快照已预留，当前参考工作�
 | [agent/mutation.py](../src/pptflow/agent/mutation.py) | OS 锁、提交意图和文件对账 |
 | [agent/workbench.py](../src/pptflow/agent/workbench.py) | 现有网页动作的持久化执行与恢复 |
 | [agent/goal.py](../src/pptflow/agent/goal.py) | GoalRequest、Decision、目标循环与 skill 路由 |
-| [agent/drivers.py](../src/pptflow/agent/drivers.py) | 可替换的决策驱动接口与默认模型适配器 |
+| [冻结的原生驱动](../../frozen/native-agent-1.16.0/README.md) | 历史决策循环和模型适配器，仅供未来恢复参考 |
 | [agent/skills.py](../src/pptflow/agent/skills.py) | 工作流、skill 契约、注册加载与范围解析 |
 | [agent/tools.py](../src/pptflow/agent/tools.py) | 普通模式与 skill 模式共用的工具注册及执行 |
 | [agent/conversation.py](../src/pptflow/agent/conversation.py) | 后续轮次冻结的用户要求、问答与公开摘要 |
@@ -85,7 +87,7 @@ Skill 驱动的接口、方法包和冻结快照已预留，当前参考工作�
 
 运行配置可设置 `agentStateDir`，相对配置文件解析；缺省使用项目根 `.aippt/`。同一运行数据目录只启动一个工作台服务。
 
-人工修改后的关联接续、实际请求预算、带来源记忆与视觉意见见 [交付版实现](../../交付说明.md)。
+人工修改后的关联接续、实际请求用量、带来源记忆与视觉意见见 [交付版实现](../../交付说明.md)。
 
 ## 当前接口
 
@@ -96,7 +98,7 @@ Skill 驱动的接口、方法包和冻结快照已预留，当前参考工作�
 | `GET /api/agent/workflows` | 已注册工作流、技能与工具摘要 |
 | `GET /api/agent/runs/<id>/trace` | 当前项目中该任务的冻结工作流和实际技能/工具记录 |
 | `GET /api/agent/runs/<id>/events?after=N` | 序号之后的事件，每次最多一百条 |
-| `POST /api/agent/runs/<id>/control` | `resume`、`reply`、`pause`、`cancel`、`extend`；支持精确恢复、回答、停止和原任务增加行动额度 |
+| `POST /api/agent/runs/<id>/control` | `resume`、`reply`、`pause`、`cancel`；支持精确恢复、回答和停止 |
 | `POST /api/agent/runs/<id>/followups` | 已完成 Agent 任务的新要求，创建关联轮次；TaskFollowup |
 | 原有 POST 操作 | 保持上传、规划、改稿、构建、导图等入口；支持 `X-Request-ID` |
 | `GET /api/settings` | 外观及主模型、生图模型的非敏感状态 |

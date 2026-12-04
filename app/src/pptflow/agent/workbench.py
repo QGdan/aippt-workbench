@@ -26,6 +26,14 @@ STAGES['office-import']='导入PowerPoint/WPS修改稿'
 STAGES['template-analyze']='标注外部模板预览'
 
 
+FROZEN_DRIVER_MESSAGE = '原生Agent驱动已冻结，请新建本地 Codex 任务'
+
+
+def require_active_driver(data):
+    if json.loads(data).get('driver', 'studio') != 'codex':
+        raise ValueError(FROZEN_DRIVER_MESSAGE)
+
+
 class PersistentTasks:
     def init_tasks(self, directory=None):
         self.store = TaskStore(directory)
@@ -49,7 +57,15 @@ class PersistentTasks:
             raise ValueError("不支持的任务")
         if action == 'agent':
             from .goal import GoalRequest
-            request = GoalRequest.model_validate_json(data)
+            raw_request = json.loads(data)
+            if raw_request.get('driver', 'codex') == 'studio':
+                raise ValueError(FROZEN_DRIVER_MESSAGE)
+            request = GoalRequest.model_validate(raw_request)
+            if not request.workflowRef:
+                from .routes import DEFAULT_WORKFLOW
+                request=request.model_copy(update={'workflowRef':DEFAULT_WORKFLOW});raw_request['workflowRef']=DEFAULT_WORKFLOW
+            raw_request['driver'] = 'codex'
+            data = json.dumps(raw_request, ensure_ascii=False).encode()
             if not request.goal.strip():
                 raise ValueError('请描述要完成的目标')
             if not self.model:
@@ -116,7 +132,7 @@ class PersistentTasks:
             if action == 'agent' and request.workflowRef:
                 from .skills import load_bundle
                 metadata.update(decisionDriver='json-skills-v1', skillBundle=load_bundle(request.workflowRef).model_dump(mode='json'))
-                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13','presentation@14'):
+                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13','presentation@14','presentation@15','presentation@16','presentation@17'):
                     from .stage_methods import production_bundle
                     metadata['skillBundle']=production_bundle(request.workflowRef)
                 if metadata['skillBundle']['workflow'].get('templateThemes') and request.mode=='create':
@@ -124,12 +140,17 @@ class PersistentTasks:
                     outline=metadata.get('outlineSnapshot',{}).get('outline',{})
                     metadata['templatePackages']=snapshot(request.templateId,request.goal+' '+json.dumps(outline.get('brief',{}),ensure_ascii=False)+' '+outline.get('title',''))
                     if request.driver!='codex' and any(p.get('adaptation') for p in metadata['templatePackages']):raise ValueError('此原版内容适配包使用Codex驱动，请在设置切换后制作')
+            if action=='agent' and (request.workflowRef in ('presentation@16','presentation@17') or request.route!='auto'):
+                from .routes import resolve_route
+                metadata['executionRoute']=resolve_route(request,metadata.get('templatePackages',[]))
+                metadata['automaticModelRepairs']=request.workflowRef=='presentation@17'
+                metadata['executionRoute']['automaticModelRepairs']=metadata['automaticModelRepairs']
             if action=='ai-apply':
                 proposal=self.proposal
                 if not proposal or proposal['token']!=token or json.loads(data).get('id')!=proposal['id']:
                     raise ProjectConflict('修改建议基于旧版本，请重新框选')
                 metadata['proposal']=proposal
-            if action=='agent' and request.driver=='codex':metadata['decisionDriver']='codex-cli-v1'
+            if action=='agent' and request.driver=='codex':metadata.update(decisionDriver='codex-cli-v1',contextContractVersion=2)
             job,lease=self.store.create(self.root,request_id,fingerprint,action,token,data,metadata,STAGES[action])
             self._launch(job,lease)
             return job
@@ -154,7 +175,7 @@ class PersistentTasks:
             raise ValueError('请求 ID 需为 1–100 字')
         values=request.model_dump(mode='json')
         if values['output']=='pptx': values.pop('output')
-        for name in ('visualReview','maxModelRequests','maxActiveSeconds'):
+        for name in ('visualReview',):
             if values[name]==TaskFollowup.model_fields[name].default:values.pop(name)
         fingerprint = hash_bytes(json.dumps(['continue-v1' if continuation else 'followup-v1',parent_id,values],
             ensure_ascii=False,sort_keys=True).encode()).hexdigest()
@@ -172,14 +193,15 @@ class PersistentTasks:
                 raise ProjectConflict('上一轮状态已更新，请刷新后重试')
             if sha256(self.spec_path) != request.projectToken:
                 raise ProjectConflict('当前文稿已更新，请刷新确认后再开始下一轮')
+            parent_meta,parent_data = self.store.request(self.root,parent_id)
+            require_active_driver(parent_data)
             if not self.model:
                 raise ValueError('请先设置主模型')
-            parent_meta,parent_data = self.store.request(self.root,parent_id)
             parent_goal = GoalRequest.model_validate_json(parent_data)
             conversation = followup_context(self.store,self.root,parent,parent_meta,parent_goal.goal)
             self.store.get(self.root,conversation.rootRunId)
-            child = GoalRequest(goal=request.instruction,mode=request.mode,maxTurns=request.maxTurns,workflowRef=parent_goal.workflowRef,
-                output=request.output,visualReview=request.visualReview,maxModelRequests=request.maxModelRequests,maxActiveSeconds=request.maxActiveSeconds,driver=parent_goal.driver)
+            child = GoalRequest(goal=request.instruction,mode=request.mode,workflowRef=parent_goal.workflowRef,
+                output=request.output,visualReview=request.visualReview,driver=parent_goal.driver)
             catalog,_ = self.catalog(load_project(self.root))
             metadata = self.task_metadata('','','',catalog)
             metadata.update(conversationVersion=1,toolsetVersion=6,decisionContextVersion=3,taskGoal=child.goal,parentRunId=parent_id,
@@ -197,7 +219,12 @@ class PersistentTasks:
                 if not parent_meta.get('skillBundle'):
                     raise ProjectConflict('上一轮缺少冻结的 Skill 工作流，请从任务入口重新提交')
                 metadata.update(decisionDriver='json-skills-v1',skillBundle=parent_meta['skillBundle'])
-            if child.driver=='codex':metadata['decisionDriver']='codex-cli-v1'
+            if child.driver=='codex':metadata.update(decisionDriver='codex-cli-v1',contextContractVersion=2)
+            if parent_meta.get('executionRoute'):
+                from .routes import resolve_route
+                metadata['executionRoute']=resolve_route(child)
+                metadata['automaticModelRepairs']=child.workflowRef=='presentation@17'
+                metadata['executionRoute']['automaticModelRepairs']=metadata['automaticModelRepairs']
             data = json.dumps(child.model_dump(mode='json'),ensure_ascii=False).encode()
             job,lease = self.store.create(self.root,request_id,fingerprint,'agent',request.projectToken,data,metadata,'理解下一轮要求')
             self._launch(job,lease)
@@ -208,14 +235,22 @@ class PersistentTasks:
         from .goal import GoalRequest
         request=TaskRebase.model_validate(request)
         _,data=self.store.request(self.root,run_id)
+        require_active_driver(data)
         goal=GoalRequest.model_validate_json(data)
         return self.followup_task(run_id,dict(revision=request.revision,projectToken=request.projectToken,
-            instruction=goal.goal,mode=goal.mode,maxTurns=goal.maxTurns,output=goal.output,
-            visualReview=goal.visualReview,maxModelRequests=goal.maxModelRequests,maxActiveSeconds=goal.maxActiveSeconds),request_id,continuation=True)
+            instruction=goal.goal,mode=goal.mode,output=goal.output,
+            visualReview=goal.visualReview),request_id,continuation=True)
 
-    def resume_task(self,run_id,extension=None):
+    def _require_active_task_driver(self, run_id):
+        job = self.store.get(self.root, run_id)
+        if job['action'] == 'agent':
+            _, data = self.store.request(self.root, run_id)
+            require_active_driver(data)
+
+    def resume_task(self,run_id):
         with self.lock:
-            job,lease=self.store.resume(self.root,run_id,extension)
+            self._require_active_task_driver(run_id)
+            job,lease=self.store.resume(self.root,run_id)
             if lease is not None:
                 self._launch(job,lease)
             return job
@@ -226,6 +261,7 @@ class PersistentTasks:
 
     def reply_task(self,run_id,reply,request_id):
         with self.lock:
+            self._require_active_task_driver(run_id)
             job,lease = self.store.reply(self.root,run_id,reply,request_id)
             if lease is not None:
                 self._launch(job,lease)
@@ -293,7 +329,7 @@ class PersistentTasks:
     def run(self,job,lease):
         root=self.root
         model_snapshot=None
-        from .usage import RunUsage,RunLimit,current_run
+        from .usage import RunUsage,current_run
         from .collaboration import protected_changes
         usage_token=protection_token=None
         usage=None
@@ -305,7 +341,7 @@ class PersistentTasks:
             metadata,data=self.store.request(root,job['id'])
             if job['action']=='agent' or job['action'].startswith('outline-') or job['action']=='template-analyze':
                 from .goal import GoalRequest
-                usage=RunUsage(self.store,root,job,GoalRequest.model_validate_json(data) if job['action']=='agent' else GoalRequest(goal='模板预览标注' if job['action']=='template-analyze' else '大纲处理',maxModelRequests=max(16,len(metadata.get('templateEntries',[]))),maxActiveSeconds=max(1800,len(metadata.get('templateEntries',[]))*180)))
+                usage=RunUsage(self.store,root,job,None)
                 usage_token=current_run.set(usage)
                 protection_token=protected_changes.set(metadata.get('manualChanges',[]))
             folder=self.store.folder(root,job['id'])
@@ -331,6 +367,7 @@ class PersistentTasks:
                 return key
             step=lambda name,title,fn,files=lambda result:[],mutates=False:self._step(job,name,title,fn,files,mutates)
             if action=='agent':
+                require_active_driver(data)
                 from .goal import GoalRequest, run_goal
                 result=run_goal(self,job,GoalRequest.model_validate_json(data),metadata,catalog,model_key)
             elif action=='template-analyze':
@@ -418,9 +455,6 @@ class PersistentTasks:
                 message=messages.get(result['status'],result.get('summary') or {'needs_ocr':'PDF 需要 OCR 后才能发布资料','needs_materials':'大纲需要补齐材料'}.get(result['status'],result['status'])),result=result)
             if model_snapshot and self.model:
                 self.model.succeeded(*model_snapshot)
-        except RunLimit as exc:
-            settle('run.limit_reached',status='attention' if job['action']=='agent' else 'interrupted',message=str(exc),
-                result=dict(status='request_limit',summary=str(exc)))
         except TaskStopped:
             settle('run.interrupted',status='interrupted',message='执行已停止，进度已保存')
         except Exception as exc:

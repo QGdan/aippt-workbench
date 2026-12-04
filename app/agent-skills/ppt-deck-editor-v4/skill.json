@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deck-editor",
+  "revision": 4,
+  "title": "定向修改与判断",
+  "description": "根据当前对象、实际页图和用户范围做最小修改。",
+  "tools": [
+    "build_preview",
+    "inspect_build",
+    "read_slide",
+    "revise_slide",
+    "review_slide"
+  ]
+}

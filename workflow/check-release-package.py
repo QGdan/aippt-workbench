@@ -1,4 +1,4 @@
-"""Extract the source release and check startup and compilation with installed dependencies."""
+"""Isolated package check only; does not replace acceptance on the main 8080 workbench."""
 from pathlib import Path
 import hashlib,json,os,posixpath,re,shutil,subprocess,sys,tempfile,time,tomllib,urllib.request,zipfile
 
@@ -30,9 +30,9 @@ from pptflow.compiler import build_project
 from pptflow.preview import preview_project
 from pptflow.agent.skills import load_bundle
 root=Path('examples/workbench');config=runtime()
-assert len(load_bundle('presentation@14').skills)==5
-assert load_bundle('presentation@14').workflow.templateWorkspace
-assert load_bundle('presentation@14').workflow.templateThemes
+assert len(load_bundle('presentation@16').skills)==5
+assert load_bundle('presentation@16').workflow.templateWorkspace
+assert load_bundle('presentation@16').workflow.templateThemes
 built=build_project(root,config);preview_project(root,config,built['buildId'])
 print(json.dumps(dict(status='passed',buildId=built['buildId'])))
 """
@@ -42,13 +42,17 @@ print(json.dumps(dict(status='passed',buildId=built['buildId'])))
     try:
         for _ in range(50):
             try:
+                if service.poll() is not None:raise RuntimeError(log_path.read_text(encoding='utf-8',errors='replace'))
+                with urllib.request.urlopen('http://127.0.0.1:8081/api/runtime',timeout=1) as response:identity=json.load(response)
+                if identity['processId']!=service.pid or Path(identity['sourceRoot']).resolve()!=(destination/'app').resolve():
+                    raise RuntimeError('8081 belongs to another instance; isolated package startup was not verified')
                 with urllib.request.urlopen('http://127.0.0.1:8081/api/state',timeout=1) as response:state=json.load(response)
                 break
             except OSError:
                 if service.poll() is not None:raise RuntimeError(log_path.read_text(encoding='utf-8',errors='replace'))
                 time.sleep(.2)
         else:raise RuntimeError('Extracted source server did not start')
-        assert state['workflowRef']=='presentation@14' and state['build']['current'] and not state['model']['ready']
+        assert state['workflowRef']=='presentation@16' and state['build']['current'] and not state['model']['ready']
         assert not state['sources']
         for name in ['records.js','records.css','outline.js','desktop.js','templates.js','template-library/presentation_core/01.jpg','template-library/editorial_bleed/10.jpg','progress.js','style.css','template-library/presentation_core.png','template-library/editorial_bleed.pptx','api/template-library']:
             with urllib.request.urlopen('http://127.0.0.1:8081/'+name,timeout=15) as response:
@@ -61,7 +65,7 @@ print(json.dumps(dict(status='passed',buildId=built['buildId'])))
                     assert response.status==200;response.read()
     finally:
         service.terminate();service.wait(timeout=10);log.close()
-    result=dict(status='passed',archive=archive.name,sha256=manifest['sha256'],files=len(manifest['files']),extractedTo=str(destination),sourceBuild=json.loads(built.stdout),designPacks=4,templateResourcesAvailable=True,startup=True,currentDocLinksValid=True,modelCredentialsAbsent=True,installedDependenciesReused=True)
+    result=dict(status='passed',scope='isolated_package_only',mainWorkbenchAccepted=False,archive=archive.name,sha256=manifest['sha256'],files=len(manifest['files']),extractedTo=str(destination),sourceBuild=json.loads(built.stdout),designPacks=4,templateResourcesAvailable=True,startup=True,currentDocLinksValid=True,modelCredentialsAbsent=True,installedDependenciesReused=True)
     if not destination.resolve().is_relative_to((root/'tmp').resolve()):
         raise ValueError('Temporary extraction must stay inside workspace tmp')
     shutil.rmtree(destination)

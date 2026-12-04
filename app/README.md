@@ -1,12 +1,12 @@
 # 产品源码
 
-产品版本以 [pyproject.toml](pyproject.toml) 为准，默认 `presentation@14`。在项目根目录使用 `setup-aippt.ps1` / `start-aippt.ps1`，不要在本目录另起一套配置。
+产品版本以 [pyproject.toml](pyproject.toml) 为准，默认 `presentation@17`。在项目根目录使用 `setup-aippt.ps1` / `start-aippt.ps1`，不要在本目录另起一套配置。
 
 Python 服务位于 `src/pptflow`，前端在 `web`，Node 原生编译在 `node`，Office 集成在 `scripts`。项目内 Skill 注册表在 `agent-skills`，固定上游在 `vendor`；产品版本、Skill 修订和上游提交各自独立。
 
 配置以 `config/runtime.example.json` 为模板，本机覆盖写入忽略提交的 `runtime.local.json`。SVG 转换器位于 `vendor/svg2pptx`。密钥由网页设置保存在内存；测试脚本不得读取密钥文件。
 
-按具体改动选择 `tests` 中相关检查。可复用八页真实业务入口是 `workflow/check-codex-ppt-live.py`，使用工作台 API；它复用合成输入，不替换模型。文档和目录检查使用根目录的 `workflow/check-project-consistency.py`。
+按具体改动选择 `tests` 中相关检查。单页真实业务验证入口是 `workflow/check-codex-ppt-live.py`，使用工作台 API；默认仅预览，授权后使用合成输入与工作台内存连接，不替换模型。文档和目录检查使用根目录的 `workflow/check-project-consistency.py`。
 
 [工作台操作](docs/workbench.md) · [技术实现](../AIPPT智能体技术实现文档.md) · [检查工具](docs/presentation-checks.md) · [原版适配](docs/original-template-adaptation.md)
 

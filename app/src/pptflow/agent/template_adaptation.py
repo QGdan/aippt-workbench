@@ -34,7 +34,14 @@ class TemplateView(Model):
 
 def catalog(pack):
     profiles={p['sourceSlide']:p for p in pack['adaptation']['pages']}
-    return [{**p,**profiles[p['sourceSlide']]} for p in slide_catalog(base64.b64decode(pack['nativePptxData'])) if p['sourceSlide'] in profiles]
+    pages=[{**p,**profiles[p['sourceSlide']]} for p in slide_catalog(base64.b64decode(pack['nativePptxData'])) if p['sourceSlide'] in profiles]
+    for page in pages:
+        overrides={o['shapeId']:o for o in page.get('textBoxOverrides',[])}
+        for row in page['texts']:
+            edit=overrides.get(row['shapeId'],{})
+            if 'widthPt' in edit:
+                row['effectiveBoxPt']={**row['boxPt'],'w':round(edit['widthPt']*row['groupScale'][0],2)}
+    return pages
 
 
 def validate_page(pack,page):

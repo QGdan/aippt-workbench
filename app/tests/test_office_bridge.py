@@ -12,6 +12,51 @@ from pptflow.audit import inspect_structure
 
 
 class OfficeBridge(GoalFixture):
+    def test_chart_label_style_patch_preserves_data_and_untouched_parts(self):
+        from pptx import Presentation
+        from pptflow.runtime import init_project
+        from pptflow.contracts import Project
+        from lxml import etree as E
+        from pptflow.compiler import relationships
+        from pptflow.audit import inspect_structure
+        original=self.base/'chart-label-source';init_project(original,True)
+        spec=read_json(original/'project.json')
+        page=next(p for p in spec['deck']['slides'] if any(e['type']=='chart' for e in p['elements']))
+        element=next(e for e in page['elements'] if e['type']=='chart')
+        self.assertNotIn('showValues',element)
+        roundtrip=Project.model_validate(spec).model_dump(mode='json')
+        self.assertNotIn('showValues',next(e for p in roundtrip['deck']['slides'] for e in p['elements'] if e['type']=='chart'))
+        patch=dict(baseRevision=spec['deck']['revision'],operations=[dict(slideId=page['slideId'],elementId=element['id'],op='setStyle',value={'showValues':False})])
+        changed,_=prepare_revision(spec,patch)
+        patched=next(e for p in changed['deck']['slides'] for e in p['elements'] if e['id']==element['id'] and p['slideId']==page['slideId'])
+        self.assertIs(patched['showValues'],False)
+        self.assertIs(next(e for p in Project.model_validate(changed).model_dump(mode='json')['deck']['slides'] for e in p['elements'] if e['id']==element['id'] and p['slideId']==page['slideId'])['showValues'],False)
+        commit_project(original,sha256(original/'project.json'),changed)
+        normal=build_project(original,self.config)
+        node_chart=next(s.chart for slide in Presentation(normal['file']).slides for s in slide.shapes if s.has_chart)
+        self.assertFalse(node_chart.plots[0].data_labels.show_value)
+        # Rebuild an unmodified source with labels to exercise the native Office path.
+        original2=self.base/'chart-label-enabled';init_project(original2,True)
+        source=build_project(original2,self.config)
+        import_pptx(self.root,source['file'],'chart.pptx')
+        before=read_json(self.root/'project.json');page=next(p for p in before['deck']['slides'] if any(e['type']=='chart' for e in p['elements']))
+        element=next(e for e in page['elements'] if e['type']=='chart')
+        patch=dict(baseRevision=before['deck']['revision'],operations=[dict(slideId=page['slideId'],elementId=element['id'],op='setStyle',value={'showValues':False})])
+        changed,receipt=prepare_revision(before,patch)
+        self.assertEqual(changed['datasets'],before['datasets']);self.assertEqual(receipt['affectedSlides'],[page['slideId']])
+        commit_project(self.root,sha256(self.root/'project.json'),changed)
+        built=build_project(self.root,self.config);inspect_structure(self.root/'builds'/built['buildId'])
+        after_chart=next(s.chart for slide in Presentation(built['file']).slides for s in slide.shapes if s.has_chart)
+        self.assertFalse(after_chart.plots[0].has_data_labels)
+        with zipfile.ZipFile(source['file']) as a,zipfile.ZipFile(built['file']) as b:
+            changed_parts=[n for n in a.namelist() if a.read(n)!=b.read(n)]
+            self.assertEqual(len(changed_parts),1);self.assertTrue(changed_parts[0].startswith('ppt/charts/'))
+            self.assertEqual([n for n in changed_parts if n.startswith('ppt/embeddings/')],[])
+            ns={'c':'http://schemas.openxmlformats.org/drawingml/2006/chart'}
+            parser=E.XMLParser(remove_blank_text=True)
+            before_xml=E.fromstring(a.read(changed_parts[0]),parser);after_xml=E.fromstring(b.read(changed_parts[0]),parser)
+            self.assertEqual([E.tostring(x) for x in before_xml.xpath('//c:ser',namespaces=ns)],[E.tostring(x) for x in after_xml.xpath('//c:ser',namespaces=ns)])
+
     def test_imported_chart_checks_cache_and_embedded_workbook(self):
         from io import BytesIO
         from openpyxl import load_workbook

@@ -41,7 +41,8 @@ def prepare_revision(spec, patch, catalog=None):
         if page is None or (element is None and op.op != 'addElement'):
             raise ValueError('Patch references unknown object: ' + at)
         if spec.get('officeSource'):
-            if op.op in ('addElement','replaceAsset','replaceSlide','setOrder') or op.op=='setStyle' and element['type']!='text':
+            chart_labels=op.op=='setStyle' and element['type']=='chart' and isinstance(op.value,dict) and set(op.value)=={'showValues'}
+            if op.op in ('addElement','replaceAsset','replaceSlide','setOrder') or op.op=='setStyle' and element['type']!='text' and not chart_labels:
                 raise ValueError('导入稿的新增、替换和复杂格式请在PowerPoint/WPS中完成后再导入；当前稿未改变')
             if op.op=='updateData' and element['type']=='table' and isinstance(op.value,dict) and (len(op.value.get('rows',[]))!=len(element['rows']) or any(len(r)!=len(element['rows'][0]) for r in op.value.get('rows',[]))):
                 raise ValueError('导入稿的表格结构请在PowerPoint/WPS中调整后再导入；当前稿未改变')
@@ -89,7 +90,8 @@ def prepare_revision(spec, patch, catalog=None):
                 value['style']=name
             allowed = {'text': ('style',), 'shape': ('style', 'fill', 'line'),
                        'connector': ('color', 'widthPt'), 'image': ('fit',),
-                       'table': ('fontSize',), 'chart': ('chartType',)}
+                       'table': ('fontSize',), 'chart': ('chartType','showValues')}
+            if isinstance(value,dict) and 'showValues' in value and type(value['showValues']) is not bool:raise ValueError(at + ': showValues must be a boolean')
             element.update(fields(value, allowed.get(element['type'], ()), at))
         elif op.op == 'setOrder':
             if not isinstance(op.value,dict) or set(op.value)!={'index'} or type(op.value['index']) is not int:

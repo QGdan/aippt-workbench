@@ -21,8 +21,7 @@
 | [conversation.py](conversation.py) | Frozen user requirements and public results carried into a linked follow-up run. |
 | [data_mapping.py](data_mapping.py) | Let the model select source cells; read every actual value deterministically. |
 | [delivery.py](delivery.py) | Build delivery claims only from saved run and artifact receipts. |
-| [drivers.py](drivers.py) | Decision-driver seam; task persistence and tool execution stay in the host loop. |
-| [goal.py](goal.py) | A bounded, resumable goal loop over the existing presentation services. |
+| [goal.py](goal.py) | Active request and historical decision data contracts. |
 | [images.py](images.py) | Generate one illustration and publish its asset and scoped page patch together. |
 | [inspection.py](inspection.py) | Read-only workflow discovery and task traces for the visual workbench. |
 | [memory.py](memory.py) | Source-linked semantic memory; complete conversation records remain available. |
@@ -35,11 +34,13 @@
 | [production.py](production.py) | Workflow-selected production behavior, independent of the web layout. |
 | [progress.py](progress.py) | Public execution facts derived from durable receipts and stream checkpoints. |
 | [quality.py](quality.py) | Optional, evidence-bound draft checks; never publish a formal audit. |
+| [routes.py](routes.py) | Creation routes and rule provenance, independent from the selected agent driver. |
 | [skills.py](skills.py) | Versioned workflow/skill contracts and dispatch over registered product tools. |
 | [stage_methods.py](stage_methods.py) | Select only relevant methods from a replaceable workflow, then freeze them. |
 | [store.py](store.py) | SQLite task snapshots, durable stages and incremental events. |
 | [studio_context.py](studio_context.py) | Focused upstream references and source passages for new studio tasks. |
 | [studio_delivery.py](studio_delivery.py) | Host receipts for scoped SVG edits, speaker notes and actual Office exports. |
+| [svg_export.py](svg_export.py) | Launch the pinned SVG exporter with local YaHei glyph advances when available. |
 | [template_adaptation.py](template_adaptation.py) | Adapt declared content slots; original PPTX remains the design authority. |
 | [tools.py](tools.py) | Registered presentation tools shared by direct and skill-driven agents. |
 | [trace_flow.py](trace_flow.py) | Read-only execution views from saved task, provider and Office receipts. |
@@ -52,3 +53,5 @@
 修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。
 
 <!-- /directory-inventory -->
+
+导入稿及原生图表可通过 `ppt_patch` 的 `setStyle` 设置 `showValues` 布尔值；导入稿只改目标图表部件，不改图表数据和内嵌工作簿。未设置时保留旧稿渲染行为。

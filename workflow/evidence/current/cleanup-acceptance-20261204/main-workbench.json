@@ -1,0 +1,216 @@
+{
+  "status": "passed",
+  "entry": "http://127.0.0.1:8080",
+  "checks": [
+    {
+      "name": "running identity and startup source",
+      "status": "passed",
+      "detail": {
+        "processId": 40028,
+        "sourceFiles": 600,
+        "fingerprint": "5c08a19e5bef12eced4fbd572ba2f9f3b6cc2f4b7ea950baa32de466872e6224"
+      }
+    },
+    {
+      "name": "route and Skill registry",
+      "status": "passed",
+      "detail": {
+        "defaultWorkflow": "presentation@17",
+        "skills": [
+          "ppt-art-director@6",
+          "ppt-content-plan@1",
+          "ppt-deck-editor@5",
+          "ppt-deliver@5",
+          "ppt-upstream-author@6"
+        ],
+        "routes": [
+          "auto",
+          "template-fill",
+          "svg-native",
+          "image-slide"
+        ]
+      }
+    },
+    {
+      "name": "template rules, previews and external-index read access",
+      "status": "passed",
+      "detail": [
+        {
+          "id": "business-review",
+          "revision": 1,
+          "drivers": [
+            "codex",
+            "studio"
+          ],
+          "ruleHash": "4cef359a4787efed42f3477e6701894eebc856213f66733771ebfcf8b3a9d357"
+        },
+        {
+          "id": "editorial-story",
+          "revision": 1,
+          "drivers": [
+            "codex",
+            "studio"
+          ],
+          "ruleHash": "e6d53cae76a80e73ee3b638089dc872306e4f8fd5599e701fea933459f9bc348"
+        },
+        {
+          "id": "product-proposal",
+          "revision": 1,
+          "drivers": [
+            "codex",
+            "studio"
+          ],
+          "ruleHash": "47ebd82d69503d0da76b6778754ced2cedefae8ed4dd61916cc7e1338b344ee6"
+        },
+        {
+          "id": "research-defense",
+          "revision": 1,
+          "drivers": [
+            "codex",
+            "studio"
+          ],
+          "ruleHash": "88d9c3730f12a6ba240a825653c116462934a06e8e13ffdef2e2e2a6893a0758"
+        },
+        {
+          "id": "blue-gold-sail",
+          "revision": 2,
+          "drivers": [
+            "codex"
+          ],
+          "ruleHash": "eded998421add6d4e5d345ad1c12250e3333daf561789512f68b609306c3bba2"
+        },
+        {
+          "id": "green-gold-report",
+          "revision": 4,
+          "drivers": [
+            "studio"
+          ],
+          "ruleHash": "950e5e5b96b6ca4f064c430973e2d36f03d133e2183a81cf339d9086333abbec"
+        },
+        {
+          "id": "presentation_core",
+          "revision": null,
+          "drivers": []
+        },
+        {
+          "id": "editorial_bleed",
+          "revision": null,
+          "drivers": []
+        }
+      ]
+    },
+    {
+      "name": "served frontend files",
+      "status": "passed",
+      "detail": [
+        "/app.js",
+        "/desktop.js",
+        "/outline.js",
+        "/progress.js",
+        "/records.css",
+        "/records.js",
+        "/style.css",
+        "/template-index.js",
+        "/templates.js",
+        "/views.js"
+      ]
+    },
+    {
+      "name": "existing projects, frozen task traces and exact evidence",
+      "status": "passed",
+      "detail": [
+        {
+          "url": "/",
+          "returnedTasks": 13,
+          "readableSteps": 41,
+          "activeTasks": 0
+        },
+        {
+          "url": "/p/0a1203f0c4344c19b89a5cf57ef58e89/",
+          "returnedTasks": 1,
+          "readableSteps": 35,
+          "activeTasks": 0
+        },
+        {
+          "url": "/p/4f64f4a11160448f829b6cf69dbc1ec1/",
+          "returnedTasks": 8,
+          "readableSteps": 23,
+          "activeTasks": 0
+        },
+        {
+          "url": "/p/623e6a9d4c82422a93fb8ecf378b2004/",
+          "returnedTasks": 4,
+          "readableSteps": 31,
+          "activeTasks": 0
+        },
+        {
+          "url": "/p/6504ad5a12234498a59da60a73786f1b/",
+          "returnedTasks": 3,
+          "readableSteps": 35,
+          "activeTasks": 0
+        },
+        {
+          "url": "/p/65791eaeed234fc9acb64e561257cd97/",
+          "returnedTasks": 18,
+          "readableSteps": 64,
+          "activeTasks": 0
+        },
+        {
+          "url": "/p/80cd61bcf873401f91d68fec74187372/",
+          "returnedTasks": 20,
+          "readableSteps": 73,
+          "activeTasks": 0
+        },
+        {
+          "url": "/p/bf9ca5ea2a48458281c7aea39c1f3fab/",
+          "returnedTasks": 0,
+          "readableSteps": 0,
+          "activeTasks": 0
+        },
+        {
+          "url": "/p/df22d16368b243cf92758c13e9050e77/",
+          "returnedTasks": 0,
+          "readableSteps": 0,
+          "activeTasks": 0
+        },
+        {
+          "url": "/p/e6d2ea2e850a4d28b472816e64ca0c3c/",
+          "returnedTasks": 3,
+          "readableSteps": 16,
+          "activeTasks": 0
+        }
+      ]
+    },
+    {
+      "name": "Codex executable and implementation availability",
+      "status": "passed",
+      "detail": {
+        "executable": "C:\\Users\\郭卓然\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\vendor\\x86_64-pc-windows-msvc\\codex\\codex.exe",
+        "modelExecution": "not_run",
+        "mcp": "implementation included in source fingerprint; dispatch covered by local tests"
+      }
+    }
+  ],
+  "errors": [],
+  "modelCalls": 0,
+  "businessWrites": 0,
+  "runtime": {
+    "version": "1.19.1",
+    "processId": 40028,
+    "port": 8080,
+    "startedAt": "2026-12-04T11:26:49.240784+00:00",
+    "sourceRoot": "C:\\Users\\郭卓然\\Desktop\\PPT\\app",
+    "mainProjectRoot": "C:\\Users\\郭卓然\\Desktop\\PPT\\examples\\workbench",
+    "projectRoot": "C:\\Users\\郭卓然\\Desktop\\PPT\\examples\\workbench",
+    "startupFingerprint": "5c08a19e5bef12eced4fbd572ba2f9f3b6cc2f4b7ea950baa32de466872e6224",
+    "currentFingerprint": "5c08a19e5bef12eced4fbd572ba2f9f3b6cc2f4b7ea950baa32de466872e6224",
+    "sourceFiles": 600,
+    "changedSinceStart": [],
+    "note": "启动时源码快照与当前文件比较；不代表业务流程已执行。历史任务继续使用各自冻结快照。"
+  },
+  "limitations": [
+    "GET-only verification of code, registry, resources and saved evidence; no new model/PPT/Office execution",
+    "Historical frozen methods/results are retained; old outputs are not regenerated or promoted from preview projects",
+    "Saved-task checks cover records returned by the existing list API"
+  ]
+}

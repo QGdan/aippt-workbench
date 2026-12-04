@@ -135,7 +135,21 @@ def sync_readmes():
         if not file.exists() or file.read_text(encoding='utf-8-sig') != content:
             file.write_text(content, encoding='utf-8', newline='\n')
         count += 1
+    file=ROOT/'app/agent-skills/README.md';existing=file.read_text(encoding='utf-8-sig')
+    start='<!-- current-workflow -->';end='<!-- /current-workflow -->';generated=workflow_overview(ROOT)
+    if start in existing and end in existing:
+        file.write_text(existing[:existing.index(start)]+generated+existing[existing.index(end)+len(end):],encoding='utf-8',newline='\n')
     return count
+
+
+def workflow_overview(root):
+    state=json.loads((root/'workflow/development-workflow.json').read_text(encoding='utf-8'))
+    ref=state['defaultWorkflow'];name,revision=ref.rsplit('@',1)
+    workflow=json.loads((root/f'app/agent-skills/workflows/{name}-v{revision}.json').read_text(encoding='utf-8'))
+    lines=['<!-- current-workflow -->','',f'当前默认 [{ref}](workflows/{name}-v{revision}.json)。下表由工作流注册文件同步，历史方法保持原修订。','','| 阶段 | 当前方法 |','| --- | --- |']
+    for stage in workflow['stages']:
+        lines.append('| '+stage['stageId']+' | '+'、'.join('`'+ref+'`' for ref in stage['skills'])+' |')
+    return '\n'.join(lines+['','<!-- /current-workflow -->'])
 
 
 def check(root=ROOT):
@@ -147,10 +161,14 @@ def check(root=ROOT):
               'npm root': read('app/package-lock.json')['packages']['']['version'],
               'delivery': read('workflow/development-workflow.json')['version']}
     errors = [f'{name}: {value} != {version}' for name, value in values.items() if value != version]
+    overview=(root/'app/agent-skills/README.md').read_text(encoding='utf-8-sig')
+    if workflow_overview(root) not in overview:errors.append('当前 Skill 表与工作流不一致，运行 --sync-readmes')
     for name in ('README.md', '技术交接报告.md', '交付说明.md', 'AIPPT智能体技术实现文档.md'):
         text = (root / name).read_text(encoding='utf-8')
         if f'当前版本：{version}' not in text:
             errors.append(f'{name}: 缺少当前版本标识 {version}')
+        current_workflow=read('workflow/development-workflow.json')['defaultWorkflow']
+        if current_workflow not in '\n'.join(text.splitlines()[:5]):errors.append(f'{name}: 当前工作流与 {current_workflow} 不一致')
         for release in re.findall(r'dist/aippt-workbench-([0-9]+\.[0-9]+\.[0-9]+)', text):
             if release != version:
                 errors.append(f'{name}: 当前发行路径版本 {release} != {version}')

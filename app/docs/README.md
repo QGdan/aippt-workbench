@@ -17,7 +17,7 @@
 | [codex-driver.md](codex-driver.md) | Codex驱动与PPT MCP |
 | [conversation-history.md](conversation-history.md) | 连续修改的历史预览与按轮找回 AG03d |
 | [external-template-index.md](external-template-index.md) | 外部模板预览索引 |
-| [generation-records.md](generation-records.md) | 生成记录与效果追踪 |
+| [generation-records.md](generation-records.md) | 运行控制中心与执行追踪 |
 | [generation-recovery.md](generation-recovery.md) | 模型生成与断点恢复 |
 | [ingest.md](ingest.md) | 真实材料接入（WF08） |
 | [lightweight-skills.md](lightweight-skills.md) | 阶段方法与执行引擎 |

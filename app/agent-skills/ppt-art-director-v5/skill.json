@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 5,
+  "title": "路线设计",
+  "description": "按制作路线安排页型、内容层级和视觉参考。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ]
+}

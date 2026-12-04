@@ -1,6 +1,6 @@
 # 成套模板接入与执行
 
-当前默认工作流 presentation@14。模板包位于 app/template-packs，PPT-master 上游目录保持锁定。设置中的模板列表由包清单和旧结构版式清单共同生成，不在前端或Agent中硬编码新模板ID。
+当前默认工作流 presentation@17。模板包位于 app/template-packs，PPT-master 上游目录保持锁定。设置中的模板列表由包清单和旧结构版式清单共同生成，不在前端或Agent中硬编码新模板ID。
 
 ## 已有资源
 

@@ -2,7 +2,7 @@
 import json
 from unittest.mock import patch
 from test_agent_goal import GoalFixture,choice
-from pptflow.agent.models import TaskExtend,TaskControl
+from pptflow.agent.models import TaskControl
 from pptflow.agent.usage import usage_summary
 from pptflow.agent.collaboration import changed_fields,protected_changes,protect
 from pptflow.agent.delivery import run_summary
@@ -83,27 +83,6 @@ class FinalExecution(GoalFixture):
             return json.dumps(dict(choices=[dict(finish_reason='stop',message=dict(content=json.dumps(next(values))))],
                 usage=dict(prompt_tokens=10,completion_tokens=3,total_tokens=13))),200,'unit-attempt'
         return patch('pptflow.providers.text._send_model',side_effect=send)
-
-    def test_nested_model_request_limit_stops_before_network_and_can_extend(self):
-        bench=self.bench();initial=sha256(self.root/'project.json')
-        with self.transport([choice('revise_slide',slideId='cover',instruction='精简标题')]) as send:
-            self.submit(bench,maxTurns=3,maxModelRequests=1);stopped=self.wait(bench)
-        self.assertEqual(stopped['result']['status'],'request_limit',stopped)
-        self.assertEqual(send.call_count,1)
-        self.assertEqual(sha256(self.root/'project.json'),initial)
-        self.assertEqual(usage_summary(bench.store,stopped['id'])['requests'],1)
-        with self.transport([self.patch_value(),choice('build_preview'),choice('finish',summary='交付完成')]) as send:
-            bench.resume_task(stopped['id'],TaskExtend(action='extend',revision=stopped['revision']))
-            done=self.wait(bench)
-        self.assertEqual(done['status'],'completed',done)
-        self.assertEqual(send.call_count,3)
-        summary=run_summary(bench.store,self.root,done['id'])
-        self.assertEqual(summary['usage']['requests'],4)
-        self.assertEqual(summary['usage']['returnedUsage']['total_tokens'],52)
-        self.assertTrue(all(f['available'] for f in summary['deliverables']))
-        file=self.root/'builds'/done['result']['buildId']/'deck.pptx'
-        file.write_bytes(b'changed')
-        self.assertFalse(run_summary(bench.store,self.root,done['id'])['deliverables'][0]['available'])
 
     def test_manual_continuation_protects_user_fields_and_keeps_old_task(self):
         bench=self.bench()

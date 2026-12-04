@@ -25,7 +25,7 @@
 .\app\pptflow.ps1 audit --project .\work
 ```
 
-`compose` 在修改规格前校验全部替换内容与资源；成功后增加 deck.revision，在 `revisions/<revision>/` 保存原规格、内容输入、主题、布局、结果和哈希回执。失败输入保持当前规格。`--theme` 和 `--layouts` 可以选用自定义 JSON，但版本引用必须对应。旧八页科研样稿已清理，测试仅保留 `app/tests/fixtures/layout-content.json` 中两页合成槽位输入。通用最小项目使用 `init --example`；网页使用 presentation@14，不强加这些角色模板容量。
+`compose` 在修改规格前校验全部替换内容与资源；成功后增加 deck.revision，在 `revisions/<revision>/` 保存原规格、内容输入、主题、布局、结果和哈希回执。失败输入保持当前规格。`--theme` 和 `--layouts` 可以选用自定义 JSON，但版本引用必须对应。旧八页科研样稿已清理，测试仅保留 `app/tests/fixtures/layout-content.json` 中两页合成槽位输入。通用最小项目使用 `init --example`；网页使用 presentation@17，不强加这些角色模板容量。
 
 内容结构示例：
 

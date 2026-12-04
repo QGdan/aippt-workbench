@@ -15,6 +15,28 @@ def export_files(root,result):
             *[contained(report.parent,a['file']) for a in read_json(report)['artifacts']]]
 
 
+def record_first_draft(ctx,dest,exported):
+    if ctx.request.mode=='create' and ctx.name.startswith('codex:publish-'):
+        from .usage import current_run,usage_summary
+        import json,time
+        from hashlib import sha256 as hash_bytes
+        first=ctx.folder.parent/'first-draft.json'
+        report=contained(dest,exported['officeReport']);data=read_json(report)
+        scope=current_run.get()
+        skills=ctx.metadata.get('skillBundle',{}).get('skills',[])
+        from datetime import datetime,timezone
+        receipt=dict(createdAt=datetime.now(timezone.utc).isoformat(),runId=ctx.job['id'],buildId=dest.name,pptx=dict(path=str((dest/'deck.pptx').relative_to(ctx.root)),sha256=sha256(dest/'deck.pptx')),
+            officeReport=str(report.relative_to(ctx.root)),artifacts=[dict(path=str((report.parent/a['file']).relative_to(ctx.root)),sha256=a['sha256']) for a in data['artifacts']],
+            workflow=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision'),
+            skills=[dict(ref=f"{s['skillId']}@{s['revision']}",sha256=hash_bytes(s['instructions'].encode('utf8')).hexdigest()) for s in skills],
+            templates=[dict(id=p.get('id'),revision=p.get('revision')) for p in ctx.metadata.get('templatePackages',[])],
+            usage=usage_summary(scope.store,scope.run_id) if scope else None,
+            activeSeconds=round(scope.elapsed+time.monotonic()-scope.started,3) if scope else None)
+        try:
+            with first.open('x',encoding='utf8') as out:json.dump(receipt,out,ensure_ascii=False,indent=2)
+        except FileExistsError:pass
+
+
 def render_office(ctx,action):
     def prepare():
         builds=read_json(ctx.root/'manifest.json')['builds']
@@ -40,6 +62,7 @@ def render_office(ctx,action):
         return dict(status='exported',buildId=built['buildId'],projectToken=built['projectToken'],
             officeReport=str(report.relative_to(dest)),officeAction=office_action)
     exported=ctx.step('office','PowerPoint 导出 PDF 与页图',render,lambda r:export_files(ctx.root,r))
+    record_first_draft(ctx,dest,exported)
     report_file=ctx.folder/'export/quality.json'
     def inspect():
         quality=check_presentation(ctx.root,ctx.metadata['layouts'],build_id=built['buildId'])

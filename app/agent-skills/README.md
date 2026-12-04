@@ -1,20 +1,24 @@
 # 平台阶段方法
 
-当前默认[presentation@14](workflows/presentation-v14.json)，五阶段、五个核心Skill。细分专业知识通过完整上游参考按页加载，不再把每一项知识表现为单独执行阶段。
+<!-- current-workflow -->
 
-| 阶段 | Skill |
+当前默认 [presentation@17](workflows/presentation-v17.json)。下表由工作流注册文件同步，历史方法保持原修订。
+
+| 阶段 | 当前方法 |
 | --- | --- |
-| 资料与大纲 | ppt-content-plan@1 |
-| 整体设计 | ppt-art-director@3 |
-| 原生制作 | ppt-upstream-author@3 |
-| 精修返修 | ppt-deck-editor@3 |
-| 交付与桌面往返 | ppt-deliver@3 |
+| planning | `ppt-content-plan@1` |
+| design | `ppt-art-director@6` |
+| production | `ppt-upstream-author@6` |
+| refinement | `ppt-deck-editor@5` |
+| delivery | `ppt-deliver@5` |
 
-核心适配器为src/pptflow/agent/upstream_studio.py，上游完整目录为vendor/ppt-master，包含原始SKILL、参考、脚本和模板；许可与vendor-lock.json随附。内容策划仍使用已有大纲API。设置可展开核心方法与来源。
+<!-- /current-workflow -->
 
-旧presentation@1—13及其方法目录保留恢复历史任务，不是当前默认流程。agent-skills/upstream/ppt-master是早期方法快照，当前执行引擎使用vendor/ppt-master。
+Skill 负责内容与设计取舍，路线工具负责具体格式与对象写入，工作流记录实际阶段。原生模板规则统一来自本任务冻结的 `pack.json`，不在驱动或通用 Skill 中猜测清理品牌、日期、来源等对象。
 
-当前production/refinement/delivery相关方法为@3，设计包来自app/template-packs，任务使用资源快照，旧@2与presentation@13继续支持历史记录。当前产品同时保留SVG重构与明确选用的原版PPTX内容适配路径；新SVG任务增加结构化蓝图、原文回查及参考章节选择，见[实现说明](../docs/studio-context.md)。
+当前路线由 `src/pptflow/agent/routes.py`解析并冻结，与当前 Codex 驱动分工。原生模板适配和 SVG 原生制作沿用已有内核；整页图像路线尚未接入。Codex 原版任务不提供整页 SVG 写页工具。presentation@17 在同一任务内针对实际检查或页图问题修复并复验；未知结果的付费请求不自动重发，真实错误不自动续跑。
+
+上游固定源码与转换契约继续在 `vendor/ppt-master`；仅 SVG 路线按需使用。旧方法与工作流保留给冻结历史任务，目录存在不等于当前会执行。
 
 <!-- directory-inventory -->
 
@@ -37,6 +41,9 @@
 | [ppt-art-director-v1/](ppt-art-director-v1/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v2/](ppt-art-director-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v3/](ppt-art-director-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-art-director-v4/](ppt-art-director-v4/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-art-director-v5/](ppt-art-director-v5/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-art-director-v6/](ppt-art-director-v6/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-brief-to-story/](ppt-brief-to-story/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-brief-to-story-v2/](ppt-brief-to-story-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-brief-to-story-v3/](ppt-brief-to-story-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
@@ -47,9 +54,13 @@
 | [ppt-deck-editor-v1/](ppt-deck-editor-v1/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deck-editor-v2/](ppt-deck-editor-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deck-editor-v3/](ppt-deck-editor-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-deck-editor-v4/](ppt-deck-editor-v4/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-deck-editor-v5/](ppt-deck-editor-v5/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deliver-v1/](ppt-deliver-v1/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deliver-v2/](ppt-deliver-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deliver-v3/](ppt-deliver-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-deliver-v4/](ppt-deliver-v4/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-deliver-v5/](ppt-deliver-v5/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-image-plan/](ppt-image-plan/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-image-plan-v2/](ppt-image-plan-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-image-plan-v3/](ppt-image-plan-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
@@ -97,6 +108,9 @@
 | [ppt-upstream-author-v1/](ppt-upstream-author-v1/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v2/](ppt-upstream-author-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v3/](ppt-upstream-author-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-upstream-author-v4/](ppt-upstream-author-v4/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-upstream-author-v5/](ppt-upstream-author-v5/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-upstream-author-v6/](ppt-upstream-author-v6/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-visual-review/](ppt-visual-review/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-visual-review-v2/](ppt-visual-review-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-visual-system/](ppt-visual-system/README.md) | 子目录职责、文件与调用说明见入口。 |

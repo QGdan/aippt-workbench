@@ -116,7 +116,8 @@ def inspect_export(project,build_id,catalog=None):
                 slideId=page['slideId'],elementId=element,message=f"{page['slideId']}/{text['name']}: "+('不换行文字略超文本框，仍在画布内；请结合实际页图检查相邻对象。' if warning else 'Office 实际文字超出边界'),
                 suggestedAction='revise_slide'))
         report['checks'].append(dict(name='office',status='failed' if any(i['severity']=='error' for i in report['issues'] if i['detector']=='office') else 'passed',
-            message='已核对实际 PDF、逐页 PNG、来源哈希和 Office 文字边界；轻微不换行框宽偏差保留为提示，未运行编辑回查。'))
+            message='已核对实际 PDF、逐页 PNG、来源哈希和 Office 文字边界；轻微不换行框宽偏差保留为提示。'+
+                ('独立副本编辑、保存与重开核对 '+str(len(office['edits']))+' 项通过。' if office.get('edits') and all(e.get('passed') for e in office['edits']) else '未取得全部通过的编辑回查证据。')))
     except (ValueError,OSError,KeyError,IndexError,TypeError) as exc:
         report['checks'].append(dict(name='office',status='failed',message='Office 导出证据核对未通过。'))
         report['issues'].append(dict(code='office_integrity',detector='office',severity='error',message=str(exc),suggestedAction='render_office'))

@@ -9,10 +9,12 @@ import zipfile,tempfile,sys,tomllib
 def main():
     root=Path(__file__).resolve().parents[1]
     version=tomllib.loads((root/'app/pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    state=json.loads((root/'workflow/development-workflow.json').read_text(encoding='utf-8'))
     out=root/f'dist/aippt-workbench-{version}';out.mkdir(parents=True,exist_ok=True)
     roots=['app/template-packs','app/src','app/web','app/node','app/scripts','app/layouts','app/themes','app/schemas','app/agent-skills','app/vendor',
         'app/docs','app/tests','app/examples','workflow/fixtures','workflow/evidence/current','workflow/template-profiles']
-    names=['README.md','AGENTS.md','技术交接报告.md','交付说明.md','AIPPT智能体技术实现文档.md','start-aippt.ps1','setup-aippt.ps1',
+    names=['README.md','AGENTS.md','技术交接报告.md','交付说明.md','AIPPT智能体技术实现文档.md',
+        '路线一_原生模板填充技术实现文档.md','路线二_整页图像生成与可编辑化技术实现文档.md','start-aippt.ps1','setup-aippt.ps1',
         'app/README.md','app/pyproject.toml','app/package.json','app/package-lock.json','app/pptflow.ps1','app/THIRD_PARTY_NOTICES.md',
         'app/config/README.md','app/config/runtime.example.json','app/config/provider.example.json','app/config/pipeline.example.json','app/config/svg-vendor.lock.json','workflow/evidence/README.md',
         '.gitignore','archive/README.md','archive/HISTORY.md','dist/README.md']
@@ -38,7 +40,7 @@ def main():
         for name,data in demo_files.items():
             z.writestr(name,data);entries.append(dict(path=name,bytes=len(data),sha256=sha256(data).hexdigest()))
     temporary.cleanup()
-    manifest=dict(version=version,format='source_distribution',releaseStatus='delivered',defaultWorkflow='presentation@14',archive=archive.name,bytes=archive.stat().st_size,
+    manifest=dict(version=version,format='source_distribution',releaseStatus=state.get('releaseStatus','candidate'),defaultWorkflow=state['defaultWorkflow'],archive=archive.name,bytes=archive.stat().st_size,
         sha256=sha256(archive.read_bytes()).hexdigest(),files=entries,
         excludes=['user projects','runtime database','credentials','installed dependencies','historical experiments'])
     (out/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

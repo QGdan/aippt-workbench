@@ -12,6 +12,12 @@ function getTemplateCatalog(){
 }
 
 function drawTemplatePreference(){
+  const routeSelect=el('creation-route');
+  if(state?.creationRoutes&&routeSelect){
+    const chosen=routeSelect.value==='auto'?(localStorage.getItem('ppt-route:'+prefix)||'auto'):routeSelect.value;
+    routeSelect.replaceChildren(...state.creationRoutes.map(route=>{const option=node('option',route.title+(route.available?'':' · 尚未接入'));option.value=route.id;option.disabled=!route.available;return option;}));
+    routeSelect.value=state.creationRoutes.some(r=>r.id===chosen&&r.available)?chosen:'auto';
+  }
   const id=currentTemplate(),name=templateNames[id]||templateNames.auto;
   el('template-preference').textContent='下次制作：'+name;
   el('outline-template-name').textContent=name;
@@ -82,6 +88,7 @@ async function loadTemplateLibrary(){
   }catch(error){el('template-status').textContent=error.message;}finally{templateLoading=false;}
 }
 el('agent-driver').addEventListener('change',()=>{drawTemplatePreference();if(el('external-template-list').childElementCount)loadTemplateIndex();});
+el('creation-route').addEventListener('change',event=>localStorage.setItem('ppt-route:'+prefix,event.target.value));
 
 function filterTemplateLibrary(){
   const query=el('template-search').value.trim().toLowerCase(),kind=document.querySelector('[data-template-filter][aria-pressed="true"]').dataset.templateFilter;let count=0;

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deliver",
+  "revision": 4,
+  "title": "交付与记录",
+  "description": "复用当前文件、检查和编辑证据，说明交付能力。",
+  "tools": [
+    "build_preview",
+    "inspect_build",
+    "render_office",
+    "read_slide"
+  ]
+}

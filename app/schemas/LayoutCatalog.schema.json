@@ -192,6 +192,18 @@
           "title": "Dataref",
           "type": "string"
         },
+        "showValues": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Showvalues"
+        },
         "editability": {
           "const": "data",
           "default": "data",

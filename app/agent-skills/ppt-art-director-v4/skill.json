@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 4,
+  "title": "整体设计",
+  "description": "建立整稿视觉计划，选择上游视觉方法、模板参考和素材。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ]
+}

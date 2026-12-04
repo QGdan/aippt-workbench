@@ -1,6 +1,6 @@
 # 工作流、维护工具与当前证据
 
-产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@14`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
+产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@17`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
 
 ## 维护入口
 
@@ -13,26 +13,39 @@ python -B -X utf8 workflow/check-release-package.py
 
 目录索引脚本只更新 README 中的标记区，保留手写说明。覆盖 app/workflow 自维护目录；第三方锁定源码和依赖不改写，运行目录由入口说明。打包自动读取产品版本，不包含用户内容。
 
-## PPT 验证与工具复用
+## 单页最小验证
 
-八页合成输入与固定大纲在 [fixtures](fixtures/README.md)，不再依赖已删除的历史项目。
+研发验证默认最多一页，先本地检查，禁止自动整稿压测、批量返修或续跑。合成输入仍在 [fixtures](fixtures/README.md)，从中只取当前一页及其必要来源。
 
 ```powershell
-python -B -X utf8 workflow/check-codex-ppt-live.py --directory experiments/new-case --template editorial-story --phase create
-python -B -X utf8 workflow/check-codex-ppt-live.py --directory experiments/new-case --phase refine --goal-file path/to/change.txt --review-slides P03
+# 默认只预览范围，不创建任务、不调用模型
+python -B -X utf8 workflow/check-codex-ppt-live.py --slide P03 --template blue-gold-sail
 ```
 
-真实制作需要运行中工作台已配置的主模型与生图连接；脚本只调用 API，不读取凭据。可用 `--goal-file` 提供具体制作目标。调用会产生真实模型用量，按任务需要运行；本轮清理没有重复跑业务模型。
+只有用户当前任务授权真实单页调用时才加 `--run`。用户未设置人工预算时不施加请求数、行动轮数或累计活跃时间上限；保留取消、真实错误和未知结果防重复发送。本轮清理不运行真实模型。
 
-`collect-business-demo.py` 收集页图和数据证据，`check-business-editability.py` 在隔离副本实际编辑，`check-native-template-fidelity.py` 检查原版保持；传入新案例目录使用。`check-execution-records-browser.cjs` 读取新案例 journal，通过 `PPTFLOW_CASE_DIR` 指定，历史任务已清理，不能再作为默认基线。结构检查优先使用产品内 `ppt_check` / CLI `check`，不每轮重写脚本。
+确定性检查复用 `python -m pptflow check --project <单页项目>`；需要实际编辑保存时复用 `render --edit-probe` 和已有Office适配器。旧八页专用收集、编辑性和浏览器压测脚本已删除，不重新维护一套测试链。
 
-模板构建/发布脚本复用已有实现；夸克工具调用独立安装的官方 Skill CLI，账号配置由官方工具管理。全库标注仍暂停，维护脚本的存在不代表授权继续处理全库。
+统一以8080主工作台验收。先运行 `python -B -X utf8 workflow/check-main-workbench.py`，只读核对运行进程、启动源码指纹、版本、路线、Skill正文/工具、模板预览与规则，以及各项目返回的历史任务和步骤读取。脚本拒绝把其他端口当主工作台验收，不发起模型或制作任务。
 
-## 当前结论与下一步
+当前8080核对结果见[主工作台验收记录](evidence/current/main-workbench-acceptance-20261204/README.md)。覆盖当前实现和历史证据读取；不能替代真实模型制作质量验收。
 
-[案例摘要](template-adaptation-report.md) · [真实问题及修复计划](first-draft-quality-plan.md) · [当前证据](evidence/current/README.md)
+控制中心只读核对已有任务，例如 `node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项目ID> <输出目录>`。脚本拦截非 GET 和外部请求，检查当前执行画布、冻结方法、精确输入输出、台账与视口；选中的任务须有可读取输入输出的操作；未记录的资料、大纲、Skill 或检查关系标记缺项，不创建模型任务。8081 等仅是临时预览，不代替主工作台验收。
 
-先改善设计与制作的首稿质量，再缩短对象查询和批量改稿。当前测试未证明整体提效。旧阶段报告、研究和一次性测试脚本已移除；需要追溯时查 Git 历史，不恢复成第二套操作流程。
+## 当前路线
+
+已停止按旧八页案例继续精修。生产模板填充与“整页图像生成后可编辑化”分开评估；当前依据和后续最小问题见 [路线计划](first-draft-quality-plan.md)。私有模板保留，全库标注、自研Agent和缓存专项暂缓。
+
+当前新任务为 `presentation@17`：路线、Skill职责与冻结模板规则已分开。原生模板单页本地证据见 [预处理与单页核对](evidence/current/native-template-preflight-20261204/README.md)。运行主控台提供阶段钻取、服务/模型请求和实际页图对照；本地检查脚本 `check-records-browser.cjs`只读已有任务，不启动制作。
+
+```powershell
+# 明确一页及本页原生对象；不调用模型。--render 复用 Office 导图和独立编辑探针。
+python -B -X utf8 workflow/check-native-template-fidelity.py --local-page 7 --text "12=原生内容适配" --source <原版PPTX> --output experiments/<本次单页>/result.json --render
+python -B -X utf8 workflow/check-main-workbench.py
+node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项目ID> tmp/main-workbench-ui
+```
+
+两份拟实施文档：[路线一：原生模板填充](../路线一_原生模板填充技术实现文档.md)、[路线二：整页图像生成与可编辑化](../路线二_整页图像生成与可编辑化技术实现文档.md)。包含代码复用、调度、接口、编辑性与单页验证，不代表已接入或已通过真实模型验证。
 
 <!-- directory-inventory -->
 
@@ -50,20 +63,19 @@ python -B -X utf8 workflow/check-codex-ppt-live.py --directory experiments/new-c
 | [build-design-library.py](build-design-library.py) | Publish honest previews from the same editable recipes used by production. |
 | [build-template-library.py](build-template-library.py) | Export official template workspaces and make overviews from actual Office pages. |
 | [build-template-packs.py](build-template-packs.py) | Build project-owned template workspaces and publish their actual PowerPoint previews. |
-| [check-business-editability.py](check-business-editability.py) | Edit the actual deck in an isolated PowerPoint copy, save/reopen, verify charts and objects. |
-| [check-codex-ppt-live.py](check-codex-ppt-live.py) | Reuse the eight-page case; actual Codex calls go through workbench memory connections. |
+| [check-codex-ppt-live.py](check-codex-ppt-live.py) | Preview one-page validation; --run explicitly uses the workbench memory connection. |
 | [check-desktop-save.ps1](check-desktop-save.ps1) | PowerShell 启动或系统集成脚本。 |
-| [check-execution-records-browser.cjs](check-execution-records-browser.cjs) | Node 工具或编译实现，由宿主脚本调用。 |
+| [check-main-workbench.py](check-main-workbench.py) | Read-only acceptance of current source on the main 8080 workbench; no model tasks. |
 | [check-native-template-fidelity.py](check-native-template-fidelity.py) | Prove actual generated PPTX retained original design parts, independently of model opinions. |
 | [check-project-consistency.py](check-project-consistency.py) | Check product versions and owned-directory guides; refresh inventories with --sync-readmes. |
-| [check-release-package.py](check-release-package.py) | Extract the source release and check startup and compilation with installed dependencies. |
+| [check-records-browser.cjs](check-records-browser.cjs) | Node 工具或编译实现，由宿主脚本调用。 |
+| [check-release-package.py](check-release-package.py) | Isolated package check only; does not replace acceptance on the main 8080 workbench. |
 | [check-svg-marker-normalization.cjs](check-svg-marker-normalization.cjs) | Node 工具或编译实现，由宿主脚本调用。 |
 | [check-template-index-browser.cjs](check-template-index-browser.cjs) | Node 工具或编译实现，由宿主脚本调用。 |
 | [check-template-library-browser.cjs](check-template-library-browser.cjs) | Node 工具或编译实现，由宿主脚本调用。 |
 | [cleanup-summary.json](cleanup-summary.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
-| [collect-business-demo.py](collect-business-demo.py) | Collect actual Office pages and inspect editable evidence; never call a model. |
 | [development-workflow.json](development-workflow.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
-| [first-draft-quality-plan.md](first-draft-quality-plan.md) | 首稿质量优先：真实问题反馈与定向修复计划 |
+| [first-draft-quality-plan.md](first-draft-quality-plan.md) | 制作路线与最小验证计划 |
 | [inventory-quark-templates.py](inventory-quark-templates.py) | Resume a read-only directory inventory using the separately installed official CLI. |
 | [package-aippt.py](package-aippt.py) | Package the local source release without user projects, credentials or installed dependencies. |
 | [prepare-template-index.py](prepare-template-index.py) | Prepare a streaming template/preview manifest on a workstation or cloud processing node. |

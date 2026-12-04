@@ -15,6 +15,9 @@
 | [presentation-v12.json](presentation-v12.json) | 完整设计与上游原生制作 |
 | [presentation-v13.json](presentation-v13.json) | 模板工作区与原生视觉工具 |
 | [presentation-v14.json](presentation-v14.json) | 成套设计模板与主题制作 |
+| [presentation-v15.json](presentation-v15.json) | 成套设计模板与主题制作 |
+| [presentation-v16.json](presentation-v16.json) | 按路线制作与定向修改 |
+| [presentation-v17.json](presentation-v17.json) | 按路线制作与定向修改 |
 | [presentation-v2.json](presentation-v2.json) | 演示文稿制作与完善 |
 | [presentation-v3.json](presentation-v3.json) | 演示文稿制作与完善 |
 | [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |

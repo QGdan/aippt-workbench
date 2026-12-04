@@ -3,6 +3,7 @@ import base64,json,zipfile
 from io import BytesIO
 from copy import deepcopy
 from dataclasses import replace
+from difflib import SequenceMatcher
 from pathlib import Path
 from lxml import etree as E
 from pydantic import Field
@@ -33,16 +34,20 @@ class NativeReview(Model):
 
 def slide_catalog(data):
     from pptx import Presentation
+    from ..office_bridge import walk_native_shapes
     deck=Presentation(BytesIO(data));pages=[]
     for index,slide in enumerate(deck.slides,1):
         rows=[]
-        def walk(shapes):
-            for shape in shapes:
-                if shape.shape_type==6:walk(shape.shapes)
-                elif shape.has_text_frame and shape.text.strip():
-                    rows.append(dict(shapeId=shape.shape_id,text=shape.text,
-                        box=[round(v.pt,2) for v in (shape.left,shape.top,shape.width,shape.height)]))
-        walk(slide.shapes);pages.append(dict(sourceSlide=index,texts=rows))
+        for shape,path,transform,bounds in walk_native_shapes(slide.shapes):
+            if bounds is None or not shape.has_text_frame or not shape.text.strip():continue
+            frame=shape.text_frame; runs=[r for p in frame.paragraphs for r in p.runs]
+            fonts=[dict(name=r.font.name,sizePt=r.font.size.pt if r.font.size else None) for r in runs]
+            box=[round(v,2) for v in bounds]
+            rows.append(dict(shapeId=shape.shape_id,groupPath=list(path[:-1]),text=shape.text,box=box,
+                boxPt=dict(zip(('x','y','w','h'),box)),groupScale=[transform[0],transform[1]],fontRuns=fonts,
+                marginsPt=dict(left=frame.margin_left.pt,right=frame.margin_right.pt,top=frame.margin_top.pt,bottom=frame.margin_bottom.pt),
+                wordWrap=frame.word_wrap))
+        pages.append(dict(sourceSlide=index,texts=rows,units='pt',canvasPt=[deck.slide_width.pt,deck.slide_height.pt],canvasReference=[1280,720]))
     return pages
 
 
@@ -55,22 +60,52 @@ def fill_slide(xml,fills,*,complete=True):
     values={f['shapeId']:f['text'] for f in fills}
     if len(values)!=len(fills) or not set(values)<=set(known):raise ValueError('原模板文字对象ID不匹配')
     if complete and set(values)!=set(known):raise ValueError('必须逐一处理原模板文字，不能遗留样例标题或数字')
+    changed=False
     for ident,text in values.items():
-        body=known[ident];paragraph=body.find('a:p',NS)
-        original=paragraph if paragraph is not None else E.Element('{'+NS['a']+'}p')
-        run=original.find('a:r',NS)
-        for p in list(body.findall('a:p',NS)):body.remove(p)
-        for line in text.split('\n'):
-            p=E.SubElement(body,'{'+NS['a']+'}p')
-            props=original.find('a:pPr',NS)
-            if props is not None:p.append(deepcopy(props))
-            r=E.SubElement(p,'{'+NS['a']+'}r')
-            style=run.find('a:rPr',NS) if run is not None else None
-            if style is not None:r.append(deepcopy(style))
-            E.SubElement(r,'{'+NS['a']+'}t').text=line
-            end=original.find('a:endParaRPr',NS)
-            if end is not None:p.append(deepcopy(end))
+        body=known[ident];paragraphs=body.findall('a:p',NS)
+        original_text='\n'.join(paragraph_text(p) for p in paragraphs)
+        if text==original_text:continue
+        changed=True
+        # Preserve unchanged paragraphs and runs, including rich-text emphasis.
+        for index,line in enumerate(text.split('\n')):
+            if index<len(paragraphs):p=paragraphs[index]
+            else:
+                p=deepcopy(paragraphs[-1]) if paragraphs else E.Element('{'+NS['a']+'}p')
+                body.append(p)
+            replace_paragraph(p,line)
+        for p in paragraphs[len(text.split('\n')):]:body.remove(p)
+    if not changed:return xml
     return E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
+
+
+def paragraph_text(paragraph):
+    return ''.join('\v' if n.tag=='{'+NS['a']+'}br' else ''.join(n.xpath('./a:t/text()',namespaces=NS))
+                   for n in paragraph if n.tag in ('{'+NS['a']+'}r','{'+NS['a']+'}fld','{'+NS['a']+'}br'))
+
+
+def replace_paragraph(paragraph,text):
+    runs=paragraph.findall('a:r',NS)
+    old=''.join(r.findtext('a:t','',NS) for r in runs)
+    if old==text:return
+    if paragraph.find('a:fld',NS) is not None or paragraph.find('a:br',NS) is not None:
+        raise ValueError('该文字含字段或软换行，需明确槽位后局部替换，已保留原稿')
+    if not runs:
+        run=E.Element('{'+NS['a']+'}r');E.SubElement(run,'{'+NS['a']+'}t')
+        end=paragraph.find('a:endParaRPr',NS)
+        paragraph.insert(list(paragraph).index(end) if end is not None else len(paragraph),run)
+        runs=[run]
+    owners=[i for i,r in enumerate(runs) for _ in r.findtext('a:t','',NS)]
+    output=['']*len(runs)
+    for tag,i,j,a,b in SequenceMatcher(None,old,text,autojunk=False).get_opcodes():
+        if tag=='equal':
+            for position,char in zip(range(i,j),text[a:b]):output[owners[position]]+=char
+        elif tag in ('insert','replace'):
+            owner=owners[i] if tag=='replace' and i<len(owners) else owners[i-1] if i else 0
+            output[owner]+=text[a:b]
+    for run,value in zip(runs,output):
+        leaf=run.find('a:t',NS)
+        if leaf is None:leaf=E.SubElement(run,'{'+NS['a']+'}t')
+        leaf.text=value
 
 
 def compose_pptx(data,pages):
@@ -90,7 +125,9 @@ def compose_pptx(data,pages):
             import posixpath
             part=posixpath.normpath(posixpath.join('ppt',targets[element.get('{'+NS['r']+'}id')]))
             edits[part]=fill_slide(source.read(part),page['texts'])
-        edits['ppt/presentation.xml']=E.tostring(presentation,xml_declaration=True,encoding='utf-8',standalone=True)
+        if numbers==list(range(1,len(slides)+1)) and all(source.read(p)==v for p,v in edits.items()):return data
+        if numbers!=list(range(1,len(slides)+1)):
+            edits['ppt/presentation.xml']=E.tostring(presentation,xml_declaration=True,encoding='utf-8',standalone=True)
         # Unselected parts remain intact, but are no longer presented. This preserves
         # relationships/media without reconstructing Office-specific extension data.
         with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as target:
@@ -128,7 +165,7 @@ def create(ctx,pack,outline,folder):
         selected.append(value)
     write_bytes(folder/'deck.pptx',compose_pptx(source,selected))
     exported=None;reviews={};rounds=[];changes=[]
-    for number in (1,2):
+    for number in ((1,2) if ctx.metadata.get('automaticModelRepairs',True) else (1,)):
         round_folder=folder/f'round-{number:02d}';round_folder.mkdir(exist_ok=True)
         ctx.step('native-template-publish-'+str(number),'保存原版模板页面及对象映射',
             lambda:import_pptx(ctx.root,folder/'deck.pptx','原版模板内容适配.pptx',page_identity=pages),mutates=True)
@@ -144,7 +181,7 @@ def create(ctx,pack,outline,folder):
                     images=['data:image/png;base64,'+base64.b64encode(image.read_bytes()).decode()])).model_dump(mode='json')
             result=ctx.step(f'native-template-review-{number}-'+page['slideId'],'检查原版模板实际页图',review)
             reviews[page['slideId']]=result
-            if number==1 and result['texts']:
+            if number==1 and result['texts'] and ctx.metadata.get('automaticModelRepairs',True):
                 updates={v['shapeId']:v['text'] for v in result['texts']};known={v['shapeId'] for v in selected[index-1]['texts']}
                 if not set(updates)<=known:raise ValueError('精修只能修改现有文字对象')
                 for value in selected[index-1]['texts']:

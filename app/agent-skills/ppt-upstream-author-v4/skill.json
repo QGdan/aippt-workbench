@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-upstream-author",
+  "revision": 4,
+  "title": "原生制作",
+  "description": "调用PPT-master官方SVG到DrawingML链路制作可编辑页面。",
+  "tools": [
+    "create_deck",
+    "generate_image",
+    "read_slide",
+    "read_materials"
+  ]
+}

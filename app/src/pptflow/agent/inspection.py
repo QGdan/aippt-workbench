@@ -1,5 +1,5 @@
 """Read-only workflow discovery and task traces for the visual workbench."""
-import json
+import json,re
 
 from .skills import SkillBundle, WORKFLOWS, load_bundle
 from .models import pending_question
@@ -16,7 +16,7 @@ def skill_detail(ref):
     skill=source if isinstance(source,SkillSpec) else SkillSpec.model_validate({**read_json(source/'skill.json'),'instructions':(source/'SKILL.md').read_text(encoding='utf-8-sig')})
     method=read_json(source/'method.json') if isinstance(source,Path) and (source/'method.json').is_file() else {}
     origin=read_json(source/'provenance.json') if isinstance(source,Path) and (source/'provenance.json').is_file() else {}
-    return dict(ref=ref,title=skill.title,instructions=skill.instructions,tools=skill.tools,method=method,provenance=origin,
+    return dict(ref=ref,title=skill.title,instructions=skill.instructions,tools=skill.tools,mcpTools=skill.mcpTools,method=method,provenance=origin,
         entry=('app/agent-skills/'+source.name+'/SKILL.md') if isinstance(source,Path) else 'external-registry')
 
 TOOL_TITLES = dict(review_slide='页面视觉意见',read_conversation='读取此前要求与问答',read_slide='读取页面', create_deck='制作整稿', revise_slide='修改页面',
@@ -44,19 +44,40 @@ def registered_workflows():
     return [workflow_summary(latest[key]) for key in sorted(latest)]
 
 
+def collect_build_receipts(actions,token,builds):
+    """Keep the latest saved check per build and the exact producing receipt."""
+    saved={}
+    for action in actions:
+        ident=action.get('buildId');quality=action.get('quality')
+        if not ident or not isinstance(quality,dict):continue
+        previous=saved.pop(ident,{})
+        saved[ident]=dict(buildId=ident,stepId=action['step'],producingStepId=(action['step'] if action.get('tool') in ('ppt_publish','build_preview','render_office') else previous.get('producingStepId')),officeReport=action.get('officeReport') or previous.get('officeReport'),quality=quality,current=quality.get('projectToken')==token and ident==(builds[-1] if builds else None))
+    return list(saved.values())
+
+
+def codex_tool_order(path):
+    match=re.match(r'^(\d+)',path.parent.name)
+    return (0,int(match.group(1)),path.parent.name) if match else (1,0,path.parent.name)
+
+
 def task_trace(store, root, run_id):
     run = store.get(root, run_id)
-    trace = dict(runId=run_id, revision=run['revision'], status=run['status'], goal=None,createdAt=run['createdAt'],updatedAt=run['updatedAt'],
+    trace = dict(runId=run_id, revision=run['revision'], status=run['status'], goal=run.get('goal'),createdAt=run['createdAt'],updatedAt=run['updatedAt'],
                  action=run['action'],expectedToken=run['expectedToken'],
                  workflow=None, actions=[], controlRequested=run.get('controlRequested'), pausedFrom=run.get('pausedFrom'),
                  error=run.get('error'),pendingQuestion=pending_question(run), result=run.get('result'),
-                 turnLimit=run.get('turnLimit'), buildId=(run.get('result') or {}).get('buildId'))
+                 buildId=(run.get('result') or {}).get('buildId'))
     trace.update(officeReport=(run.get('result') or {}).get('officeReport'),parentRunId=run.get('parentRunId'),rootRunId=run.get('rootRunId') or (run_id if run['action']=='agent' else None),
                  roundNumber=run.get('roundNumber',1),canFollowup=run['action']=='agent' and run['status']=='completed',
                  conversation=None,followups=[])
     metadata,_=store.request(root,run_id)
+    if run['status']!='running':
+        with store.connection() as db:
+            terminal=db.execute("SELECT created FROM events WHERE run_id=? AND json_extract(payload,'$.status')=? ORDER BY seq DESC LIMIT 1",(run_id,run['status'])).fetchone()
+        trace['finishedAt']=terminal['created'] if terminal else run['updatedAt']
     outline=(metadata.get('outlineSnapshot') or {}).get('outline',{})
     trace['inputSummary']=dict(filename=metadata.get('filename'),model=(metadata.get('model') or {}).get('model'),outlineTitle=outline.get('title'),outlinePages=len(outline.get('pages',[])),templates=[dict(id=p['id'],title=p['title'],revision=p['revision']) for p in metadata.get('templatePackages',[])])
+    trace['executionRoute']=metadata.get('executionRoute')
     from pathlib import Path
     design=Path(root)/'ai-runs'/run_id/'codex/authoring/design.json'
     if not design.is_file():design=Path(root)/'ai-runs'/run_id/'upstream-studio/design.json'
@@ -76,6 +97,18 @@ def task_trace(store, root, run_id):
         from .trace_flow import execution_flow
         trace['usage']=usage_summary(store,run_id)
         trace['executionFlow']=execution_flow(trace,metadata)
+        from .trace_flow import method_trace
+        trace['methodTrace']=method_trace(root,run_id,metadata,store=store)
+        result=run.get('result') or {}
+        if result.get('officeReport') or (result.get('status')=='rendered' and result.get('render')):
+            from .trace_flow import office_evidence,receipt_office_report
+            try:trace['officeReport']=receipt_office_report(root,result)
+            except (ValueError,OSError,KeyError):trace['officeReport']=None
+            trace['visualEvidence']=office_evidence(root,run,{})
+        if trace.get('buildId') and (run.get('result') or {}).get('quality'):
+            from ..compiler import find_build
+            trace['exportQuality']=run['result']['quality']
+            trace['exportQualityCurrent']=read_json(find_build(root,trace['buildId'])/'project.json')==read_json(Path(root)/'project.json')
         return trace
     metadata, data = store.request(root, run_id)
     polish_path=(run.get('result') or {}).get('polishReport')
@@ -96,16 +129,18 @@ def task_trace(store, root, run_id):
         trace['polishTotals']=dict(reviewedPages=trace['polish']['reviewedPages'],repairedPages=len({c['slideId'] for c in changes.values()}),reports=len(history))
     request = json.loads(data)
     trace['driver']=request.get('driver','studio')
+    trace['readOnly']=trace['driver']!='codex'
+    trace['readOnlyReason']='原生 Agent 驱动已冻结，历史任务仅供查看' if trace['readOnly'] else None
+    if trace['readOnly']:trace['canFollowup']=False
     trace['mode']=request.get('mode','improve')
     from .usage import usage_summary
     trace['usage']=usage_summary(store,run_id)
-    trace['requestLimit']=run.get('requestLimit') or request.get('maxModelRequests',16)
-    trace['activeLimit']=run.get('activeLimit') or request.get('maxActiveSeconds',1800)
+    for old,new in (('requestLimit','historicalRequestLimit'),('activeLimit','historicalActiveLimit'),('turnLimit','historicalTurnLimit')):
+        if run.get(old) is not None:trace[new]=run[old]
     trace['activeSeconds']=run.get('activeSeconds',0)
     trace['memory']=store.step(root,run_id,'memory')
     trace['manualChangeCount']=len(metadata.get('manualChanges',[]))
     trace['goal'] = request['goal']
-    trace['turnLimit'] = run.get('turnLimit') or request.get('maxTurns',8)
     if metadata.get('followupContext'):
         trace['conversation'] = ConversationContext.model_validate(metadata['followupContext']).model_dump(mode='json')
     if metadata.get('skillBundle'):
@@ -113,6 +148,7 @@ def task_trace(store, root, run_id):
     skill_names = {s['ref']: s['title'] for stage in (trace['workflow'] or {}).get('stages', []) for s in stage['skills']}
     with store.connection() as db:
         rows = db.execute('SELECT name,result FROM steps WHERE run_id=? ORDER BY name', (run_id,)).fetchall()
+        failed_rows=db.execute("SELECT payload FROM events WHERE run_id=? AND type='tool.failed' ORDER BY seq",(run_id,)).fetchall()
         children = db.execute("SELECT snapshot FROM runs WHERE project=? AND json_extract(snapshot,'$.parentRunId')=? ORDER BY created", (project_key(root),run_id)).fetchall()
     for child in children:
         value = json.loads(child['snapshot'])
@@ -132,12 +168,12 @@ def task_trace(store, root, run_id):
         action = decision['action']
         command = action['action'] if action['tool'] == 'invoke_skill' else action
         observation = results.get(turn + ':observation')
-        status = 'running' if run['status'] == 'running' else run['status']
-        message = None
-        if observation:
-            outcome = observation['status']
+        status = 'running' if run['status'] == 'running' else 'interrupted'
+        message = '仅保存了调用决策，尚无执行结果收据'
+        if observation is not None:
+            outcome = observation.get('status')
             status = {'tool_error':'error', 'blocked':'blocked', 'read':'completed', 'planned':'completed',
-                      'revised':'completed', 'generated':'completed','recalled':'completed'}.get(outcome, 'attention')
+                      'revised':'completed', 'generated':'completed','recalled':'completed',None:'completed'}.get(outcome, 'attention')
             if outcome in ('inspected','exported','visually_reviewed'):
                 status='completed' if observation['quality']['status']=='passed' else 'attention'
             message = observation.get('message')
@@ -147,8 +183,6 @@ def task_trace(store, root, run_id):
             answer = results.get(turn+':answer')
             status = 'completed' if answer else 'waiting_input' if trace['pendingQuestion'] else run['status']
             message = command['question']
-        elif run['status'] != 'running':
-            message = run.get('message')
         trace['actions'].append(dict(step=turn, reason=decision['reason'], tool=command['tool'],
             toolTitle=TOOL_TITLES.get(command['tool'], command['tool']), slideId=command.get('slideId'),
             skillRef=action.get('skillRef'), skillTitle=skill_names.get(action.get('skillRef')),
@@ -161,26 +195,95 @@ def task_trace(store, root, run_id):
                 (observation or {}).get('quality',{}).get('buildId')==(builds[-1] if builds else None),
             answer=(results.get(turn+':answer') or {}).get('input',{}).get('answer')))
     if request.get('driver')=='codex':
-        for name,value in sorted(results.items(),key=lambda item:(len(item[0]),item[0])):
-            if not name.startswith('codex:tool-'):continue
-            file=Path(root)/'ai-runs'/run_id/'codex/tools'/name.removeprefix('codex:tool-')/'input.json'
-            if not file.is_file():continue
+        failures={v['progress']['toolStep']:v['progress'].get('toolError') for v in (json.loads(r['payload']) for r in failed_rows)}
+        for file in sorted((Path(root)/'ai-runs'/run_id/'codex/tools').glob('*/input.json'),key=codex_tool_order):
+            name='codex:tool-'+file.parent.name;value=results.get(name,{})
             call=read_json(file);arguments=call.get('arguments',{});command=call['name']
             from .trace_flow import CODEX_TOOLS
             info=CODEX_TOOLS.get(command,('production',command,''))
-            trace['actions'].append(dict(step=name,tool=command,toolTitle=info[1],stageId=arguments.get('stageId') if command=='ppt_record_review' else info[0],
-                status='attention' if value.get('status')=='needs_attention' else 'completed',
+            trace['actions'].append(dict(step=name,tool=command,toolTitle=info[1],stageId=call.get('stageId') or (arguments.get('stageId') if command=='ppt_record_review' else info[0]),
+                status=('error' if name in failures else 'running' if run['status']=='running' else 'interrupted') if name not in results else 'attention' if value.get('status')=='needs_attention' else 'error' if value.get('status') in ('tool_error','blocked') else 'completed',
                 slideId=arguments.get('slideId'),buildId=value.get('buildId'),officeReport=value.get('officeReport'),
                 quality=value.get('quality') or (value if 'checks' in value else None),
-                message=value.get('status') or ('实际页图已读取' if command=='ppt_view' else '工具结果已保存')))
+                message=failures.get(name) or value.get('status') or ('结果收据已保存' if name in results else '仅保存了调用输入，尚无结果收据')))
+    # A stopped run can still have published builds and their own saved checks.
+    trace['receiptBuilds']=collect_build_receipts(trace['actions'],token,builds);trace['receiptFindings']=[]
+    for saved in trace['receiptBuilds']:
+        ident=saved['buildId'];quality=saved['quality'];current=saved['current']
+        trace['receiptFindings'].extend(dict(stageId='delivery',stepId=saved['stepId'],buildId=ident,historical=not current,title=((i.get('slideId')+' ') if i.get('slideId') else '')+('文字越界' if i.get('code')=='office_text_overflow' else '文字框宽度' if i.get('code')=='office_tight_text_frame' else (i.get('elementId') or '交付检查')),message=i.get('message'),severity=i.get('severity'),source='本任务工具检查收据') for i in quality.get('issues',[]))
+    if trace['receiptBuilds']:
+        final_id=(run.get('result') or {}).get('buildId')
+        saved=next((b for b in trace['receiptBuilds'] if b['buildId']==final_id),None)
+        if saved is None:saved=next((b for b in reversed(trace['receiptBuilds']) if b.get('producingStepId')),None)
+        if saved is None:saved=trace['receiptBuilds'][-1]
+        trace['exportQuality']=saved['quality'];trace['buildId']=saved['buildId']
+        trace['officeReport']=saved.get('officeReport');trace['exportQualityCurrent']=saved['current']
     from .progress import execution_state
     trace['execution']=execution_state(store,root,run_id)
     from .trace_stages import stage_trace
     trace['stageTrace']=stage_trace(store,root,run,metadata,trace['actions'])
     from .trace_flow import execution_flow,office_evidence
     trace['executionFlow']=execution_flow(trace,metadata)
+    from .trace_flow import method_trace
+    trace['methodTrace']=method_trace(root,run_id,metadata,trace['actions'],store=store)
     if trace['driver']=='codex':
         trace['visualEvidence']=office_evidence(root,run,results)
         trace['stageReviews']=[read_json(f) for f in sorted((Path(root)/'ai-runs'/run_id/'codex/reviews').glob('*.json'))]
+        for review in trace['stageReviews']:
+            review['stepId']=next((name for name,value in results.items() if value.get('status')=='review_saved' and value.get('stageId')==review['stageId'] and value.get('round')==review['round']),None)
+            review['currentProject']=review.get('projectToken')==token
+            review['latestInStage']=review['round']==max(r['round'] for r in trace['stageReviews'] if r['stageId']==review['stageId'])
         for stage in trace['stageTrace']:stage['reviews']=[r for r in trace['stageReviews'] if r['stageId']==stage['id']]
     return trace
+
+
+def step_detail(store,root,run_id,step_id):
+    """Read one saved operation; never execute or reconstruct a missing tool call."""
+    import re
+    from pathlib import Path
+    from ..contracts import contained
+    run=store.get(root,run_id)
+    def saved_input(relative):
+        return read_json(contained(root,relative)) if (Path(root)/relative).is_file() else None
+    with store.connection() as db:
+        row=db.execute('SELECT result,files FROM steps WHERE run_id=? AND name=?',(run_id,step_id)).fetchone()
+        events=db.execute('SELECT type,payload,created FROM events WHERE run_id=? ORDER BY seq',(run_id,)).fetchall()
+    value=dict(stepId=step_id,result=json.loads(row['result']) if row else None,
+        files=[dict(path=name,sha256=hashed) for name,hashed in (json.loads(row['files']) if row else {}).items()],input=None,inputSource='not_recorded',parentCall=None,errors=[],events=[])
+    if re.fullmatch(r'codex:tool-[A-Za-z0-9_.-]+',step_id):
+        call=saved_input(f"ai-runs/{run_id}/codex/tools/{step_id.removeprefix('codex:tool-')}/input.json")
+        if call is not None:value.update(input=call,inputSource='saved_tool_input')
+    else:
+        match=re.match(r'(turn-[0-9]+)(?::|$)',step_id)
+        decision=store.step(root,run_id,match[1]+':decision') if match else None
+        if decision and step_id==match[1]:
+            value.update(input=decision.get('action'),inputSource='saved_agent_decision')
+            if row is None:value['result']=store.step(root,run_id,match[1]+':observation')
+            call=saved_input(f'ai-runs/{run_id}/{step_id}/tool-call.json')
+            if call is not None:value.update(input=call,inputSource='saved_tool_input')
+        elif decision:value['parentCall']=dict(stepId=match[1],input=decision.get('action'),source='saved_parent_decision')
+    if value['parentCall'] is None:
+        parent=re.match(r'(codex:tool-[A-Za-z0-9_.-]+):',step_id)
+        if parent:
+            call=saved_input(f"ai-runs/{run_id}/codex/tools/{parent[1].removeprefix('codex:tool-')}/input.json")
+            if call is not None:value['parentCall']=dict(stepId=parent[1],input=call,source='saved_parent_tool_input')
+    known=False;open_steps=[]
+    for event in events:
+        payload=json.loads(event['payload']);progress=payload.get('progress',{})
+        name=payload.get('activeStep') if event['type']=='step.started' else payload.get('completedStep') if event['type']=='step.completed' else progress.get('toolStep') or progress.get('operationId')
+        if event['type']=='step.started':open_steps.append(name)
+        if event['type']=='run.failed' and open_steps and open_steps[-1]==step_id:
+            value['errors'].append(dict(at=event['created'],message=(payload.get('error') or {}).get('hint') or '当前步骤失败'))
+        if name==step_id:
+            known=True;value['events'].append(dict(type=event['type'],at=event['created']))
+            if event['type']=='tool.failed':value['errors'].append(dict(at=event['created'],message=progress.get('toolError')))
+        if event['type']=='step.completed' and name in open_steps:open_steps.remove(name)
+    if row is None and value['input'] is None and not known:
+        raise ValueError('此步骤没有已保存的输入或结果收据')
+    completed=[e['at'] for e in value['events'] if e['type']=='step.completed']
+    started=[e['at'] for e in value['events'] if e['type']=='step.started']
+    value['resultCurrent']=not started or bool(completed and completed[-1]>=started[-1])
+    for failure in value['errors']:failure['historical']=bool(completed and completed[-1]>=failure['at'])
+    value['executionEvidence']='result_receipt' if value['result'] is not None else 'failure_event' if value['errors'] else 'started_without_result' if known else 'input_only'
+    value['runStatus']=run.get('status')
+    return value

@@ -72,7 +72,6 @@
 | [SkillSpec.schema.json](SkillSpec.schema.json) | SkillSpec |
 | [SourceRef.schema.json](SourceRef.schema.json) | SourceRef |
 | [TaskControl.schema.json](TaskControl.schema.json) | TaskControl |
-| [TaskExtend.schema.json](TaskExtend.schema.json) | TaskExtend |
 | [TaskFollowup.schema.json](TaskFollowup.schema.json) | TaskFollowup |
 | [TaskRebase.schema.json](TaskRebase.schema.json) | TaskRebase |
 | [TaskReply.schema.json](TaskReply.schema.json) | TaskReply |

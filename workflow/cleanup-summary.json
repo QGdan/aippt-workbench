@@ -1,58 +1,122 @@
 {
-  "date": "2026-12-03",
-  "version": "1.14.1",
-  "scope": "authorized historical research and reproducible test artifacts",
-  "before": {
-    "bytes": 7870655618,
-    "files": 256719
-  },
-  "after": {
-    "bytes": 388475524,
-    "files": 18888
-  },
-  "removedEntries": 278,
-  "removedBytes": 7479990578,
-  "removedFiles": 237975,
-  "removedTestProjects": 33,
-  "remainingProjects": 9,
-  "clearedHistoricalRuns": 207,
-  "preservedUniqueUploads": 18,
-  "currentProject": {
-    "project": "50948eed3a4543de95cd1ee068f78094",
-    "buildId": "20261203T124645-d9ed3038",
-    "pptxSha256": "296915e71bf29657631542a6ccdd2994224025f637c126829102c4c048d8c7b4",
-    "sources": 5,
-    "assets": 10,
-    "officeImport": "office-imports\\189f216e2d56d693_e1d02fd1"
+  "date": "2026-12-04",
+  "version": "1.19.1",
+  "scope": "confirmed old single-page test projects, duplicate temporary browser outputs and superseded release",
+  "removedBytesMeasured": 54412066,
+  "removedPaths": [
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\audit-records",
+      "bytes": 1677621
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\audit-temp",
+      "bytes": 0
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\graph-acceptance",
+      "bytes": 102298
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\graph-preview",
+      "bytes": 2372838
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\main-workbench-ui",
+      "bytes": 1672609
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\records-console",
+      "bytes": 868742
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\dist\\aippt-workbench-1.14.1",
+      "bytes": 35784190
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\experiments\\codex-auto-one-page-1.15.3-20261204",
+      "bytes": 496194
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\experiments\\codex-auto-one-page-1.17.0-20261204",
+      "bytes": 124939
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\experiments\\console-one-page-20261204",
+      "bytes": 604637
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\aippt-projects\\2c71983d2a09435aad32a5a19163e678",
+      "bytes": 3391701
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\aippt-projects\\8e3ea2ff3b944ef5859be2c20aefa65c",
+      "bytes": 4288726
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\aippt-projects\\a714848dbf7746ffacacfb93b8d36dc3",
+      "bytes": 2893237
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\audit-console-browser.cjs",
+      "bytes": 1757
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\audit-main-workbench.json",
+      "bytes": 6294
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\audit-trace-inventory.json",
+      "bytes": 24829
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\main-119-final.json",
+      "bytes": 6982
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\main-workbench-acceptance.json",
+      "bytes": 6466
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\main-workbench.err.log",
+      "bytes": 79974
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\main-workbench.out.log",
+      "bytes": 108
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\main-workbench.pid",
+      "bytes": 7
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\one-page-preflight.json",
+      "bytes": 6638
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\platform-control-final-check.json",
+      "bytes": 551
+    },
+    {
+      "path": "C:\\Users\\郭卓然\\Desktop\\PPT\\tmp\\pre-restart-nonsecret.json",
+      "bytes": 728
+    }
+  ],
+  "note": "audit-temp contained access-restricted directories; bytes not measured, so total is a lower bound. Historical 2026-12-03 cleanup figures are separate and not included.",
+  "databaseRowsRemoved": {
+    "runs": 11,
+    "steps": 59,
+    "events": 191,
+    "provider_attempts": 27,
+    "proposals": 0
   },
   "modelCalls": 0,
+  "officeCalls": 0,
   "preserved": [
-    "current editable eight-page project and latest delivery",
-    "ambiguous manual projects",
-    "deduplicated original uploads",
-    "two private template packs and external preview index",
-    "settings and Git history"
-  ],
-  "removedCategories": [
-    "33 historical test projects",
-    "old builds/request logs of current eight-page case",
-    "old research/work/output directories",
-    "old release ZIPs and recovery bundle",
-    "old unpacked release checks",
-    "retired WSL runtime and Quark scan caches",
-    "superseded reports and one-off scripts"
-  ],
-  "measurementPhase": "after pruning; before rebuilding current release and Git commit",
-  "verification": {
-    "directoryGuides": 135,
-    "versionAndCurrentDocumentLinks": "passed",
-    "versionAndReleasePathFaultInjection": "passed",
-    "portableEightPageInputs": "passed",
-    "svgAndMixedPptxAndLayoutChecks": 12,
-    "currentPptxHashUnchanged": true,
-    "actualOfficePages": 8,
-    "workbenchRestarted": true,
-    "mainModelAndImageConnectionsRestored": true,
-    "businessModelRequestsForMaintenance": 0
-  }
+    "latest 1.19 real project and experiment",
+    "ambiguous user projects",
+    "native-template evidence",
+    "font metrics reproduction",
+    "frozen native driver",
+    "private templates and materials"
+  ]
 }

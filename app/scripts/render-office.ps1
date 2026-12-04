@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $report=@{status='failed';renderer='Microsoft PowerPoint COM';started=[DateTimeOffset]::Now.ToString('o');textBounds=@();svgObjects=@();edits=@();artifacts=@()}
-$app=$null;$pres=$null;$owned=$false;$created=$false;$excelSession=$null
+$app=$null;$pres=$null;$owned=$false;$created=$false;$excelSession=$null;$ownedProcessId=$null;$quittingOwned=$false
 function Release-Com($value){if($null -ne $value){[Runtime.InteropServices.Marshal]::ReleaseComObject($value)|Out-Null}}
 function Shape-ById($shapes,[int]$id,[bool]$recursive=$false){
  for($i=1;$i -le $shapes.Count;$i++){
@@ -87,6 +87,8 @@ try{
  $app=New-Object -ComObject PowerPoint.Application
  $owned=($app.Presentations.Count -eq 0)
  if(-not $owned){throw 'PowerPoint has an existing presentation; leaving it untouched.'}
+ $ownedProcesses=@(Get-Process POWERPNT -ErrorAction SilentlyContinue)
+ if($ownedProcesses.Count -eq 1){$ownedProcessId=$ownedProcesses[0].Id}
  $report.version=[string]$app.Version;$report.build=[string]$app.Build
  $pres=$app.Presentations.Open($source,$true,$false,$false)
  $report.slideCount=[int]$pres.Slides.Count
@@ -254,8 +256,10 @@ try{
 finally{
  if($null -ne $pres){try{$pres.Close()}catch{$report.cleanupError=$_.Exception.Message};Release-Com $pres}
  if($null -ne $excelSession){try{if($excelSession.Workbooks.Count -eq 0){$excelSession.Quit()}}catch{$report.cleanupError=$_.Exception.Message};Release-Com $excelSession}
- if($null -ne $app){if($owned){try{if($app.Presentations.Count -eq 0){$app.Quit()}}catch{$report.cleanupError=$_.Exception.Message}};Release-Com $app}
+ if($null -ne $app){if($owned){try{if($app.Presentations.Count -eq 0){$app.Quit();$quittingOwned=$true}}catch{$report.cleanupError=$_.Exception.Message}};Release-Com $app}
  [GC]::Collect();[GC]::WaitForPendingFinalizers()
+ # Wait only for the isolated process we just asked to quit; never terminate a user session.
+ if($quittingOwned -and $ownedProcessId){Wait-Process -Id $ownedProcessId -Timeout 10 -ErrorAction SilentlyContinue}
  $report.finished=[DateTimeOffset]::Now.ToString('o')
  if($created){
   foreach($file in Get-ChildItem -LiteralPath $OutputDir -File){$report.artifacts+=@{file=$file.Name;sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}}

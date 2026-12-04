@@ -8,23 +8,16 @@ from uuid import uuid4
 current_run = ContextVar('provider_run', default=None)
 
 
-class RunLimit(Exception):
-    pass
-
 
 class RunUsage:
     def __init__(self, store, root, job, request):
         self.store,self.root,self.run_id=store,root,job['id']
-        self.limit=job.get('requestLimit') or request.maxModelRequests
-        self.seconds=job.get('activeLimit') or request.maxActiveSeconds
         self.elapsed=job.get('activeSeconds',0)
         self.started=time.monotonic()
         usage_summary(store,job['id'])
 
     def check(self):
         self.store.check_control(self.root,self.run_id)
-        if self.elapsed+time.monotonic()-self.started>=self.seconds:
-            raise RunLimit('本轮活跃执行时限已到，进度已保存，可继续推进。')
 
 
 @contextmanager
@@ -39,8 +32,6 @@ def provider_attempt(model,role):
     attempt_id=uuid4().hex
     with scope.store.connection() as db:
         db.execute('BEGIN IMMEDIATE')
-        used=db.execute('SELECT COUNT(*) FROM provider_attempts WHERE run_id=?',(scope.run_id,)).fetchone()[0]
-        if used>=scope.limit:raise RunLimit('本轮模型请求额度已用完，进度已保存，可继续推进。')
         db.execute('INSERT INTO provider_attempts VALUES(?,?,?,?,?,?)',
             (attempt_id,scope.run_id,model,role,'unknown',json.dumps(dict(startedAt=time.time(),operation=binding))))
     record=dict(startedAt=time.time(),operation=binding,usage=None,cost=None)

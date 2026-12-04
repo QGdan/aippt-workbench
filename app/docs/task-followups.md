@@ -10,7 +10,7 @@
 
 ## 网页使用
 
-任务完成后点击「继续修改」，填写下一轮要求并「开始下一轮」。历史任务展开后也有同样的表单。默认操作范围为「完善现有文稿」，需要替换全部页面时显式选择「重新制作整稿」。每轮默认 8 次决策，上一轮的剩余额度不结转。
+任务完成后点击「继续修改」，填写下一轮要求并「开始下一轮」。历史任务展开后也有同样的表单。默认操作范围为「完善现有文稿」，需要替换全部页面时显式选择「重新制作整稿」。任务不设人工行动轮数限制。
 
 下一轮带入此前各轮的用户要求、已回答问题和面向用户的完成摘要；任务详情可折叠查看，并通过「查看上一轮」或后续轮次链接导航。原问题尚在等待回答时，继续用原任务「补充并继续」，见 [问答续接](task-dialog.md)。
 
@@ -28,12 +28,11 @@
   "projectToken": "<当前 project.json 的 SHA-256>",
   "instruction": "保留当前结构，精简第二页并更新 PPTX。",
   "mode": "improve",
-  "maxTurns": 8,
   "output": "pptx"
 }
 ```
 
-请求头为 `X-Pptflow: workbench` 和 `X-Request-ID`，项目路由同样适用。`revision` 是父任务修订号；`instruction` 去除首尾空白后需为 1–2500 字。`mode` 可为 improve/create，`maxTurns` 为 2–12；两者省略时采用上述默认值。`output` 可为 pptx / pptx_pdf，默认 pptx；下一轮表单可选择同时生成 PDF，见 [Office 导出](agent-office.md)。返回 202 和新任务快照。
+请求头为 `X-Pptflow: workbench` 和 `X-Request-ID`，项目路由同样适用。`revision` 是父任务修订号；`instruction` 去除首尾空白后需为 1–2500 字。`mode` 可为 improve/create，省略时默认为 improve。`output` 可为 pptx / pptx_pdf，默认 pptx；下一轮表单可选择同时生成 PDF，见 [Office 导出](agent-office.md)。返回 202 和新任务快照。
 
 父任务必须属于当前项目且是已完成的 Agent 任务。当前文稿 token 不一致时返回 409，网页刷新状态并保留要求，用户可在看到当前文稿后再次提交；不自动重新发送写请求。其他任务正在执行时同样不新建第二个写运行。
 

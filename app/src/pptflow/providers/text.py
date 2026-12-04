@@ -209,7 +209,6 @@ def retry_delay(headers,body):
 
 def generate(config,system,context,schema,destination,*,api_key=None,resume=False,images=None,prompt_layout='legacy'):
     """Persist each attempt, including invalid model text, without persisting auth headers."""
-    from ..agent.usage import RunLimit
     config=ProviderConfig.model_validate(config);dest=Path(destination);dest.mkdir(parents=True,exist_ok=True)
     from .prompts import build_payload,cache_usage
     payload=build_payload(config,system,context,schema,config.maxOutputTokens,layout=prompt_layout,images=images)
@@ -299,9 +298,6 @@ def generate(config,system,context,schema,destination,*,api_key=None,resume=Fals
                 responseId=raw.get('id'),requestId=metadata.get('requestId'),attempts=number,elapsedSeconds=time.perf_counter()-started,
                 cost=None,costNote='Provider usage retained as returned; no price or currency inferred.'))
             return output
-        except RunLimit:
-            metadata.update(status='not_sent',errorCode='budget_not_sent')
-            raise
         except (ValueError,error.URLError,TimeoutError,OSError) as exc:
             message=str(exc)
             if key:message=message.replace(key,'[REDACTED]')

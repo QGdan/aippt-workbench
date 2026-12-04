@@ -1,0 +1,486 @@
+{
+  "date": "2026-12-04",
+  "version": "1.15.0",
+  "releaseStatus": "candidate",
+  "workflow": "presentation@16",
+  "status": "passed",
+  "entry": "http://127.0.0.1:8080/",
+  "scope": "current main implementation, registry, resources and saved evidence; not new model business generation",
+  "api": {
+    "status": "passed",
+    "entry": "http://127.0.0.1:8080",
+    "checks": [
+      {
+        "name": "running identity and startup source",
+        "status": "passed",
+        "detail": {
+          "processId": 13596,
+          "sourceFiles": 584,
+          "fingerprint": "879d74778425808618ee92c3904b29eed9838453f5a078ec34a947777f7a5205"
+        }
+      },
+      {
+        "name": "route and Skill registry",
+        "status": "passed",
+        "detail": {
+          "defaultWorkflow": "presentation@16",
+          "skills": [
+            "ppt-art-director@5",
+            "ppt-content-plan@1",
+            "ppt-deck-editor@4",
+            "ppt-deliver@4",
+            "ppt-upstream-author@5"
+          ],
+          "routes": [
+            "auto",
+            "template-fill",
+            "svg-native",
+            "image-slide"
+          ]
+        }
+      },
+      {
+        "name": "template rules, previews and external-index read access",
+        "status": "passed",
+        "detail": [
+          {
+            "id": "business-review",
+            "revision": 1,
+            "drivers": [
+              "codex",
+              "studio"
+            ],
+            "ruleHash": "4cef359a4787efed42f3477e6701894eebc856213f66733771ebfcf8b3a9d357"
+          },
+          {
+            "id": "editorial-story",
+            "revision": 1,
+            "drivers": [
+              "codex",
+              "studio"
+            ],
+            "ruleHash": "e6d53cae76a80e73ee3b638089dc872306e4f8fd5599e701fea933459f9bc348"
+          },
+          {
+            "id": "product-proposal",
+            "revision": 1,
+            "drivers": [
+              "codex",
+              "studio"
+            ],
+            "ruleHash": "47ebd82d69503d0da76b6778754ced2cedefae8ed4dd61916cc7e1338b344ee6"
+          },
+          {
+            "id": "research-defense",
+            "revision": 1,
+            "drivers": [
+              "codex",
+              "studio"
+            ],
+            "ruleHash": "88d9c3730f12a6ba240a825653c116462934a06e8e13ffdef2e2e2a6893a0758"
+          },
+          {
+            "id": "blue-gold-sail",
+            "revision": 2,
+            "drivers": [
+              "codex"
+            ],
+            "ruleHash": "eded998421add6d4e5d345ad1c12250e3333daf561789512f68b609306c3bba2"
+          },
+          {
+            "id": "green-gold-report",
+            "revision": 4,
+            "drivers": [
+              "studio"
+            ],
+            "ruleHash": "950e5e5b96b6ca4f064c430973e2d36f03d133e2183a81cf339d9086333abbec"
+          },
+          {
+            "id": "presentation_core",
+            "revision": null,
+            "drivers": []
+          },
+          {
+            "id": "editorial_bleed",
+            "revision": null,
+            "drivers": []
+          }
+        ]
+      },
+      {
+        "name": "served frontend files",
+        "status": "passed",
+        "detail": [
+          "/app.js",
+          "/desktop.js",
+          "/outline.js",
+          "/progress.js",
+          "/records.css",
+          "/records.js",
+          "/style.css",
+          "/template-index.js",
+          "/templates.js",
+          "/views.js"
+        ]
+      },
+      {
+        "name": "existing projects, frozen task traces and exact evidence",
+        "status": "passed",
+        "detail": [
+          {
+            "url": "/",
+            "returnedTasks": 13,
+            "readableSteps": 41,
+            "activeTasks": 0
+          },
+          {
+            "url": "/p/0a1203f0c4344c19b89a5cf57ef58e89/",
+            "returnedTasks": 1,
+            "readableSteps": 35,
+            "activeTasks": 0
+          },
+          {
+            "url": "/p/4f64f4a11160448f829b6cf69dbc1ec1/",
+            "returnedTasks": 8,
+            "readableSteps": 23,
+            "activeTasks": 0
+          },
+          {
+            "url": "/p/623e6a9d4c82422a93fb8ecf378b2004/",
+            "returnedTasks": 4,
+            "readableSteps": 31,
+            "activeTasks": 0
+          },
+          {
+            "url": "/p/65791eaeed234fc9acb64e561257cd97/",
+            "returnedTasks": 18,
+            "readableSteps": 64,
+            "activeTasks": 0
+          },
+          {
+            "url": "/p/80cd61bcf873401f91d68fec74187372/",
+            "returnedTasks": 20,
+            "readableSteps": 73,
+            "activeTasks": 0
+          },
+          {
+            "url": "/p/bf9ca5ea2a48458281c7aea39c1f3fab/",
+            "returnedTasks": 0,
+            "readableSteps": 0,
+            "activeTasks": 0
+          },
+          {
+            "url": "/p/df22d16368b243cf92758c13e9050e77/",
+            "returnedTasks": 0,
+            "readableSteps": 0,
+            "activeTasks": 0
+          },
+          {
+            "url": "/p/e6d2ea2e850a4d28b472816e64ca0c3c/",
+            "returnedTasks": 3,
+            "readableSteps": 16,
+            "activeTasks": 0
+          }
+        ]
+      },
+      {
+        "name": "Codex executable and implementation availability",
+        "status": "passed",
+        "detail": {
+          "executable": "C:\\Users\\郭卓然\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\vendor\\x86_64-pc-windows-msvc\\codex\\codex.exe",
+          "modelExecution": "not_run",
+          "mcp": "implementation included in source fingerprint; dispatch covered by local tests"
+        }
+      }
+    ],
+    "errors": [],
+    "modelCalls": 0,
+    "businessWrites": 0,
+    "runtime": {
+      "version": "1.15.0",
+      "processId": 13596,
+      "port": 8080,
+      "startedAt": "2026-12-03T18:09:30.446599+00:00",
+      "sourceRoot": "C:\\Users\\郭卓然\\Desktop\\PPT\\app",
+      "mainProjectRoot": "C:\\Users\\郭卓然\\Desktop\\PPT\\examples\\workbench",
+      "projectRoot": "C:\\Users\\郭卓然\\Desktop\\PPT\\examples\\workbench",
+      "startupFingerprint": "879d74778425808618ee92c3904b29eed9838453f5a078ec34a947777f7a5205",
+      "currentFingerprint": "879d74778425808618ee92c3904b29eed9838453f5a078ec34a947777f7a5205",
+      "sourceFiles": 584,
+      "changedSinceStart": [],
+      "note": "启动时源码快照与当前文件比较；不代表业务流程已执行。历史任务继续使用各自冻结快照。"
+    },
+    "limitations": [
+      "GET-only verification of code, registry, resources and saved evidence; no new model/PPT/Office execution",
+      "Historical frozen methods/results are retained; old outputs are not regenerated or promoted from preview projects",
+      "Saved-task checks cover records returned by the existing list API"
+    ]
+  },
+  "browserWithAppearance": {
+    "status": "passed",
+    "entry": "http://127.0.0.1:8080",
+    "acceptance": "main_workbench",
+    "runId": "05464d2a10bc45a68ad6b832b79188dd",
+    "checks": [
+      {
+        "width": 1600,
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "overflow": false
+      }
+    ],
+    "features": [
+      "stage topology",
+      "visible operation ledger",
+      "method state display",
+      "service ledger",
+      "issue navigation when recorded",
+      "exact saved input/result inspector"
+    ],
+    "coverage": {
+      "savedMethodBody": "not present in selected historical task",
+      "savedPageImages": "not present in selected historical task",
+      "currentSkillRegistry": "verified",
+      "currentRouteOptions": "verified"
+    },
+    "appearance": [
+      {
+        "theme": "light",
+        "accent": "blue",
+        "effective": "light",
+        "background": "rgb(255, 255, 255)",
+        "text": "rgb(37, 43, 48)",
+        "code": "color(srgb 0.183686 0.313333 0.641647)",
+        "accentColor": "rgb(49, 88, 189)",
+        "overflow": false
+      },
+      {
+        "theme": "light",
+        "accent": "teal",
+        "effective": "light",
+        "background": "rgb(255, 255, 255)",
+        "text": "rgb(37, 43, 48)",
+        "code": "color(srgb 0.103294 0.41302 0.381176)",
+        "accentColor": "rgb(24, 119, 108)",
+        "overflow": false
+      },
+      {
+        "theme": "light",
+        "accent": "amber",
+        "effective": "light",
+        "background": "rgb(255, 255, 255)",
+        "text": "rgb(37, 43, 48)",
+        "code": "color(srgb 0.469882 0.351922 0.130353)",
+        "accentColor": "rgb(138, 100, 30)",
+        "overflow": false
+      },
+      {
+        "theme": "dark",
+        "accent": "blue",
+        "effective": "dark",
+        "background": "rgb(32, 42, 37)",
+        "text": "rgb(228, 235, 231)",
+        "code": "color(srgb 0.636863 0.747922 0.96698)",
+        "accentColor": "rgb(148, 181, 250)",
+        "overflow": false
+      },
+      {
+        "theme": "dark",
+        "accent": "teal",
+        "effective": "dark",
+        "background": "rgb(32, 42, 37)",
+        "text": "rgb(228, 235, 231)",
+        "code": "color(srgb 0.607922 0.812235 0.751529)",
+        "accentColor": "rgb(139, 201, 183)",
+        "overflow": false
+      },
+      {
+        "theme": "dark",
+        "accent": "amber",
+        "effective": "dark",
+        "background": "rgb(32, 42, 37)",
+        "text": "rgb(228, 235, 231)",
+        "code": "color(srgb 0.849098 0.773647 0.587529)",
+        "accentColor": "rgb(214, 189, 132)",
+        "overflow": false
+      },
+      {
+        "theme": "system",
+        "accent": "teal",
+        "effective": "dark",
+        "background": "rgb(32, 42, 37)",
+        "text": "rgb(228, 235, 231)",
+        "code": "color(srgb 0.607922 0.812235 0.751529)",
+        "accentColor": "rgb(139, 201, 183)",
+        "overflow": false
+      },
+      {
+        "theme": "system",
+        "accent": "teal",
+        "effective": "light",
+        "background": "rgb(255, 255, 255)",
+        "text": "rgb(37, 43, 48)",
+        "code": "color(srgb 0.103294 0.41302 0.381176)",
+        "accentColor": "rgb(24, 119, 108)",
+        "overflow": false
+      }
+    ],
+    "appearanceWrites": [
+      {
+        "theme": "light",
+        "accent": "blue"
+      },
+      {
+        "theme": "light",
+        "accent": "teal"
+      },
+      {
+        "theme": "light",
+        "accent": "amber"
+      },
+      {
+        "theme": "dark",
+        "accent": "blue"
+      },
+      {
+        "theme": "dark",
+        "accent": "teal"
+      },
+      {
+        "theme": "dark",
+        "accent": "amber"
+      },
+      {
+        "theme": "system",
+        "accent": "teal"
+      },
+      {
+        "theme": "light",
+        "accent": "blue",
+        "restored": true
+      }
+    ],
+    "browserErrors": [],
+    "writeRequests": [],
+    "modelTasksCreated": 0
+  },
+  "localChecks": {
+    "tests": 72,
+    "failures": 0,
+    "errors": 0,
+    "scope": "runtime identity; route/method scope; native-template/rich-text and content bounds; Office import/edit adapter; Codex/MCP; exact trace evidence; source reading; stable prompt prefix; local fixtures only"
+  },
+  "totals": {
+    "projects": 9,
+    "returnedTasks": 67,
+    "readableSteps": 283
+  },
+  "historicalChangeGroups": [
+    {
+      "area": "structured design, original-source lookup, bounded context and stable prefix",
+      "evidence": "current backend source snapshot plus source-reading/prompt-prefix and Codex tests; no paid regeneration"
+    },
+    {
+      "area": "Codex driver, MCP and scoped native editing",
+      "evidence": "current executable resolved, implementation fingerprint and dispatch/edit tests; no CLI model session started"
+    },
+    {
+      "area": "route selection, Skill responsibility and template rule provenance",
+      "evidence": "running workflow and all five current Skill bodies/tools match disk; live template metadata/cover hashes and local route/native tests"
+    },
+    {
+      "area": "execution console, tool/Skill/input/output/issues and appearance",
+      "evidence": "8080 exact receipt browser checks, current registry UI, theme/accent save and restore; 67 saved traces and 283 step reads"
+    },
+    {
+      "area": "version, startup, cleanup and documentation",
+      "evidence": "1.15.0 candidate/presentation@16 consistency; current 8080 source fingerprint; history and cancelled work retained as such"
+    }
+  ],
+  "fixedOmissions": [
+    "Main workbench now restarted and accepted against current source instead of relying on preview",
+    "Browser acceptance default and documentation changed from 8081 to 8080; preview reports explicitly separated",
+    "Old template-library harness no longer hardcodes version 1.7.0 or a deleted project; forwards to shared checks",
+    "Isolated release check now verifies its own process/source and explicitly does not certify main workbench"
+  ],
+  "newRuntimeEvidence": "GET /api/runtime: startup/current source snapshot, version, PID, project; no credential settings",
+  "modelCalls": 0,
+  "newBusinessPresentations": 0,
+  "officeRenders": 0,
+  "businessWrites": 0,
+  "limitations": [
+    "No new real-model generation, design-quality or end-to-end business verification; model connection remains unconfigured after restart",
+    "Current selected historical task has no frozen Skill body or page images; these are explicitly not covered by that UI selection, current Skill settings are checked separately",
+    "Historical task snapshots and outputs are not rewritten; isolated single-page preview artifacts are not copied into user projects",
+    "Full package extraction/compilation was not rerun; package-check change is source/syntax audited only"
+  ],
+  "browserFinal": {
+    "status": "passed",
+    "entry": "http://127.0.0.1:8080",
+    "acceptance": "main_workbench",
+    "runId": "05464d2a10bc45a68ad6b832b79188dd",
+    "checks": [
+      {
+        "width": 1600,
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "overflow": false
+      }
+    ],
+    "features": [
+      "stage topology",
+      "visible operation ledger",
+      "method state display",
+      "service ledger",
+      "issue navigation when recorded",
+      "exact saved input/result inspector"
+    ],
+    "coverage": {
+      "savedMethodBody": "not present in selected historical task",
+      "savedPageImages": "not present in selected historical task",
+      "currentSkillRegistry": "verified",
+      "currentRouteOptions": "verified",
+      "templateGallery": "verified without changing selection"
+    },
+    "appearance": [],
+    "appearanceWrites": [],
+    "browserErrors": [],
+    "writeRequests": [],
+    "modelTasksCreated": 0
+  },
+  "finalRuntime": {
+    "version": "1.15.0",
+    "processId": 13596,
+    "port": 8080,
+    "startedAt": "2026-12-03T18:09:30.446599+00:00",
+    "sourceRoot": "C:\\Users\\郭卓然\\Desktop\\PPT\\app",
+    "mainProjectRoot": "C:\\Users\\郭卓然\\Desktop\\PPT\\examples\\workbench",
+    "projectRoot": "C:\\Users\\郭卓然\\Desktop\\PPT\\examples\\workbench",
+    "startupFingerprint": "879d74778425808618ee92c3904b29eed9838453f5a078ec34a947777f7a5205",
+    "currentFingerprint": "879d74778425808618ee92c3904b29eed9838453f5a078ec34a947777f7a5205",
+    "sourceFiles": 584,
+    "changedSinceStart": [],
+    "note": "启动时源码快照与当前文件比较；不代表业务流程已执行。历史任务继续使用各自冻结快照。"
+  },
+  "finalModelConnectionReady": false,
+  "temporaryPreview": "owned 8081 preview stopped; artifacts retained",
+  "projectConsistency": {
+    "status": "passed",
+    "version": "1.15.0",
+    "ownedDirectories": 143,
+    "errors": []
+  },
+  "scriptSyntax": "passed"
+}

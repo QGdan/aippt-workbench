@@ -1,12 +1,17 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-04",
   "kind": "delivery-state",
-  "version": "1.14.1",
-  "defaultWorkflow": "presentation@14",
+  "version": "1.19.1",
+  "defaultWorkflow": "presentation@17",
   "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
-  "productState": "单套原版蓝金Codex内容适配、八页制作、定向改稿与原生编辑保存已实测；工具误报和协议问题修正。真实首稿4/8页返工，全链路96次请求，未证明提效。下一步优先设计/制作Skill与生成工具，减少返修。全库标注、自研Agent和缓存保留。",
+  "routeDocuments": {
+    "templateFill": "路线一_原生模板填充技术实现文档.md",
+    "imageSlide": "路线二_整页图像生成与可编辑化技术实现文档.md",
+    "status": "preflight implemented; one native page locally verified; full template engine and image/conversion pending"
+  },
+  "productState": "1.19.1为未发布候选，默认presentation@17；路线预处理、Skill职责与模板规则来源已统一。原生模板仅完成单页本地换字、设计保持和Office编辑保存，模型调用为零；运行控制中心采用跟随设置主题与强调色的分层界面，直接展示执行画布、工具与Skill、服务请求、问题和输入输出检查器。整稿测试、自研Agent、全库标注与缓存专项继续暂停。",
   "tasks": [
     {
       "id": "codex-mcp-ppt-and-scoped-edit",
@@ -22,17 +27,38 @@
     },
     {
       "id": "first-draft-design-and-authoring-quality",
-      "status": "planned"
+      "status": "cancelled"
     },
     {
       "id": "scoped-context-and-batched-deterministic-edits",
-      "status": "planned"
+      "status": "cancelled"
+    },
+    {
+      "id": "route-and-method-preflight",
+      "status": "completed"
+    },
+    {
+      "id": "native-template-single-page-local",
+      "status": "completed"
+    },
+    {
+      "id": "execution-record-console",
+      "status": "completed",
+      "scope": "operations control center; audited actual tool/Skill provenance, exact input/output and issue binding; Settings-driven appearance; local tests and saved one-page browser validation only"
+    },
+    {
+      "id": "main-workbench-reconciliation",
+      "status": "completed",
+      "scope": "8080 current implementation, Skill/routes/templates and saved evidence readback; future acceptance entry documented"
     }
   ],
   "evidence": [
     "workflow/evidence/current/template-adaptation-20261203/summary.json",
     "workflow/evidence/current/template-adaptation-20261203/issues.json",
-    "workflow/cleanup-summary.json"
+    "workflow/cleanup-summary.json",
+    "workflow/evidence/current/native-template-preflight-20261204/summary.json",
+    "workflow/evidence/current/native-template-preflight-20261204/control-center.json",
+    "workflow/evidence/current/main-workbench-acceptance-20261204/summary.json"
   ],
   "limitations": [
     "模型视觉结论不等于用户审美认可；多题材丰富图像整稿质量未全面验收",
@@ -49,5 +75,20 @@
     "reviewAndOptimize": "gpt-6.1-sol",
     "execute": "gpt-6.1-terra",
     "selection": "host-controlled; independent from workbench PPT connections"
+  },
+  "validationPolicy": {
+    "defaultPages": 1,
+    "paidCallsDefault": false,
+    "automaticRetries": false,
+    "automaticBudgetIncrease": false
+  },
+  "releaseStatus": "candidate",
+  "acceptance": {
+    "entry": "http://127.0.0.1:8080/",
+    "runtime": "GET /api/runtime",
+    "check": "python -B -X utf8 workflow/check-main-workbench.py",
+    "previewIsDelivery": false,
+    "evidence": "workflow/evidence/current/main-workbench-acceptance-20261204/summary.json",
+    "scope": "current source/registry/resources and saved evidence; no new paid business generation"
   }
 }

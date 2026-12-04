@@ -188,14 +188,15 @@ def classify_svg_gate(report):
     return result
 
 
-def export_native(project,config,*,native=False,theme=None):
+def export_native(project,config,*,native=False,theme=None,local_font_metrics=False):
     # The exporter extracts OOXML beside its output; nested edit runs exceed Windows path limits.
     temporary=APP.parent/'tmp';temporary.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='pptx-',dir=temporary) as short:
         output=Path(short)/'deck.pptx'
         commands=([['stamp_native_fallbacks.py',project/'svg_output','--write']] if native else [])+[['svg_quality_checker.py',project,'--quick-generate','--canonical-authoring','--stage','final','--json'],['svg_to_pptx.py',project,'--quick-generate','--with-notes','--no-animations','--primary-language','zh-CN','-o',output]+(['--native-charts-and-tables'] if native else [])]
         for args in commands:
-            try:completed=run([config['python'],'-X','utf8',VENDOR/'scripts'/args[0],*args[1:]],cwd=VENDOR,timeout=180)
+            script=(APP/'src/pptflow/agent/svg_export.py') if local_font_metrics and args[0]=='svg_to_pptx.py' else VENDOR/'scripts'/args[0]
+            try:completed=run([config['python'],'-X','utf8',script,*args[1:]],cwd=VENDOR,timeout=180)
             except subprocess.CalledProcessError as exc:
                 message=(exc.stdout or '')+(exc.stderr or '')
                 (project/(args[0]+'.log')).write_text(message,encoding='utf-8')
@@ -412,7 +413,7 @@ def studio(ctx,source=None,revisions=None):
         if workspace:system+=' Tables support tableHeaders for display labels (one per actual column) and tableTotal=true for a computed additive total row. Use these native fields instead of drawing totals outside the table or adding a total as another dataset category. Do not sum non-additive measures.'
         if focused:system+='\nMethods contain selected, hash-recorded upstream sections relevant to this task; the actual converter contracts above remain mandatory. Make the structured blueprint readerQuestion, takeaway and dominantVisual visible in the composition. Preserve every mustKeepFacts qualification; evidencePlacement guides internal note/audit citations and full notes. Use adjacentContrast to avoid repeating the neighboring construction. Previous pages are geometry/text summaries for continuity, not templates to copy.'
         value=None
-        attempts=3 if workspace else 2
+        attempts=(3 if workspace else 2) if ctx.metadata.get('automaticModelRepairs',True) else 1
         for attempt in range(attempts):
             target=folder/'model' if attempt==0 else folder/('corrected' if attempt==1 else 'corrected-2')
             # Keep the rejected oversized request; resume this unfinished page with bounded context.
@@ -470,7 +471,7 @@ def studio(ctx,source=None,revisions=None):
     if delivery_evidence and source and source.get('evidenceSha256')==frozen['sha256']:
         source_reads=source.get('sourceLookups',{})
     visual_rounds=[visual_round(before,pages,0)] if before else []
-    for round_number in range(1,4):
+    for round_number in range(1,4 if ctx.metadata.get('automaticModelRepairs',True) else 2):
         stage=root/f'round-{round_number:02d}';stage.mkdir(exist_ok=True)
         def convert():
             file=export_native(current,config,native=workspace,theme=theme);return dict(path=str(file))
@@ -583,6 +584,7 @@ def studio(ctx,source=None,revisions=None):
         else:reviews={p['slideId']:p for p in verdict['pages']}
         verified_facts={ident for ident,reads in source_reads.items() if reads and all(r['status']=='found' for r in reads)}
         targets=repair_targets(verdict,round_number,delivery_evidence=delivery_evidence,verified_facts=verified_facts)
+        if not ctx.metadata.get('automaticModelRepairs',True):targets=[]
         if not targets:break
         next_project=stage/'revised';(next_project/'svg_output').mkdir(parents=True,exist_ok=True);shutil.copytree(current/'notes',next_project/'notes',dirs_exist_ok=True)
         for index,page in enumerate(pages,1):

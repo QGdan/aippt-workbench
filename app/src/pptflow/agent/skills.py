@@ -18,6 +18,7 @@ class SkillSpec(Model):
     description: str = Field(min_length=1, max_length=600)
     instructions: str = Field(min_length=1, max_length=64000)
     tools: list[ToolName] = Field(min_length=1, max_length=16)
+    mcpTools: list[str] | None = Field(default=None, exclude_if=lambda value:value is None)
 
     @property
     def ref(self):
@@ -174,6 +175,9 @@ WORKFLOWS['presentation@11']=APP/'agent-skills/workflows/presentation-v11.json'
 WORKFLOWS['presentation@12']=APP/'agent-skills/workflows/presentation-v12.json'
 WORKFLOWS['presentation@13']=APP/'agent-skills/workflows/presentation-v13.json'
 WORKFLOWS['presentation@14']=APP/'agent-skills/workflows/presentation-v14.json'
+WORKFLOWS['presentation@15']=APP/'agent-skills/workflows/presentation-v15.json'
+WORKFLOWS['presentation@16']=APP/'agent-skills/workflows/presentation-v16.json'
+WORKFLOWS['presentation@17']=APP/'agent-skills/workflows/presentation-v17.json'
 SKILLS = {f'{name}@1': APP / 'agent-skills' / name for name in ('deck-compose', 'deck-revise', 'deck-deliver')}
 SKILLS['deck-inspect@1'] = APP / 'agent-skills/deck-inspect'
 SKILLS['deck-export@1'] = APP / 'agent-skills/deck-export'

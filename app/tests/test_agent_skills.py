@@ -1,6 +1,7 @@
 """Optional workflow/skill routing preserves the host's real tool and resume behavior."""
 from pathlib import Path
 import json
+import unittest
 from unittest.mock import patch
 
 from test_agent_goal import GoalFixture, choice
@@ -16,6 +17,51 @@ def invoke(stage, skill, tool, **arguments):
 
 
 class SkillExecution(GoalFixture):
+    def test_trace_never_infers_tool_completion_from_run_completion(self):
+        bench=self.bench()
+        with patch.object(bench,'_launch') as launch:job=self.submit(bench)
+        launch.call_args.args[1].close()
+        with bench.store.connection() as db:
+            for turn in ('turn-01','turn-02'):
+                decision=choice('read_slide',slideId='cover')
+                db.execute('INSERT INTO steps VALUES(?,?,?,?)',(job['id'],turn+':decision',json.dumps(decision),'{}'))
+            db.execute('INSERT INTO steps VALUES(?,?,?,?)',(job['id'],'turn-01:observation',json.dumps(dict(documents=[])),'{}'))
+        bench.store.update(self.root,job['id'],status='completed')
+        actions=task_trace(bench.store,self.root,job['id'])['actions']
+        self.assertEqual(actions[0]['status'],'completed')
+        self.assertEqual(actions[1]['status'],'interrupted')
+        self.assertIn('尚无执行结果',actions[1]['message'])
+
+    def test_review_findings_are_bound_to_saved_call_and_project_version(self):
+        bench=self.bench()
+        with patch.object(bench,'_launch') as launch:job=self.submit(bench,driver='codex',workflowRef='presentation@16')
+        launch.call_args.args[1].close()
+        directory=self.root/'ai-runs'/job['id']/'codex/reviews';directory.mkdir(parents=True)
+        for round in (1,2):
+            review=dict(stageId='production',round=round,projectToken=job['expectedToken'] if round==2 else 'old',findings=[dict(problem='文字被遮挡',fix='调整正文框')])
+            (directory/f'production-{round:03d}.json').write_text(json.dumps(review),encoding='utf8')
+        with bench.store.connection() as db:
+            db.execute('INSERT INTO steps VALUES(?,?,?,?)',(job['id'],'codex:tool-review',json.dumps(dict(status='review_saved',stageId='production',round=2)),'{}'))
+        reviews=task_trace(bench.store,self.root,job['id'])['stageReviews']
+        self.assertFalse(reviews[0]['currentProject']);self.assertFalse(reviews[0]['latestInStage'])
+        self.assertTrue(reviews[1]['currentProject']);self.assertTrue(reviews[1]['latestInStage'])
+        self.assertEqual(reviews[1]['stepId'],'codex:tool-review');self.assertIsNone(reviews[0]['stepId'])
+
+    def test_failed_codex_input_is_visible_without_a_success_receipt(self):
+        bench=self.bench()
+        with patch.object(bench,'_launch') as launch:
+            job=self.submit(bench,driver='codex',workflowRef='presentation@16')
+        launch.call_args.args[1].close()
+        folder=self.root/'ai-runs'/job['id']/'codex/tools/invalid';folder.mkdir(parents=True)
+        (folder/'input.json').write_text(json.dumps(dict(name='ppt_patch',arguments=dict(operations=[]),stageId='refinement')),encoding='utf8')
+        bench.store.update(self.root,job['id'],'tool.failed',progress=dict(toolStep='codex:tool-invalid',tool='ppt_patch',toolError='Invalid arguments',stageId='refinement'))
+        bench.store.update(self.root,job['id'],status='failed')
+        trace=task_trace(bench.store,self.root,job['id'])
+        action=next(a for a in trace['actions'] if a['step']=='codex:tool-invalid')
+        self.assertEqual(action['status'],'error')
+        step=next(s for stage in trace['stageTrace'] for s in stage['steps'] if s['id']==action['step'])
+        self.assertEqual(step['tool'],'ppt_patch');self.assertEqual(step['status'],'error')
+
     def test_opt_in_workflow_invokes_revision_and_real_compilation(self):
         bench, seen = self.bench(), []
         outputs = [invoke('refine', 'deck-revise@1', 'revise_slide', slideId='cover', instruction='精简标题'),
@@ -45,7 +91,8 @@ class SkillExecution(GoalFixture):
         self.assertEqual([a['tool'] for a in trace['actions']], ['revise_slide','build_preview','finish'])
         self.assertTrue(all(a['status']=='completed' for a in trace['actions']))
         self.assertEqual(trace['buildId'], result['result']['buildId'])
-        self.assertNotIn('fixture.test', json.dumps(trace))
+        self.assertNotIn('https://fixture.test', json.dumps(trace))
+        self.assertNotIn('apiKey', json.dumps(trace))
 
     def test_resume_uses_frozen_skill_text_without_publishing_twice(self):
         bench = self.bench()
@@ -101,9 +148,9 @@ class SkillExecution(GoalFixture):
 
     def test_workflow_catalog_exposes_skills_and_tools_without_method_text(self):
         workflows = registered_workflows()
-        self.assertEqual([w['ref'] for w in workflows], ['presentation@14'])
+        self.assertEqual([w['ref'] for w in workflows], ['presentation@16'])
         skills = [s for stage in workflows[0]['stages'] for s in stage['skills']]
-        self.assertEqual({s['ref'] for s in skills}, {'ppt-art-director@3','ppt-content-plan@1','ppt-deck-editor@3','ppt-deliver@3','ppt-upstream-author@3'})
+        self.assertEqual({s['ref'] for s in skills}, {'ppt-art-director@5','ppt-content-plan@1','ppt-deck-editor@4','ppt-deliver@4','ppt-upstream-author@5'})
         self.assertNotIn('instructions', json.dumps(workflows))
         self.assertNotIn('inputSchema', json.dumps(workflows))
 
@@ -142,3 +189,33 @@ class SkillExecution(GoalFixture):
                 result = self.wait(bench)
         self.assertEqual(result['status'], 'completed', result)
         self.assertTrue((self.root/'ai-runs'/job['id']/'turn-01/decision/decision.json').is_file())
+
+
+class FrozenCodexMethods(unittest.TestCase):
+    def test_prompt_method_body_comes_from_frozen_task_bundle(self):
+        from pptflow.agent.codex_driver import frozen_methods
+        bundle=load_bundle('presentation@15').model_dump(mode='json')
+        skill=next(s for s in bundle['skills'] if s['skillId']=='ppt-art-director')
+        skill['instructions']='冻结任务的专属正文'
+        body,receipts=frozen_methods(dict(skillBundle=bundle))
+        self.assertIn('冻结任务的专属正文',body)
+        self.assertIn('ppt-art-director@4',body)
+        self.assertEqual(receipts[0]['sha256'],__import__('hashlib').sha256(skill['instructions'].encode()).hexdigest())
+
+
+class FirstDraftReceipt(unittest.TestCase):
+    def test_first_success_is_retained_across_later_exports(self):
+        import tempfile
+        from types import SimpleNamespace
+        from pptflow.agent.office import record_first_draft
+        from pptflow.runtime import write_json,read_json
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);folder=root/'ai-runs'/'job'/'codex';folder.mkdir(parents=True)
+            ctx=SimpleNamespace(root=root,folder=folder,job={'id':'job'},name='codex:publish-1',request=SimpleNamespace(mode='create'),metadata={'skillBundle':{'workflow':{'revision':15},'skills':[]},'templatePackages':[]})
+            for name in ('first','second'):
+                build=root/'builds'/name;report=build/'render'/'office.json';report.parent.mkdir(parents=True)
+                (build/'deck.pptx').write_bytes(name.encode());write_json(report,{'artifacts':[]})
+                record_first_draft(ctx,build,{'officeReport':'render/office.json'})
+            result=read_json(folder.parent/'first-draft.json')
+            self.assertEqual(result['buildId'],'first')
+            self.assertEqual(result['runId'],'job')

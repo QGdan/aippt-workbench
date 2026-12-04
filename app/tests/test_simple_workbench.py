@@ -8,7 +8,7 @@ class SimpleWorkbench(GoalFixture):
     def test_automatic_generation_does_not_wait_for_preferences(self):
         bench=self.bench()
         with self.send([choice('ask_user',question='需要什么配色？'),choice('build_preview'),choice('finish',summary='已按默认主题生成')]) as send:
-            self.submit(bench,automatic=True,maxTurns=3);result=self.wait(bench)
+            self.submit(bench,automatic=True);result=self.wait(bench)
         self.assertEqual(result['status'],'completed',result)
         self.assertEqual(send.call_count,3)
         self.assertIsNone(bench.store.step(self.root,result['id'],'turn-01:answer'))

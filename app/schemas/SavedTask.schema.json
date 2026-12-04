@@ -226,45 +226,6 @@
       "default": null,
       "title": "Roundnumber"
     },
-    "turnLimit": {
-      "anyOf": [
-        {
-          "minimum": 2,
-          "type": "integer"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Turnlimit"
-    },
-    "requestLimit": {
-      "anyOf": [
-        {
-          "minimum": 1,
-          "type": "integer"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Requestlimit"
-    },
-    "activeLimit": {
-      "anyOf": [
-        {
-          "minimum": 30,
-          "type": "integer"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Activelimit"
-    },
     "activeSeconds": {
       "default": 0,
       "minimum": 0,

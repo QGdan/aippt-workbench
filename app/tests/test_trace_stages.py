@@ -2,6 +2,7 @@ import json,sqlite3,unittest
 from contextlib import contextmanager
 from pptflow.agent.trace_stages import stage_trace
 from pptflow.agent.trace_flow import execution_flow
+from pptflow.agent.progress import execution_state
 
 
 class Store:
@@ -15,6 +16,39 @@ class Store:
 
 
 class StageTrace(unittest.TestCase):
+    def test_progress_needs_matching_receipt_for_completion(self):
+        store=Store()
+        store.get=lambda root,run: dict(status='completed',action='agent',stage='done',progress=None)
+        store.request=lambda root,run: ({},'{"mode":"improve"}')
+        store.event('agent.skill',dict(progress=dict(stageId='design',status='running',tool='ppt_write_page',operationId='turn-01')),1)
+        store.event('agent.skill',dict(progress=dict(stageId='production',status='running',tool='ppt_write_page',operationId='turn-02')),2)
+        store.receipt('turn-01:decision',dict(action=dict(tool='invoke_skill',stageId='design',action=dict(tool='ppt_write_page'))))
+        store.receipt('turn-01:observation',dict(status='generated'))
+        result=execution_state(store,'.','run')
+        stages={s['stageId']:s['status'] for s in result['stages']}
+        self.assertEqual(stages['design'],'completed')
+        self.assertEqual(stages['production'],'unknown')
+
+    def test_missing_finish_and_preview_service_use_evidence(self):
+        trace=dict(runId='run',status='completed',createdAt='2026-12-02T10:00:00+00:00',finishedAt='2026-12-02T10:01:00+00:00',stageTrace=[dict(id='design',steps=[dict(id='preview-label-123',stageId='design',title='标注',status='running',startedAt='2026-12-02T10:00:01+00:00'),dict(id='unknown-preview-123',stageId='design',title='未知',status='running')])])
+        flow=execution_flow(trace,{})
+        self.assertEqual(trace['stageTrace'][0]['steps'][0]['service'],'模板视觉标注 / 主模型')
+        self.assertNotIn('service',trace['stageTrace'][0]['steps'][1])
+        self.assertIsNone(flow['observability']['timeline'][0]['seconds'])
+
+    def test_local_failure_is_retained_after_same_step_is_completed(self):
+        store=Store();store.event('stage.local',dict(progress=dict(stageId='delivery')),1)
+        store.event('step.started',dict(activeStep='local-office',stage='Office导图'),2)
+        store.event('run.failed',dict(status='failed',error=dict(hint='自身会话尚未退出')),3)
+        store.event('step.started',dict(activeStep='local-office',stage='Office导图'),6)
+        store.event('step.completed',dict(completedStep='local-office'),8)
+        store.receipt('local-office',dict(status='rendered'))
+        stages=stage_trace(store,None,dict(id='run',action='render',status='completed'),{})
+        step=stages[4]['steps'][0]
+        self.assertEqual(step['seconds'],2)
+        self.assertEqual(len(step['failures']),1)
+        self.assertEqual(stages[4]['status'],'completed_with_history')
+
     def test_configured_skill_is_not_falsely_reported_as_invoked(self):
         store=Store();store.event('stage.refinement',dict(progress=dict(stageId='refinement')),1)
         store.event('step.started',dict(activeStep='turn-01:native-template-review-1-P04',stage='检查真实页图'),2)
@@ -51,7 +85,24 @@ class StageTrace(unittest.TestCase):
         stages=stage_trace(store,None,dict(id='run',action='agent',status='running'),{})
         step=stages[3]['steps'][0];self.assertEqual(step['status'],'error');self.assertEqual(step['outcome'],'Unknown object')
         completed=stage_trace(store,None,dict(id='run',action='agent',status='completed',result=dict(driver='codex',quality=dict(status='passed'))),{})
-        self.assertEqual(completed[3]['status'],'completed_with_history');self.assertEqual(completed[3]['steps'][0]['status'],'error')
+        self.assertEqual(completed[3]['status'],'error');self.assertEqual(completed[3]['steps'][0]['status'],'error')
+
+    def test_direct_invocation_is_shown_even_without_internal_steps(self):
+        store=Store();store.receipt('turn-01:observation',dict(status='read'))
+        actions=[dict(step='turn-01',tool='read_slide',toolTitle='读取页面',stageId='refinement',status='completed')]
+        stages=stage_trace(store,None,dict(id='run',action='agent',status='completed'),{},actions)
+        call=stages[3]['steps'][0]
+        self.assertEqual(call['tool'],'read_slide');self.assertEqual(call['kind'],'tool_call')
+        self.assertIsNone(call['seconds'])
+
+    def test_inflight_step_does_not_display_an_older_result_as_current_completion(self):
+        store=Store();store.event('stage.local',dict(progress=dict(stageId='delivery')),1)
+        store.event('step.started',dict(activeStep='office',stage='导图'),2)
+        store.receipt('office',dict(status='rendered'));store.event('step.completed',dict(completedStep='office'),3)
+        store.event('step.started',dict(activeStep='office',stage='导图'),6)
+        stages=stage_trace(store,None,dict(id='run',action='render',status='running'),{})
+        current=stages[4]['steps'][0]
+        self.assertEqual(current['status'],'running');self.assertNotIn('finishedAt',current)
 
     def test_model_requests_are_bound_by_operation_never_by_nearby_time(self):
         stages=[dict(id='production',steps=[dict(id='codex:tool-image',stageId='production',title='ppt_generate_image')])]

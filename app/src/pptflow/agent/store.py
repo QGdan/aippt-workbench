@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from ..runtime import APP, read_json, write_json, write_bytes, sha256
 from .mutation import FileLease, ProjectConflict, project_lock, digest, committed_result
-from .models import SavedTask, TaskReply, TaskControl, TaskExtend, pending_question
+from .models import SavedTask, TaskReply, TaskControl, pending_question
 
 
 class TaskStopped(Exception):
@@ -108,21 +108,8 @@ class TaskStore:
             value = dict(id=run_id, action=action, status="running", stage=title, revision=1,
                          expectedToken=token, requestSha256=sha256(folder/'request.json'),
                          createdAt=now(), updatedAt=now(), lastSeq=1)
-            if action in ('outline-create','outline-chat','template-analyze'):
-                if action=='template-analyze':count=len(metadata.get('templateEntries',[]))
-                else:
-                    from math import ceil
-                    original=read_json(Path(root)/'project.json')
-                    count=sum(ceil(sum(len(b.get('text','')) for b in document['blocks'])/12000) for document in original['documents'])+8
-                value.update(requestLimit=max(16,count),activeLimit=max(1800,count*180))
             if metadata.get('taskGoal'):
                 value['goal'] = metadata['taskGoal']
-            if action=='agent':
-                parameters=json.loads(data)
-                if parameters.get('automatic') and 'maxModelRequests' not in parameters and (metadata.get('outlineSnapshot') or studio_enabled(metadata)):
-                    count=len(parameters['reviewSlides']) if parameters.get('reviewSlides') else len(metadata['outlineSnapshot']['outline']['pages']) if metadata.get('outlineSnapshot') else len(read_json(Path(root)/'project.json')['deck']['slides']);studio=studio_enabled(metadata)
-                    value['requestLimit']=max(16,count*(7 if studio else 3)+(12 if studio else 8))
-                    if studio and 'maxActiveSeconds' not in parameters:value['activeLimit']=max(1800,count*180+600)
             if metadata.get('followupContext'):
                 value.update(parentRunId=metadata['parentRunId'],rootRunId=metadata['followupContext']['rootRunId'],
                     roundNumber=len(metadata['followupContext']['rounds'])+1)
@@ -238,9 +225,6 @@ class TaskStore:
             question = pending_question(run)
             if not question or question['step'] != reply.questionStep or run['revision'] != reply.revision:
                 raise ProjectConflict('问题或任务状态已更新，请刷新后重试')
-            from .goal import GoalRequest
-            if int(reply.questionStep.split('-')[1]) >= (run.get('turnLimit') or GoalRequest.model_validate_json(data).maxTurns):
-                raise ProjectConflict('本次行动次数已用完，请先继续推进原任务')
             if sha256(Path(root)/'project.json') != run['expectedToken']:
                 self.update(root,run_id,status='needs_reconcile',message='等待补充期间文稿已更新；请基于当前文稿发起新任务，现稿已保留。')
                 raise ProjectConflict('当前文稿已更新，补充信息未应用到旧任务')
@@ -338,16 +322,10 @@ class TaskStore:
                 except ProjectConflict as exc:
                     self.update(root, row["id"], status="needs_reconcile", message=str(exc),controlRequested=None,pausedFrom=None)
 
-    def resume(self, root, run_id, extension=None):
-        extension = TaskExtend.model_validate(extension) if extension is not None else None
+    def resume(self, root, run_id):
         with project_lock(root):
             job = self.get(root, run_id)
-            if extension:
-                if job['revision'] != extension.revision:
-                    raise ProjectConflict('任务状态已更新，请刷新后重试')
-                if job['action'] != 'agent' or job['status'] != 'attention' or (job.get('result') or {}).get('status') not in ('budget_reached','request_limit'):
-                    raise ProjectConflict('只有达到行动上限的智能体任务可增加额度')
-            elif job["status"] not in ("interrupted", "failed", "paused", "waiting_credentials", "waiting_environment"):
+            if job["status"] not in ("interrupted", "failed", "paused", "waiting_credentials", "waiting_environment"):
                 raise ProjectConflict("此任务当前不能继续")
             token = job["expectedToken"]
             # A project may have committed just before its stage receipt was saved.
@@ -363,29 +341,14 @@ class TaskStore:
                 self.update(root, run_id, status="needs_reconcile", message="项目已更新，旧任务未覆盖当前文稿；请基于当前版本建立新任务。")
                 raise ProjectConflict("项目已更新，不能直接应用旧任务")
             metadata, data = self.request(root, run_id)
-            fields = {}
-            if job['action']!='agent' and (job.get('result') or {}).get('status')=='request_limit':
-                fields.update(requestLimit=(job.get('requestLimit') or 16)*2,activeLimit=(job.get('activeLimit') or 1800)*2)
-            if job['action']=='agent':
-                parameters=json.loads(data)
-                if parameters.get('automatic') and 'maxModelRequests' not in parameters and (metadata.get('outlineSnapshot') or studio_enabled(metadata)):
-                    count=len(parameters['reviewSlides']) if parameters.get('reviewSlides') else len(metadata['outlineSnapshot']['outline']['pages']) if metadata.get('outlineSnapshot') else len(read_json(Path(root)/'project.json')['deck']['slides']);studio=studio_enabled(metadata)
-                    fields['requestLimit']=max(job.get('requestLimit',16),count*(7 if studio else 3)+(12 if studio else 8))
-                    if studio and 'maxActiveSeconds' not in parameters:fields['activeLimit']=max(job.get('activeLimit') or 1800,count*180+600)
-            if extension:
-                from .goal import GoalRequest
-                fields['turnLimit'] = (job.get('turnLimit') or GoalRequest.model_validate_json(data).maxTurns) + extension.additionalTurns
-                original=GoalRequest.model_validate_json(data)
-                fields['requestLimit']=(job.get('requestLimit') or original.maxModelRequests)+extension.additionalRequests
-                fields['activeLimit']=(job.get('activeLimit') or original.maxActiveSeconds)+extension.additionalActiveSeconds
             if job['status']=='paused' and job.get('pausedFrom')=='waiting_input':
                 return self.update(root,run_id,'run.resumed',status='waiting_input',pausedFrom=None,
                     message=(job.get('result') or {}).get('question','等待补充信息'),expectedToken=token), None
             lease = FileLease(self.folder(root, run_id) / "worker.lock")
             try:
-                value = self.update(root, run_id, 'run.extended' if extension else 'run.resumed', status="running",
-                    message='行动额度已增加，正在继续原任务' if extension else '正在继续已保存任务',
-                    error=None, expectedToken=token,pausedFrom=None,controlRequested=None,**fields)
+                value = self.update(root, run_id, 'run.resumed', status="running",
+                    message='正在继续已保存任务',
+                    error=None, expectedToken=token,pausedFrom=None,controlRequested=None)
                 return value, lease
             except sqlite3.IntegrityError as exc:
                 lease.close()

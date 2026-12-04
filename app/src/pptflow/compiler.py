@@ -220,7 +220,7 @@ def render_project(project, config, build_id=None, edit_probe=False):
         manifest['files']['render']=str((render_dir/'office-result.json').relative_to(dest))
         manifest['files'].pop('review',None)
         write_json(dest/'build.json',manifest)
-        return dict(status='rendered',buildId=dest.name,render=str(render_dir))
+        return dict(status='rendered',buildId=dest.name,render=str(render_dir),officeReport=manifest['files']['render'])
     receipt=None
     if operation.get():
         receipt=dest/'render-operations'/(hash_bytes(operation.get().encode()).hexdigest()+'.json')

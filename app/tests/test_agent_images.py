@@ -87,8 +87,8 @@ class PageImages(GoalFixture):
         for arguments in [dict(elementId='headline',boxPt=None),dict(boxPt=dict(x=950,y=0,w=100,h=100))]:
             with patch('pptflow.providers.images.send_image',side_effect=AssertionError('must validate before billing')):
                 with self.send([self.image_action(**arguments),choice('ask_user',question='请调整插图位置。')]):
-                    self.submit(bench,maxTurns=2);result=self.wait(bench)
-            self.assertEqual(result['status'],'attention',result)
+                    self.submit(bench);result=self.wait(bench)
+            self.assertEqual(result['status'],'waiting_input',result)
             self.assertEqual(sha256(self.root/'project.json'),before)
 
     def test_authentication_uses_image_settings_and_does_not_fail_main_model(self):

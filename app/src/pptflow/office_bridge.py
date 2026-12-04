@@ -17,6 +17,23 @@ def rgb(color,fallback):
     except (ValueError,AttributeError,TypeError):return fallback
 
 
+def walk_native_shapes(shapes, path=(), transform=(1,1,0,0)):
+    """Yield original shape identity and slide-space bounds through nested groups."""
+    sx,sy,ox,oy=transform
+    for shape in shapes:
+        current=(*path,shape.shape_id)
+        if shape.shape_type==6:
+            xfrm=shape._element.grpSpPr.xfrm
+            if xfrm is None or xfrm.chExt is None:
+                yield shape,current,transform,None
+                continue
+            gx=xfrm.ext.cx/max(1,xfrm.chExt.cx);gy=xfrm.ext.cy/max(1,xfrm.chExt.cy)
+            nested=(sx*gx,sy*gy,ox+sx*(xfrm.off.x-gx*xfrm.chOff.x)/12700,oy+sy*(xfrm.off.y-gy*xfrm.chOff.y)/12700)
+            yield from walk_native_shapes(shape.shapes,current,nested)
+        else:
+            yield shape,current,transform,(ox+shape.left.pt*sx,oy+shape.top.pt*sy,shape.width.pt*sx,shape.height.pt*sy)
+
+
 def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None):
     root=Path(root);file=Path(file)
     with project_lock(root):
@@ -35,59 +52,48 @@ def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None):
         for index,native in enumerate(presentation.slides):
             identity=page_identity[index] if page_identity else None
             slide_id=identity['slideId'] if identity else 'office_'+str(native.slide_id);elements=[];bindings={};used=set();first_text=True
-            def walk(shapes,path=(),transform=(1,1,0,0)):
-                nonlocal preserved,first_text
-                sx,sy,ox,oy=transform
-                for shape in shapes:
-                    current=(*path,shape.shape_id)
-                    if shape.shape_type==6:
-                        xfrm=shape._element.grpSpPr.xfrm
-                        if xfrm is not None and xfrm.chExt is not None:
-                            gx=xfrm.ext.cx/max(1,xfrm.chExt.cx);gy=xfrm.ext.cy/max(1,xfrm.chExt.cy)
-                            walk(shape.shapes,current,(sx*gx,sy*gy,ox+sx*(xfrm.off.x-gx*xfrm.chOff.x)/12700,oy+sy*(xfrm.off.y-gy*xfrm.chOff.y)/12700))
-                        else:preserved+=1
-                        continue
-                    x=ox+shape.left.pt*sx;y=oy+shape.top.pt*sy;w=shape.width.pt*sx;h=shape.height.pt*sy
-                    if x<0 or y<0 or x+w>width+.01 or y+h>height+.01 or min(w,h)<=0:
-                        preserved+=1;continue
-                    ident=shape.name if re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]*',shape.name) and shape.name not in used else 'object_'+'_'.join(map(str,current))
-                    element=dict(id=ident,boxPt=dict(x=x,y=y,w=w,h=h))
-                    if shape.has_text_frame and shape.text.strip():
-                        native_title=shape.name.lower() in ('headline','title') or (shape.is_placeholder and int(shape.placeholder_format.type) in (1,3))
-                        if first_text and 'headline' not in used and ((identity and shape.text.replace('\n','').strip()==identity['title'].replace('\n','').strip()) or (not identity and native_title)):ident='headline';element['id']=ident;first_text=False
-                        paragraph=shape.text_frame.paragraphs[0];runs=list(paragraph.runs);font=runs[0].font if runs else paragraph.font
-                        style_id='office_'+str(index)+'_'+'_'.join(map(str,current))
-                        size=font.size or paragraph.font.size
-                        candidate['theme']['textStyles'][style_id]=dict(fontSize=size.pt if size else 22,fontFamily=font.name or paragraph.font.name or candidate['theme']['fontFamily'],color=rgb(font.color,rgb(paragraph.font.color,'18212B')),bold=bool(font.bold if font.bold is not None else paragraph.font.bold),italic=bool(font.italic if font.italic is not None else paragraph.font.italic),underline=bool(font.underline),align={1:'left',2:'center',3:'right'}.get(paragraph.alignment,'left'))
-                        element.update(type='text',text=shape.text,style=style_id)
-                    elif shape.has_table:
-                        rows=[[cell.text for cell in row.cells] for row in shape.table.rows]
-                        if len(rows)<2:preserved+=1;continue
-                        element.update(type='table',rows=rows,fontSize=17)
-                    elif shape.has_chart:
-                        try:
-                            chart=shape.chart;data_id=slide_id+'_'+ident
-                            data=dict(datasetId=data_id,categories=[str(c.label) for c in chart.plots[0].categories],series=[dict(name=s.name,values=[float(v) for v in s.values]) for s in chart.series],unit='',synthetic=False,sourceRefs=[dict(sourceId=source_id,pageIndex=index)])
-                            from .contracts import Dataset
-                            binding=(dataset_bindings or {}).get(slide_id,{}).get(shape.name)
-                            original=next((d for d in candidate['datasets'] if d['datasetId']==binding),None)
-                            if original and original['categories']==data['categories'] and original['series']==data['series']:
-                                data_id=binding
-                            else:
-                                data=Dataset.model_validate(data).model_dump(mode='json');candidate['datasets']=[d for d in candidate['datasets'] if d['datasetId']!=data_id]+[data]
-                            element.update(type='chart',chartType='line' if chart.chart_type in (4,63,64,65,66,67) else 'bar',dataRef=data_id)
-                        except (ValueError,AttributeError,TypeError):preserved+=1;continue
-                    elif shape._element.tag.rsplit('}',1)[-1]=='pic':
-                        try:image=shape.image
-                        except (ValueError,AttributeError):preserved+=1;continue
-                        if image.ext.lower() not in ('png','jpg','jpeg','webp'):preserved+=1;continue
-                        digest=hash_bytes(image.blob).hexdigest();asset_id='office_image_'+digest[:16]
-                        asset_file=folder/('image_'+digest[:16]+'.'+image.ext);write_bytes(asset_file,image.blob)
-                        if not any(a['assetId']==asset_id for a in candidate['assetManifest']['assets']):candidate['assetManifest']['assets'].append(dict(assetId=asset_id,kind='image',path=asset_file.relative_to(root).as_posix(),sha256=sha256(asset_file),provenance='用户导入PPTX中的原始图片'))
-                        element.update(type='image',assetRef=asset_id,fit='contain')
-                    else:preserved+=1;continue
-                    used.add(ident);elements.append(element);bindings[ident]=dict(path=list(current),transform=list(transform),name=shape.name)
-            walk(native.shapes)
+            for shape,current,transform,bounds in walk_native_shapes(native.shapes):
+                if bounds is None:preserved+=1;continue
+                x,y,w,h=bounds
+                if x<0 or y<0 or x+w>width+.01 or y+h>height+.01 or min(w,h)<=0:
+                    preserved+=1;continue
+                ident=shape.name if re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]*',shape.name) and shape.name not in used else 'object_'+'_'.join(map(str,current))
+                element=dict(id=ident,boxPt=dict(x=x,y=y,w=w,h=h))
+                if shape.has_text_frame and shape.text.strip():
+                    native_title=shape.name.lower() in ('headline','title') or (shape.is_placeholder and int(shape.placeholder_format.type) in (1,3))
+                    if first_text and 'headline' not in used and ((identity and shape.text.replace('\n','').strip()==identity['title'].replace('\n','').strip()) or (not identity and native_title)):ident='headline';element['id']=ident;first_text=False
+                    paragraph=shape.text_frame.paragraphs[0];runs=list(paragraph.runs);font=runs[0].font if runs else paragraph.font
+                    style_id='office_'+str(index)+'_'+'_'.join(map(str,current))
+                    size=font.size or paragraph.font.size
+                    candidate['theme']['textStyles'][style_id]=dict(fontSize=size.pt if size else 22,fontFamily=font.name or paragraph.font.name or candidate['theme']['fontFamily'],color=rgb(font.color,rgb(paragraph.font.color,'18212B')),bold=bool(font.bold if font.bold is not None else paragraph.font.bold),italic=bool(font.italic if font.italic is not None else paragraph.font.italic),underline=bool(font.underline),align={1:'left',2:'center',3:'right'}.get(paragraph.alignment,'left'))
+                    element.update(type='text',text=shape.text,style=style_id)
+                elif shape.has_table:
+                    rows=[[cell.text for cell in row.cells] for row in shape.table.rows]
+                    if len(rows)<2:preserved+=1;continue
+                    element.update(type='table',rows=rows,fontSize=17)
+                elif shape.has_chart:
+                    try:
+                        chart=shape.chart;data_id=slide_id+'_'+ident
+                        data=dict(datasetId=data_id,categories=[str(c.label) for c in chart.plots[0].categories],series=[dict(name=s.name,values=[float(v) for v in s.values]) for s in chart.series],unit='',synthetic=False,sourceRefs=[dict(sourceId=source_id,pageIndex=index)])
+                        from .contracts import Dataset
+                        binding=(dataset_bindings or {}).get(slide_id,{}).get(shape.name)
+                        original_dataset=next((d for d in candidate['datasets'] if d['datasetId']==binding),None)
+                        if original_dataset and original_dataset['categories']==data['categories'] and original_dataset['series']==data['series']:
+                            data_id=binding
+                        else:
+                            data=Dataset.model_validate(data).model_dump(mode='json');candidate['datasets']=[d for d in candidate['datasets'] if d['datasetId']!=data_id]+[data]
+                        element.update(type='chart',chartType='line' if chart.chart_type in (4,63,64,65,66,67) else 'bar',dataRef=data_id)
+                    except (ValueError,AttributeError,TypeError):preserved+=1;continue
+                elif shape._element.tag.rsplit('}',1)[-1]=='pic':
+                    try:image=shape.image
+                    except (ValueError,AttributeError):preserved+=1;continue
+                    if image.ext.lower() not in ('png','jpg','jpeg','webp'):preserved+=1;continue
+                    digest=hash_bytes(image.blob).hexdigest();asset_id='office_image_'+digest[:16]
+                    asset_file=folder/('image_'+digest[:16]+'.'+image.ext);write_bytes(asset_file,image.blob)
+                    if not any(a['assetId']==asset_id for a in candidate['assetManifest']['assets']):candidate['assetManifest']['assets'].append(dict(assetId=asset_id,kind='image',path=asset_file.relative_to(root).as_posix(),sha256=sha256(asset_file),provenance='用户导入PPTX中的原始图片'))
+                    element.update(type='image',assetRef=asset_id,fit='contain')
+                else:preserved+=1;continue
+                used.add(ident);elements.append(element);bindings[ident]=dict(path=list(current),transform=list(transform),name=shape.name)
             if not identity and 'headline' not in used:
                 # Export paint order can put the source footer first; prefer an upper-page display title.
                 titles=[e for e in elements if e['type']=='text' and e['boxPt']['y']<height*.35 and not re.search(r'footer|source|label|page|caption|note',e['id'],re.I)]
@@ -149,7 +155,8 @@ def build_office(root,spec,destination,resources):
             binding=record['bindings'][ident];shape=find_shape(slide,binding['path']);element=current.get(ident)
             if element is None:shape._element.getparent().remove(shape._element);changed=True;touched.add(str(slide.part.partname).lstrip('/'));continue
             entries[ident]=dict(name=binding['name'],shapeId=shape.shape_id,type=element['type'],path=binding['path'])
-            if element!=old_object or (element['type']=='text' and spec['theme']['textStyles'][element['style']]!=snapshot['theme']['textStyles'][old_object['style']]):
+            shape_changed=element!=old_object if element['type']!='chart' else {k:v for k,v in element.items() if k!='showValues'}!={k:v for k,v in old_object.items() if k!='showValues'}
+            if shape_changed or (element['type']=='text' and spec['theme']['textStyles'][element['style']]!=snapshot['theme']['textStyles'][old_object['style']]):
                 changed=True;touched.add(str(slide.part.partname).lstrip('/'))
                 if element.get('text')!=old_object.get('text') and shape.has_text_frame:replace_text(shape.text_frame,element.get('text',''))
                 if element['boxPt']!=old_object['boxPt']:
@@ -169,6 +176,11 @@ def build_office(root,spec,destination,resources):
                             if str(value)!=shape.table.cell(i,j).text:replace_text(shape.table.cell(i,j).text_frame,str(value))
                 if element['type']=='image' and element['assetRef']!=old_object['assetRef']:raise ValueError('导入稿图片替换请在PowerPoint/WPS中完成后重新导入')
             if element['type']=='chart':
+                if element.get('showValues') is not None and element.get('showValues')!=old_object.get('showValues'):
+                    for plot in shape.chart.plots:
+                        plot.has_data_labels=element['showValues']
+                        if element['showValues']:plot.data_labels.show_value=True
+                    touched.add(str(shape.chart.part.partname).lstrip('/'));changed=True
                 data=next(d for d in spec['datasets'] if d['datasetId']==element['dataRef']);previous=next(d for d in snapshot['datasets'] if d['datasetId']==old_object['dataRef'])
                 if data!=previous:
                     chart_data=CategoryChartData();chart_data.categories=data['categories']

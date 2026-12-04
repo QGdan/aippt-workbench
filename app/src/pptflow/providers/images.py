@@ -65,7 +65,6 @@ def decode_image(body,dest):
 
 
 def generate_image(config,prompt,destination,key_for):
-    from ..agent.usage import RunLimit
     config=ImageModelConfig.model_validate(config);dest=Path(destination);dest.mkdir(parents=True,exist_ok=True)
     payload=dict(model=config.model,prompt=prompt,n=1,size=config.size,quality=config.quality)
     expected=dict(endpoint=config.endpoint,protocol=config.protocol,payload=payload)
@@ -110,9 +109,6 @@ def generate_image(config,prompt,destination,key_for):
         output=decode_image(body,dest)
         metadata['status']='completed'
         return output
-    except RunLimit:
-        metadata.update(status='not_sent',errorCode='budget_not_sent')
-        raise
     except (ValueError,OSError) as exc:
         metadata.update(status='failed',error=str(exc).replace(key,'[REDACTED]') if key else str(exc))
         if isinstance(exc,ImageProviderFailure):raise

@@ -40,7 +40,6 @@ def run_client(args):
             result=call(route+'/continue',dict(revision=task['revision'],projectToken=state['token']),state['token'])
         else:
             body=dict(action=args.agent_action,revision=task['revision'])
-            if args.agent_action=='extend':body['additionalTurns']=args.additional_turns
             result=call(route+'/control',body,state['token'])
     if args.wait:
         while result['status']=='running':

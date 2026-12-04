@@ -72,7 +72,7 @@ async function build(input, output) {
             ...box(e),objectName:name,catAxisLabelFontFace:theme.fontFamily,valAxisLabelFontFace:theme.fontFamily,
             catAxisLabelFontSize:12,valAxisLabelFontSize:11,catAxisLabelColor:color('muted'),valAxisLabelColor:color('muted'),
             legendFontFace:theme.fontFamily,legendFontSize:12,legendColor:color('ink'),legendPos:'b',showLegend:true,
-            chartColors:[color('accent'),color('gold')],showTitle:false,showValue:true,dataLabelPosition:'outEnd',
+            chartColors:[color('accent'),color('gold')],showTitle:false,showValue:e.showValues ?? true,dataLabelPosition:'outEnd',
             dataLabelColor:color('ink'),dataLabelFontFace:theme.fontFamily,dataLabelFontSize:12,
             dataLabelFormatCode:'0',showBorder:false,showCatName:false,showSerName:false,
             valGridLine:{color:color('line'),width:.5},catGridLine:{style:'none'},

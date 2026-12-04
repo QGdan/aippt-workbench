@@ -52,7 +52,7 @@ class TaskDialog(GoalFixture):
 
     def test_saved_answer_survives_process_stopping_before_launch(self):
         bench = self.bench()
-        waiting = self.ask(bench,maxTurns='8')
+        waiting = self.ask(bench)
         with patch.object(bench,'_launch') as launch:
             bench.reply_task(waiting['id'],self.reply(waiting),'before-launch')
         launch.call_args.args[1].close()
@@ -122,9 +122,9 @@ class TaskDialog(GoalFixture):
     def test_last_turn_question_does_not_create_an_unusable_wait(self):
         bench = self.bench()
         with self.send([choice('read_slide',slideId='cover'),choice('ask_user',question='补充材料？')]):
-            self.submit(bench,maxTurns=2)
+            self.submit(bench)
             result = self.wait(bench)
-        self.assertEqual(result['result']['status'],'budget_reached')
+        self.assertEqual(result['result']['status'],'needs_input')
         trace = task_trace(bench.store,self.root,result['id'])
-        self.assertIsNone(trace['pendingQuestion'])
-        self.assertEqual(trace['actions'][-1]['status'],'attention')
+        self.assertEqual(trace['pendingQuestion']['step'],'turn-02')
+        self.assertEqual(trace['actions'][-1]['status'],'waiting_input')
