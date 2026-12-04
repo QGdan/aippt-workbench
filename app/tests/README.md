@@ -26,6 +26,7 @@
 | [test_agent_skills.py](test_agent_skills.py) | Optional workflow/skill routing preserves the host's real tool and resume behavior. |
 | [test_audit_text.py](test_audit_text.py) | 实现：NativeText |
 | [test_canvas_editing.py](test_canvas_editing.py) | Manual canvas operations stay editable in the actual exported PPTX. |
+| [test_codex_page_contract.py](test_codex_page_contract.py) | 实现：CurrentPageContract |
 | [test_codex_ppt.py](test_codex_ppt.py) | Targeted transport/scope tests; real model validation is a separate workbench run. |
 | [test_codex_skill_invoke.py](test_codex_skill_invoke.py) | 实现：SchemaAndSkill |
 | [test_edit_targets.py](test_edit_targets.py) | Office-import object IDs differ from actual nested PowerPoint shape names. |

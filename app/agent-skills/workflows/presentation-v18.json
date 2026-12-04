@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 18,
+  "title": "逐页蓝图与一致发布",
+  "guidance": "逐页读取蓝图修订并按指定模式制作；发布绑定页面输入及 Office 收据，原生补丁冲突时阻断，未知付费结果不自动重发。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "理解资料，与用户沟通目标并生成、修改逐页大纲。",
+      "skills": [
+        "ppt-content-plan@1"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "按当前路线和模板能力选择页型与视觉表达。",
+      "skills": [
+        "ppt-art-director@7"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "使用已选路线工具制作，保留事实、对象和设计。",
+      "skills": [
+        "ppt-upstream-author@7"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "交付当前文件并分别记录结构、视觉与编辑验证。",
+      "skills": [
+        "ppt-deliver@6"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

@@ -29,6 +29,6 @@
 ## Model testing
 
 - 研发验证默认最多一页，先做本地、确定性的零模型检查；不再自动运行整稿压测、多页对照或批量返修。扩大范围必须有用户新的明确授权。
-- 真实模型验证只执行当前用户授权的最小问题；先说明调用范围；用户未设置人工预算时不施加请求数、行动轮数或累计活跃时间上限。保留取消、真实错误和未知结果防重复发送，不自动重试或续跑。验证脚本默认预览，只有授权执行时才传入 `--run`。不要为了得到“通过”而循环烧额度。
+- 真实模型验证只执行当前用户授权的最小问题；先说明调用范围；用户未设置人工预算时不施加请求数、行动轮数或累计活跃时间上限。保留取消、真实错误和未知结果防重复发送。验证脚本默认预览，只有授权执行时才传入 `--run`。不要为了得到“通过”而循环烧额度。
 - Use the models configured in the running web workbench for real business-flow validation. Test scripts use the workbench API and its in-memory connection, without reading credentials or substituting a local model fixture.
 - Local fixtures are for targeted fault injection or reusable business inputs; distinguish them from real-model verification. No extra real-model calls are required for documentation or file cleanup alone.

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deck-editor",
+  "revision": 6,
+  "title": "定向修改与判断",
+  "description": "原生对象补丁只作用授权目标；遇到与页面重导冲突时报告受影响页，保留已保存修改，不重绘整稿。",
+  "tools": [
+    "build_preview",
+    "inspect_build",
+    "read_slide",
+    "revise_slide",
+    "review_slide"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_patch",
+    "ppt_write_page",
+    "ppt_fill_template_page",
+    "ppt_view",
+    "ppt_check"
+  ]
+}

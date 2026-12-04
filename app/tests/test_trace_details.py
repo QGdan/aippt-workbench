@@ -23,6 +23,42 @@ class Receipts:
 
 
 class TraceDetails(unittest.TestCase):
+    def test_incomplete_frozen_bundle_remains_readable_without_inventing_skill(self):
+        from pptflow.agent.inspection import saved_workflow_summary
+        from pptflow.agent.stage_methods import production_bundle
+        from pptflow.runtime import read_json
+        from pathlib import Path
+        bundle=production_bundle('presentation@18')
+        bundle['workflow']=read_json(Path(__file__).resolve().parents[1]/'agent-skills/workflows/presentation-v19.json')
+        summary,warning=saved_workflow_summary(bundle)
+        missing=[s for stage in summary['stages'] for s in stage['skills'] if s.get('missing')]
+        self.assertEqual([s['ref'] for s in missing],['ppt-content-plan@1'])
+        self.assertTrue(warning)
+
+    def test_failed_office_receipt_is_distinct_from_structure_pass(self):
+        from pptflow.agent.inspection import failed_office_attempts
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);render=root/'builds'/'build1'/'render'/'render1';render.mkdir(parents=True)
+            (render/'office-result.json').write_text(json.dumps({'status':'failed','error':'open failed'}),encoding='utf8')
+            actions=[dict(tool='ppt_publish',status='error',step='publish',message='Office rendering failed; see '+str(render/'command.log'))]
+            result=failed_office_attempts(root,actions)
+            self.assertEqual([(x['buildId'],x['status'],x['error']) for x in result],[('build1','failed','open failed')])
+
+    def test_stale_or_unknown_publication_propagates_to_build_node(self):
+        from unittest.mock import patch
+        from pptflow.agent.inspection import reconcile_publication_receipts
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);store=Receipts(root)
+            for current in (False,None):
+                receipts=[dict(buildId='build1',stepId=None,current=True)]
+                reconcile_publication_receipts(receipts,dict(buildId='build1',current=current))
+                trace=dict(revision=1,status='completed',stageTrace=[],methodTrace=[],receiptBuilds=receipts)
+                with patch('pptflow.agent.inspection.task_trace',return_value=trace):graph=execution_graph(store,root,'run')
+                self.assertIs(next(n for n in graph['nodes'] if n['type']=='build')['current'],current)
+            receipts=[dict(buildId='build1',stepId=None,current=True)]
+            reconcile_publication_receipts(receipts,dict(status='unpublished',current=False))
+            self.assertFalse(receipts[0]['current'])
+
     def test_parent_round_operations_keep_original_run_and_explicit_relation(self):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as directory:

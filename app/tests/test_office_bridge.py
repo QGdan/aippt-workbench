@@ -80,6 +80,58 @@ class OfficeBridge(GoalFixture):
         self.assertEqual(failed['status'],'needs_attention')
         self.assertIn('workbook/cache mismatch',failed['issues'][0]['message'])
 
+    def test_nonsequential_slide_part_applies_remove_text_and_box(self):
+        from pptx import Presentation
+        from pptx.util import Inches
+        from PIL import Image
+        from pptx_ooxml.clone import clone_presentation_slides
+        deck=Presentation();deck.slides.add_slide(deck.slide_layouts[6]);slide=deck.slides.add_slide(deck.slide_layouts[6])
+        text=slide.shapes.add_textbox(Inches(1),Inches(1),Inches(3),Inches(1));text.text='Original text'
+        image=self.base/'logo.png';Image.new('RGB',(8,8),'red').save(image)
+        slide.shapes.add_picture(str(image),Inches(1),Inches(3),Inches(1),Inches(1))
+        slide.shapes.add_picture(str(image),Inches(3),Inches(3),Inches(1),Inches(1))
+        slide.notes_slide.notes_text_frame.text='Preserve this note'
+        whole=self.base/'whole.pptx';deck.save(whole);source=self.base/'single.pptx'
+        clone_presentation_slides(whole,(2,),source)
+        # A cloned external file can retain a non-sequential part name.
+        from io import BytesIO
+        renamed=BytesIO()
+        with zipfile.ZipFile(source) as original,zipfile.ZipFile(renamed,'w',zipfile.ZIP_DEFLATED) as out:
+            for part in original.infolist():
+                name=part.filename.replace('ppt/slides/slide1.xml','ppt/slides/slide4.xml').replace('ppt/slides/_rels/slide1.xml.rels','ppt/slides/_rels/slide4.xml.rels')
+                data=original.read(part)
+                if name.endswith(('.xml','.rels')):data=data.replace(b'slide1.xml',b'slide4.xml')
+                out.writestr(name,data)
+        source.write_bytes(renamed.getvalue())
+        with zipfile.ZipFile(source) as archive:
+            self.assertIn('ppt/slides/slide4.xml',archive.namelist())
+        import_pptx(self.root,source,'single.pptx')
+        spec=read_json(self.root/'project.json');page=spec['deck']['slides'][0]
+        title=next(e for e in page['elements'] if e['type']=='text');images=[e for e in page['elements'] if e['type']=='image']
+        new_x=title['boxPt']['x']+10
+        from pptflow.agent.codex_tools import PptTools,PatchInput
+        from types import SimpleNamespace
+        tool=PptTools.__new__(PptTools);tool.ctx=SimpleNamespace(metadata={'skillBundle':{'skills':[]}})
+        tool.calls={'ppt_patch':(PatchInput,'patch',None)}
+        schema=tool.catalog()[0]['inputSchema']
+        self.assertEqual(schema['properties']['operations']['items']['properties']['value']['type'],'string')
+        operations=[dict(slideId=page['slideId'],elementId=images[0]['id'],op='removeElement',value='{}'),dict(slideId=page['slideId'],elementId=title['id'],op='setText',value='Updated text'),dict(slideId=page['slideId'],elementId=title['id'],op='setBox',value=json.dumps({'x':new_x}))]
+        tool_folder=self.base/'tool-run';tool_folder.mkdir()
+        tool.ctx=SimpleNamespace(root=self.root,folder=tool_folder,request=SimpleNamespace(mode='improve',reviewSlides=None),metadata={'skillBundle':{'workflow':{'revision':20}}},catalog=None)
+        tool.pages=[]
+        invalid=[dict(slideId=page['slideId'],elementId='missing',op='removeElement',value='{}')]
+        with self.assertRaisesRegex(ValueError,'unknown object'):tool.patch(PatchInput.model_validate({'operations':invalid}))
+        self.assertFalse((tool_folder/'native-patch.pending.json').exists())
+        self.assertEqual(tool.patch(PatchInput.model_validate({'operations':operations}))['status'],'revised')
+        output=build_project(self.root,self.config);saved=Presentation(output['file']).slides[0]
+        self.assertEqual(sum(shape.shape_type==13 for shape in saved.shapes),1)
+        actual=next(shape for shape in saved.shapes if shape.has_text_frame and shape.text=='Updated text')
+        self.assertAlmostEqual(actual.left.pt,new_x,places=1)
+        self.assertIn('Preserve this note',saved.notes_slide.notes_text_frame.text)
+        with zipfile.ZipFile(source) as before,zipfile.ZipFile(output['file']) as after:
+            changed=[n for n in before.namelist() if before.read(n)!=after.read(n)]
+            self.assertEqual(changed,['ppt/slides/slide4.xml'])
+
     def test_source_footer_before_title_is_not_used_as_slide_headline(self):
         deck=native.create();page=native.add_slide(deck)
         footer=native.add_text(page,'来源：合成演示',[40,490,600,25],size=12);footer.name='source-footer'

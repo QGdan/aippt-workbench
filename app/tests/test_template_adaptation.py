@@ -6,10 +6,23 @@ from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.util import Inches
-from pptflow.agent.template_adaptation import compose,TemplatePage,validate_page
+from pptflow.agent.template_adaptation import compose,TemplatePage,validate_page,normalize_content_type_defaults,has_slide_background
 
 
 class TemplateAdaptation(unittest.TestCase):
+    def test_content_type_defaults_compare_extensions_case_insensitively(self):
+        from lxml import etree
+        root=etree.fromstring(b'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="JPG" ContentType="image/.jpg"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="PNG" ContentType="image/png"/><Default Extension="png" ContentType="image/png"/></Types>')
+        normalize_content_type_defaults(root)
+        values={node.get('Extension').lower():node.get('ContentType') for node in root}
+        self.assertEqual(len(root),2)
+        self.assertEqual(values,{'jpg':'image/jpeg','png':'image/png'})
+        conflict=etree.fromstring(b'<Types><Default Extension="xyz" ContentType="application/one"/><Default Extension="XYZ" ContentType="application/two"/></Types>')
+        with self.assertRaisesRegex(ValueError,'内容类型扩展名冲突'):normalize_content_type_defaults(conflict)
+        single=etree.fromstring(b'<Types><Default Extension="JPG" ContentType="image/.jpg"/></Types>')
+        normalize_content_type_defaults(single)
+        self.assertEqual(single[0].get('ContentType'),'image/jpeg')
+
     def test_typed_marker_fills_missing_canvas_and_duplicate_bounds(self):
         from lxml import etree
         pack=dict(adaptation=dict(canvas=[1280,720],pages=[dict(sourceSlide=1,contentBox=[100,100,900,500])]))
@@ -49,6 +62,55 @@ class TemplateAdaptation(unittest.TestCase):
             with zipfile.ZipFile(BytesIO(buf.getvalue())) as before,zipfile.ZipFile(out) as after:
                 for n in before.namelist():
                     if n.startswith(('ppt/slideMasters/','ppt/slideLayouts/','ppt/theme/')):self.assertEqual(before.read(n),after.read(n),n)
+
+    def test_independent_page_replaces_original_shapes_and_keeps_native_text(self):
+        original=Presentation();slide=original.slides.add_slide(original.slide_layouts[6])
+        shape=slide.shapes.add_textbox(Inches(1),Inches(1),Inches(3),Inches(1));shape.text='template'
+        raw=BytesIO();original.save(raw)
+        pack=dict(nativePptxData=base64.b64encode(raw.getvalue()).decode(),adaptation=dict(pages=[dict(sourceSlide=1,replaceableShapeIds=[])]))
+        pages=[dict(sourceSlide=1,texts=[dict(shapeId=shape.shape_id,text='filled')],replaceShapeIds=[],explanation='template'),dict(sourceSlide=1,texts=[],replaceShapeIds=[],explanation='independent',pageMode='svg-native')]
+        overlay=Presentation();os=overlay.slides.add_slide(overlay.slide_layouts[6]);os.shapes.add_textbox(Inches(2),Inches(2),Inches(4),Inches(1)).text='independent'
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp);overlay.save(folder/'overlay.pptx')
+            result=Presentation(compose(pack,pages,folder/'out',folder/'overlay.pptx',[2]))
+            self.assertEqual([s.text for s in result.slides[0].shapes if s.has_text_frame],['filled'])
+            self.assertEqual([s.text for s in result.slides[1].shapes if s.has_text_frame],['independent'])
+            self.assertEqual(result.slides[1]._element.get('showMasterSp'),'0')
+
+    def test_v20_selected_objects_full_canvas_and_shared_image(self):
+        from PIL import Image
+        original=Presentation();slide=original.slides.add_slide(original.slide_layouts[6])
+        raw_image=BytesIO();Image.new('RGB',(8,8),'red').save(raw_image,format='PNG');raw_image.seek(0)
+        first=slide.shapes.add_picture(raw_image,Inches(1),Inches(1),Inches(1),Inches(1));raw_image.seek(0)
+        slide.shapes.add_picture(raw_image,Inches(3),Inches(1),Inches(1),Inches(1))
+        stream=BytesIO();original.save(stream)
+        pack=dict(nativePptxData=base64.b64encode(stream.getvalue()).decode(),adaptation=dict(canvas=[1280,720],pages=[dict(sourceSlide=1,replaceableShapeIds=[],contentBox=[200,200,400,300])]))
+        page=TemplatePage(slideId='P01',sourceSlide=1,explanation='selection',texts=[],replaceShapeIds=[first.shape_id],allowFullCanvas=True,svg='<svg xmlns="http://www.w3.org/2000/svg"><g data-pptx-bounds="10 10 100 100"/></svg>')
+        with self.assertRaises(ValueError):validate_page(pack,page)
+        validate_page(pack,page,explicit_objects=True)
+        bad=page.model_copy(update={'replaceShapeIds':[999]})
+        with self.assertRaisesRegex(ValueError,'实际存在'):validate_page(pack,bad,explicit_objects=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            result=Presentation(compose(pack,[dict(sourceSlide=1,texts=[],replaceShapeIds=[first.shape_id],explanation='selected',explicitObjects=True)],Path(tmp)))
+            self.assertEqual(sum(s.shape_type==13 for s in result.slides[0].shapes),1)
+            self.assertEqual(result.slides[0].shapes[0].image.blob,raw_image.getvalue())
+
+    def test_v20_independent_page_can_reuse_actual_slide_background(self):
+        from lxml import etree
+        from pptx.dml.color import RGBColor
+        original=Presentation();slide=original.slides.add_slide(original.slide_layouts[6]);slide.background.fill.solid();slide.background.fill.fore_color.rgb=RGBColor.from_string('123456')
+        slide.shapes.add_textbox(Inches(1),Inches(1),Inches(3),Inches(1)).text='original'
+        stream=BytesIO();original.save(stream)
+        pack=dict(nativePptxData=base64.b64encode(stream.getvalue()).decode(),adaptation=dict(pages=[dict(sourceSlide=1,replaceableShapeIds=[])]))
+        self.assertTrue(has_slide_background(pack,1))
+        overlay=Presentation();os=overlay.slides.add_slide(overlay.slide_layouts[6]);os.shapes.add_textbox(Inches(2),Inches(2),Inches(3),Inches(1)).text='new'
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp);overlay.save(folder/'overlay.pptx')
+            pages=[dict(sourceSlide=1,texts=[],replaceShapeIds=[],explanation='background',pageMode='svg-native',preserveTemplateBackground=True)]
+            output=compose(pack,pages,folder/'out',folder/'overlay.pptx',[1]);result=Presentation(output).slides[0]
+            self.assertEqual(str(result.background.fill.fore_color.rgb),'123456')
+            self.assertEqual([s.text for s in result.shapes if s.has_text_frame],['new'])
+            self.assertEqual(result._element.get('showMasterSp'),'0')
 
     def test_only_declared_content_can_be_replaced(self):
         pack=dict(adaptation=dict(pages=[dict(sourceSlide=1,replaceableShapeIds=[5],contentBox=[100,100,900,500])]))

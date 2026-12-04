@@ -2,6 +2,8 @@
 from contextlib import nullcontext
 from hashlib import sha256 as hash_bytes
 import json
+import shutil
+from copy import deepcopy
 from pathlib import Path
 from threading import Lock, Thread
 import subprocess
@@ -15,7 +17,7 @@ from ..revision import revise_project
 from ..providers.text import ProviderFailure, saved_retryable_failure
 from ..runtime import read_json, write_json, sha256
 from ..workbench_ai import generate_plan_candidate, suggest_patch
-from .mutation import ProjectConflict, EnvironmentBusy, project_lock, operation, committed_result
+from .mutation import ProjectConflict, EnvironmentBusy, FileLease, project_lock, operation, committed_result
 from .store import TaskStore, TaskStopped
 
 STAGES = {"upload":"解析资料", "plan":"生成大纲", "patch":"保存修改", "build":"编译 PPTX",
@@ -132,7 +134,7 @@ class PersistentTasks:
             if action == 'agent' and request.workflowRef:
                 from .skills import load_bundle
                 metadata.update(decisionDriver='json-skills-v1', skillBundle=load_bundle(request.workflowRef).model_dump(mode='json'))
-                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13','presentation@14','presentation@15','presentation@16','presentation@17'):
+                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13','presentation@14','presentation@15','presentation@16','presentation@17','presentation@18','presentation@20'):
                     from .stage_methods import production_bundle
                     metadata['skillBundle']=production_bundle(request.workflowRef)
                 if metadata['skillBundle']['workflow'].get('templateThemes') and request.mode=='create':
@@ -140,10 +142,10 @@ class PersistentTasks:
                     outline=metadata.get('outlineSnapshot',{}).get('outline',{})
                     metadata['templatePackages']=snapshot(request.templateId,request.goal+' '+json.dumps(outline.get('brief',{}),ensure_ascii=False)+' '+outline.get('title',''))
                     if request.driver!='codex' and any(p.get('adaptation') for p in metadata['templatePackages']):raise ValueError('此原版内容适配包使用Codex驱动，请在设置切换后制作')
-            if action=='agent' and (request.workflowRef in ('presentation@16','presentation@17') or request.route!='auto'):
+            if action=='agent' and (request.workflowRef in ('presentation@16','presentation@17','presentation@18','presentation@20') or request.route!='auto'):
                 from .routes import resolve_route
                 metadata['executionRoute']=resolve_route(request,metadata.get('templatePackages',[]))
-                metadata['automaticModelRepairs']=request.workflowRef=='presentation@17'
+                metadata['automaticModelRepairs']=request.workflowRef in ('presentation@17','presentation@18','presentation@20')
                 metadata['executionRoute']['automaticModelRepairs']=metadata['automaticModelRepairs']
             if action=='ai-apply':
                 proposal=self.proposal
@@ -186,7 +188,9 @@ class PersistentTasks:
                     raise ProjectConflict('同一请求 ID 的后续要求已改变')
                 return previous[0]
             parent = self.store.get(self.root,parent_id)
-            allowed=('paused','needs_reconcile') if continuation else ('completed',)
+            saved_draft=request.savedDraft
+            if continuation and saved_draft:raise ProjectConflict('已保存稿不能通过原任务继续入口创建')
+            allowed=('paused','needs_reconcile') if continuation else (('failed',) if saved_draft else ('completed',))
             if parent['action'] != 'agent' or parent['status'] not in allowed:
                 raise ProjectConflict('只有已完成的智能体任务可开始下一轮；待回答问题请在原任务补充')
             if request.revision != parent['revision']:
@@ -198,9 +202,42 @@ class PersistentTasks:
             if not self.model:
                 raise ValueError('请先设置主模型')
             parent_goal = GoalRequest.model_validate_json(parent_data)
+            baseline=None
+            if saved_draft:
+                from .usage import usage_summary
+                from .codex_tools import page_inputs,dependency_hash,stable_hash,effective_page_hash
+                if parent_goal.mode!='create' or parent_goal.driver!='codex' or parent_meta.get('skillBundle',{}).get('workflow',{}).get('revision') not in (18,20):raise ProjectConflict('仅支持从失败且可核验的 Codex 制作稿续作')
+                if parent.get('expectedToken')!=request.projectToken:raise ProjectConflict('父任务停止后项目已变化，不能直接续作')
+                with FileLease(self.store.folder(self.root,parent_id)/'worker.lock'):
+                    if usage_summary(self.store,parent_id)['unknownRequests']:raise ProjectConflict('父任务存在结果未知的请求，不能自动续作')
+                    pages=(parent_meta.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[])
+                    ids=[p['slideId'] for p in pages]
+                    if not pages or len(ids)!=len(set(ids)) or not set(request.repairSlides)<=set(ids):raise ProjectConflict('目标页面不属于冻结大纲')
+                    parent_codex=self.root/'ai-runs'/parent_id/'codex'
+                    if (parent_codex/'native-patch.json').is_file():raise ProjectConflict('父任务含原生补丁，无法安全重导已保存页稿')
+                    author=parent_codex/'authoring'
+                    design_file=author/'design.json'
+                    if not design_file.is_file():raise ProjectConflict('父任务缺少已保存设计')
+                    design=read_json(design_file);design_pages={p['slideId']:p for p in design.get('pages',[])}
+                    if set(design_pages)!=set(ids) or len(design_pages)!=len(design.get('pages',[])):raise ProjectConflict('父任务设计页不完整')
+                    spec=load_project(self.root).model_dump(mode='json')
+                    for index,page in enumerate(pages,1):
+                        ident=page['slideId'];direction=design_pages[ident];blueprint=direction.get('blueprint') or {};mode=blueprint.get('pageMode')
+                        file=author/'pages'/ident/('template.json' if mode=='template' else 'authored.json')
+                        if mode not in ('template','svg-native') or not file.is_file():raise ProjectConflict('父任务页面不完整: '+ident)
+                        saved=read_json(file)
+                        if saved.get('blueprintRevision')!=stable_hash(direction):raise ProjectConflict('父任务蓝图已过期: '+ident)
+                        authored=author/'pages'/ident/'authored.json'
+                        if mode=='svg-native' and not (author/'svg_output'/f'{index:03d}.svg').is_file():raise ProjectConflict('父任务缺少已物化SVG: '+ident)
+                        if authored.is_file() and (mode=='svg-native' or saved.get('svg')):
+                            content=read_json(authored)
+                            if content.get('dependencyHash')!=dependency_hash(content,spec,self.root,author):raise ProjectConflict('父任务页面依赖已过期: '+ident)
+                    pack=next(iter(parent_meta.get('templatePackages',[])),None)
+                    current=page_inputs(author,pages,spec,pack)
+                    baseline=dict(rows={p['slideId']:stable_hash(p) for p in current['pages'] if p['slideId'] not in request.repairSlides},targets={p['slideId']:effective_page_hash(p) for p in current['pages'] if p['slideId'] in request.repairSlides},templateSource=current['templateSource'],design=stable_hash({k:v for k,v in design.items() if k!='pages'}))
             conversation = followup_context(self.store,self.root,parent,parent_meta,parent_goal.goal)
             self.store.get(self.root,conversation.rootRunId)
-            child = GoalRequest(goal=request.instruction,mode=request.mode,workflowRef=parent_goal.workflowRef,
+            child = GoalRequest(goal=request.instruction,mode=request.mode,workflowRef='presentation@20' if saved_draft else parent_goal.workflowRef,
                 output=request.output,visualReview=request.visualReview,driver=parent_goal.driver)
             catalog,_ = self.catalog(load_project(self.root))
             metadata = self.task_metadata('','','',catalog)
@@ -218,15 +255,40 @@ class PersistentTasks:
             if child.workflowRef:
                 if not parent_meta.get('skillBundle'):
                     raise ProjectConflict('上一轮缺少冻结的 Skill 工作流，请从任务入口重新提交')
-                metadata.update(decisionDriver='json-skills-v1',skillBundle=parent_meta['skillBundle'])
+                metadata.update(decisionDriver='json-skills-v1',skillBundle=deepcopy(parent_meta['skillBundle']))
+                if saved_draft:
+                    from .skills import SkillBundle
+                    from .stage_methods import production_bundle
+                    inherited={stage['stageId'] for stage in metadata['skillBundle']['workflow']['stages']}
+                    bundle=production_bundle('presentation@20')
+                    bundle['workflow']['stages']=[stage for stage in bundle['workflow']['stages'] if stage['stageId'] in inherited]
+                    refs={ref for stage in bundle['workflow']['stages'] for ref in stage['skills']}
+                    bundle['skills']=[skill for skill in bundle['skills'] if f"{skill['skillId']}@{skill['revision']}" in refs]
+                    metadata['skillBundle']=SkillBundle.model_validate(bundle).model_dump(mode='json')
             if child.driver=='codex':metadata.update(decisionDriver='codex-cli-v1',contextContractVersion=2)
-            if parent_meta.get('executionRoute'):
+            if parent_meta.get('executionRoute') and not saved_draft:
                 from .routes import resolve_route
                 metadata['executionRoute']=resolve_route(child)
-                metadata['automaticModelRepairs']=child.workflowRef=='presentation@17'
+                metadata['automaticModelRepairs']=child.workflowRef in ('presentation@17','presentation@18','presentation@20')
                 metadata['executionRoute']['automaticModelRepairs']=metadata['automaticModelRepairs']
+            if saved_draft:
+                for key in ('outlineSnapshot','templatePackages','executionRoute'):
+                    if key in parent_meta:metadata[key]=deepcopy(parent_meta[key])
+                metadata['savedDraft']=dict(parentRunId=parent_id,repairSlides=request.repairSlides,baseline=baseline)
+                metadata['automaticModelRepairs']=False
+                if metadata.get('executionRoute'):metadata['executionRoute']['automaticModelRepairs']=False
             data = json.dumps(child.model_dump(mode='json'),ensure_ascii=False).encode()
             job,lease = self.store.create(self.root,request_id,fingerprint,'agent',request.projectToken,data,metadata,'理解下一轮要求')
+            if saved_draft:
+                try:
+                    destination=self.root/'ai-runs'/job['id']/'codex'/'authoring';destination.mkdir(parents=True)
+                    for name in ('design.json','pages','svg_output','notes','images'):
+                        src=author/name
+                        if src.is_dir():shutil.copytree(src,destination/name)
+                        elif src.is_file():shutil.copy2(src,destination/name)
+                except BaseException:
+                    lease.close();self.store.update(self.root,job['id'],status='failed',message='已保存稿复制失败，未启动模型')
+                    raise
             self._launch(job,lease)
             return job
 

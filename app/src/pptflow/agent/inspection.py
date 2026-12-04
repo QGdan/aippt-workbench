@@ -34,6 +34,21 @@ def workflow_summary(bundle):
                     for ref in stage.skills]) for stage in bundle.workflow.stages])
 
 
+def saved_workflow_summary(bundle):
+    """Keep malformed frozen records readable without inventing missing methods."""
+    try:return workflow_summary(bundle),None
+    except ValueError:
+        workflow=bundle.get('workflow') or {};known={f"{s.get('skillId')}@{s.get('revision')}":s for s in bundle.get('skills',[])}
+        stages=[]
+        for stage in workflow.get('stages',[]):
+            rows=[]
+            for ref in stage.get('skills',[]):
+                value=known.get(ref)
+                rows.append(dict(ref=ref,title=value.get('title',ref) if value else '方法快照缺失',description=value.get('description','') if value else '',tools=[],missing=value is None))
+            stages.append(dict(stageId=stage.get('stageId'),goal=stage.get('goal',''),skills=rows))
+        return dict(ref=f"{workflow.get('workflowId')}@{workflow.get('revision')}",title=workflow.get('title','已保存工作流'),revision=workflow.get('revision'),guidance=workflow.get('guidance',''),stages=stages),'冻结工作流引用的方法快照不完整；缺失项未补造。'
+
+
 def registered_workflows():
     bundles = [load_bundle(ref) for ref in WORKFLOWS]
     latest = {}
@@ -53,6 +68,34 @@ def collect_build_receipts(actions,token,builds):
         previous=saved.pop(ident,{})
         saved[ident]=dict(buildId=ident,stepId=action['step'],producingStepId=(action['step'] if action.get('tool') in ('ppt_publish','build_preview','render_office') else previous.get('producingStepId')),officeReport=action.get('officeReport') or previous.get('officeReport'),quality=quality,current=quality.get('projectToken')==token and ident==(builds[-1] if builds else None))
     return list(saved.values())
+
+
+def reconcile_publication_receipts(receipts,publication):
+    """A check receipt cannot make an unpublished or unverifiable build current."""
+    for receipt in receipts:
+        if publication.get('status')=='unpublished':receipt['current']=False
+        elif receipt['buildId']==publication.get('buildId'):
+            if publication.get('current') is False:receipt['current']=False
+            elif publication.get('current') is None:receipt['current']=None
+
+
+def failed_office_attempts(root,actions):
+    """Read only Office reports explicitly named by failed publish receipts."""
+    from pathlib import Path
+    root=Path(root).resolve();attempts=[]
+    for action in actions:
+        message=action.get('message') or ''
+        if action.get('tool')!='ppt_publish' or action.get('status')!='error' or 'see ' not in message:continue
+        log=Path(message.rsplit('see ',1)[1]).resolve()
+        if not log.is_relative_to(root/'builds') or log.name!='command.log':continue
+        report=log.with_name('office-result.json')
+        if not report.is_file():continue
+        value=read_json(report)
+        if value.get('status')!='failed':continue
+        parts=report.relative_to(root).parts
+        if len(parts)!=5 or parts[2]!='render':continue
+        attempts.append(dict(buildId=parts[1],stepId=action['step'],status='failed',error=value.get('error'),report=str(report.relative_to(root)).replace('\\','/')))
+    return attempts
 
 
 def codex_tool_order(path):
@@ -144,7 +187,7 @@ def task_trace(store, root, run_id):
     if metadata.get('followupContext'):
         trace['conversation'] = ConversationContext.model_validate(metadata['followupContext']).model_dump(mode='json')
     if metadata.get('skillBundle'):
-        trace['workflow'] = workflow_summary(metadata['skillBundle'])
+        trace['workflow'],trace['workflowWarning'] = saved_workflow_summary(metadata['skillBundle'])
     skill_names = {s['ref']: s['title'] for stage in (trace['workflow'] or {}).get('stages', []) for s in stage['skills']}
     with store.connection() as db:
         rows = db.execute('SELECT name,result FROM steps WHERE run_id=? ORDER BY name', (run_id,)).fetchall()
@@ -207,7 +250,12 @@ def task_trace(store, root, run_id):
                 quality=value.get('quality') or (value if 'checks' in value else None),
                 message=failures.get(name) or value.get('status') or ('结果收据已保存' if name in results else '仅保存了调用输入，尚无结果收据')))
     # A stopped run can still have published builds and their own saved checks.
+    trace['officeFailures']=failed_office_attempts(root,trace['actions'])
     trace['receiptBuilds']=collect_build_receipts(trace['actions'],token,builds);trace['receiptFindings']=[]
+    if trace['driver']=='codex':
+        from .codex_tools import publication_current
+        publication=publication_current(Path(root),Path(root)/'ai-runs'/run_id/'codex',metadata)
+        reconcile_publication_receipts(trace['receiptBuilds'],publication)
     for saved in trace['receiptBuilds']:
         ident=saved['buildId'];quality=saved['quality'];current=saved['current']
         trace['receiptFindings'].extend(dict(stageId='delivery',stepId=saved['stepId'],buildId=ident,historical=not current,title=((i.get('slideId')+' ') if i.get('slideId') else '')+('文字越界' if i.get('code')=='office_text_overflow' else '文字框宽度' if i.get('code')=='office_tight_text_frame' else (i.get('elementId') or '交付检查')),message=i.get('message'),severity=i.get('severity'),source='本任务工具检查收据') for i in quality.get('issues',[]))
@@ -228,12 +276,32 @@ def task_trace(store, root, run_id):
     trace['methodTrace']=method_trace(root,run_id,metadata,trace['actions'],store=store)
     if trace['driver']=='codex':
         trace['visualEvidence']=office_evidence(root,run,results)
+        inherited_preflight=Path(root)/'ai-runs'/run_id/'codex/inherited-preflight.json'
+        if inherited_preflight.is_file():trace['inheritedPreflight']=read_json(inherited_preflight)
         trace['stageReviews']=[read_json(f) for f in sorted((Path(root)/'ai-runs'/run_id/'codex/reviews').glob('*.json'))]
         for review in trace['stageReviews']:
             review['stepId']=next((name for name,value in results.items() if value.get('status')=='review_saved' and value.get('stageId')==review['stageId'] and value.get('round')==review['round']),None)
             review['currentProject']=review.get('projectToken')==token
             review['latestInStage']=review['round']==max(r['round'] for r in trace['stageReviews'] if r['stageId']==review['stageId'])
         for stage in trace['stageTrace']:stage['reviews']=[r for r in trace['stageReviews'] if r['stageId']==stage['id']]
+        from .codex_tools import stable_hash
+        trace['publicationCurrent']=publication
+        if trace.get('exportQuality') is not None:
+            trace['exportQualityCurrent']=False if publication.get('status')=='unpublished' else publication.get('current') if publication.get('buildId')==trace.get('buildId') else None
+        if trace.get('design'):
+            authoring=Path(root)/'ai-runs'/run_id/'codex/authoring'
+            same=publication.get('current') is True
+            check=next((v for v in reversed(trace['receiptBuilds']) if v['buildId']==publication.get('buildId') and v.get('current')),None)
+            checked=bool(same and check and check.get('quality',{}).get('status')=='passed')
+            for page in trace['design'].get('pages',[]):
+                blueprint=page.get('blueprint') or {};revision=stable_hash(page) if blueprint and metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (18,19,20) else None
+                folder=authoring/'pages'/page['slideId']
+                files=[folder/'template.json',folder/'authored.json']
+                saved=next((read_json(f) for f in files if f.is_file() and read_json(f).get('blueprintRevision')==revision),None)
+                calls=[a for a in trace['actions'] if a.get('slideId')==page['slideId'] and a.get('tool') in ('ppt_write_page','ppt_fill_template_page')]
+                page['evidence']={'blueprintRevision':revision,'called':bool(calls),'callSucceeded':any(a.get('status')=='completed' for a in calls),
+                    'pageReady':bool(saved and revision),'sameVersionCheckPassed':checked if saved and revision else False,
+                    'sameVersionBuild':same,'publicationStatus':publication['status'],'buildId':publication.get('buildId') if same else None}
     return trace
 
 

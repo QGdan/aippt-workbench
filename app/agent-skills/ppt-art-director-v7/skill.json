@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 7,
+  "title": "路线设计",
+  "description": "每页蓝图给出 pageMode（template 或 svg-native）、layoutRef（模板原页编号，SVG 页为 null）、视觉焦点和必保事实。模板原页必须在实际适配清单内。保存后按页读取 blueprintRevision；缺失或不适配时说明原因。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design"
+  ]
+}

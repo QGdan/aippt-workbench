@@ -35,6 +35,11 @@ class PageBlueprint(Model):
     evidencePlacement:str=Field(min_length=1,max_length=500,description="Internal speaker-note/audit location; no mandatory visible source labels.")
     assetNeeds:list[str]=Field(default_factory=list,max_length=8)
     adjacentContrast:str=Field(min_length=1,max_length=400)
+    pageMode:Literal['template','svg-native']|None=None
+    layoutRef:int|None=Field(default=None,ge=1)
+    backgroundRef:int|None=Field(default=None,ge=1,exclude_if=lambda value:value is None)
+    bindings:dict=Field(default_factory=dict)
+    editableRoles:list[str]=Field(default_factory=list)
 
 
 class DirectionPage(Model):

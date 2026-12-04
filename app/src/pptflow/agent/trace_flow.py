@@ -170,7 +170,7 @@ def office_evidence(root,run,results):
         except (ValueError,OSError,KeyError,TypeError) as exc:
             warnings.append(dict(buildId=value['buildId'],message=str(exc)))
     return dict(renderer='Microsoft PowerPoint',visualRounds=rounds,warnings=warnings,
-        note='已核对任务版本的 PPTX、PDF 与页图哈希；保存页图不等于模型已审核。')
+        note='已核对任务版本的 PPTX、PDF 与页图哈希；保存页图不等于模型已审核。' if rounds else '本任务没有可核验的 Office 页图与 PDF 收据。')
 
 
 def execution_graph(store,root,run_id,after=0,project_token=None,include_ancestors=True):

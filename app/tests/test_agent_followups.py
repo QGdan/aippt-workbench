@@ -7,8 +7,69 @@ from test_agent_skills import invoke
 from pptflow.agent.models import TaskFollowup, TaskReply, TaskControl
 from pptflow.agent.mutation import ProjectConflict, commit_project
 from pptflow.agent.inspection import task_trace
-from pptflow.runtime import read_json, sha256
+from pptflow.runtime import read_json, write_json, sha256
 from pptflow.workbench import Workbench, start_project
+
+
+class SavedDraftFollowup(GoalFixture):
+    def setUp(self):
+        super().setUp()
+        from pptflow.agent.stage_methods import production_bundle
+        from pptflow.agent.codex_tools import stable_hash,dependency_hash
+        self.bench_instance=self.bench()
+        self.pages=[dict(slideId='P01',title='One',notes='A'),dict(slideId='P02',title='Two',notes='B')]
+        bundle=production_bundle('presentation@18')
+        meta=dict(skillBundle=bundle,outlineSnapshot={'outline':{'pages':self.pages}},executionRoute={'id':'svg-native'},templatePackages=[])
+        data=json.dumps(dict(goal='create draft',mode='create',driver='codex',workflowRef='presentation@18')).encode()
+        token=sha256(self.root/'project.json')
+        self.parent,lease=self.bench_instance.store.create(self.root,'parent','fingerprint','agent',token,data,meta,'testing');lease.close()
+        self.parent=self.bench_instance.store.update(self.root,self.parent['id'],status='failed',message='known failure')
+        self.author=self.root/'ai-runs'/self.parent['id']/'codex'/'authoring';self.author.mkdir(parents=True)
+        blueprint=dict(readerQuestion='q',takeaway='t',dominantVisual='v',mustKeepFacts=[],evidencePlacement='notes',assetNeeds=[],adjacentContrast='different',pageMode='svg-native',layoutRef=None,bindings={},editableRoles=[])
+        design=dict(rationale='r',visualStyle='editorial',palette={},typography={},motif='m',templatePack='',pages=[dict(slideId=p['slideId'],visualBlueprint='v',relationship='r',template='',imagePrompt='',blueprint=blueprint) for p in self.pages])
+        write_json(self.author/'design.json',design)
+        from pptflow.contracts import load_project
+        spec=load_project(self.root).model_dump(mode='json')
+        for i,page in enumerate(design['pages'],1):
+            folder=self.author/'pages'/page['slideId'];folder.mkdir(parents=True)
+            saved=dict(slideId=page['slideId'],blueprintRevision=stable_hash(page),svg='<svg/>',nativeObjects=[],designExplanation='v')
+            saved['dependencyHash']=dependency_hash(saved,spec,self.root,self.author);write_json(folder/'authored.json',saved)
+            svg=self.author/'svg_output'/f'{i:03d}.svg';svg.parent.mkdir(exist_ok=True);svg.write_text('source',encoding='utf8')
+        (self.author.parent/'published.json').write_text('{}',encoding='utf8')
+
+    def request_saved(self):
+        return dict(revision=self.parent['revision'],projectToken=sha256(self.root/'project.json'),instruction='repair one page',mode='create',savedDraft=True,repairSlides=['P01'])
+
+    def test_saved_draft_inherits_only_authoring_and_frozen_scope(self):
+        with patch.object(self.bench_instance,'_launch',side_effect=lambda job,lease:lease.close()):
+            child=self.bench_instance.followup_task(self.parent['id'],self.request_saved(),'repair-one')
+        meta,data=self.bench_instance.store.request(self.root,child['id'])
+        self.assertEqual(meta['skillBundle']['workflow']['revision'],20)
+        from pptflow.agent.skills import SkillBundle
+        SkillBundle.model_validate(meta['skillBundle'])
+        self.assertNotIn('planning',[s['stageId'] for s in meta['skillBundle']['workflow']['stages']])
+        self.assertNotIn('ppt-content-plan',[s['skillId'] for s in meta['skillBundle']['skills']])
+        self.assertIn(('ppt-art-director',8),[(s['skillId'],s['revision']) for s in meta['skillBundle']['skills']])
+        self.assertIn(('ppt-upstream-author',8),[(s['skillId'],s['revision']) for s in meta['skillBundle']['skills']])
+        self.assertEqual(task_trace(self.bench_instance.store,self.root,child['id'])['workflow']['revision'],20)
+        self.assertEqual(meta['savedDraft']['repairSlides'],['P01'])
+        self.assertEqual(set(meta['savedDraft']['baseline']['rows']),{'P02'})
+        folder=self.root/'ai-runs'/child['id']/'codex'
+        self.assertTrue((folder/'authoring/pages/P02/authored.json').is_file())
+        self.assertFalse((folder/'published.json').exists());self.assertFalse((folder/'native-patch.json').exists())
+        self.assertEqual(self.bench_instance.store.get(self.root,self.parent['id'])['status'],'failed')
+
+    def test_existing_native_patch_is_not_dropped(self):
+        (self.author.parent/'native-patch.json').write_text('{}',encoding='utf8')
+        with self.assertRaisesRegex(ProjectConflict,'原生补丁'):self.bench_instance.followup_task(self.parent['id'],self.request_saved(),'patch')
+
+    def test_unknown_outcome_and_active_lease_rejected(self):
+        from pptflow.agent.mutation import FileLease
+        with patch('pptflow.agent.usage.usage_summary',return_value={'unknownRequests':1}):
+            with self.assertRaisesRegex(ProjectConflict,'结果未知'):self.bench_instance.followup_task(self.parent['id'],self.request_saved(),'unknown')
+        with FileLease(self.bench_instance.store.folder(self.root,self.parent['id'])/'worker.lock'):
+            with self.assertRaises(ProjectConflict):self.bench_instance.followup_task(self.parent['id'],self.request_saved(),'active')
+
 
 
 class FollowupTasks(GoalFixture):

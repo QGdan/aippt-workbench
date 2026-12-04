@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 20,
+  "title": "逐页设计回读与定向续作",
+  "guidance": "按需回读完整冻结设计及来源图片；定向续作复用已核验的预检收据，保留其他页并检查当前导出。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "理解资料，与用户沟通目标并生成、修改逐页大纲。",
+      "skills": [
+        "ppt-content-plan@1"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "按当前路线和模板能力选择页型与视觉表达。",
+      "skills": [
+        "ppt-art-director@8"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "使用已选路线工具制作，保留事实、对象和设计。",
+      "skills": [
+        "ppt-upstream-author@8"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "交付当前文件并分别记录结构、视觉与编辑验证。",
+      "skills": [
+        "ppt-deliver@6"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

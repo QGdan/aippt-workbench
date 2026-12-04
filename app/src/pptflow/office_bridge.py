@@ -144,7 +144,13 @@ def build_office(root,spec,destination,resources):
     frozen=destination/'resources/office';frozen.mkdir(parents=True,exist_ok=True)
     for name,file in [('original.pptx',base),('snapshot.json',contained(root,source['snapshot']))]:
         shutil.copyfile(file,frozen/name);resources.append(dict(kind='office',id=name,path=(frozen/name).relative_to(destination).as_posix(),sha256=sha256(frozen/name)))
-    deck=Presentation(base);native={p.slide_id:p for p in deck.slides};baseline={p['slideId']:p for p in snapshot['deck']['slides']};mapping={};touched=set();changed=False;data_changed=False
+    from lxml import etree as E
+    from .compiler import relationships,NS
+    with zipfile.ZipFile(base) as archive:
+        presentation=E.fromstring(archive.read('ppt/presentation.xml'))
+        rels=relationships(archive,'ppt/presentation.xml')
+        original_parts={int(item.get('id')):rels[item.get('{'+NS['r']+'}id')] for item in presentation.findall('p:sldIdLst/p:sldId',NS)}
+    deck=Presentation(base);native={p.slide_id:p for p in deck.slides};baseline={p['slideId']:p for p in snapshot['deck']['slides']};mapping={};touched=set();touched_slides=set();changed=False;data_changed=False
     current_ids=[snapshot['mapping'][p['slideId']]['nativeId'] for p in spec['deck']['slides'] if p['slideId'] in snapshot['mapping']]
     original_ids=[p.slide_id for p in deck.slides]
     if current_ids!=original_ids:
@@ -153,11 +159,11 @@ def build_office(root,spec,destination,resources):
         old_page=baseline[page['slideId']];record=snapshot['mapping'][page['slideId']];slide=native[record['nativeId']];current={e['id']:e for e in page['elements']};old={e['id']:e for e in old_page['elements']};entries={}
         for ident,old_object in old.items():
             binding=record['bindings'][ident];shape=find_shape(slide,binding['path']);element=current.get(ident)
-            if element is None:shape._element.getparent().remove(shape._element);changed=True;touched.add(str(slide.part.partname).lstrip('/'));continue
+            if element is None:shape._element.getparent().remove(shape._element);changed=True;touched_slides.add(slide.slide_id);continue
             entries[ident]=dict(name=binding['name'],shapeId=shape.shape_id,type=element['type'],path=binding['path'])
             shape_changed=element!=old_object if element['type']!='chart' else {k:v for k,v in element.items() if k!='showValues'}!={k:v for k,v in old_object.items() if k!='showValues'}
             if shape_changed or (element['type']=='text' and spec['theme']['textStyles'][element['style']]!=snapshot['theme']['textStyles'][old_object['style']]):
-                changed=True;touched.add(str(slide.part.partname).lstrip('/'))
+                changed=True;touched_slides.add(slide.slide_id)
                 if element.get('text')!=old_object.get('text') and shape.has_text_frame:replace_text(shape.text_frame,element.get('text',''))
                 if element['boxPt']!=old_object['boxPt']:
                     sx,sy,ox,oy=binding['transform'];box=element['boxPt'];shape.left=Pt((box['x']-ox)/sx);shape.top=Pt((box['y']-oy)/sy);shape.width=Pt(box['w']/sx);shape.height=Pt(box['h']/sy)
@@ -192,11 +198,14 @@ def build_office(root,spec,destination,resources):
     if not changed:shutil.copyfile(base,output)
     else:
         stream=BytesIO();deck.save(stream);stream.seek(0)
+        slide_parts={original_parts[ident]:str(native[ident].part.partname).lstrip('/') for ident in touched_slides}
         with zipfile.ZipFile(base) as original,zipfile.ZipFile(stream) as revised,zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as result:
             revised_names=set(revised.namelist())
             for item in original.infolist():
-                name=item.filename;use_revised=name in touched or data_changed and name.startswith(('ppt/charts/','ppt/embeddings/'))
-                result.writestr(item,revised.read(name) if use_revised and name in revised_names else original.read(name))
+                name=item.filename;revised_name=slide_parts.get(name,name)
+                use_revised=name in slide_parts or name in touched or data_changed and name.startswith(('ppt/charts/','ppt/embeddings/'))
+                if use_revised and revised_name not in revised_names:raise ValueError('导入稿编辑后的原生部件缺失: '+revised_name)
+                result.writestr(item,revised.read(revised_name) if use_revised else original.read(name))
     write_bytes(destination/'compiler.log',b'Office original preserved; applied only mapped object changes.\n')
     return dict(schemaVersion=1,deckId=spec['deck']['deckId'],revision=spec['deck']['revision'],slides=[dict(slideId=p['slideId'],**mapping[p['slideId']]) for p in spec['deck']['slides']])
 

@@ -18,7 +18,10 @@
 | [presentation-v15.json](presentation-v15.json) | 成套设计模板与主题制作 |
 | [presentation-v16.json](presentation-v16.json) | 按路线制作与定向修改 |
 | [presentation-v17.json](presentation-v17.json) | 按路线制作与定向修改 |
+| [presentation-v18.json](presentation-v18.json) | 逐页蓝图与一致发布 |
+| [presentation-v19.json](presentation-v19.json) | 已保存稿定向续作 |
 | [presentation-v2.json](presentation-v2.json) | 演示文稿制作与完善 |
+| [presentation-v20.json](presentation-v20.json) | 逐页设计回读与定向续作 |
 | [presentation-v3.json](presentation-v3.json) | 演示文稿制作与完善 |
 | [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |

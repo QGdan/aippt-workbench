@@ -1,8 +1,8 @@
 """Versioned task contracts shared by direct workbench actions and the goal agent."""
 from typing import Literal
 import re
-from pydantic import ConfigDict, Field, field_validator
-from ..contracts import Model
+from pydantic import ConfigDict, Field, field_validator, model_validator
+from ..contracts import Model, Id
 
 
 def _hide_legacy_limits(schema):
@@ -81,6 +81,14 @@ class TaskFollowup(Model):
     mode: Literal['improve','create'] = 'improve'
     output: Literal['pptx','pptx_pdf'] = 'pptx'
     visualReview: bool = False
+    savedDraft: bool = Field(default=False,exclude_if=lambda value:not value)
+    repairSlides: list[Id] | None = Field(default=None,min_length=1,max_length=80,exclude_if=lambda value:value is None)
+
+    @model_validator(mode='after')
+    def valid_saved_draft(self):
+        if self.savedDraft != (self.repairSlides is not None):raise ValueError('已保存稿续作必须明确目标页面')
+        if self.savedDraft and (self.mode!='create' or len(set(self.repairSlides))!=len(self.repairSlides)):raise ValueError('已保存稿续作必须为 create 且目标页面不可重复')
+        return self
 
     @field_validator('instruction')
     @classmethod

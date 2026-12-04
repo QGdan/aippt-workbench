@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-upstream-author",
+  "revision": 7,
+  "title": "按路线制作",
+  "description": "按页读取当前蓝图并使用返回的 blueprintRevision 写页。template 只填指定原页；svg-native 可作为同主题独立页，保留可编辑对象和真实数据。版本过期时重新读取，不自行改选。",
+  "tools": [
+    "create_deck",
+    "generate_image",
+    "read_slide",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_map_data",
+    "ppt_write_page",
+    "ppt_fill_template_page",
+    "ppt_generate_image"
+  ]
+}

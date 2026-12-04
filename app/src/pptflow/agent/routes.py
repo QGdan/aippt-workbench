@@ -2,7 +2,7 @@
 from hashlib import sha256
 import json
 
-DEFAULT_WORKFLOW = 'presentation@17'
+DEFAULT_WORKFLOW = 'presentation@20'
 ROUTES = [
     dict(id='auto', title='按所选模板匹配', available=True),
     dict(id='template-fill', title='原生模板内容适配', available=True),

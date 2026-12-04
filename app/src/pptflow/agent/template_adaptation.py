@@ -3,7 +3,7 @@
 Reuses the pinned slide cloner and existing native SVG/chart/table exporter.
 Only declared source objects can be replaced; no opaque page reconstruction.
 """
-import base64,posixpath,sys,zipfile
+import base64,mimetypes,posixpath,sys,zipfile
 from copy import deepcopy
 from io import BytesIO
 from pathlib import Path
@@ -20,10 +20,12 @@ CT='http://schemas.openxmlformats.org/package/2006/content-types'
 
 class TemplatePage(Model):
     slideId:Id
+    blueprintRevision:str|None=None
     sourceSlide:int=Field(ge=1)
     explanation:str
     texts:list[TextFill]
     replaceShapeIds:list[int]=Field(default_factory=list)
+    allowFullCanvas:bool=Field(default=False,exclude_if=lambda value:not value)
     svg:str=''
     nativeObjects:list[NativeObject]=Field(default_factory=list)
 
@@ -32,9 +34,22 @@ class TemplateView(Model):
     sourceSlide:int=Field(ge=1)
 
 
-def catalog(pack):
+def has_slide_background(pack,source_slide):
+    """Only explicit slide-level backgrounds can be reused as backgroundRef."""
+    from pptx import Presentation
+    deck=Presentation(BytesIO(base64.b64decode(pack['nativePptxData'])))
+    return deck.slides[source_slide-1]._element.find('p:cSld/p:bg',NS) is not None
+
+
+def catalog(pack,*,include_objects=False):
     profiles={p['sourceSlide']:p for p in pack['adaptation']['pages']}
     pages=[{**p,**profiles[p['sourceSlide']]} for p in slide_catalog(base64.b64decode(pack['nativePptxData'])) if p['sourceSlide'] in profiles]
+    if include_objects:
+        from pptx import Presentation
+        deck=Presentation(BytesIO(base64.b64decode(pack['nativePptxData'])))
+        for page in pages:
+            slide=deck.slides[page['sourceSlide']-1]
+            page['objects']=[dict(shapeId=shape.shape_id,name=shape.name,type=str(shape.shape_type),boxPt=dict(x=round(shape.left.pt,2),y=round(shape.top.pt,2),w=round(shape.width.pt,2),h=round(shape.height.pt,2))) for shape in slide.shapes]
     for page in pages:
         overrides={o['shapeId']:o for o in page.get('textBoxOverrides',[])}
         for row in page['texts']:
@@ -44,10 +59,16 @@ def catalog(pack):
     return pages
 
 
-def validate_page(pack,page):
+def validate_page(pack,page,*,explicit_objects=False):
     profile=next((p for p in pack['adaptation']['pages'] if p['sourceSlide']==page.sourceSlide),None)
     if not profile:raise ValueError('请选择本套模板已声明的实际页面')
-    if not set(page.replaceShapeIds)<=set(profile.get('replaceableShapeIds',[])):raise ValueError('只能替换适配清单中明确声明的内容对象；原版设计层保持')
+    if explicit_objects:
+        from pptx import Presentation
+        deck=Presentation(BytesIO(base64.b64decode(pack['nativePptxData'])))
+        known={shape.shape_id for shape in deck.slides[page.sourceSlide-1].shapes}
+        if len(page.replaceShapeIds)!=len(set(page.replaceShapeIds)) or not set(page.replaceShapeIds)<=known:raise ValueError('请选择原页实际存在的顶层对象ID')
+    elif page.allowFullCanvas or not set(page.replaceShapeIds)<=set(profile.get('replaceableShapeIds',[])):
+        raise ValueError('只能替换适配清单中明确声明的内容对象；原版设计层保持')
     if page.nativeObjects and not page.svg:raise ValueError('原生图表/表格需要SVG中的对应占位标记')
     if page.svg:
         root=E.fromstring(page.svg.encode(),E.XMLParser(resolve_entities=False,no_network=True))
@@ -55,7 +76,7 @@ def validate_page(pack,page):
         root.set('lang',root.get('lang','zh-CN'))
         root.set('font-family',root.get('font-family',pack.get('theme',{}).get('typography',{}).get('body','Microsoft YaHei')))
         # Guard the actual template content area, not a universal header/footer frame.
-        region=profile.get('contentBox')
+        region=([0,0,*pack['adaptation'].get('canvas',[1280,720])] if explicit_objects and page.allowFullCanvas else profile.get('contentBox'))
         if not region:raise ValueError('本页尚未声明新增内容区域；请填充原文字对象')
         x,y,w,h=region
         objects={item.id:item for item in page.nativeObjects}
@@ -74,11 +95,32 @@ def validate_page(pack,page):
     return profile
 
 
+def normalize_content_type_defaults(types):
+    """OPC Default extensions compare case-insensitively, including cloned parts."""
+    defaults={}
+    for node in list(types):
+        if E.QName(node).localname!='Default':continue
+        extension=node.get('Extension','').lower()
+        standard=mimetypes.guess_type('part.'+extension,strict=False)[0]
+        if standard and node.get('ContentType','').lower()=='image/.'+extension:
+            node.set('ContentType',standard)
+        if extension not in defaults:
+            defaults[extension]=node
+            continue
+        existing=defaults[extension]
+        old_type=existing.get('ContentType','').lower()
+        new_type=node.get('ContentType','').lower()
+        if old_type!=new_type:
+            raise ValueError('内容类型扩展名冲突，无法确定安全类型: '+extension)
+        types.remove(node)
+    return types
+
+
 def _rels(part):
     return posixpath.join(posixpath.dirname(part),'_rels',posixpath.basename(part)+'.rels')
 
 
-def graft_content(entries,overlay,slide_map):
+def graft_content(entries,overlay,slide_map,independent_pages=(),preserve_background=()):
     """Copy reachable native OOXML objects, including charts and their workbooks.
 
     Imported parts get a separate namespace; original media/master/layout/theme bytes
@@ -107,6 +149,17 @@ def graft_content(entries,overlay,slide_map):
         for index,output_index in enumerate(slide_map,1):
             part=f'ppt/slides/slide{output_index}.xml';root=E.fromstring(entries[part]);tree=root.find('p:cSld/p:spTree',NS)
             overlay_part=f'ppt/slides/slide{index}.xml';other=E.fromstring(source.read(overlay_part))
+            if output_index in independent_pages:
+                for shape in list(tree):
+                    if E.QName(shape).localname not in ('nvGrpSpPr','grpSpPr'):tree.remove(shape)
+                root.set('showMasterSp','0')
+                if output_index not in preserve_background:
+                    current_bg=root.find('p:cSld/p:bg',NS)
+                    if current_bg is not None:current_bg.getparent().remove(current_bg)
+                    incoming_bg=other.find('p:cSld/p:bg',NS)
+                    if incoming_bg is not None:root.find('p:cSld',NS).insert(0,deepcopy(incoming_bg))
+                timing=root.find('p:timing',NS)
+                if timing is not None:root.remove(timing)
             relroot=E.fromstring(entries[_rels(part)])
             relationships={r.get('Id'):r for r in E.fromstring(source.read(_rels(overlay_part)))}
             remap={};next_id=max(int(n.get('id')) for n in root.findall('.//p:cNvPr',NS))+1
@@ -138,7 +191,8 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=()):
     clone_presentation_slides(source,tuple(p['sourceSlide'] for p in pages),target)
     with zipfile.ZipFile(target) as archive:entries={n:archive.read(n) for n in archive.namelist()}
     for index,page in enumerate(pages,1):
-        part=f'ppt/slides/slide{index}.xml';root=E.fromstring(fill_slide(entries[part],page['texts']))
+        if page.get('pageMode')=='svg-native':continue
+        part=f'ppt/slides/slide{index}.xml';root=E.fromstring(fill_slide(entries[part],page['texts'],complete=not page.get('explicitObjects',False)))
         removed=set(page['replaceShapeIds']);discarded=set()
         for shape in list(root.find('p:cSld/p:spTree',NS)):
             ident=shape.find('.//p:cNvPr',NS)
@@ -151,18 +205,20 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=()):
         timing=root.find('p:timing',NS)
         if timing is not None and removed:root.remove(timing)
         relroot=E.fromstring(entries[_rels(part)])
+        referenced={value for node in root.iter() for key,value in node.attrib.items() if key.startswith('{'+NS['r']+'}')}
         for rel in list(relroot):
-            if rel.get('Id') in discarded:relroot.remove(rel)
+            if rel.get('Id') in discarded and rel.get('Id') not in referenced:relroot.remove(rel)
         entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
         entries[_rels(part)]=E.tostring(relroot,xml_declaration=True,encoding='utf-8',standalone=True)
         profile=next(p for p in pack['adaptation']['pages'] if p['sourceSlide']==page['sourceSlide'])
         for edit in profile.get('textBoxOverrides',[]):
+            if edit['shapeId'] in removed:continue
             shape=next(s for s in root.findall('.//p:sp',NS) if s.find('p:nvSpPr/p:cNvPr',NS).get('id')==str(edit['shapeId']))
             transform=shape.find('p:spPr/a:xfrm',NS)
             if 'widthPt' in edit:transform.find('a:ext',NS).set('cx',str(round(edit['widthPt']*12700)))
             if edit.get('name'):shape.find('p:nvSpPr/p:cNvPr',NS).set('name',edit['name'])
         entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
-    if overlay:graft_content(entries,overlay,overlay_pages)
+    if overlay:graft_content(entries,overlay,overlay_pages,{i for i,p in enumerate(pages,1) if p.get('pageMode')=='svg-native'},{i for i,p in enumerate(pages,1) if p.get('preserveTemplateBackground')})
     # Notes are actual OOXML notes, not just project metadata. Keep every source
     # design part byte-for-byte; take only note-related changes from python-pptx.
     if outline:
@@ -203,6 +259,7 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=()):
     types=E.fromstring(entries['[Content_Types].xml'])
     for node in list(types):
         if node.get('PartName') and node.get('PartName').lstrip('/') not in entries:types.remove(node)
+    normalize_content_type_defaults(types)
     entries['[Content_Types].xml']=E.tostring(types,xml_declaration=True,encoding='utf-8')
     with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as archive:
         for name,data in entries.items():archive.writestr(name,data)

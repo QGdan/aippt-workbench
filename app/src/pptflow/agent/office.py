@@ -32,6 +32,7 @@ def record_first_draft(ctx,dest,exported):
             templates=[dict(id=p.get('id'),revision=p.get('revision')) for p in ctx.metadata.get('templatePackages',[])],
             usage=usage_summary(scope.store,scope.run_id) if scope else None,
             activeSeconds=round(scope.elapsed+time.monotonic()-scope.started,3) if scope else None)
+        if ctx.metadata.get('inheritedDraftPreflight'):receipt['kind']='inherited-draft-preflight'
         try:
             with first.open('x',encoding='utf8') as out:json.dump(receipt,out,ensure_ascii=False,indent=2)
         except FileExistsError:pass

@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-04",
   "kind": "delivery-state",
-  "version": "1.19.1",
-  "defaultWorkflow": "presentation@17",
+  "version": "1.20.2",
+  "defaultWorkflow": "presentation@20",
   "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
   "routeDocuments": {
@@ -11,7 +11,7 @@
     "imageSlide": "路线二_整页图像生成与可编辑化技术实现文档.md",
     "status": "preflight implemented; one native page locally verified; full template engine and image/conversion pending"
   },
-  "productState": "1.19.1为未发布候选，默认presentation@17；路线预处理、Skill职责与模板规则来源已统一。原生模板仅完成单页本地换字、设计保持和Office编辑保存，模型调用为零；运行控制中心采用跟随设置主题与强调色的分层界面，直接展示执行画布、工具与Skill、服务请求、问题和输入输出检查器。整稿测试、自研Agent、全库标注与缓存专项继续暂停。",
+  "productState": "1.20.2开发候选；presentation@20 增加完整设计回读、已保存稿预检与来源图片查看，历史任务保留冻结版本；业务验证以实际任务收据为准。",
   "tasks": [
     {
       "id": "codex-mcp-ppt-and-scoped-edit",

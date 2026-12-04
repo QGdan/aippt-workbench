@@ -19,7 +19,9 @@ const {chromium}=require('../app/node_modules/playwright');
   assert.ok(counts.operation>0,'Select a saved task with operation evidence');
   assert.deepEqual(trace.methodTrace.map(m=>m.ref).sort(),graph.nodes.filter(n=>n.type==='skill'&&(!n.runId||n.runId===run)).map(n=>n.label).sort());
   const relationships={};for(const type of ['explicit_skill','parent_call']){relationships[type]=graph.edges.filter(e=>e.type===type).length;}
-  await page.getByRole('button',{name:'展开 / 折叠 Skill'}).click();await page.getByRole('button',{name:'展开 / 折叠内部步骤'}).click();
+  const viewportRoot=page.locator('#record-detail .ops-graph-viewport');
+  if(await viewportRoot.evaluate(n=>n.classList.contains('is-collapsed')))await page.getByRole('button',{name:'展开 / 折叠 Skill'}).click();
+  if(!await viewportRoot.evaluate(n=>n.classList.contains('show-internal')))await page.getByRole('button',{name:'展开 / 折叠内部步骤'}).click();
   await page.waitForTimeout(300);
   for(const type of ['explicit_skill','parent_call']) if(relationships[type])assert.ok(await page.locator('#record-detail .ops-graph-lines path[data-kind='+type+']').count()>0,type+' must be drawn');
   const geometry=await page.evaluate(()=>{

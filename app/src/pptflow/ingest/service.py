@@ -74,7 +74,7 @@ def ingest_project(project, file, source_id, origin, selection=None, xparse_json
                         assets=[],tables=tables,pages=[],issues=[],status='parsed',limitations=['不计算工作簿公式；数据映射只接受同一行范围的单列数值，单位和单一报告期需对应原单元格。'])
         elif extension in ('.txt','.md','.docx','.pptx'):
             from .documents import extract_document
-            parsed=extract_document(source_path,source_id);datasets=[]
+            parsed=extract_document(source_path,source_id,dest);datasets=[]
         else:
             if selected:raise ValueError('Image input does not accept a table/PDF selection')
             with Image.open(source_path) as picture:
@@ -86,7 +86,7 @@ def ingest_project(project, file, source_id, origin, selection=None, xparse_json
                     provenance=origin,sha256=digest,locator=loc)],tables=[],pages=[],issues=[],status='parsed',
                 coordinateSpace='original-image-pixels',limitations=['原图作为图片对象导入；未声称像素内部元素可编辑。'])
             datasets=[]
-        if extension=='.pdf':
+        if extension in ('.pdf','.docx'):
             for asset in parsed['assets']:asset['path']=(dest/asset['path']).relative_to(root).as_posix()
         report.update(parsed);report['datasets']=datasets;report['source']=source
         write_json(dest/'document.json',parsed['document']);write_json(dest/'tables.json',parsed['tables'])

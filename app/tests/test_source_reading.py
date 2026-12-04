@@ -11,6 +11,24 @@ from pptflow.agent.progress import execution_state
 
 
 class SourceReading(GoalFixture):
+    def test_docx_embedded_image_is_published_with_source_and_usable_asset(self):
+        from zipfile import ZipFile
+        from PIL import Image
+        from pptflow.agent.upstream_studio import assets_context,materialize_images
+        image=BytesIO();Image.new('RGB',(12,8),'blue').save(image,format='PNG')
+        data=BytesIO()
+        with ZipFile(data,'w') as archive:
+            archive.writestr('word/document.xml','<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>产品界面</w:t></w:r></w:p></w:body></w:document>')
+            archive.writestr('word/media/image1.png',image.getvalue())
+        bench=self.bench();bench.submit('upload',sha256(self.root/'project.json'),data.getvalue(),'source.docx','source','原始文档')
+        self.assertEqual(self.wait(bench)['status'],'completed')
+        spec=read_json(self.root/'project.json');asset=spec['assetManifest']['assets'][0]
+        self.assertEqual(asset['locator']['paragraph'],'word/media/image1.png')
+        self.assertEqual(asset['sourceId'],'source')
+        from types import SimpleNamespace
+        assets=assets_context(SimpleNamespace(root=self.root))
+        self.assertIn('data:image/png;base64,',materialize_images('<svg xmlns="http://www.w3.org/2000/svg"><image href="asset:source-image1"/></svg>',assets))
+
     def test_page_materials_find_long_block_tail_and_keep_original_location(self):
         from pptflow.planning.pages import page_materials
         text='背景说明与一般介绍。'*700+'最终预算为73万元，启动时间为2027年3月，试点地点滨河园。'
