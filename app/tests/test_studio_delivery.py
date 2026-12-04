@@ -82,6 +82,8 @@ class StudioDelivery(unittest.TestCase):
             with ZipFile(root/'builds/after/deck.pptx','w') as package:
                 for n,page in enumerate(pages,1):
                     page['notes']='完整讲稿';package.writestr(f'ppt/slides/slide{n}.xml',slide);package.writestr(f'ppt/notesSlides/notesSlide{n}.xml',note)
+                    rels=f'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide{n}.xml"/></Relationships>'
+                    package.writestr(f'ppt/slides/_rels/slide{n}.xml.rels',rels)
             content=self.receipt(root,exported,pages)['content']
             self.assertEqual(content['status'],'inspected');self.assertTrue(content['allOutlineNotesPresent'])
             self.assertEqual([p['nativeTextObjects'] for p in content['pages']],[1,1])

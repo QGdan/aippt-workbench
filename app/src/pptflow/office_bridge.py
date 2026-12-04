@@ -34,7 +34,7 @@ def walk_native_shapes(shapes, path=(), transform=(1,1,0,0)):
             yield shape,current,transform,(ox+shape.left.pt*sx,oy+shape.top.pt*sy,shape.width.pt*sx,shape.height.pt*sy)
 
 
-def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None):
+def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,desktop_baseline=None):
     root=Path(root);file=Path(file)
     with project_lock(root):
         before=read_json(root/'project.json');candidate=deepcopy(before)
@@ -48,10 +48,25 @@ def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None):
         source_id='office_source_'+uuid4().hex[:12]
         candidate['sources'].append(dict(sourceId=source_id,path=original.relative_to(root).as_posix(),origin='PowerPoint/WPS修改稿：'+filename,sha256=sha256(original)))
         candidate.pop('officeSource',None);candidate['deck'].update(canvas=dict(widthPt=width,heightPt=height),slides=[],revision=before['deck']['revision']+1)
-        mapping={};preserved=0
+        stable_ids={}
+        if desktop_baseline:
+            from .compiler import find_build
+            receipt=read_json(root/'desktop-edit'/desktop_baseline/'baseline.json')
+            build=find_build(root,desktop_baseline)
+            if receipt['buildId']!=desktop_baseline or receipt['buildSha256']!=sha256(build/'deck.pptx'):raise ValueError('桌面副本基线已失效')
+            stable_ids={int(k):v for k,v in receipt['slideIds'].items()}
+        used_slide_ids=set();mapping={};preserved=0
         for index,native in enumerate(presentation.slides):
             identity=page_identity[index] if page_identity else None
-            slide_id=identity['slideId'] if identity else 'office_'+str(native.slide_id);elements=[];bindings={};used=set();first_text=True
+            known_id=stable_ids.get(native.slide_id)
+            slide_id=identity['slideId'] if identity else known_id or 'office_'+str(native.slide_id)
+            if not identity and not known_id and slide_id in stable_ids.values():
+                from uuid import uuid4
+                slide_id='office_'+uuid4().hex[:12]
+            if slide_id in used_slide_ids:
+                from uuid import uuid4
+                slide_id='office_'+uuid4().hex[:12]
+            used_slide_ids.add(slide_id);elements=[];bindings={};used=set();first_text=True
             for shape,current,transform,bounds in walk_native_shapes(native.shapes):
                 if bounds is None:preserved+=1;continue
                 x,y,w,h=bounds
@@ -125,12 +140,38 @@ def find_shape(slide,path):
 
 
 def replace_text(frame,text):
+    # Edits spanning differently formatted runs cannot be assigned reliably.
+    # Keep unchanged runs (including hyperlink XML) intact and reject ambiguity.
+    from difflib import SequenceMatcher
     lines=text.split('\n')
+    original=list(frame.paragraphs)
+    if len(original)!=len(lines) and any(len(p.runs)>1 for p in original):
+        raise ValueError('混排文字段落数量改变，无法可靠保留样式；请在 PowerPoint 中编辑后重新导入')
+    updates=[]
+    for paragraph,line in zip(original,lines):
+        runs=list(paragraph.runs)
+        if len(runs)<=1:updates.append(None);continue
+        old=''.join(run.text for run in runs);ranges=[];pos=0
+        for run in runs:ranges.append((pos,pos+len(run.text)));pos+=len(run.text)
+        edits=[]
+        for tag,a,b,c,d in SequenceMatcher(None,old,line,autojunk=False).get_opcodes():
+            if tag=='equal':continue
+            candidates=[i for i,(start,end) in enumerate(ranges) if start<=a and b<=end and (a<b or start<a<end)]
+            if not candidates and a==b and a==0:candidates=[0]
+            if not candidates and a==b and a==len(old):candidates=[len(runs)-1]
+            if len(candidates)!=1:raise ValueError('修改跨越混排文字样式边界，无法可靠保留样式；请在 PowerPoint 中编辑后重新导入')
+            i=candidates[0];start=ranges[i][0];edits.append((i,a-start,b-start,line[c:d]))
+        values=[run.text for run in runs]
+        for i,a,b,replacement in reversed(edits):values[i]=values[i][:a]+replacement+values[i][b:]
+        updates.append(values)
     while len(frame.paragraphs)<len(lines):
         template=deepcopy(frame.paragraphs[0]._p);frame._txBody.append(template)
     for index,paragraph in enumerate(list(frame.paragraphs)):
         if index>=len(lines):frame._txBody.remove(paragraph._p);continue
         runs=list(paragraph.runs)
+        if index<len(updates) and updates[index] is not None:
+            for run,value in zip(runs,updates[index]):run.text=value
+            continue
         if runs:
             runs[0].text=lines[index]
             for run in runs[1:]:run.text=''
@@ -210,13 +251,34 @@ def build_office(root,spec,destination,resources):
     return dict(schemaVersion=1,deckId=spec['deck']['deckId'],revision=spec['deck']['revision'],slides=[dict(slideId=p['slideId'],**mapping[p['slideId']]) for p in spec['deck']['slides']])
 
 
+def desktop_sync_input(root,build_id,token):
+    """Only sync a copy against the exact project version it was opened from."""
+    from .compiler import find_build
+    root=Path(root);build=find_build(root,build_id);folder=root/'desktop-edit'/build_id
+    baseline=folder/'baseline.json'
+    if not baseline.is_file():raise ValueError('桌面副本缺少版本基线，请另存为新文件后手动导入')
+    value=read_json(baseline)
+    if value.get('buildId')!=build_id or value.get('buildSha256')!=sha256(build/'deck.pptx'):raise ValueError('桌面副本基线不匹配，请另存为新文件后手动导入')
+    if value.get('projectToken')!=token or sha256(root/'project.json')!=token:
+        from .agent.mutation import ProjectConflict
+        raise ProjectConflict('桌面副本打开后网页文稿已变化；为避免覆盖新稿，请另存副本并比较后再导入。')
+    return contained(root,'desktop-edit/'+build_id+'/演示文稿.pptx')
+
+
 def open_in_desktop(root,build_id,application):
     from .compiler import find_build
     import subprocess
     build=find_build(root,build_id);receipt=read_json(build/'build.json');file=build/'deck.pptx'
     if sha256(file)!=receipt['outputSha256']:raise ValueError('当前文件已改变，请重新构建')
     folder=Path(root)/'desktop-edit'/build_id;folder.mkdir(parents=True,exist_ok=True);copy=folder/'演示文稿.pptx'
-    if not copy.exists():shutil.copyfile(file,copy)
+    baseline=folder/'baseline.json'
+    if copy.exists() and not baseline.is_file():raise ValueError('旧桌面副本没有版本基线，请另存文件后重新打开，避免覆盖未同步修改')
+    if not copy.exists():
+        frozen=read_json(build/'project.json');native=Presentation(file)
+        if len(native.slides)!=len(frozen['deck']['slides']):raise ValueError('构建页数与项目快照不一致')
+        shutil.copyfile(file,copy)
+        write_json(baseline,dict(buildId=build_id,buildSha256=sha256(file),projectToken=sha256(build/'project.json'),
+            slideIds={str(slide.slide_id):page['slideId'] for slide,page in zip(native.slides,frozen['deck']['slides'])}))
     if application=='default':os.startfile(copy)
     else:
         import winreg

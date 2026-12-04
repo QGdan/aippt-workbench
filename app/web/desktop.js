@@ -8,7 +8,7 @@ function desktopControls(){
 }
 function drawDesktop(){
   el('desktop-tools').hidden=mode!=='office';const build=currentBuild();
-  el('desktop-download').hidden=!build;if(build)el('desktop-download').href=prefix+'/artifacts/'+build.id+'/deck.pptx';
+  el('desktop-download').hidden=!build;if(build){el('desktop-download').href=prefix+'/artifacts/'+build.id+'/deck.pptx';el('desktop-download').textContent='下载当前编辑候选';}
   if(!el('desktop-status').dataset.message)el('desktop-status').textContent=state.officeSource?'已载入「'+state.officeSource.filename+'」。浏览器为内容预览，PowerPoint 实景以原文件为准。':'也可下载文件，在其他设备修改后导入 .pptx。';
   desktopControls();
 }
@@ -62,5 +62,5 @@ async function loadDesignLibrary(){
     row.append(preview,node('h3',style.title),node('p',style.description),node('small',style.layouts+' 种原生预设与自由编排 · 封面、论证、对比、流程、数据与收束'),download);target.append(row);
   }}catch(error){target.textContent=error.message;}
 }
-el('polish-deck').addEventListener('click',async()=>{if(busy)return;if(!state.model.ready){openSettings('main');return;}activateView('tasks');await submit('agent',JSON.stringify({goal:'对当前PPT整稿进行实际看图诊断、针对性精修、返修复查。保留标题、事实、数据、讲稿和页序；先调用build_preview看图精修，不根据文字概览盲改。',mode:'improve',automatic:true,workflowRef:state.workflowRef}));});
-el('polish-page').addEventListener('click',async()=>{if(busy||!selectedPage)return;if(!state.model.ready){openSettings('main');return;}const id=selectedPage,index=state.deck.slides.findIndex(p=>p.slideId===id);activateView('tasks');await submit('agent',JSON.stringify({goal:'只对当前第'+(index+1)+'页进行实际看图精修，突出本页主张和关键数据，整理重复页脚与阅读层级。保留标题、原始事实、数量、来源、限定和讲稿。其他页面保持不变，先调用build_preview检查所选页，再针对性修改与复查。',mode:'improve',automatic:true,workflowRef:state.workflowRef,reviewSlides:[id]}));});
+el('polish-deck').addEventListener('click',async()=>{if(busy)return;if(!state.model.ready){openSettings('main');return;}activateView('tasks');await submit('agent',JSON.stringify({goal:'对当前PPT整稿进行实际看图诊断、针对性精修、返修复查。保留标题、事实、数据、讲稿和页序；先通过 ppt_view 查看已有 Office 页图，确无可用页图时才用 ppt_publish 导出，再按实际情况修改并使用 ppt_check 检查。',mode:'improve',automatic:true,workflowRef:state.workflowRef}));});
+el('polish-page').addEventListener('click',async()=>{if(busy||!selectedPage)return;if(!state.model.ready){openSettings('main');return;}const id=selectedPage,index=state.deck.slides.findIndex(p=>p.slideId===id);activateView('tasks');await submit('agent',JSON.stringify({goal:'只对当前第'+(index+1)+'页进行实际看图精修，突出本页主张和关键数据，整理重复页脚与阅读层级。保留标题、原始事实、数量、来源、限定和讲稿。其他页面保持不变；先用 ppt_view 查看已有页图，确无可用页图时才用 ppt_publish 导出，再按实际情况修改并使用 ppt_check 检查。',mode:'improve',automatic:true,workflowRef:state.workflowRef,reviewSlides:[id]}));});

@@ -1,6 +1,6 @@
 # 工作流、维护工具与当前证据
 
-产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@17`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
+产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@21`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
 
 ## 维护入口
 
@@ -15,7 +15,7 @@ python -B -X utf8 workflow/check-release-package.py
 
 ## 单页最小验证
 
-研发验证默认最多一页，先本地检查，禁止自动整稿压测、批量返修或续跑。合成输入仍在 [fixtures](fixtures/README.md)，从中只取当前一页及其必要来源。
+研发验证默认最多一页，先本地检查，未经明确授权不自动整稿压测或批量返修。合成输入仍在 [fixtures](fixtures/README.md)，从中只取当前一页及其必要来源。
 
 ```powershell
 # 默认只预览范围，不创建任务、不调用模型
@@ -60,6 +60,7 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [evidence/](evidence/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [fixtures/](fixtures/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [template-profiles/](template-profiles/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [audit-resolution-1.21.md](audit-resolution-1.21.md) | 1.21.0 审计修复与验收对照 |
 | [build-design-library.py](build-design-library.py) | Publish honest previews from the same editable recipes used by production. |
 | [build-template-library.py](build-template-library.py) | Export official template workspaces and make overviews from actual Office pages. |
 | [build-template-packs.py](build-template-packs.py) | Build project-owned template workspaces and publish their actual PowerPoint previews. |

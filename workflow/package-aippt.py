@@ -3,7 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-import zipfile,tempfile,sys,tomllib
+import zipfile,tempfile,sys,tomllib,subprocess
 
 
 def main():
@@ -14,10 +14,10 @@ def main():
     roots=['app/template-packs','app/src','app/web','app/node','app/scripts','app/layouts','app/themes','app/schemas','app/agent-skills','app/vendor',
         'app/docs','app/tests','app/examples','workflow/fixtures','workflow/evidence/current','workflow/template-profiles']
     names=['README.md','AGENTS.md','技术交接报告.md','交付说明.md','AIPPT智能体技术实现文档.md',
-        '路线一_原生模板填充技术实现文档.md','路线二_整页图像生成与可编辑化技术实现文档.md','start-aippt.ps1','setup-aippt.ps1',
+        '路线一_原生模板填充技术实现文档.md','路线二_整页图像生成与可编辑化技术实现文档.md','AIPPT后续技术实施与验收指南.md','start-aippt.ps1','setup-aippt.ps1',
         'app/README.md','app/pyproject.toml','app/package.json','app/package-lock.json','app/pptflow.ps1','app/THIRD_PARTY_NOTICES.md',
         'app/config/README.md','app/config/runtime.example.json','app/config/provider.example.json','app/config/pipeline.example.json','app/config/svg-vendor.lock.json','workflow/evidence/README.md',
-        '.gitignore','archive/README.md','archive/HISTORY.md','dist/README.md']
+        '.gitignore','archive/README.md','archive/HISTORY.md','dist/README.md','frozen/README.md','frozen/native-agent-1.16.0/README.md']
     names += [p.relative_to(root).as_posix() for p in (root/'workflow').iterdir() if p.is_file()]
     paths={root/name for name in names}
     for name in roots:paths.update(p for p in (root/name).rglob('*') if p.is_file())
@@ -26,7 +26,14 @@ def main():
     from pptflow.workbench import start_project
     temporary=tempfile.TemporaryDirectory(prefix='aippt-demo-');demo=Path(temporary.name)/'demo';start_project(demo)
     demo_files={f'examples/workbench/{name}':(demo/name).read_bytes() for name in ('project.json','layouts.json','manifest.json')}
+    # In a checkout use the version-controlled or explicitly untracked source set;
+    # an extracted release has no Git metadata and uses the curated roots above.
+    if (root/'.git').exists():
+        listed=subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z'],cwd=root)
+        allowed={root/Path(name) for name in listed.decode('utf-8').split('\0') if name}
+        paths &= allowed
     paths={p for p in paths if not any(x in p.parts for x in ('__pycache__','node_modules','.git','.aippt','ai-runs','agent-runs','.pptflow','release'))
+        and not any(x.endswith(('.egg-info','.dist-info')) for x in p.parts)
         and not p.name.endswith(('.pyc','.local.json','.lock','.tmp')) and p.name not in ('journal.json','debug.json','debug.png','browser-debug.json','before-desktop.pptx','desktop-edited.pptx')}
     entries=[]
     archive=out/f'aippt-workbench-{version}.zip'

@@ -181,6 +181,7 @@ WORKFLOWS['presentation@17']=APP/'agent-skills/workflows/presentation-v17.json'
 WORKFLOWS['presentation@18']=APP/'agent-skills/workflows/presentation-v18.json'
 WORKFLOWS['presentation@19']=APP/'agent-skills/workflows/presentation-v19.json'
 WORKFLOWS['presentation@20']=APP/'agent-skills/workflows/presentation-v20.json'
+WORKFLOWS['presentation@21']=APP/'agent-skills/workflows/presentation-v21.json'
 SKILLS = {f'{name}@1': APP / 'agent-skills' / name for name in ('deck-compose', 'deck-revise', 'deck-deliver')}
 SKILLS['deck-inspect@1'] = APP / 'agent-skills/deck-inspect'
 SKILLS['deck-export@1'] = APP / 'agent-skills/deck-export'

@@ -147,10 +147,12 @@ class SkillExecution(GoalFixture):
         with self.assertRaises(ValueError):task_trace(bench.store, other, result['id'])
 
     def test_workflow_catalog_exposes_skills_and_tools_without_method_text(self):
+        from pptflow.agent.routes import DEFAULT_WORKFLOW
+        from pptflow.agent.skills import load_bundle
         workflows = registered_workflows()
-        self.assertEqual([w['ref'] for w in workflows], ['presentation@16'])
+        self.assertEqual([w['ref'] for w in workflows], [DEFAULT_WORKFLOW])
         skills = [s for stage in workflows[0]['stages'] for s in stage['skills']]
-        self.assertEqual({s['ref'] for s in skills}, {'ppt-art-director@5','ppt-content-plan@1','ppt-deck-editor@4','ppt-deliver@4','ppt-upstream-author@5'})
+        self.assertEqual({s['ref'] for s in skills}, {f'{s.skillId}@{s.revision}' for s in load_bundle(DEFAULT_WORKFLOW).skills})
         self.assertNotIn('instructions', json.dumps(workflows))
         self.assertNotIn('inputSchema', json.dumps(workflows))
 

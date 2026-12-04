@@ -245,7 +245,8 @@ def task_trace(store, root, run_id):
             from .trace_flow import CODEX_TOOLS
             info=CODEX_TOOLS.get(command,('production',command,''))
             trace['actions'].append(dict(step=name,tool=command,toolTitle=info[1],stageId=call.get('stageId') or (arguments.get('stageId') if command=='ppt_record_review' else info[0]),
-                status=('error' if name in failures else 'running' if run['status']=='running' else 'interrupted') if name not in results else 'attention' if value.get('status')=='needs_attention' else 'error' if value.get('status') in ('tool_error','blocked') else 'completed',
+                status=('error' if name in failures else 'running' if run['status']=='running' else 'interrupted') if name not in results else 'attention' if value.get('status')=='needs_attention' or value.get('artifactStatus') in ('needs_attention','failed','pending') else 'error' if value.get('status') in ('tool_error','blocked') else 'completed',
+                callStatus=value.get('callStatus'),artifactStatus=value.get('artifactStatus'),
                 slideId=arguments.get('slideId'),buildId=value.get('buildId'),officeReport=value.get('officeReport'),
                 quality=value.get('quality') or (value if 'checks' in value else None),
                 message=failures.get(name) or value.get('status') or ('结果收据已保存' if name in results else '仅保存了调用输入，尚无结果收据')))

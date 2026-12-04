@@ -112,6 +112,41 @@ class TemplateAdaptation(unittest.TestCase):
             self.assertEqual([s.text for s in result.shapes if s.has_text_frame],['new'])
             self.assertEqual(result._element.get('showMasterSp'),'0')
 
+    def test_v21_actual_overlay_geometry_and_canvas_rejected(self):
+        original=Presentation();original.slide_width=Inches(10);original.slide_height=Inches(7.5);original.slides.add_slide(original.slide_layouts[6]);raw=BytesIO();original.save(raw)
+        pack=dict(nativePptxData=base64.b64encode(raw.getvalue()).decode(),adaptation=dict(canvas=[1280,720],pages=[dict(sourceSlide=1,contentBox=[0,0,500,400],replaceableShapeIds=[])]))
+        page=dict(sourceSlide=1,texts=[],replaceShapeIds=[],explanation='test')
+        overlay=Presentation();overlay.slide_width=Inches(13.333333);overlay.slide_height=Inches(7.5);slide=overlay.slides.add_slide(overlay.slide_layouts[6]);slide.shapes.add_shape(1,Inches(7),Inches(1),Inches(1),Inches(1))
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'overlay.pptx';overlay.save(path)
+            with self.assertRaisesRegex(ValueError,'画布尺寸不一致'):compose(pack,[page],Path(tmp)/'first',path,[1],strict_geometry=True)
+            original.slide_width=overlay.slide_width;original.slide_height=overlay.slide_height;raw=BytesIO();original.save(raw);pack['nativePptxData']=base64.b64encode(raw.getvalue()).decode()
+            with self.assertRaisesRegex(ValueError,'实际原生对象超出'):compose(pack,[page],Path(tmp)/'second',path,[1],strict_geometry=True)
+
+    def test_v21_nonuniform_group_rotation_is_not_falsely_accepted(self):
+        original=Presentation();original.slides.add_slide(original.slide_layouts[6]);raw=BytesIO();original.save(raw)
+        pack=dict(nativePptxData=base64.b64encode(raw.getvalue()).decode(),adaptation=dict(canvas=[1280,720],pages=[dict(sourceSlide=1,contentBox=[0,0,1280,720],replaceableShapeIds=[])]))
+        overlay=Presentation();slide=overlay.slides.add_slide(overlay.slide_layouts[6]);group=slide.shapes.add_group_shape();child=group.shapes.add_shape(1,Inches(1),Inches(1),Inches(1),Inches(1));child.rotation=45;group.width=group.width*2
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'overlay.pptx';overlay.save(path)
+            with self.assertRaisesRegex(ValueError,'非等比'):compose(pack,[dict(sourceSlide=1,texts=[],replaceShapeIds=[],explanation='test')],Path(tmp)/'out',path,[1],strict_geometry=True)
+
+    def test_connector_endpoints_follow_remapped_overlay_objects(self):
+        from pptx.enum.shapes import MSO_CONNECTOR
+        from lxml import etree
+        original=Presentation();s=original.slides.add_slide(original.slide_layouts[6]);s.shapes.add_shape(1,Inches(.2),Inches(.2),Inches(.5),Inches(.5));raw=BytesIO();original.save(raw)
+        pack=dict(nativePptxData=base64.b64encode(raw.getvalue()).decode(),adaptation=dict(pages=[dict(sourceSlide=1,replaceableShapeIds=[])]))
+        overlay=Presentation();s=overlay.slides.add_slide(overlay.slide_layouts[6]);a=s.shapes.add_shape(1,Inches(1),Inches(1),Inches(1),Inches(1));b=s.shapes.add_shape(1,Inches(4),Inches(1),Inches(1),Inches(1));connector=s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT,Inches(2),Inches(1),Inches(4),Inches(1));connector.begin_connect(a,0);connector.end_connect(b,0)
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'overlay.pptx';overlay.save(path)
+            output=compose(pack,[dict(sourceSlide=1,texts=[],replaceShapeIds=[],explanation='test')],Path(tmp)/'out',path,[1])
+            with zipfile.ZipFile(output) as archive:root=etree.fromstring(archive.read('ppt/slides/slide1.xml'))
+            ns={'p':'http://schemas.openxmlformats.org/presentationml/2006/main','a':'http://schemas.openxmlformats.org/drawingml/2006/main'}
+            shapes=root.xpath('//p:sp/p:nvSpPr/p:cNvPr/@id',namespaces=ns)
+            endpoints=root.xpath('//a:stCxn/@id|//a:endCxn/@id',namespaces=ns)
+            self.assertEqual(set(endpoints),set(shapes[-2:]))
+            self.assertNotIn(shapes[0],endpoints)
+
     def test_only_declared_content_can_be_replaced(self):
         pack=dict(adaptation=dict(pages=[dict(sourceSlide=1,replaceableShapeIds=[5],contentBox=[100,100,900,500])]))
         page=TemplatePage(slideId='P01',sourceSlide=1,explanation='test',texts=[],replaceShapeIds=[6])

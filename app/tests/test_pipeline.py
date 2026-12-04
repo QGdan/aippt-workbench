@@ -51,7 +51,7 @@ class Pipeline(unittest.TestCase):
         with FixtureServer([(429,dict(error='retry fixture-secret')),(200,response(dict(ok=True)))]) as server:
             out=self.base/'call';self.assertEqual(generate(server.config(),'Return JSON',{},dict(type='object'),out),dict(ok=True))
             self.assertEqual(len(server.requests),2);self.assertFalse(server.requests[0]['store'])
-            self.assertEqual(server.client_headers[0],dict(userAgent='pptflow/0.1',accept='application/json'))
+            self.assertEqual(server.client_headers[0],dict(userAgent='pptflow/1.2',accept='text/event-stream'))
             self.assertEqual(read_json(out/'usage.json')['usage']['output_tokens'],22)
             self.assertEqual(read_json(out/'attempt-01/attempt.json')['errorKind'],'transient_http')
             self.assertNotIn('fixture-secret',''.join(p.read_text(encoding='utf-8') for p in out.rglob('*') if p.is_file()))

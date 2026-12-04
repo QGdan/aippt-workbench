@@ -150,6 +150,69 @@ class CurrentPageContract(unittest.TestCase):
         with patch('pptflow.agent.usage.usage_summary',return_value={'unknownRequests':0}):
             with self.assertRaisesRegex(ValueError,'预检结果不明'):inherited_draft_preflight(self.tool.ctx,self.tool.ctx.metadata)
 
+    def test_v21_notes_and_background_are_real_input_changes(self):
+        notes=self.author/'notes'/'001.md';notes.parent.mkdir();notes.write_text('old note',encoding='utf8')
+        before=page_inputs(self.author,self.pages,self.spec,include_notes=True)
+        notes.write_text('new note',encoding='utf8')
+        after=page_inputs(self.author,self.pages,self.spec,include_notes=True)
+        self.assertNotEqual(before['hash'],after['hash'])
+        page=before['pages'][0];changed=json.loads(json.dumps(page));changed['blueprint']['blueprint']['backgroundRef']=1
+        self.assertNotEqual(effective_page_hash(page,include_background=True),effective_page_hash(changed,include_background=True))
+        changed=json.loads(json.dumps(page));changed['authored']['designExplanation']='only explanation'
+        self.assertEqual(effective_page_hash(page,include_background=True),effective_page_hash(changed,include_background=True))
+
+    def test_v21_saved_page_states_follow_effective_blueprint(self):
+        self.tool.ctx.metadata['skillBundle']['workflow']['revision']=21
+        self.tool.native_template=True
+        states=self.tool.saved_page_states(self.spec)
+        self.assertEqual([p['status'] for p in states],['ready','ready'])
+        record=self.author/'pages'/'A'/'authored.json';value=json.loads(record.read_text(encoding='utf8'));value['blueprintRevision']='stale';write_json(record,value)
+        (self.author/'pages'/'B'/'authored.json').unlink()
+        self.assertEqual([p['status'] for p in self.tool.saved_page_states(self.spec)],['stale','missing'])
+
+    def test_v21_template_preview_frozen_even_if_library_changes(self):
+        from PIL import Image
+        import base64,hashlib,io
+        self.tool.ctx.metadata['skillBundle']['workflow']['revision']=21
+        stream=io.BytesIO();Image.new('RGB',(8,5),'red').save(stream,format='JPEG');data=stream.getvalue()
+        self.tool.pack={'id':'sample','adaptation':{'pages':[{'sourceSlide':1}]},'frozenPreviewPages':{'1':{'data':base64.b64encode(data).decode(),'sha256':hashlib.sha256(data).hexdigest()}}}
+        public=self.root/'library';public.mkdir();(public/'01.jpg').write_bytes(data)
+        with patch('pptflow.template_library.public_folder',return_value=public):
+            first=self.tool.template_view(SimpleNamespace(sourceSlide=1))
+            Image.new('RGB',(8,5),'blue').save(public/'01.jpg')
+            second=self.tool.template_view(SimpleNamespace(sourceSlide=1))
+        self.assertEqual(first,second)
+        self.assertIn(first['sha256'][:16],first['imageFile'])
+        (self.root/first['imageFile']).write_bytes(b'tampered')
+        with self.assertRaisesRegex(ValueError,'不能覆盖旧收据'):self.tool.template_view(SimpleNamespace(sourceSlide=1))
+
+    def test_v21_improve_delivery_failure_keeps_last_success_and_current_proof(self):
+        from dataclasses import make_dataclass
+        from contextlib import ExitStack
+        from pptflow.runtime import sha256
+        build=self.root/'build';build.mkdir();(build/'deck.pptx').write_bytes(b'pptx');(build/'project.json').write_bytes((self.root/'project.json').read_bytes())
+        report=build/'office.json';report.write_bytes(b'office');write_json(build/'build.json',{'outputSha256':sha256(build/'deck.pptx')})
+        Context=make_dataclass('Context',['root','folder','name','spec','request','metadata'])
+        self.tool.ctx=Context(self.root,self.folder,'codex',{},SimpleNamespace(mode='improve'),{'skillBundle':{'workflow':{'revision':21}},'config':{}})
+        write_json(self.root/'last-successful-delivery.json',{'buildId':'previous'})
+        with ExitStack() as stack:
+            stack.enter_context(patch('pptflow.agent.codex_tools.load_project',return_value=self.project()))
+            stack.enter_context(patch('pptflow.compiler.build_project',return_value={'buildId':'new'}))
+            stack.enter_context(patch('pptflow.preview.preview_project'))
+            office=stack.enter_context(patch('pptflow.agent.office.render_office',side_effect=ValueError('Office failed')))
+            stack.enter_context(patch('pptflow.compiler.find_build',return_value=build))
+            stack.enter_context(patch('pptflow.audit.inspect_office',return_value=(report,None,None)))
+            with self.assertRaisesRegex(ValueError,'Office failed'):self.tool.publish(None)
+            self.assertEqual(json.loads((self.root/'last-successful-delivery.json').read_text(encoding='utf8'))['buildId'],'previous')
+            office.side_effect=None;office.return_value={'status':'exported','buildId':'new','officeReport':'office.json','quality':{'status':'passed','buildId':'new','projectToken':sha256(self.root/'project.json')}}
+            self.tool.ctx.job={'id':'job'}
+            result=self.tool.publish(None)
+            self.assertEqual(result['deliveryProof']['projectToken'],sha256(self.root/'project.json'))
+            self.assertTrue(publication_current(self.root,self.folder,self.tool.ctx.metadata)['current'])
+            self.assertEqual(json.loads((self.root/'last-successful-delivery.json').read_text(encoding='utf8'))['buildId'],'new')
+            (self.root/'project.json').write_text('{"changed":true}',encoding='utf8')
+            self.assertFalse(publication_current(self.root,self.folder,self.tool.ctx.metadata)['current'])
+
     def test_patch_and_rewritten_page_cannot_import(self):
         before=page_inputs(self.author,self.pages,self.spec)
         write_json(self.folder/'published.json',dict(buildId='old',pageInputs=before,projectToken='old'))

@@ -259,7 +259,7 @@ finally{
  if($null -ne $app){if($owned){try{if($app.Presentations.Count -eq 0){$app.Quit();$quittingOwned=$true}}catch{$report.cleanupError=$_.Exception.Message}};Release-Com $app}
  [GC]::Collect();[GC]::WaitForPendingFinalizers()
  # Wait only for the isolated process we just asked to quit; never terminate a user session.
- if($quittingOwned -and $ownedProcessId){Wait-Process -Id $ownedProcessId -Timeout 10 -ErrorAction SilentlyContinue}
+ if($quittingOwned -and $ownedProcessId){try{Wait-Process -Id $ownedProcessId -Timeout 10 -ErrorAction Stop}catch [System.InvalidOperationException]{}catch [Microsoft.PowerShell.Commands.ProcessCommandException]{}}
  $report.finished=[DateTimeOffset]::Now.ToString('o')
  if($created){
   foreach($file in Get-ChildItem -LiteralPath $OutputDir -File){$report.artifacts+=@{file=$file.Name;sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}}

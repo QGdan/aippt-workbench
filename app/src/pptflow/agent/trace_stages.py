@@ -67,9 +67,10 @@ def stage_trace(store,root,run,metadata,actions=()):
     for name,entry in entries.items():
         result,files=receipts.get(name,({},{}))
         page=next((p for p in (metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[]) if name.endswith(p['slideId'])),None)
-        entry.update(status='error' if entry.get('failure') else ('running' if run['status']=='running' else 'interrupted') if entry.get('inFlight') else (('error' if result.get('status') in ('tool_error','blocked','incomplete_deck') else 'attention' if result.get('status') in ('needs_attention','repair_skipped') else 'completed') if name in receipts else 'running' if run['status']=='running' else 'interrupted'),
+        entry.update(status='error' if entry.get('failure') else ('running' if run['status']=='running' else 'interrupted') if entry.get('inFlight') else (('error' if result.get('status') in ('tool_error','blocked','incomplete_deck') else 'attention' if result.get('status') in ('needs_attention','repair_skipped') or result.get('artifactStatus') in ('needs_attention','failed','pending') else 'completed') if name in receipts else 'running' if run['status']=='running' else 'interrupted'),
             outcome=entry.get('failure') or result.get('message') or result.get('summary') or result.get('status'),fileCount=len(files),slideId=result.get('slideId') or (page or {}).get('slideId'),pageTitle=(page or {}).get('title'))
         entry['resultStatus']=result.get('status');entry['officeAction']=result.get('officeAction')
+        entry['callStatus']=result.get('callStatus');entry['artifactStatus']=result.get('artifactStatus')
         if result.get('service'):entry['service']=result['service']
         if action_tools.get(name) or result.get('tool'):entry['tool']=action_tools.get(name) or result['tool']
         stages[entry['stageId']]['steps'].append(entry)
@@ -88,7 +89,7 @@ def stage_trace(store,root,run,metadata,actions=()):
             status=action.get('status','interrupted'),outcome=action.get('message') or result.get('message') or result.get('status'),
             fileCount=len(files),slideId=action.get('slideId'),callOrder=index,startedAt=min(starts) if starts else None,
             finishedAt=max(ends) if ends else None,timingSource='recorded_children' if starts else 'not_recorded',
-            resultStatus=result.get('status'))
+            resultStatus=result.get('status'),callStatus=action.get('callStatus'),artifactStatus=action.get('artifactStatus'))
         entry['seconds']=max(0,round((datetime.fromisoformat(entry['finishedAt'])-datetime.fromisoformat(entry['startedAt'])).total_seconds(),1)) if entry['startedAt'] and entry['finishedAt'] else None
         if ident in tool_times:
             timing=tool_times[ident];entry.update(startedAt=timing['startedAt'],finishedAt=timing['finishedAt'],seconds=timing['seconds'],timingSource='tool_execution_event')
@@ -102,7 +103,7 @@ def stage_trace(store,root,run,metadata,actions=()):
             if parents:entry.update(parentStepId=max(parents,key=len),kind='internal_step')
     for action in actions:
         key=stage_id(action.get('stageId'))
-        if key in stages:stages[key]['invocations'].append({k:action.get(k) for k in ('step','skillRef','skillTitle','tool','toolTitle','status','message','reason')})
+        if key in stages:stages[key]['invocations'].append({k:action.get(k) for k in ('step','skillRef','skillTitle','tool','toolTitle','status','message','reason','callStatus','artifactStatus')})
     for stage in stages.values():
         active=stage['steps'];states={s['status'] for s in active}
         stage['status']='error' if 'error' in states else 'attention' if 'attention' in states else 'running' if 'running' in states else 'interrupted' if 'interrupted' in states else 'completed' if active or stage['invocations'] else 'not_run'

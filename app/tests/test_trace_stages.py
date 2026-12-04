@@ -16,6 +16,16 @@ class Store:
 
 
 class StageTrace(unittest.TestCase):
+    def test_skill_call_and_pending_artifact_are_separate(self):
+        for artifact in ('needs_attention','pending','failed','unverified','ready'):
+            store=Store();name='codex:tool-1';store.event('step.started',dict(activeStep=name,stage='Skill'),1);store.event('step.completed',dict(completedStep=name),2)
+            store.receipt(name,dict(status='skill_invoked',callStatus='completed',artifactStatus=artifact,tool='ppt_invoke_skill',childStep='codex:tool-1-skill-2',result={'status':artifact}))
+            actions=[dict(step=name,tool='ppt_invoke_skill',stageId='production',status='attention' if artifact in ('needs_attention','pending','failed') else 'completed',callStatus='completed',artifactStatus=artifact)]
+            stages=stage_trace(store,None,dict(id='run',action='agent',status='completed'),{},actions)
+            stage=next(s for s in stages if s['id']=='production');step=next(s for s in stage['steps'] if s['id']==name)
+            self.assertEqual(step['callStatus'],'completed');self.assertEqual(step['artifactStatus'],artifact)
+            self.assertEqual(step['status'],'attention' if artifact in ('needs_attention','pending','failed') else 'completed')
+
     def test_progress_needs_matching_receipt_for_completion(self):
         store=Store()
         store.get=lambda root,run: dict(status='completed',action='agent',stage='done',progress=None)

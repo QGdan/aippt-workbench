@@ -74,15 +74,18 @@ function controls() {
   el("build-preview").disabled = busy;
   el("render").disabled = busy || !build;
   el("office").disabled = busy || !build;
-  el("export-help").textContent = !build ? "构建当前版本后即可下载。" :
-    !build.office ? "运行 PowerPoint 导图后可下载 PDF。" : "";
+  const delivered=state.delivery?.buildId?state.delivery:null;
+  el("export-help").textContent = delivered?.status==='stale' ? "当前编辑稿有未交付变化；下载的是上次成功导出版本。" :
+    delivered ? (delivered.qualityStatus==='passed'?'当前交付已导出并通过记录的检查。':'当前交付已导出；检查状态请查看任务记录。') : !build ? "构建当前版本后可下载候选稿；历史交付状态未验证。" :
+    !build.office ? "候选稿可下载；运行 PowerPoint 导图后可下载 PDF。" : "候选稿可下载；历史交付状态未验证。";
   el("export-revision").textContent = "当前修订 " + state.deck.revision;
-  el("export-state").textContent = !build ? "此修订尚未构建" : build.office ? "PPTX 与 PDF 均可下载" : "PPTX 可下载 · PDF 待导图";
+  el("export-state").textContent = delivered ? (delivered.status==='current'?'当前交付':'上次成功交付') : !build ? "此修订尚未构建" : build.office ? "候选 PPTX 与 PDF" : "候选 PPTX · PDF 待导图";
   for (const format of ["pptx", "pdf"]) {
     const link = el(format);
-    link.hidden = !build || (format === "pdf" && !build.office);
+    link.hidden = !delivered && (!build || (format === "pdf" && !build.office));
+    link.textContent=(delivered?'下载':'下载候选 ')+format.toUpperCase();
     if (link.hidden) link.removeAttribute("href");
-    else link.href = prefix + "/artifacts/" + build.id + "/deck." + format;
+    else link.href = prefix + "/artifacts/" + (delivered?.buildId||build.id) + "/deck." + format + (format==='pdf'&&delivered?'?render='+encodeURIComponent(delivered.render):'');
   }
   for (const button of document.querySelectorAll("#ai-edit button, #upload button, #plan button, #ai-generate button, #selection button")) button.disabled = busy;
   
@@ -182,7 +185,7 @@ function draw() {
   el("flow-materials").textContent = state.sources.length ? state.sources.length + " 份" : "待导入";
   el("flow-generate").textContent = state.deck.slides.length + " 页";
   el("flow-edit").textContent = "修订 " + state.deck.revision;
-  el("flow-export").textContent = currentBuild()?.office ? "可下载" : currentBuild()?.preview ? "可预览" : "待构建";
+  el("flow-export").textContent = state.delivery?.status==='current' ? "当前交付" : state.delivery?.status==='stale' ? "上次交付" : currentBuild()?.office ? "候选可下载" : currentBuild()?.preview ? "候选可预览" : "待构建";
 
   const nextOutlineKey = state.deck.revision + ":" + (currentBuild()?.id || "") + ":" + Boolean(currentBuild()?.office);
   if (outlineKey !== nextOutlineKey) {

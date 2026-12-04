@@ -23,12 +23,18 @@ class SvgAdapter(unittest.TestCase):
     def test_pin_and_full_matrix_geometry(self):
         pin=verify_vendor(VENDOR)
         self.assertEqual(pin['commit'],'876c188e34fefc3c4e24919494c752edf25d1ae9')
-        sys.path.insert(0,str(VENDOR/'scripts'))
-        self.assertEqual(transformed_path('M0 0 H10 V20 Z',[0,1,-1,0,100,200]),'M100 200 L100 210 L80 210 Z')
-        curve=transformed_path('M0 0 Q10 20 20 0 A10 10 0 0 1 40 0',[1,0,.5,1,4,5])
-        self.assertIn('C',curve);self.assertNotIn('A',curve);self.assertNotIn('Q',curve)
-        self.assertTrue(convex_polygon('M0 0 L10 0 L10 20 L0 20 Z'))
-        self.assertFalse(convex_polygon('M0 0 L10 0 L10 20 Z M2 2 L3 2 L3 3 Z'))
+        # The two vendored converters share a module name; production also uses a fresh worker.
+        import subprocess
+        code="""import sys
+sys.path.insert(0,sys.argv[1])
+from pptflow.adapters.svg.vendor_worker import transformed_path,convex_polygon
+assert transformed_path('M0 0 H10 V20 Z',[0,1,-1,0,100,200])=='M100 200 L100 210 L80 210 Z'
+curve=transformed_path('M0 0 Q10 20 20 0 A10 10 0 0 1 40 0',[1,0,.5,1,4,5])
+assert 'C' in curve and 'A' not in curve and 'Q' not in curve
+assert convex_polygon('M0 0 L10 0 L10 20 L0 20 Z')
+assert not convex_polygon('M0 0 L10 0 L10 20 Z M2 2 L3 2 L3 3 Z')
+"""
+        subprocess.run([sys.executable,'-B','-X','utf8','-c',code,str(VENDOR/'scripts')],check=True)
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaisesRegex(ValueError,'pinned snapshot'):verify_vendor(Path(temp))
 

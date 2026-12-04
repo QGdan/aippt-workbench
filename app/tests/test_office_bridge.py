@@ -12,6 +12,58 @@ from pptflow.audit import inspect_structure
 
 
 class OfficeBridge(GoalFixture):
+    def test_last_successful_delivery_is_distinct_from_new_candidate(self):
+        from unittest.mock import patch
+        from pptflow.workbench import last_delivery
+        from pptflow.runtime import write_json
+        build=self.root/'builds'/'build_ok';build.mkdir(parents=True)
+        (build/'deck.pptx').write_bytes(b'old-delivery');(build/'project.json').write_bytes(b'old-project')
+        report=build/'render'/'one'/'office-result.json';report.parent.mkdir(parents=True);write_json(report,{'status':'completed'})
+        run='a'*32;folder=self.root/'ai-runs'/run/'codex';folder.mkdir(parents=True);write_json(folder/'published.json',{'buildId':'build_ok','pageInputs':{'hash':'saved'}})
+        request=self.root/'agent-runs'/run/'request.json';request.parent.mkdir(parents=True);write_json(request,{})
+        write_json(self.root/'last-successful-delivery.json',dict(runId=run,buildId='build_ok',pageInputsHash='saved',projectToken=sha256(build/'project.json'),buildSha256=sha256(build/'deck.pptx'),officeReport='render/one/office-result.json',officeReportSha256=sha256(report),qualityStatus='passed'))
+        with patch('pptflow.workbench.find_build',return_value=build),patch('pptflow.audit.inspect_office'),patch('pptflow.agent.codex_tools.publication_current',return_value={'current':True}) as current:
+            self.assertEqual(last_delivery(self.root,sha256(build/'project.json'))['status'],'current')
+            self.assertEqual(last_delivery(self.root,'new-candidate')['status'],'stale')
+            current.return_value={'current':False};self.assertEqual(last_delivery(self.root,sha256(build/'project.json'))['status'],'stale')
+            (build/'deck.pptx').write_bytes(b'tampered')
+            self.assertEqual(last_delivery(self.root,'new-candidate')['status'],'unverified')
+
+    def test_desktop_copy_rejects_divergence_and_preserves_page_ids_on_reorder(self):
+        from unittest.mock import patch
+        from pptx import Presentation
+        from pptflow.office_bridge import open_in_desktop,desktop_sync_input
+        from pptflow.agent.mutation import ProjectConflict
+        from pptflow.runtime import write_json
+        spec=read_json(self.root/'project.json');second=deepcopy(spec['deck']['slides'][0]);second['slideId']='desktop_second';spec['deck']['slides'].append(second);write_json(self.root/'project.json',spec)
+        built=build_project(self.root,self.config)
+        with patch('os.startfile',create=True):open_in_desktop(self.root,built['buildId'],'default')
+        token=sha256(self.root/'project.json');copy=desktop_sync_input(self.root,built['buildId'],token)
+        base=read_json(self.root/'project.json');ids=[p['slideId'] for p in base['deck']['slides']]
+        deck=Presentation(copy);lst=deck.slides._sldIdLst
+        first=lst[0];lst.remove(first);lst.append(first)
+        deck.slides.add_slide(deck.slide_layouts[0]);deck.save(copy)
+        import_pptx(self.root,copy,'桌面修改稿.pptx',desktop_baseline=built['buildId'])
+        result=read_json(self.root/'project.json')['deck']['slides']
+        self.assertEqual([p['slideId'] for p in result[:-1]],ids[1:]+ids[:1])
+        self.assertNotIn(result[-1]['slideId'],ids)
+        changed=(self.root/'project.json').read_bytes()
+        with self.assertRaises(ProjectConflict):desktop_sync_input(self.root,built['buildId'],sha256(self.root/'project.json'))
+        self.assertEqual((self.root/'project.json').read_bytes(),changed)
+
+    def test_text_edits_preserve_mixed_runs_and_reject_ambiguous_cross_run(self):
+        from pptx import Presentation
+        from pptx.util import Inches
+        from pptx.dml.color import RGBColor
+        from pptflow.office_bridge import replace_text
+        deck=Presentation();slide=deck.slides.add_slide(deck.slide_layouts[6]);frame=slide.shapes.add_textbox(0,0,Inches(6),Inches(1)).text_frame
+        para=frame.paragraphs[0];a=para.add_run();a.text='普通';b=para.add_run();b.text='重点';b.font.bold=True;b.font.color.rgb=RGBColor(255,0,0);b.hyperlink.address='https://example.com'
+        replace_text(frame,'普通重点内容')
+        self.assertEqual([r.text for r in para.runs],['普通','重点内容']);self.assertTrue(para.runs[1].font.bold)
+        self.assertEqual(str(para.runs[1].font.color.rgb),'FF0000');self.assertEqual(para.runs[1].hyperlink.address,'https://example.com')
+        with self.assertRaisesRegex(ValueError,'混排'):replace_text(frame,'全新标题')
+        self.assertEqual([r.text for r in para.runs],['普通','重点内容'])
+
     def test_chart_label_style_patch_preserves_data_and_untouched_parts(self):
         from pptx import Presentation
         from pptflow.runtime import init_project

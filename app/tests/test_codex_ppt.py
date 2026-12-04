@@ -86,7 +86,7 @@ class CodexPpt(unittest.TestCase):
         tools=object.__new__(PptTools);tools.pages=[dict(slideId='P01',title='冻结标题',notes='冻结备注')]
         tools.native_template=True;tools.pack={'id':'synthetic'}
         with tempfile.TemporaryDirectory() as directory:
-            tools.folder=Path(directory)/'authoring';tools.ctx=SimpleNamespace(root='unused',request=GoalRequest(goal='edit',mode='improve'))
+            tools.folder=Path(directory)/'authoring';tools.ctx=SimpleNamespace(root='unused',request=GoalRequest(goal='edit',mode='improve'),metadata={})
             with patch('pptflow.agent.codex_tools.load_project',return_value=SimpleNamespace(model_dump=lambda **_:deepcopy(spec))),patch('pptflow.agent.template_adaptation.catalog',return_value=[template]):
                 query=lambda **kwargs:tools.context(ContextInput(**kwargs))
                 self.assertEqual(query(slideId='P01',role='chart')['objects'][0]['elementId'],'trend')
@@ -226,7 +226,7 @@ class CodexPpt(unittest.TestCase):
         self.assertEqual(GoalRequest(goal='new').model_dump(mode='json')['driver'],'codex')
         self.assertEqual(GoalRequest(goal='new',driver='codex').driver,'codex')
         tools=object.__new__(PptTools)
-        tools.ctx=SimpleNamespace(root='unused',request=GoalRequest(goal='edit P03',mode='improve',driver='codex',reviewSlides=['P03']))
+        tools.ctx=SimpleNamespace(root='unused',request=GoalRequest(goal='edit P03',mode='improve',driver='codex',reviewSlides=['P03']),metadata={})
         spec=SimpleNamespace(model_dump=lambda **_:dict(deck=dict(revision=1)))
         with patch('pptflow.agent.codex_tools.load_project',return_value=spec):
             with self.assertRaisesRegex(ValueError,'outside requested pages'):

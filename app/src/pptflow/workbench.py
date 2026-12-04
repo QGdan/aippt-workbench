@@ -54,6 +54,28 @@ def start_project(root):
     write_json(root / "layouts.json", starter_catalog())
 
 
+def last_delivery(root,token):
+    """Read the last successful Office export without promoting a candidate build."""
+    file=Path(root)/'last-successful-delivery.json'
+    if not file.is_file():return dict(status='unverified')
+    try:
+        from .audit import inspect_office
+        value=read_json(file);build=find_build(root,value['buildId']);report=contained(build,value['officeReport'])
+        if sha256(build/'deck.pptx')!=value['buildSha256'] or sha256(build/'project.json')!=value['projectToken'] or sha256(report)!=value['officeReportSha256']:
+            return dict(status='unverified')
+        inspect_office(build,report)
+        run_id=value.get('runId','')
+        if not re.fullmatch(r'[0-9a-f]{32}',run_id):return dict(status='unverified')
+        folder=Path(root)/'ai-runs'/run_id/'codex';published=read_json(folder/'published.json')
+        if published.get('buildId')!=value['buildId'] or (published.get('pageInputs') or {}).get('hash')!=value.get('pageInputsHash'):return dict(status='unverified')
+        metadata=read_json(Path(root)/'agent-runs'/run_id/'request.json')
+        from .agent.codex_tools import publication_current
+        current=publication_current(Path(root),folder,metadata)
+        if current.get('current') is None:return dict(status='unverified')
+        return dict(status='current' if current['current'] and value['projectToken']==token else 'stale',buildId=value['buildId'],render=report.parent.name,qualityStatus=value.get('qualityStatus'))
+    except (ValueError,OSError,KeyError,TypeError,IndexError):return dict(status='unverified')
+
+
 class Workbench(PersistentTasks):
     def __init__(self, root, config, layouts, model=None, image_model=None):
         self.root = root
@@ -127,7 +149,7 @@ class Workbench(PersistentTasks):
         return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow',DEFAULT_WORKFLOW),creationRoutes=ROUTES,editorHistory=history_state(self.root),
                     execution=execution_state(self.store,self.root,job['id']) if job else None,
                     officeSource=data.get('officeSource'),sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
-                    catalog=catalog_ref, build=build, job=job, proposal=proposal,
+                    catalog=catalog_ref, build=build, delivery=last_delivery(self.root,token), job=job, proposal=proposal,
                     model=self.model.status() if self.model else None,
                     imageModel=self.image_model.status() if self.image_model else None,
                     modelCapabilities=capability_state(self.store,self.model.connection[0].model_dump(mode='json')) if self.model else {},
@@ -481,6 +503,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                         or not origin.strip()):
                     raise ValueError("请提供有效来源 ID，并选择 PDF、DOCX、PPTX、TXT/MD、CSV/XLSX 或受支持的图片")
                 data = self.rfile.read(length)
+                desktop_baseline_build_id=None
                 if len(data) != length:
                     raise ValueError("文件上传不完整")
                 if action=='office-open':
@@ -488,8 +511,10 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     request=json.loads(data)
                     return self.respond(200,open_in_desktop(active.root,request['buildId'],request.get('application','default')))
                 if action=='office-sync':
-                    request=json.loads(data);build_id=request['buildId'];find_build(active.root,build_id)
-                    edited=contained(active.root,'desktop-edit/'+build_id+'/演示文稿.pptx')
+                    from .office_bridge import desktop_sync_input
+                    request=json.loads(data);build_id=request['buildId']
+                    edited=desktop_sync_input(active.root,build_id,self.headers.get('X-Project-Token'))
+                    desktop_baseline_build_id=build_id
                     data=edited.read_bytes();action='office-import';filename='桌面修改稿.pptx'
                 if action=='office-import' and (Path(filename).suffix.lower()!='.pptx' or Path(filename).name!=filename or re.search(r'[\\/:*?"<>|\x00-\x1f]',filename)):
                     raise ValueError('请选择修改后的 .pptx 文件')
@@ -551,7 +576,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                         benches[project_id] = Workbench(folder, config, None, model, image_model)
                     return self.respond(201, {"url": f"/p/{project_id}/"})
                 job = active.submit(action, self.headers.get("X-Project-Token"), data, filename, source_id, origin,
-                                    self.headers.get('X-Request-ID'))
+                                    self.headers.get('X-Request-ID'),desktop_baseline_build_id=desktop_baseline_build_id)
                 self.respond(202, job)
             except (Conflict, ProjectConflict) as exc:
                 self.respond(409, {"error": str(exc)})

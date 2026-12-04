@@ -45,9 +45,110 @@ class NativeWorkspace(unittest.TestCase):
         from pptflow.agent.data_mapping import CellMap,resolve_map
         table=dict(sheet=None,rows=[['季度','收入(万元)','报告期'],['Q1','32','2026'],['Q2','51','2026']],formulas=[],mergedCells=[])
         mapping=CellMap(sourceId='source',categoryColumn=1,valueColumns=[2],firstDataRow=2,lastDataRow=3,unit='万元',period='2026')
-        value=resolve_map(mapping,dict(sourceId='source',origin='合成演示数据',path='sources/data.csv'),[table],1)
+        value=resolve_map(mapping,dict(sourceId='source',origin='合成演示数据',path='sources/data.csv',sha256='a'*64),[table],1)
         self.assertEqual(value['series'][0]['values'],[32,51]);self.assertTrue(value['synthetic']);self.assertEqual(value['sourceRefs'][1]['cell'],'B2:B3')
         with self.assertRaisesRegex(ValueError,'单位'):resolve_map(mapping.model_copy(update={'unit':'美元'}),dict(sourceId='source'),[table],1)
+
+    def test_v21_mapping_identity_and_exact_unit_conversion(self):
+        from pptflow.agent.data_mapping import CellMap,resolve_map
+        source=dict(sourceId='sheet',origin='real',path='data.csv',sha256='a'*64)
+        table=dict(sheet=None,rows=[['季度','收入（万元）','成本（万元）','占比（%）','变化（百分点）','数量（千份）'],['Q1','12','4','6','3','2']],formulas=[],mergedCells=[])
+        def pick(column,unit,target=None):
+            return CellMap(sourceId='sheet',categoryColumn=1,valueColumns=[column],firstDataRow=2,lastDataRow=2,unit=unit,targetUnit=target)
+        first=resolve_map(pick(2,'万元'),source,[table],1,strict=True)
+        self.assertEqual(first['datasetId'],resolve_map(pick(2,'万元'),source,[table],7,strict=True)['datasetId'])
+        self.assertNotEqual(first['datasetId'],resolve_map(pick(3,'万元'),source,[table],1,strict=True)['datasetId'])
+        self.assertNotEqual(first['datasetId'],resolve_map(pick(2,'万元'),{**source,'sha256':'b'*64},[table],1,strict=True)['datasetId'])
+        for col,incorrect in [(2,'元'),(4,'百分点'),(5,'%'),(6,'份')]:
+            with self.assertRaisesRegex(ValueError,'单位'):resolve_map(pick(col,incorrect),source,[table],1,strict=True)
+        converted=resolve_map(pick(2,'万元','元'),source,[table],1,strict=True)
+        self.assertEqual((converted['unit'],converted['series'][0]['values']),('元',[120000]))
+        spaced={**table,'rows':[['季度','收入( 万元 )','成本（万元）','占比（%）','变化（百分点）','数量（千份）'],*table['rows'][1:]]}
+        self.assertEqual(resolve_map(pick(2,'万元','元'),source,[spaced],1,strict=True)['series'][0]['name'],'收入(元)')
+        count=resolve_map(pick(6,'千份','份'),source,[table],1,strict=True)
+        self.assertEqual((count['unit'],count['series'][0]['values']),('份',[2000]))
+        with self.assertRaisesRegex(ValueError,'百分点'):resolve_map(pick(4,'%','百分点'),source,[table],1,strict=True)
+
+    def test_v21_batched_map_data_preserves_existing_and_is_idempotent(self):
+        from types import SimpleNamespace
+        from pptflow.workbench import start_project
+        from pptflow.ingest.service import ingest_project
+        from pptflow.agent.codex_tools import PptTools,DataMapInput
+        from pptflow.runtime import read_json,sha256
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary)/'project';start_project(root);file=Path(temporary)/'data.csv'
+            file.write_text('季度,收入（万元）,成本（万元）\nQ1,12,4\n',encoding='utf8')
+            ingest_project(root,file,'sheet','real')
+            tool=PptTools.__new__(PptTools);tool.ctx=SimpleNamespace(root=root,metadata={'skillBundle':{'workflow':{'revision':21}}})
+            def selection(col):return DataMapInput.model_validate({'datasets':[{'sourceId':'sheet','categoryColumn':1,'valueColumns':[col],'firstDataRow':2,'lastDataRow':2,'unit':'万元'}]})
+            from pptflow.agent.mutation import operation,committed_result
+            from pptflow.agent.workbench import PersistentTasks
+            from unittest.mock import Mock,patch
+            marker=operation.set('run:codex:tool-map')
+            try:registered=tool.map_data(selection(2))
+            finally:operation.reset(marker)
+            saved_result=committed_result(root,'run:codex:tool-map')['result']
+            self.assertEqual(saved_result,registered)
+            store=Mock();store.step.return_value=None;store.get.return_value={'expectedToken':sha256(root/'project.json')}
+            bench=SimpleNamespace(root=root,spec_path=root/'project.json',store=store)
+            forbidden=Mock(side_effect=AssertionError('committed action must not repeat'))
+            self.assertEqual(PersistentTasks._step(bench,{'id':'run'},'codex:tool-map','data',forbidden,mutates=True),registered)
+            forbidden.assert_not_called()
+            with patch('pptflow.agent.workbench.committed_result',return_value={'result':None}):
+                with self.assertRaisesRegex(ValueError,'缺少业务收据'):PersistentTasks._step(bench,{'id':'run'},'legacy','data',forbidden,mutates=True)
+            first=registered['datasets'][0];second=tool.map_data(selection(3))['datasets'][0]
+            self.assertNotEqual(first['datasetId'],second['datasetId'])
+            saved=read_json(root/'project.json');self.assertEqual(next(d for d in saved['datasets'] if d['datasetId']==first['datasetId']),first)
+            token=sha256(root/'project.json');again=tool.map_data(selection(2));self.assertTrue(again['reused']);self.assertEqual(sha256(root/'project.json'),token)
+            # Materialize the already-bound income data after cost registration.
+            (root/'svg_output').mkdir(exist_ok=True);config=runtime();path,svg,item=prototype('19_chart_insight.svg','chart')
+            item=item.model_copy(update={'dataRef':first['datasetId'],'axisTitle':'万元'})
+            rendered=apply_template(materialize_objects(__import__('lxml').etree.tostring(svg,encoding='unicode'),[item],saved['datasets'],root/'objects',config),path)
+            (root/'svg_output/001.svg').write_text(rendered,encoding='utf8');deck=Presentation(export_native(root,config,native=True))
+            chart=next(shape.chart for shape in deck.slides[0].shapes if shape.has_chart)
+            self.assertEqual(list(chart.series[0].values),[12])
+            self.assertIn('万元',chart.series[0].name)
+            # Conversion must reach both chart cache and embedded Excel workbook.
+            converted=tool.map_data(DataMapInput.model_validate({'datasets':[{'sourceId':'sheet','categoryColumn':1,'valueColumns':[2],'firstDataRow':2,'lastDataRow':2,'unit':'万元','targetUnit':'元'}]}))['datasets'][0]
+            item=item.model_copy(update={'dataRef':converted['datasetId'],'axisTitle':'元'})
+            rendered=apply_template(materialize_objects(__import__('lxml').etree.tostring(svg,encoding='unicode'),[item],[converted],root/'converted-objects',config),path)
+            (root/'svg_output/001.svg').write_text(rendered,encoding='utf8');deck=Presentation(export_native(root,config,native=True))
+            chart=next(shape.chart for shape in deck.slides[0].shapes if shape.has_chart)
+            self.assertEqual(list(chart.series[0].values),[120000]);self.assertIn('元',chart.series[0].name);self.assertNotIn('万元',chart.series[0].name)
+            from openpyxl import load_workbook
+            from io import BytesIO
+            book=load_workbook(BytesIO(chart.part.chart_workbook.xlsx_part.blob),data_only=True)
+            self.assertEqual(book.active.cell(2,2).value,120000);book.close()
+
+    def test_v21_data_commit_before_step_receipt_restarts_without_second_write(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from pptflow.workbench import start_project
+        from pptflow.ingest.service import ingest_project
+        from pptflow.agent.codex_tools import PptTools,DataMapInput
+        from pptflow.agent.store import TaskStore
+        from pptflow.agent.workbench import PersistentTasks
+        from pptflow.agent.mutation import operation
+        from pptflow.runtime import sha256,read_json
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary)/'project';start_project(root);source=Path(temporary)/'data.csv';source.write_text('季度,收入（万元）\nQ1,12\n',encoding='utf8');ingest_project(root,source,'sheet','real')
+            store=TaskStore(Path(temporary)/'state');token=sha256(root/'project.json')
+            job,lease=store.create(root,'request','fingerprint','agent',token,b'{}',{},'test');lease.close()
+            name='codex:tool-map';store.start_step(root,job['id'],name,'map')
+            tool=PptTools.__new__(PptTools);tool.ctx=SimpleNamespace(root=root,metadata={'skillBundle':{'workflow':{'revision':21}}})
+            selection=DataMapInput.model_validate({'datasets':[{'sourceId':'sheet','categoryColumn':1,'valueColumns':[2],'firstDataRow':2,'lastDataRow':2,'unit':'万元'}]})
+            marker=operation.set(job['id']+':'+name)
+            try:expected=tool.map_data(selection)
+            finally:operation.reset(marker)
+            committed_token=sha256(root/'project.json');revision=read_json(root/'project.json')['deck']['revision']
+            store.update(root,job['id'],status='interrupted')
+            resumed,lease=store.resume(root,job['id'])
+            try:
+                self.assertEqual(resumed['expectedToken'],committed_token)
+                bench=SimpleNamespace(root=root,spec_path=root/'project.json',store=store);forbidden=Mock(side_effect=AssertionError('must not repeat'))
+                result=PersistentTasks._step(bench,resumed,name,'map',forbidden,mutates=True)
+                forbidden.assert_not_called();self.assertEqual(result,expected);self.assertEqual(read_json(root/'project.json')['deck']['revision'],revision)
+            finally:lease.close()
 
     def test_preset_and_icon_are_real_resources(self):
         from lxml import etree as E

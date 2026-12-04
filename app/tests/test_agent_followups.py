@@ -44,14 +44,14 @@ class SavedDraftFollowup(GoalFixture):
         with patch.object(self.bench_instance,'_launch',side_effect=lambda job,lease:lease.close()):
             child=self.bench_instance.followup_task(self.parent['id'],self.request_saved(),'repair-one')
         meta,data=self.bench_instance.store.request(self.root,child['id'])
-        self.assertEqual(meta['skillBundle']['workflow']['revision'],20)
+        self.assertEqual(meta['skillBundle']['workflow']['revision'],21)
         from pptflow.agent.skills import SkillBundle
         SkillBundle.model_validate(meta['skillBundle'])
         self.assertNotIn('planning',[s['stageId'] for s in meta['skillBundle']['workflow']['stages']])
         self.assertNotIn('ppt-content-plan',[s['skillId'] for s in meta['skillBundle']['skills']])
         self.assertIn(('ppt-art-director',8),[(s['skillId'],s['revision']) for s in meta['skillBundle']['skills']])
         self.assertIn(('ppt-upstream-author',8),[(s['skillId'],s['revision']) for s in meta['skillBundle']['skills']])
-        self.assertEqual(task_trace(self.bench_instance.store,self.root,child['id'])['workflow']['revision'],20)
+        self.assertEqual(task_trace(self.bench_instance.store,self.root,child['id'])['workflow']['revision'],21)
         self.assertEqual(meta['savedDraft']['repairSlides'],['P01'])
         self.assertEqual(set(meta['savedDraft']['baseline']['rows']),{'P02'})
         folder=self.root/'ai-runs'/child['id']/'codex'

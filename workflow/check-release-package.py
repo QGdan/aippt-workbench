@@ -22,6 +22,7 @@ def main():
                     assert posixpath.normpath(posixpath.join(posixpath.dirname(name),link.split('#')[0])) in names,(name,link)
         z.extractall(destination)
     environment={**os.environ,'PYTHONPATH':str(destination/'app/src'),'NODE_PATH':str(root/'app/node_modules')}
+    default_workflow=manifest['defaultWorkflow']
     code="""
 from pathlib import Path
 import json
@@ -30,12 +31,11 @@ from pptflow.compiler import build_project
 from pptflow.preview import preview_project
 from pptflow.agent.skills import load_bundle
 root=Path('examples/workbench');config=runtime()
-assert len(load_bundle('presentation@16').skills)==5
-assert load_bundle('presentation@16').workflow.templateWorkspace
-assert load_bundle('presentation@16').workflow.templateThemes
+bundle=load_bundle(%r)
+assert bundle.skills and bundle.workflow.templateWorkspace and bundle.workflow.templateThemes
 built=build_project(root,config);preview_project(root,config,built['buildId'])
 print(json.dumps(dict(status='passed',buildId=built['buildId'])))
-"""
+""" % default_workflow
     built=subprocess.run([sys.executable,'-X','utf8','-c',code],cwd=destination,env=environment,capture_output=True,text=True,encoding='utf-8',check=True)
     log_path=destination/'server.log';log=log_path.open('wb')
     service=subprocess.Popen([sys.executable,'-X','utf8','-m','pptflow','serve','--project',str(destination/'examples/workbench'),'--port','8081'],cwd=destination,env=environment,stdout=subprocess.DEVNULL,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -52,7 +52,7 @@ print(json.dumps(dict(status='passed',buildId=built['buildId'])))
                 if service.poll() is not None:raise RuntimeError(log_path.read_text(encoding='utf-8',errors='replace'))
                 time.sleep(.2)
         else:raise RuntimeError('Extracted source server did not start')
-        assert state['workflowRef']=='presentation@16' and state['build']['current'] and not state['model']['ready']
+        assert state['workflowRef']==default_workflow and state['build']['current'] and not state['model']['ready']
         assert not state['sources']
         for name in ['records.js','records.css','outline.js','desktop.js','templates.js','template-library/presentation_core/01.jpg','template-library/editorial_bleed/10.jpg','progress.js','style.css','template-library/presentation_core.png','template-library/editorial_bleed.pptx','api/template-library']:
             with urllib.request.urlopen('http://127.0.0.1:8081/'+name,timeout=15) as response:

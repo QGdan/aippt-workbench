@@ -163,10 +163,18 @@ def graft_content(entries,overlay,slide_map,independent_pages=(),preserve_backgr
             relroot=E.fromstring(entries[_rels(part)])
             relationships={r.get('Id'):r for r in E.fromstring(source.read(_rels(overlay_part)))}
             remap={};next_id=max(int(n.get('id')) for n in root.findall('.//p:cNvPr',NS))+1
-            for shape in other.find('p:cSld/p:spTree',NS):
-                if E.QName(shape).localname in ('nvGrpSpPr','grpSpPr'):continue
-                shape=deepcopy(shape)
-                for n in shape.findall('.//p:cNvPr',NS):n.set('id',str(next_id));next_id+=1
+            shapes=[deepcopy(shape) for shape in other.find('p:cSld/p:spTree',NS) if E.QName(shape).localname not in ('nvGrpSpPr','grpSpPr')]
+            ids={}
+            for shape in shapes:
+                for node in shape.findall('.//p:cNvPr',NS):
+                    original=node.get('id')
+                    if original in ids:raise ValueError('叠加页含重复对象ID')
+                    ids[original]=str(next_id);node.set('id',str(next_id));next_id+=1
+            for shape in shapes:
+                for node in shape.xpath('.//a:stCxn|.//a:endCxn',namespaces=NS):
+                    old=node.get('id')
+                    if old not in ids:raise ValueError('连接线端点未指向叠加页内对象')
+                    node.set('id',ids[old])
                 for n in shape.iter():
                     for key,value in list(n.attrib.items()):
                         if not key.startswith('{'+NS['r']+'}'):continue
@@ -183,7 +191,45 @@ def graft_content(entries,overlay,slide_map,independent_pages=(),preserve_backgr
         entries['[Content_Types].xml']=E.tostring(types,xml_declaration=True,encoding='utf-8')
 
 
-def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=()):
+def validate_overlay_geometry(pack,pages,overlay,overlay_pages):
+    """Check actual emitted native objects, not model-declared group bounds."""
+    from pptx import Presentation
+    from .native_template import NS
+    from ..office_bridge import walk_native_shapes
+    source=Presentation(BytesIO(base64.b64decode(pack['nativePptxData'])))
+    deck=Presentation(overlay)
+    if (source.slide_width,source.slide_height)!=(deck.slide_width,deck.slide_height):
+        raise ValueError('模板与SVG原生页画布尺寸不一致；当前不支持该尺寸的混排')
+    canvas=pack['adaptation'].get('canvas',[1280,720]);sx=source.slide_width.pt/canvas[0];sy=source.slide_height.pt/canvas[1]
+    if len(deck.slides)!=len(overlay_pages):raise ValueError('叠加页数与页面映射不一致')
+    for slide,number in zip(deck.slides,overlay_pages):
+        page=pages[number-1]
+        if page.get('pageMode')=='svg-native' or page.get('allowFullCanvas'):region=[0,0,*canvas]
+        else:
+            profile=next(p for p in pack['adaptation']['pages'] if p['sourceSlide']==page['sourceSlide'])
+            region=profile.get('contentBox')
+            if not region:raise ValueError('模板页缺少允许叠加的内容区域')
+        x,y,w,h=region;left,top,right,bottom=x*sx,y*sy,(x+w)*sx,(y+h)*sy
+        # Rotated/flipped groups require a transform-aware importer; reject them
+        # rather than report a false geometric pass.
+        for group in slide._element.xpath('.//p:grpSp'):
+            transform=group.find('p:grpSpPr/a:xfrm',NS)
+            if transform is not None and (int(transform.get('rot','0')) or transform.get('flipH') in ('1','true') or transform.get('flipV') in ('1','true')):
+                raise ValueError('叠加页含旋转或翻转组合，当前无法可靠核验实际区域')
+        for shape,_,transform,bounds in walk_native_shapes(slide.shapes):
+            if bounds is None:raise ValueError('叠加对象缺少可核验几何')
+            bx,by,bw,bh=bounds
+            rotation=float(getattr(shape,'rotation',0) or 0)
+            if rotation:
+                if abs(transform[0]-transform[1])>1e-9:raise ValueError('非等比组合内的旋转对象无法可靠核验实际区域')
+                import math
+                radians=math.radians(rotation);rw=abs(bw*math.cos(radians))+abs(bh*math.sin(radians));rh=abs(bw*math.sin(radians))+abs(bh*math.cos(radians));bx+=(bw-rw)/2;by+=(bh-rh)/2;bw,bh=rw,rh
+            if bx<left-0.5 or by<top-0.5 or bx+bw>right+0.5 or by+bh>bottom+0.5:
+                raise ValueError('叠加页实际原生对象超出允许区域: '+str(shape.name))
+
+
+def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_geometry=False):
+    if overlay and strict_geometry:validate_overlay_geometry(pack,pages,overlay,overlay_pages)
     sys.path.insert(0,str(APP/'vendor/ppt-master/scripts'))
     from pptx_ooxml.clone import clone_presentation_slides
     folder.mkdir(parents=True,exist_ok=True);source=folder/'original.pptx';source.write_bytes(base64.b64decode(pack['nativePptxData']))

@@ -36,6 +36,9 @@ def record_review(ctx,value):
     if not set(value.reviewedSlides)<=ids or any(f.slideId and f.slideId not in ids for f in value.findings):raise ValueError('Review contains unknown slideId')
     published=read_json(ctx.folder/'published.json') if (ctx.folder/'published.json').is_file() else {}
     token=sha256(ctx.root/'project.json');build_current=bool(published and published.get('projectToken')==token);images={}
+    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision')==21:
+        from .codex_tools import publication_current
+        build_current=publication_current(ctx.root,ctx.folder,ctx.metadata).get('current') is True
     for file in (ctx.folder/'tools').glob('*/output.json'):
         item=read_json(file)
         if build_current and item.get('imageFile') and item.get('buildId')==published.get('buildId'):
@@ -45,6 +48,11 @@ def record_review(ctx,value):
         reviewer='production-agent',model=ctx.metadata['model']['model'],createdAt=now(),projectToken=token,
         buildId=published.get('buildId'),buildCurrent=build_current,pageImagesRead=images,designSha256=sha256(design) if design.is_file() else None,
         note='智能体审核声明；pageImagesRead只证明工具读取了对应页图，不等同于独立视觉验收。')
+    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision')==21:
+        visual=bool(value.reviewedSlides) and set(value.reviewedSlides)<=set(images)
+        record['visualStatus']='observed' if visual else 'not_checked'
+        if record['status']=='passed' and not visual:record['status']='needs_attention'
+        record['note']='生产者自查；实际页图未读取时视觉未查。即使读过页图，也不等于独立视觉验收。'
     previous=[read_json(f) for f in sorted((ctx.folder/'reviews').glob(value.stageId+'-*.json'))]
     keys=('summary','reviewedSlides','findings','projectToken','buildId','pageImagesRead','designSha256')
     reused=bool(previous and all(previous[-1].get(k)==record.get(k) for k in keys))
@@ -53,4 +61,4 @@ def record_review(ctx,value):
         record['round']=max(value.round or 1,max((r['round'] for r in previous),default=0)+1)
         write_json(ctx.folder/'reviews'/f"{value.stageId}-{record['round']:03d}.json",record)
     return dict(status='review_saved',stageId=value.stageId,round=record['round'],reused=reused,reviewStatus=record['status'],
-        findings=len(value.findings),buildId=record['buildId'],actualImagesRead=sorted(images))
+        findings=len(value.findings),buildId=record['buildId'],actualImagesRead=sorted(images),**({'visualStatus':record.get('visualStatus')} if 'visualStatus' in record else {}))

@@ -54,7 +54,7 @@ class PersistentTasks:
     def proposal(self, value):
         self.store.proposal(self.root, value)
 
-    def submit(self, action, token, data, filename, source_id, origin, request_id=None):
+    def submit(self, action, token, data, filename, source_id, origin, request_id=None, *, desktop_baseline_build_id=None):
         if action not in STAGES:
             raise ValueError("不支持的任务")
         if action == 'agent':
@@ -76,7 +76,11 @@ class PersistentTasks:
             raise ValueError("请求 ID 需为 1–100 字")
         from uuid import uuid4
         request_id = request_id or uuid4().hex
-        fingerprint=hash_bytes(json.dumps([action,token,filename,source_id,origin,hash_bytes(data).hexdigest()],ensure_ascii=False).encode()).hexdigest()
+        fingerprint_data=[action,token,filename,source_id,origin,hash_bytes(data).hexdigest()]
+        if desktop_baseline_build_id is not None:
+            if action!='office-import':raise ValueError('桌面基线仅适用于 Office 导入')
+            fingerprint_data.append(desktop_baseline_build_id)
+        fingerprint=hash_bytes(json.dumps(fingerprint_data,ensure_ascii=False).encode()).hexdigest()
         with self.lock, project_lock(self.root):
             previous=self.store.find_request(self.root,request_id)
             if previous:
@@ -87,6 +91,7 @@ class PersistentTasks:
                 raise ProjectConflict("项目已更新。刷新后再提交操作")
             catalog,_=self.catalog(load_project(self.root))
             metadata=self.task_metadata(filename,source_id,origin,catalog)
+            if desktop_baseline_build_id is not None:metadata['desktopBaselineBuildId']=desktop_baseline_build_id
             if action=='template-analyze':
                 ids=json.loads(data).get('ids')
                 if not isinstance(ids,list) or not ids or len(ids)>100 or any(not isinstance(id,str) or len(id)!=32 for id in ids):raise ValueError('请选择1至100条预览索引')
@@ -134,18 +139,29 @@ class PersistentTasks:
             if action == 'agent' and request.workflowRef:
                 from .skills import load_bundle
                 metadata.update(decisionDriver='json-skills-v1', skillBundle=load_bundle(request.workflowRef).model_dump(mode='json'))
-                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13','presentation@14','presentation@15','presentation@16','presentation@17','presentation@18','presentation@20'):
+                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13','presentation@14','presentation@15','presentation@16','presentation@17','presentation@18','presentation@20','presentation@21'):
                     from .stage_methods import production_bundle
                     metadata['skillBundle']=production_bundle(request.workflowRef)
                 if metadata['skillBundle']['workflow'].get('templateThemes') and request.mode=='create':
                     from ..template_library import snapshot
                     outline=metadata.get('outlineSnapshot',{}).get('outline',{})
                     metadata['templatePackages']=snapshot(request.templateId,request.goal+' '+json.dumps(outline.get('brief',{}),ensure_ascii=False)+' '+outline.get('title',''))
+                    if request.workflowRef=='presentation@21':
+                        import base64
+                        from ..template_library import public_folder
+                        for pack in metadata['templatePackages']:
+                            if pack.get('mode')!='native-pptx':continue
+                            frozen={}
+                            for page in pack.get('adaptation',{}).get('pages',[]):
+                                number=page['sourceSlide'];file=public_folder(pack['id'])/f'{number:02d}.jpg'
+                                if not file.is_file():raise ValueError('模板缺少可冻结的原页预览: '+str(number))
+                                data=file.read_bytes();frozen[str(number)]=dict(data=base64.b64encode(data).decode(),sha256=hash_bytes(data).hexdigest())
+                            pack['frozenPreviewPages']=frozen
                     if request.driver!='codex' and any(p.get('adaptation') for p in metadata['templatePackages']):raise ValueError('此原版内容适配包使用Codex驱动，请在设置切换后制作')
-            if action=='agent' and (request.workflowRef in ('presentation@16','presentation@17','presentation@18','presentation@20') or request.route!='auto'):
+            if action=='agent' and (request.workflowRef in ('presentation@16','presentation@17','presentation@18','presentation@20','presentation@21') or request.route!='auto'):
                 from .routes import resolve_route
                 metadata['executionRoute']=resolve_route(request,metadata.get('templatePackages',[]))
-                metadata['automaticModelRepairs']=request.workflowRef in ('presentation@17','presentation@18','presentation@20')
+                metadata['automaticModelRepairs']=request.workflowRef in ('presentation@17','presentation@18','presentation@20','presentation@21')
                 metadata['executionRoute']['automaticModelRepairs']=metadata['automaticModelRepairs']
             if action=='ai-apply':
                 proposal=self.proposal
@@ -206,7 +222,7 @@ class PersistentTasks:
             if saved_draft:
                 from .usage import usage_summary
                 from .codex_tools import page_inputs,dependency_hash,stable_hash,effective_page_hash
-                if parent_goal.mode!='create' or parent_goal.driver!='codex' or parent_meta.get('skillBundle',{}).get('workflow',{}).get('revision') not in (18,20):raise ProjectConflict('仅支持从失败且可核验的 Codex 制作稿续作')
+                if parent_goal.mode!='create' or parent_goal.driver!='codex' or parent_meta.get('skillBundle',{}).get('workflow',{}).get('revision') not in (18,20,21):raise ProjectConflict('仅支持从失败且可核验的 Codex 制作稿续作')
                 if parent.get('expectedToken')!=request.projectToken:raise ProjectConflict('父任务停止后项目已变化，不能直接续作')
                 with FileLease(self.store.folder(self.root,parent_id)/'worker.lock'):
                     if usage_summary(self.store,parent_id)['unknownRequests']:raise ProjectConflict('父任务存在结果未知的请求，不能自动续作')
@@ -233,11 +249,11 @@ class PersistentTasks:
                             content=read_json(authored)
                             if content.get('dependencyHash')!=dependency_hash(content,spec,self.root,author):raise ProjectConflict('父任务页面依赖已过期: '+ident)
                     pack=next(iter(parent_meta.get('templatePackages',[])),None)
-                    current=page_inputs(author,pages,spec,pack)
-                    baseline=dict(rows={p['slideId']:stable_hash(p) for p in current['pages'] if p['slideId'] not in request.repairSlides},targets={p['slideId']:effective_page_hash(p) for p in current['pages'] if p['slideId'] in request.repairSlides},templateSource=current['templateSource'],design=stable_hash({k:v for k,v in design.items() if k!='pages'}))
+                    current=page_inputs(author,pages,spec,pack,include_notes=True)
+                    baseline=dict(rows={p['slideId']:stable_hash(p) for p in current['pages'] if p['slideId'] not in request.repairSlides},targets={p['slideId']:effective_page_hash(p,include_background=True) for p in current['pages'] if p['slideId'] in request.repairSlides},templateSource=current['templateSource'],design=stable_hash({k:v for k,v in design.items() if k!='pages'}))
             conversation = followup_context(self.store,self.root,parent,parent_meta,parent_goal.goal)
             self.store.get(self.root,conversation.rootRunId)
-            child = GoalRequest(goal=request.instruction,mode=request.mode,workflowRef='presentation@20' if saved_draft else parent_goal.workflowRef,
+            child = GoalRequest(goal=request.instruction,mode=request.mode,workflowRef='presentation@21' if saved_draft else parent_goal.workflowRef,
                 output=request.output,visualReview=request.visualReview,driver=parent_goal.driver)
             catalog,_ = self.catalog(load_project(self.root))
             metadata = self.task_metadata('','','',catalog)
@@ -260,7 +276,7 @@ class PersistentTasks:
                     from .skills import SkillBundle
                     from .stage_methods import production_bundle
                     inherited={stage['stageId'] for stage in metadata['skillBundle']['workflow']['stages']}
-                    bundle=production_bundle('presentation@20')
+                    bundle=production_bundle('presentation@21')
                     bundle['workflow']['stages']=[stage for stage in bundle['workflow']['stages'] if stage['stageId'] in inherited]
                     refs={ref for stage in bundle['workflow']['stages'] for ref in stage['skills']}
                     bundle['skills']=[skill for skill in bundle['skills'] if f"{skill['skillId']}@{skill['revision']}" in refs]
@@ -269,7 +285,7 @@ class PersistentTasks:
             if parent_meta.get('executionRoute') and not saved_draft:
                 from .routes import resolve_route
                 metadata['executionRoute']=resolve_route(child)
-                metadata['automaticModelRepairs']=child.workflowRef in ('presentation@17','presentation@18','presentation@20')
+                metadata['automaticModelRepairs']=child.workflowRef in ('presentation@17','presentation@18','presentation@20','presentation@21')
                 metadata['executionRoute']['automaticModelRepairs']=metadata['automaticModelRepairs']
             if saved_draft:
                 for key in ('outlineSnapshot','templatePackages','executionRoute'):
@@ -356,6 +372,7 @@ class PersistentTasks:
                 result=saved['result'] if saved else action()
                 if not mutates and sha256(self.spec_path)!=current['expectedToken']:
                     raise ProjectConflict('模型生成期间项目已更新，候选已保留且未覆盖当前文稿')
+                if saved and result is None:raise ProjectConflict('此前操作已提交但缺少业务收据，不能自动重放；请核对项目现状')
                 if saved and result['status']=='composed':
                     result={**result,'status':'planned'}
                 self.store.finish_step(self.root,job['id'],name,result,files(result))
@@ -485,7 +502,7 @@ class PersistentTasks:
                 self.proposal=None
             elif action=='office-import':
                 from ..office_bridge import import_pptx
-                result=step('publish','保留原稿并识别可修改对象',lambda:import_pptx(root,input_file,metadata['filename']),mutates=True)
+                result=step('publish','保留原稿并识别可修改对象',lambda:import_pptx(root,input_file,metadata['filename'],desktop_baseline=metadata.get('desktopBaselineBuildId')),mutates=True)
             elif action=='upload':
                 result=step('publish','解析并保存资料',lambda:ingest_project(root,input_file,metadata['sourceId'],metadata['origin']),mutates=True)
             elif action=='plan':
