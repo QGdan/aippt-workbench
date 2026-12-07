@@ -89,6 +89,31 @@ function opsOrderSteps(steps){
 }
 function opsLabel(text,kind='neutral'){const badge=node('span',text,'ops-label');badge.dataset.kind=kind;return badge;}
 function opsCard(title,subtitle){const card=node('section',undefined,'ops-card'),head=node('div',undefined,'ops-card-heading');head.append(node('h3',title));if(subtitle)head.append(node('span',subtitle));card.append(head);return card;}
+function opsDriverName(value){return {codex:'Codex CLI → PPT MCP',studio:'原生 Agent（历史）'}[value]||value;}
+function opsStyleEvidence(evidence){
+  const card=opsCard('首稿风格证据','冻结输入、已保存设计与制作收据分别记录');card.classList.add('ops-style-evidence');
+  const facts=node('dl',undefined,'ops-style-facts'),saved=evidence.savedDesign||{},driver=evidence.driver||{},preference=evidence.preference;
+  const row=(label,value)=>{const item=node('div');item.append(node('dt',label),node('dd',value));facts.append(item);};
+  const templateName=template=>(template.title?template.title+' · ':'')+template.id+(template.revision==null?' · revision 未记录':'@'+template.revision);
+  row('当次产品版本',evidence.productVersion||'未冻结记录');
+  row('冻结工作流',evidence.workflowRef||'未记录');
+  row('请求 / 配置驱动',[driver.requested,driver.configured].filter(Boolean).join(' / ')||'未记录');
+  row('执行驱动',driver.actual?opsDriverName(driver.actual):'尚无执行凭据');
+  const palette=evidence.frozenPalette;
+  row('冻结模板候选',evidence.templates?.length?evidence.templates.map(templateName).join('；'):palette?.mode==='local-profile'?'自由构图':'未记录');
+  if(palette)row('首稿配色依据',[palette.title||(palette.mode==='template'?'沿用所选原版':'本地色板'),palette.reason].filter(Boolean).join(' · '));
+  row('用户构图偏好',preference?(preference.title||preference.id)+(preference.source==='saved request'?' · 仅请求记录':' · 冻结合同'+(preference.revision==null?'':' r'+preference.revision)):'旧任务未记录');
+  row('已保存设计风格',saved.visualStyle||'未记录');
+  if(saved.template)row('设计选用模板',templateName(saved.template));
+  const production=evidence.production||[];
+  row('成功制作收据',production.length?production.map(p=>(p.slideId||'页面未记录')+' · '+(p.mode==='svg-native'?'SVG 原生':'原版适配')).join('；'):'尚无页面制作成功收据');
+  card.append(facts);
+  if(saved.rationale){const reason=node('div',undefined,'ops-style-rationale');reason.append(node('strong','已保存设计理由'),node('p',saved.rationale));if(saved.source)reason.append(node('code',saved.source));card.append(reason);}
+  const sources=[...(driver.evidence||[]),...production.map(p=>p.stepId)];
+  if(sources.length){const details=node('details');details.append(node('summary','查看执行证据来源'),node('code',[...new Set(sources)].join(' · ')));card.append(details);}
+  card.append(node('p','偏好与设计说明不等于已执行；制作收据不代表成品视觉已通过。','ops-tab-note'));
+  return card;
+}
 function opsMethods(trace){
   if(trace.methodTrace)return trace.methodTrace;
   const values=new Map();for(const stage of trace.stageTrace||[])for(const method of stage.configuredSkills||[]){
@@ -118,12 +143,14 @@ function renderRecordDetail(trace,target){
   kicker.append(node('span','任务记录'),recordBadge(trace.status));
   const goal=trace.goal||trace.result?.summary||recordNames[trace.action]||'执行记录';identity.append(kicker,node('h2',goal.length>100?goal.slice(0,100)+'…':goal));if(goal.length>100){const details=node('details',undefined,'ops-goal-details');details.append(node('summary','查看完整任务目标'),node('p',goal));identity.append(details);}
   const route=trace.executionRoute||flow.route,meta=node('div',undefined,'ops-run-meta');
-  meta.append(opsLabel(route?.title||recordNames[trace.action]||'历史任务','route'),node('span',flow.driverTitle||'旧记录未保存驱动'),node('code',trace.workflow?.ref||trace.stageMethods?.workflowRef||'工作流未记录'));
+  const styleEvidence=trace.styleEvidence||trace.graph?.nodes?.find(n=>n.type==='task')?.styleEvidence;
+  meta.append(opsLabel(route?.title||recordNames[trace.action]||'历史任务','route'),node('span',trace.action==='agent'?(styleEvidence?.driver?.actual?'执行驱动：'+opsDriverName(styleEvidence.driver.actual):'执行驱动未记录'):flow.driverTitle||'旧记录未保存驱动'),node('code',trace.workflow?.ref||trace.stageMethods?.workflowRef||'工作流未记录'));
   identity.append(meta);if(trace.readOnlyReason)identity.append(node('p',recordDisplay(trace.readOnlyReason),'ops-readonly-note'));const actions=node('div',undefined,'ops-run-actions');
   if(trace.workflowWarning)identity.append(node('p',trace.workflowWarning,'ops-readonly-note'));
   if(trace.buildId)actions.append(recordLink('下载 PPTX',prefix+'/artifacts/'+encodeURIComponent(trace.buildId)+'/deck.pptx'));
   if(trace.officeReport&&trace.buildId){const render=trace.officeReport.replaceAll('\\','/').split('/').at(-2);actions.append(recordLink('下载 PDF',prefix+'/artifacts/'+trace.buildId+'/deck.pdf?render='+encodeURIComponent(render)));}
   const refresh=node('button','刷新记录');refresh.type='button';refresh.addEventListener('click',()=>{recordRevision='';selectRecord(trace.runId);});actions.append(refresh);header.append(identity,actions);root.append(header);
+  if(styleEvidence)root.append(opsStyleEvidence(styleEvidence));
   if(trace.execution?.canResume){const resume=node('button','继续此任务');resume.type='button';resume.disabled=busy||controlInFlight;resume.addEventListener('click',async()=>controlTask('resume',await json(prefix+'/api/agent/runs/'+trace.runId)));actions.append(resume);}
   if(trace.parentRunId){const previous=node('button','← 上一轮任务','ops-round-link');previous.type='button';previous.addEventListener('click',()=>selectRecord(trace.parentRunId));root.append(previous);}
   if(trace.followups?.length){const rounds=node('div',undefined,'ops-round-strip');rounds.append(node('span','后续轮次'));for(const follow of trace.followups){const next=node('button','第 '+follow.roundNumber+' 轮 · '+recordStatus(follow.status));next.type='button';next.addEventListener('click',()=>selectRecord(follow.id));rounds.append(next);}root.append(rounds);}

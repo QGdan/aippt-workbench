@@ -23,6 +23,8 @@
 | [presentation-v2.json](presentation-v2.json) | 演示文稿制作与完善 |
 | [presentation-v20.json](presentation-v20.json) | 逐页设计回读与定向续作 |
 | [presentation-v21.json](presentation-v21.json) | 数据口径与同版交付 |
+| [presentation-v22.json](presentation-v22.json) | 真实素材与首稿空间适配 |
+| [presentation-v23.json](presentation-v23.json) | 按背景配色与实际页图可读性 |
 | [presentation-v3.json](presentation-v3.json) | 演示文稿制作与完善 |
 | [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |

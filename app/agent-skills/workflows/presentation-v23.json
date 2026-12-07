@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 23,
+  "title": "按背景配色与实际页图可读性",
+  "guidance": "继承真实素材、首稿空间适配和逐页路线能力；按背景确定底色、正文、次级文字、强调与风险，保留原版和 Office 编辑性，以实际页图核对对比与可读性；未选模板可直接使用独立 SVG。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "理解资料，与用户沟通目标并生成、修改逐页大纲。",
+      "skills": [
+        "ppt-content-plan@1"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "按当前路线和模板能力选择页型与视觉表达。",
+      "skills": [
+        "ppt-art-director@10"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "使用已选路线工具制作，保留事实、对象和设计。",
+      "skills": [
+        "ppt-upstream-author@10"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "交付当前文件并分别记录结构、视觉与编辑验证。",
+      "skills": [
+        "ppt-deliver@6"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

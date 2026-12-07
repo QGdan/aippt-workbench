@@ -2,7 +2,13 @@
 from hashlib import sha256
 import json
 
-DEFAULT_WORKFLOW = 'presentation@21'
+DEFAULT_WORKFLOW = 'presentation@23'
+
+
+def default_workflow(config):
+    return config.get('defaultWorkflow') or DEFAULT_WORKFLOW
+
+
 ROUTES = [
     dict(id='auto', title='按所选模板匹配', available=True),
     dict(id='template-fill', title='原生模板内容适配', available=True),

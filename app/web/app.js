@@ -13,9 +13,7 @@ const proposalRegions = new Map();
 const slide = () => state.deck.slides.find(page => page.slideId === selectedPage);
 const currentBuild = () => state.build?.current ? state.build : null;
 const currentTemplate = () => localStorage.getItem('ppt-template:'+prefix)||'auto';
-el('agent-driver').value='codex';
-localStorage.setItem('ppt-agent-driver','codex');
-el('agent-driver').addEventListener('change',()=>localStorage.setItem('ppt-agent-driver',el('agent-driver').value));
+const currentComposition = () => {const value=localStorage.getItem('ppt-composition:'+prefix);return ['template','editorial','swiss'].includes(value)?value:'auto';};
 const textValue = (object, page) => object.textFrom === "headline" ? page.headline : object.text || "";
 const objects = () => slide().elements;
 

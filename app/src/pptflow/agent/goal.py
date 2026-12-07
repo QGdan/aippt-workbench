@@ -24,8 +24,12 @@ class GoalRequest(Model):
     output: Literal['pptx','pptx_pdf'] = 'pptx'
     visualReview: bool = False
     automatic: bool = False
+    firstDraftOnly: bool = Field(default=False,exclude_if=lambda value:not value,
+        description='Create only: preserve the first successful PowerPoint publication and its actual quality; inspect without further authoring or automatic repairs.')
     outlineRevision: int | None = Field(default=None,ge=1)
-    designStyle: Literal['auto','cobalt','clay','forest'] = 'auto'
+    designStyle: Literal['auto','cobalt','clay','forest'] = Field(default='auto',deprecated=True,
+        description='Historical color preference; current Codex authoring uses the frozen template theme.',exclude_if=lambda value:value=='auto')
+    compositionStyle: Literal['auto','template','editorial','swiss'] = Field(default='auto',exclude_if=lambda value:value=='auto')
     templateId: str = Field(default='auto',pattern=r'^[a-z][a-z0-9_-]{0,63}$',exclude_if=lambda value:value=='auto')
     reviewSlides: list[Id] | None = Field(default=None,min_length=1,max_length=80,exclude_if=lambda value:value is None)
 

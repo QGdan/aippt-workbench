@@ -36,9 +36,9 @@ def main():
     def same(actual, expected, message):
         if actual != expected: raise ValueError(message)
     from pptflow.runtime_identity import source_snapshot
-    from pptflow.agent.routes import DEFAULT_WORKFLOW, ROUTES, template_rules
+    from pptflow.agent.routes import default_workflow, ROUTES, template_rules
     from pptflow.agent.inspection import registered_workflows, skill_detail
-    from pptflow.template_library import catalog, manifests, public_file
+    from pptflow.template_library import catalog, manifests, public_file, snapshot, RETIRED_SVG_PACKS
     from pptflow.runtime import runtime
     config = runtime()
     if config.get('skillRegistry'):
@@ -57,7 +57,7 @@ def main():
     check('running identity and startup source', identity)
     def registry():
         state = get('/api/state')
-        same(state['workflowRef'], config.get('defaultWorkflow', DEFAULT_WORKFLOW), 'Wrong default workflow')
+        same(state['workflowRef'], default_workflow(config), 'Wrong default workflow')
         same(state['creationRoutes'], ROUTES, 'Stale route definitions')
         actual = get('/api/agent/workflows')['workflows']
         same(actual, registered_workflows(), 'Running workflow registry differs from source')
@@ -68,7 +68,13 @@ def main():
     check('route and Skill registry', registry)
     def templates():
         actual = get('/api/template-library')
+        same(sorted(RETIRED_SVG_PACKS.intersection(p['id'] for p in actual['templates'])), [], 'Retired SVG packs remain in the running new-task catalog')
         same(actual, catalog(), 'Template catalog differs from current manifests')
+        same(snapshot('auto'), [], 'Automatic new tasks must use free SVG without template packages')
+        for pack_id in RETIRED_SVG_PACKS:
+            try: snapshot(pack_id)
+            except ValueError: pass
+            else: raise ValueError('Retired SVG pack can still be frozen for a new task: '+pack_id)
         packs = {p['id']:p for p in manifests()}
         rows = []
         for template in actual['templates']:
@@ -95,7 +101,7 @@ def main():
         for project in projects:
             prefix = project['url'].rstrip('/')
             state = get(prefix+'/api/state')
-            same(state['workflowRef'], config.get('defaultWorkflow', DEFAULT_WORKFLOW), 'Stale project entry: '+project['url'])
+            same(state['workflowRef'], default_workflow(config), 'Stale project entry: '+project['url'])
             same(state['creationRoutes'], ROUTES, 'Stale project routes: '+project['url'])
             runs = get(prefix+'/api/agent/runs'); steps = 0
             for run in runs:

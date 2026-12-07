@@ -1,6 +1,8 @@
 # 产品源码
 
-产品版本以 [pyproject.toml](pyproject.toml) 为准，默认 `presentation@17`。在项目根目录使用 `setup-aippt.ps1` / `start-aippt.ps1`，不要在本目录另起一套配置。
+产品版本以 [pyproject.toml](pyproject.toml) 为准，默认 `presentation@23`。在项目根目录使用 `setup-aippt.ps1` / `start-aippt.ps1`，不要在本目录另起一套配置。
+
+当前产品 1.21.8 为宿主路径兼容补丁，默认 `presentation@23` 不变。四套退役 SVG 包、已发布资产与样本脚本采用镜像归档，旧任务 URL 维持；现行目录与归档边界见[历史入口](../archive/README.md)。正式 8080 六项 GET、48 个旧资源 HTTP 哈希比对及 Edge 浏览器核对通过，见[本版验收](../workflow/audit-resolution-1.21.md#acceptance-1-21-8)；1.21.7 已验证成果保持原归属。
 
 Python 服务位于 `src/pptflow`，前端在 `web`，Node 原生编译在 `node`，Office 集成在 `scripts`。项目内 Skill 注册表在 `agent-skills`，固定上游在 `vendor`；产品版本、Skill 修订和上游提交各自独立。
 
@@ -14,7 +16,7 @@ Python 服务位于 `src/pptflow`，前端在 `web`，Node 原生编译在 `node
 
 ## 目录、版本与调用
 
-工作台产品源码、内置资源与依赖声明；从根目录 start-aippt.ps1 启动。
+工作台现行产品源码、资源入口与依赖声明；从根目录 start-aippt.ps1 启动。退役 SVG 资源的镜像归档不参与本目录正文索引维护。
 
 产品版本统一读取 [pyproject.toml](pyproject.toml)；本目录不另设产品版本。工作流与 Skill 修订独立管理。
 

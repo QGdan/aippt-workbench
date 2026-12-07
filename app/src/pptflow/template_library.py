@@ -7,23 +7,34 @@ from .contracts import contained
 
 PACKS=APP/'template-packs'
 PRIVATE_PACKS=APP.parent/'.aippt/template-packs'
+RETIRED_ROOT=APP.parent/'archive/retired-svg-templates'
 LEGACY={'presentation_core','editorial_bleed'}
+RETIRED_SVG_PACKS=frozenset({'business-review','product-proposal','research-defense','editorial-story'})
 
 
 def pack_folder(id):
     if not re.fullmatch(r'[a-z][a-z0-9-]{0,63}',id):raise ValueError('模板包ID无效')
+    archived=RETIRED_ROOT/'app/template-packs'/id
+    if id in RETIRED_SVG_PACKS and (archived/'pack.json').is_file():return archived
     return PACKS/id if (PACKS/id/'pack.json').is_file() else PRIVATE_PACKS/id
 
 
 def public_folder(id):
     folder=pack_folder(id)
+    archived=RETIRED_ROOT/'app/web/template-library'/id
+    if id in RETIRED_SVG_PACKS and (archived/'preview.json').is_file():return archived
+    if folder.parent==RETIRED_ROOT/'app/template-packs':return archived
     return APP/'web/template-library'/id if folder.parent==PACKS else folder/'public'
 
 
 def manifests():
     values=[]
     seen=set()
-    for file in [*sorted(PACKS.glob('*/pack.json')),*sorted(PRIVATE_PACKS.glob('*/pack.json'))]:
+    files={file.parent.name:file for file in PACKS.glob('*/pack.json')}
+    for id in RETIRED_SVG_PACKS:
+        archived=RETIRED_ROOT/'app/template-packs'/id/'pack.json'
+        if archived.is_file():files[id]=archived
+    for file in [*sorted(files.values()),*sorted(PRIVATE_PACKS.glob('*/pack.json'))]:
         value=read_json(file)
         if value['id']!=file.parent.name or not re.fullmatch(r'[a-z][a-z0-9-]{0,63}',value['id']):raise ValueError('模板包ID应与目录一致，使用小写字母、数字和连字符')
         if value['id'] in seen:raise ValueError('模板包ID重复：'+value['id'])
@@ -31,9 +42,10 @@ def manifests():
     return values
 
 
-def catalog():
+def catalog(*,include_retired=False):
     values=[]
     for pack in manifests():
+        if not include_retired and pack['id'] in RETIRED_SVG_PACKS:continue
         public=public_folder(pack['id'])
         if not (public/'preview.json').is_file():continue
         preview=read_json(public/'preview.json')
@@ -42,15 +54,25 @@ def catalog():
             pages=len(preview['slides']),cover=preview['slides'][0]['image'],slides=preview['slides'],
             overview=f'/template-library/{pack["id"]}/overview.png',download=f'/template-library/{pack["id"]}/template.pptx',
             renderer=preview['renderer'],editable=True,mode=pack.get('mode','design'),
-            supportedDrivers=['codex'] if pack.get('adaptation') else ['studio'] if pack.get('mode')=='native-pptx' else ['codex','studio'],
+            supportedDrivers=['codex'] if pack.get('mode')!='native-pptx' or pack.get('adaptation') else [],
+            previewDrivers=['studio'] if pack.get('mode')=='native-pptx' and not pack.get('adaptation') else [],
             private=pack_folder(pack['id']).parent==PRIVATE_PACKS))
-    return dict(templates=values+read_json(APP/'web/template-library/catalog.json')['templates'])
+    values+=read_json(APP/'web/template-library/catalog.json')['templates']
+    if not include_retired:values=[p for p in values if p['id'] not in RETIRED_SVG_PACKS]
+    for value in values:
+        native=value.get('mode')=='native-pptx'
+        if value['kind']!='design':value.update(supportedDrivers=[],previewDrivers=['studio'])
+        value['sourceKind']='native-adapted' if native and 'codex' in value.get('supportedDrivers',[]) else 'native-legacy' if native else 'builtin-svg' if value['kind']=='design' else 'legacy-layout'
+        value['productionReady']='codex' in value.get('supportedDrivers',[])
+    values.sort(key=lambda value:{'native-adapted':0,'builtin-svg':1,'legacy-layout':2,'native-legacy':3}[value['sourceKind']])
+    return dict(templates=values)
 
 
 def public_file(path):
     parts=Path(path.lstrip('/')).parts
     if len(parts)!=3 or parts[0]!='template-library':raise ValueError('模板资源路径无效')
-    pack=next((p for p in catalog()['templates'] if p['id']==parts[1]),None)
+    # Historical tasks may still reference retired public previews and downloads.
+    pack=next((p for p in catalog(include_retired=True)['templates'] if p['id']==parts[1]),None)
     if not pack:raise ValueError('模板包未发布')
     allowed={pack['overview'],pack['download'],*[s['image'] for s in pack['slides']]}
     if path not in allowed:raise ValueError('模板资源未发布')
@@ -58,17 +80,11 @@ def public_file(path):
 
 
 def snapshot(selected='auto',query=''):
+    if selected in RETIRED_SVG_PACKS:raise ValueError('所选自制 SVG 模板包已退役，请使用自动自由 SVG 或手选夸克原版模板')
     if selected in LEGACY:return []
-    packs=manifests()
-    if selected!='auto':
-        packs=[p for p in packs if p['id']==selected]
-        if not packs:raise ValueError('所选模板不存在，请刷新模板库')
-    else:
-        packs=[p for p in packs if p.get('mode')!='native-pptx']
-    if selected=='auto' and query:
-        from .planning.pages import terms
-        wanted=terms(query)
-        packs=sorted(packs,key=lambda p:len(wanted & terms(' '.join([p['title'],p['description'],*p['categories']]))),reverse=True)[:3]
+    if selected=='auto':return []
+    packs=[p for p in manifests() if p['id']==selected]
+    if not packs:raise ValueError('所选模板不存在，请刷新模板库')
     result=[]
     for pack in packs:
         value={**pack,'layouts':[]}

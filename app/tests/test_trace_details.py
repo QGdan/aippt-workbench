@@ -23,6 +23,89 @@ class Receipts:
 
 
 class TraceDetails(unittest.TestCase):
+    def test_style_evidence_keeps_frozen_inputs_separate_from_saved_design(self):
+        from copy import deepcopy
+        from pptflow.agent.trace_flow import first_draft_style_evidence
+        with tempfile.TemporaryDirectory() as directory:
+            metadata=dict(productVersion='1.20.0',decisionDriver='codex-cli-v1',
+                skillBundle=dict(workflow=dict(workflowId='presentation',revision=22)),
+                templatePackages=[dict(id='local-pack',title='原版',revision=3)],
+                firstDraftStyle=dict(revision=2,composition=dict(id='auto',title='自动')))
+            trace=dict(runId='run',designSource='ai-runs/run/codex/authoring/design.json',
+                design=dict(visualStyle='swiss-minimal',templatePack='local-pack',rationale='采用对齐网格比较相同口径的证据。'))
+            before=deepcopy(metadata)
+            value=first_draft_style_evidence(directory,trace,metadata,{'driver':'codex','compositionStyle':'editorial'},{})
+            self.assertEqual(value['productVersion'],'1.20.0')
+            self.assertEqual(value['workflowRef'],'presentation@22')
+            self.assertEqual(value['templates'][0]['revision'],3)
+            self.assertEqual(value['preference']['id'],'auto')
+            self.assertEqual(value['savedDesign']['visualStyle'],'swiss-minimal')
+            self.assertEqual(value['savedDesign']['template']['revision'],3)
+            self.assertEqual(value['savedDesign']['rationale'],trace['design']['rationale'])
+            self.assertEqual(value['savedDesign']['source'],trace['designSource'])
+            self.assertIsNone(value['driver']['actual'])
+            self.assertEqual(value['production'],[])
+            self.assertEqual(metadata,before)
+            # Missing historical values stay unknown; current product/default style are not backfilled.
+            old=first_draft_style_evidence(directory,dict(runId='old'),{}, {},{})
+            self.assertIsNone(old['productVersion']);self.assertIsNone(old['workflowRef'])
+            self.assertIsNone(old['preference']);self.assertIsNone(old['driver']['actual'])
+            self.assertNotIn('rationale',old['savedDesign'])
+            requested=first_draft_style_evidence(directory,dict(runId='old'),{}, {'compositionStyle':'swiss'},{})
+            self.assertEqual(requested['preference'],dict(id='swiss',source='saved request'))
+
+    def test_style_evidence_requires_driver_execution_and_successful_page_receipts(self):
+        from pptflow.agent.trace_flow import first_draft_style_evidence
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);folder=root/'ai-runs/run/codex';folder.mkdir(parents=True)
+            (folder/'driver-input.json').write_text('{"driver":"codex-cli"}',encoding='utf8')
+            trace=dict(runId='run',design=dict(rationale=' ',pages=[dict(slideId='P02',blueprint={'pageMode':'template'})]),actions=[
+                dict(step='codex:tool-1',tool='ppt_write_page',slideId='P01'),
+                dict(step='codex:tool-2',tool='ppt_fill_template_page',slideId='P02')])
+            value=first_draft_style_evidence(root,trace,dict(decisionDriver='codex-cli-v1'),dict(driver='codex'),{})
+            self.assertIsNone(value['driver']['actual']);self.assertEqual(value['production'],[])
+            self.assertNotIn('rationale',value['savedDesign'])
+            (folder/'events.jsonl').write_text('invalid old line\nnull\n{"type":"thread.started"}\n',encoding='utf8')
+            value=first_draft_style_evidence(root,trace,{},dict(driver='codex'),{
+                'codex:tool-1':dict(status='page_ready'),'codex:tool-2':dict(status='tool_error')})
+            self.assertEqual(value['driver']['actual'],'codex')
+            self.assertIn('codex/events.jsonl:thread.started',value['driver']['evidence'])
+            self.assertEqual(value['production'],[dict(slideId='P01',tool='ppt_write_page',stepId='codex:tool-1',mode='svg-native')])
+
+    def test_task_trace_and_graph_expose_the_same_run_style_evidence(self):
+        from pptflow import __version__
+        from pptflow.agent.inspection import task_trace
+        from pptflow.agent.store import TaskStore
+        from pptflow.workbench import start_project
+        from pptflow.runtime import sha256 as file_hash,write_json
+        from pptflow.agent.stage_methods import production_bundle
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)/'project';start_project(root);store=TaskStore(Path(directory)/'state')
+            metadata=dict(productVersion='1.20.0',decisionDriver='codex-cli-v1',skillBundle=production_bundle('presentation@22'),
+                firstDraftStyle=dict(revision=2,composition=dict(id='auto',title='自动')),templatePackages=[])
+            request=json.dumps(dict(goal='合成单页风格证据',driver='codex',mode='create')).encode()
+            run,lease=store.create(root,'style','style','agent',file_hash(root/'project.json'),request,metadata,'合成验证');lease.close()
+            store.update(root,run['id'],status='failed',result=dict(status='failed'))
+            folder=root/'ai-runs'/run['id']/'codex'
+            write_json(folder/'authoring/design.json',dict(visualStyle='editorial',rationale='真实保存的合成说明。',pages=[],palette={},typography={},templatePack=''))
+            trace=task_trace(store,root,run['id'])
+            self.assertEqual(trace['styleEvidence']['productVersion'],__version__)
+            self.assertEqual(store.get(root,run['id'])['requestSha256'],file_hash(root/'agent-runs'/run['id']/'request.json'))
+            self.assertEqual(trace['styleEvidence']['savedDesign']['rationale'],'真实保存的合成说明。')
+            self.assertIsNone(trace['styleEvidence']['driver']['actual'])
+            graph=execution_graph(store,root,run['id'])
+            self.assertEqual(next(n for n in graph['nodes'] if n['type']=='task')['styleEvidence'],trace['styleEvidence'])
+            self.assertEqual(store.request(root,run['id'])[0]['firstDraftStyle'],metadata['firstDraftStyle'])
+            # An authentic historical request can lack the field; reading must not backfill it.
+            legacy,_=store.request(root,run['id']);legacy.pop('productVersion')
+            request_path=root/'agent-runs'/run['id']/'request.json'
+            write_json(request_path,legacy)
+            store.update(root,run['id'],requestSha256=file_hash(request_path))
+            before=request_path.read_bytes()
+            self.assertIsNone(task_trace(store,root,run['id'])['styleEvidence']['productVersion'])
+            self.assertNotIn('productVersion',store.request(root,run['id'])[0])
+            self.assertEqual(request_path.read_bytes(),before)
+
     def test_incomplete_frozen_bundle_remains_readable_without_inventing_skill(self):
         from pptflow.agent.inspection import saved_workflow_summary
         from pptflow.agent.stage_methods import production_bundle

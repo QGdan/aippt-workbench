@@ -2,12 +2,197 @@
 import json,unittest
 from pptx import Presentation
 from pptflow.runtime import APP
-from pptflow.template_library import catalog,snapshot,summary,prototype,public_file
+from pptflow.template_library import catalog,snapshot,summary,prototype,public_file,pack_folder,public_folder
 from pptflow.agent.native_workspace import NativeObject,data_object,template_contract,apply_template
 from pptflow.agent.skills import load_bundle
 
 
+def historical_snapshot(selected):
+    """Recreate metadata frozen before retirement; read it under current code."""
+    import base64
+    from hashlib import sha256
+    from pptflow.runtime import read_json
+    folder=pack_folder(selected);pack=read_json(folder/'pack.json')
+    pack['layouts']=[dict(layout,path=f'workbench/{selected}/'+layout['file'],svg=(folder/layout['file']).read_text(encoding='utf-8')) for layout in pack['layouts']]
+    pack['overviewData']='data:image/png;base64,'+base64.b64encode((public_folder(selected)/'overview.png').read_bytes()).decode()
+    pack['resourceHash']=sha256(json.dumps(pack,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    return [pack]
+
+
 class TemplatePacks(unittest.TestCase):
+    def test_archive_only_resources_keep_old_urls_and_frozen_fixture_paths(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from pptflow import template_library as library
+        from pptflow.runtime import write_json
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);app=root/'app';archived=root/'archive/retired-svg-templates'
+            write_json(app/'web/template-library/catalog.json',dict(templates=[]))
+            for pack_id in library.RETIRED_SVG_PACKS:
+                folder=archived/'app/template-packs'/pack_id;public=archived/'app/web/template-library'/pack_id
+                layout=dict(file='templates/blank.svg',title='历史自由构图',role='blank')
+                write_json(folder/'pack.json',dict(id=pack_id,title=pack_id,revision=1,description='历史包',categories=[],theme=dict(colors={},typography={}),rules=[],layouts=[layout]))
+                (folder/'templates').mkdir();(folder/layout['file']).write_text('<svg xmlns="http://www.w3.org/2000/svg"/>',encoding='utf-8')
+                write_json(public/'preview.json',dict(renderer='fixture',slides=[dict(title='历史页',image=f'/template-library/{pack_id}/01.jpg')]))
+                for name in ('overview.png','01.jpg','template.pptx'):(public/name).write_bytes((pack_id+'/'+name).encode())
+            # An old source copy must not shadow the canonical archived copy.
+            write_json(app/'template-packs/business-review/pack.json',dict(id='business-review',title='stale'))
+            with patch.object(library,'APP',app),patch.object(library,'PACKS',app/'template-packs'),patch.object(library,'PRIVATE_PACKS',root/'private'),patch.object(library,'RETIRED_ROOT',archived):
+                self.assertEqual(library.catalog()['templates'],[])
+                self.assertEqual({p['id'] for p in library.manifests()},library.RETIRED_SVG_PACKS)
+                self.assertEqual(library.snapshot('auto'),[])
+                for pack_id in library.RETIRED_SVG_PACKS:
+                    self.assertEqual(pack_folder(pack_id),archived/'app/template-packs'/pack_id)
+                    for name in ('overview.png','01.jpg','template.pptx'):
+                        file=public_file(f'/template-library/{pack_id}/{name}')
+                        self.assertEqual(file,archived/'app/web/template-library'/pack_id/name)
+                        self.assertEqual(file.read_bytes(),(pack_id+'/'+name).encode())
+                    with self.assertRaisesRegex(ValueError,'退役'):snapshot(pack_id)
+                    frozen=historical_snapshot(pack_id)[0];layout=frozen['layouts'][0]
+                    self.assertEqual(prototype(layout['path'],[frozen]),layout['svg'])
+                with self.assertRaisesRegex(ValueError,'发布'):public_file('/template-library/business-review/pack.json')
+
+    def test_package_keeps_ignored_retired_tree_and_checks_archived_document_links(self):
+        import io,runpy,tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from zipfile import ZipFile
+        package=runpy.run_path(str(APP.parent/'workflow/package-aippt.py'))
+        checker=runpy.run_path(str(APP.parent/'workflow/check-release-package.py'))
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);(root/'.git').mkdir();(root/'workflow').mkdir()
+            keep=['archive/retired-svg-templates/README.md','archive/retired-svg-templates/workflow/build-template-packs.py','archive/retired-svg-templates/app/template-packs/research-defense/pack.json','archive/retired-svg-templates/app/web/template-library/research-defense/template.pptx']
+            exclude=['archive/releases/old-release.zip','archive/retired-svg-templates/old-release.zip']
+            for name in keep+exclude:
+                file=root/name;file.parent.mkdir(parents=True,exist_ok=True);file.write_bytes(b'fixture')
+            with patch('subprocess.check_output',return_value=b'README.md\0'):
+                paths={p.relative_to(root).as_posix() for p in package['source_paths'](root)}
+            self.assertTrue(set(keep)<=paths);self.assertFalse(set(exclude)&paths)
+        data=io.BytesIO()
+        with ZipFile(data,'w') as archive:
+            for name in ('技术交接报告.md','交付说明.md','AIPPT智能体技术实现文档.md','app/docs/workbench.md','app/docs/lightweight-skills.md'):archive.writestr(name,'fixture')
+            archive.writestr('app/pyproject.toml','fixture')
+            archive.writestr('archive/retired-svg-templates/README.md','[产品版本](../../app/pyproject.toml) [历史资源](app/template-packs/)')
+            archive.writestr('archive/retired-svg-templates/app/template-packs/README.md','[产品版本](../../../../app/pyproject.toml)')
+            checker['check_document_links'](archive)
+            archive.writestr('archive/retired-svg-templates/broken/README.md','[缺失](missing.svg)')
+            with self.assertRaises(AssertionError):checker['check_document_links'](archive)
+        data=io.BytesIO()
+        with ZipFile(data,'w') as archive:
+            archive.writestr('archive/releases/old-release.zip',b'fixture')
+            with self.assertRaisesRegex(AssertionError,'Historical release ZIPs'):checker['check_document_links'](archive)
+
+    def test_retired_svg_packs_cannot_enter_new_tasks_but_frozen_sources_remain(self):
+        from unittest.mock import patch
+        from pptflow import template_library as library
+        retired={'business-review','product-proposal','research-defense','editorial-story'}
+        self.assertEqual(library.RETIRED_SVG_PACKS,retired)
+        self.assertFalse(retired.intersection(p['id'] for p in catalog()['templates']))
+        with patch.object(library,'manifests',side_effect=AssertionError('auto must not load template files')):
+            self.assertEqual(snapshot('auto'),[])
+            self.assertEqual(snapshot('auto','科研 经营 汇报 编辑叙事'),[])
+        for pack_id in retired:
+            with self.subTest(pack=pack_id),self.assertRaisesRegex(ValueError,'退役'):
+                snapshot(pack_id)
+            frozen=historical_snapshot(pack_id)[0];layout=frozen['layouts'][0]
+            self.assertEqual(prototype(layout['path'],[frozen]),layout['svg'])
+            self.assertTrue(public_file('/template-library/'+pack_id+'/overview.png').is_file())
+
+    def test_auto_task_with_empty_packages_can_save_design_and_write_free_svg(self):
+        import sys,tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from pptflow.workbench import Workbench,ModelSession,start_project
+        from pptflow.runtime import sha256,read_json
+        from pptflow.agent.codex_tools import PptTools,PageInput
+        from pptflow.agent.upstream_studio import StudioDirection
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);start_project(root)
+            config=dict(agentStateDir=str(root/'state'),python=sys.executable)
+            bench=Workbench(root,config,None,ModelSession(dict(model='not-called',protocol='chat-completions',endpoint='https://fixture.test/v1/chat/completions',apiKeyEnv='')))
+            outline=dict(revision=1,outline=dict(pages=[dict(slideId='P01',title='自由制作',notes='合成测试')]))
+            request=dict(goal='自由 SVG 单页',mode='create',driver='codex',workflowRef='presentation@22',templateId='auto',outlineRevision=1)
+            with patch.object(bench,'_launch',side_effect=lambda job,lease:lease.close()) as launch,patch('pptflow.planning.draft.read_outline',return_value=outline):
+                job=bench.submit('agent',sha256(root/'project.json'),json.dumps(request).encode(),'','','','auto-free-svg')
+                metadata,frozen=bench.store.request(root,job['id'])
+                self.assertEqual(metadata['templatePackages'],[])
+                self.assertEqual(metadata['executionRoute']['id'],'svg-native')
+                self.assertEqual(metadata['executionRoute']['ruleSources'],[])
+                from pptflow.agent.goal import GoalRequest
+                ctx=SimpleNamespace(root=root,folder=root/'codex',request=GoalRequest.model_validate_json(frozen),metadata=metadata)
+                tools=PptTools(ctx);self.assertIsNone(tools.pack);self.assertFalse(tools.native_template)
+                blueprint=dict(readerQuestion='什么是自由制作',takeaway='空包可正常制作',dominantVisual='文字',mustKeepFacts=[],evidencePlacement='正文',assetNeeds=[],adjacentContrast='单页',pageMode='svg-native',layoutRef=None,bindings={},editableRoles=[])
+                design=dict(rationale='按内容自由构图',visualStyle='editorial',palette={'paper':'#FFFFFF','ink':'#172B43'},typography={'heading':'Microsoft YaHei','body':'Microsoft YaHei'},motif='留白',templatePack='',pages=[dict(slideId='P01',visualBlueprint='自由文字',relationship='单一主张',template='',imagePrompt='',blueprint=blueprint)])
+                self.assertEqual(tools.design(StudioDirection.model_validate(design))['status'],'design_saved')
+                _,revision=tools.blueprint('P01')
+                svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><text x="80" y="180" font-family="Microsoft YaHei" font-size="40">自由制作</text></svg>'
+                result=tools.write_page(PageInput(slideId='P01',blueprintRevision=revision,designExplanation='按当前内容自由绘制，无模板包',svg=svg,nativeObjects=[]))
+                self.assertEqual(result['status'],'page_ready')
+                self.assertTrue((tools.folder/'svg_output/001.svg').is_file())
+                self.assertEqual(read_json(tools.folder/'pages/P01/authored.json')['svg'],svg)
+                self.assertEqual(launch.call_count,1)
+                bench.store.update(root,job['id'],status='cancelled')
+                for pack_id in ('business-review','product-proposal','research-defense','editorial-story'):
+                    with self.subTest(pack=pack_id),self.assertRaisesRegex(ValueError,'退役'):
+                        bench.submit('agent',sha256(root/'project.json'),json.dumps(dict(request,templateId=pack_id)).encode(),'','','','retired-'+pack_id)
+                self.assertEqual(launch.call_count,1)
+
+    def test_native_catalog_priority_and_normal_selection_freeze(self):
+        import base64,sys,tempfile
+        from hashlib import sha256
+        from pathlib import Path
+        from unittest.mock import patch
+        from pptflow import template_library as library
+        from pptflow.workbench import Workbench,ModelSession,start_project
+        from pptflow.runtime import sha256 as file_hash
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);private=root/'packs'
+            source=Presentation();slide=source.slides.add_slide(source.slide_layouts[6])
+            shape=slide.shapes.add_textbox(0,0,1000000,500000);shape.text='Sample title'
+            adaptation=dict(schemaVersion=1,canvas=[1280,720],pages=[dict(sourceSlide=1,role='cover',replaceableShapeIds=[])])
+            for id,adapted in [('native-old',False),('native-codex',True)]:
+                folder=private/id;(folder/'public').mkdir(parents=True)
+                pack=json.loads((pack_folder('research-defense')/'pack.json').read_text(encoding='utf-8'))
+                pack.update(id=id,mode='native-pptx',nativePptx='original.pptx',layouts=[])
+                if adapted:pack['adaptation']=adaptation
+                (folder/'pack.json').write_text(json.dumps(pack),encoding='utf-8');source.save(folder/'original.pptx')
+                (folder/'public/template.pptx').write_bytes((folder/'original.pptx').read_bytes())
+                (folder/'public/overview.png').write_bytes(b'preview');(folder/'public/01.jpg').write_bytes(b'page preview')
+                (folder/'public/preview.json').write_text(json.dumps(dict(renderer='fixture',slides=[dict(title='cover',image=f'/template-library/{id}/01.jpg')])),encoding='utf-8')
+            with patch.object(library,'PRIVATE_PACKS',private):
+                entries=library.catalog()['templates'];self.assertEqual(entries[0]['id'],'native-codex');self.assertEqual(entries[-1]['id'],'native-old')
+                self.assertEqual(entries[0]['sourceKind'],'native-adapted');self.assertTrue(entries[0]['productionReady'])
+                self.assertEqual(entries[-1]['supportedDrivers'],[]);self.assertFalse(entries[-1]['productionReady'])
+                self.assertEqual(entries[-1]['previewDrivers'],['studio'])
+                for entry in entries:
+                    if entry['sourceKind'] in ('native-adapted','builtin-svg'):
+                        self.assertEqual(entry['supportedDrivers'],['codex']);self.assertTrue(entry['productionReady'])
+                        self.assertEqual(entry['previewDrivers'],[])
+                    else:
+                        self.assertEqual(entry['supportedDrivers'],[]);self.assertFalse(entry['productionReady'])
+                        self.assertEqual(entry['previewDrivers'],['studio'])
+                self.assertEqual({p['sourceKind'] for p in entries[1:-1]},{'legacy-layout'})
+                self.assertEqual(library.public_file(entries[0]['cover']).read_bytes(),b'page preview')
+                self.assertEqual(library.snapshot('auto'),[])
+                project=root/'project';start_project(project)
+                bench=Workbench(project,dict(agentStateDir=str(root/'state'),python=sys.executable),None,
+                    ModelSession(dict(model='not-called',protocol='chat-completions',endpoint='https://fixture.test/v1/chat/completions',apiKeyEnv='')))
+                outline=dict(revision=1,outline=dict(pages=[dict(slideId='P01',title='One page')]))
+                request=json.dumps(dict(goal='One page freeze',mode='create',driver='codex',templateId='native-codex',outlineRevision=1)).encode()
+                with patch.object(bench,'_launch',side_effect=lambda job,lease:lease.close()) as launch,patch('pptflow.planning.draft.read_outline',return_value=outline):
+                    job=bench.submit('agent',file_hash(project/'project.json'),request,'','','','native-selection')
+                    metadata,frozen_input=bench.store.request(project,job['id']);frozen=metadata['templatePackages'][0]
+                    self.assertEqual(metadata['executionRoute']['id'],'template-fill');self.assertEqual(metadata['outlineSnapshot'],outline)
+                    self.assertEqual(frozen['adaptation'],adaptation)
+                    self.assertEqual(base64.b64decode(frozen['nativePptxData']),(private/'native-codex/original.pptx').read_bytes())
+                    self.assertEqual(frozen['frozenPreviewPages']['1']['sha256'],sha256(b'page preview').hexdigest())
+                    (private/'native-codex/original.pptx').write_bytes(b'changed later')
+                    (private/'native-codex/pack.json').write_text('{}')
+                    self.assertEqual(bench.store.request(project,job['id']),(metadata,frozen_input));self.assertEqual(launch.call_count,1)
+                    bench.store.update(project,job['id'],status='cancelled')
+
     def test_explicit_zero_padded_page_number_survives_export_field_conversion(self):
         from pathlib import Path
         import tempfile,zipfile
@@ -26,7 +211,7 @@ class TemplatePacks(unittest.TestCase):
         from lxml import etree as E
         from pptflow.template_library import manifests
         for manifest in manifests():
-            pack=snapshot(manifest['id'])[0];masters={}
+            pack=historical_snapshot(manifest['id'])[0];masters={}
             for layout in pack['layouts']:
                 root=E.fromstring(layout['svg'].encode());key=root.get('data-pptx-master')
                 layers=[E.tostring(n,method='c14n') for n in root if n.get('data-pptx-layer')=='master']
@@ -40,15 +225,15 @@ class TemplatePacks(unittest.TestCase):
         from pptflow import template_library as library
         with tempfile.TemporaryDirectory() as temporary,patch.object(library,'PRIVATE_PACKS',Path(temporary)):
             root=Path(temporary)/'private-example';(root/'templates').mkdir(parents=True);(root/'public').mkdir()
-            pack=json.loads((library.PACKS/'research-defense/pack.json').read_text(encoding='utf-8'));pack.update(id='private-example',layouts=[dict(file='templates/blank.svg',title='自由构图',role='blank')])
-            (root/'pack.json').write_text(json.dumps(pack),encoding='utf-8');shutil.copyfile(library.PACKS/'research-defense/templates/blank.svg',root/'templates/blank.svg')
-            shutil.copyfile(APP/'web/template-library/research-defense/overview.png',root/'public/overview.png')
+            pack=json.loads((pack_folder('research-defense')/'pack.json').read_text(encoding='utf-8'));pack.update(id='private-example',layouts=[dict(file='templates/blank.svg',title='自由构图',role='blank')])
+            (root/'pack.json').write_text(json.dumps(pack),encoding='utf-8');shutil.copyfile(pack_folder('research-defense')/'templates/blank.svg',root/'templates/blank.svg')
+            shutil.copyfile(public_folder('research-defense')/'overview.png',root/'public/overview.png')
             (root/'public/preview.json').write_text(json.dumps(dict(renderer='Microsoft PowerPoint',slides=[dict(image='/template-library/private-example/overview.png',title='总览')])));(root/'public/template.pptx').write_bytes(b'loader fixture')
             entry=next(p for p in library.catalog()['templates'] if p['id']=='private-example');self.assertTrue(entry['private'])
             frozen=library.snapshot('private-example')[0];before=frozen['layouts'][0]['svg'];(root/'templates/blank.svg').write_text('changed')
             self.assertEqual(library.prototype(frozen['layouts'][0]['path'],[frozen]),before)
             self.assertEqual(library.public_file(entry['overview']),root/'public/overview.png')
-            duplicate=Path(temporary)/'research-defense';duplicate.mkdir();(duplicate/'pack.json').write_bytes((library.PACKS/'research-defense/pack.json').read_bytes())
+            duplicate=Path(temporary)/'research-defense';duplicate.mkdir();(duplicate/'pack.json').write_bytes((pack_folder('research-defense')/'pack.json').read_bytes())
             with self.assertRaisesRegex(ValueError,'重复'):library.manifests()
 
     def test_template_photo_bytes_stay_out_of_model_text_but_in_native_master(self):
@@ -78,11 +263,11 @@ class TemplatePacks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'不提供freeform'):
             native_page(dict(slides=[dict(layoutId='freeform')]),dict(layouts={}),{})
 
-    def test_published_packs_have_matching_native_chart_table_and_fonts(self):
-        packs=[p for p in catalog()['templates'] if p['kind']=='design' and not p.get('private')]
+    def test_archived_packs_have_matching_native_chart_table_and_fonts(self):
+        packs=[p for p in catalog(include_retired=True)['templates'] if p['kind']=='design' and not p.get('private')]
         self.assertEqual({p['id'] for p in packs},{'business-review','product-proposal','research-defense','editorial-story'})
         for entry in packs:
-            pack=snapshot(entry['id'])[0];theme=pack['theme'];deck=Presentation(public_file(entry['download']))
+            pack=historical_snapshot(entry['id'])[0];theme=pack['theme'];deck=Presentation(public_file(entry['download']))
             self.assertEqual(len(deck.slides),entry['pages'])
             for page in entry['slides']:self.assertTrue(public_file(page['image']).is_file())
             self.assertGreaterEqual(len(deck.slide_masters),2)
@@ -112,7 +297,7 @@ class TemplatePacks(unittest.TestCase):
             else:self.assertEqual(font,theme['typography']['body'])
 
     def test_snapshot_supplies_prototype_and_keeps_image_bytes_out_of_text_context(self):
-        pack=snapshot('research-defense')[0];layout=pack['layouts'][0];source=prototype(layout['path'],[pack])
+        pack=historical_snapshot('research-defense')[0];layout=pack['layouts'][0];source=prototype(layout['path'],[pack])
         self.assertIn('SimSun',source);self.assertTrue(template_contract(layout['path'],source)['slots'])
         self.assertNotIn('overviewData',json.dumps(summary(pack)));self.assertNotIn('svg',summary(pack)['layouts'][0])
         self.assertRegex(pack['resourceHash'],r'^[0-9a-f]{64}$')
@@ -131,7 +316,7 @@ class TemplatePacks(unittest.TestCase):
         self.assertEqual(snapshot('presentation_core'),[])
         item=NativeObject(id='data',kind='chart',dataRef='sample',box=dict(x=80,y=160,w=700,h=400))
         data=dict(categories=['A'],series=[dict(name='测试',values=[12])])
-        legacy=data_object(item,data);theme=snapshot('editorial-story')[0]['theme'];themed=data_object(item,data,theme)
+        legacy=data_object(item,data);theme=historical_snapshot('editorial-story')[0]['theme'];themed=data_object(item,data,theme)
         read=lambda node:json.loads(node[0].text)
         self.assertEqual(read(legacy)['style']['colors'][0],item.fill)
         self.assertEqual(read(themed)['style']['colors'][0],theme['colors']['accent'])

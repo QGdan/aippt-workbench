@@ -127,6 +127,7 @@ def task_trace(store, root, run_id):
     if design.is_file():
         value=read_json(design)
         trace['design']={k:value.get(k) for k in ('rationale','visualStyle','palette','typography','pages','templatePack')}
+        trace['designSource']=design.relative_to(root).as_posix()
     if run['action'] != 'agent':
         metadata,_=store.request(root,run_id)
         trace['stageMethods']={key:metadata['stageMethods'][key] for key in ('stageId','goal','workflowRef')} if metadata.get('stageMethods') else None
@@ -303,6 +304,8 @@ def task_trace(store, root, run_id):
                 page['evidence']={'blueprintRevision':revision,'called':bool(calls),'callSucceeded':any(a.get('status')=='completed' for a in calls),
                     'pageReady':bool(saved and revision),'sameVersionCheckPassed':checked if saved and revision else False,
                     'sameVersionBuild':same,'publicationStatus':publication['status'],'buildId':publication.get('buildId') if same else None}
+    from .trace_flow import first_draft_style_evidence
+    trace['styleEvidence']=first_draft_style_evidence(root,trace,metadata,request,results)
     return trace
 
 

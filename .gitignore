@@ -28,6 +28,7 @@ node_modules/
 /archive/*
 !/archive/README.md
 !/archive/HISTORY.md
+!/archive/retired-svg-templates/
 /dist/*
 !/dist/README.md
 

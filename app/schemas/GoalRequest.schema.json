@@ -124,6 +124,12 @@
       "title": "Automatic",
       "type": "boolean"
     },
+    "firstDraftOnly": {
+      "default": false,
+      "description": "Create only: preserve the first successful PowerPoint publication and its actual quality; inspect without further authoring or automatic repairs.",
+      "title": "Firstdraftonly",
+      "type": "boolean"
+    },
     "outlineRevision": {
       "anyOf": [
         {
@@ -139,6 +145,8 @@
     },
     "designStyle": {
       "default": "auto",
+      "deprecated": true,
+      "description": "Historical color preference; current Codex authoring uses the frozen template theme.",
       "enum": [
         "auto",
         "cobalt",
@@ -146,6 +154,17 @@
         "forest"
       ],
       "title": "Designstyle",
+      "type": "string"
+    },
+    "compositionStyle": {
+      "default": "auto",
+      "enum": [
+        "auto",
+        "template",
+        "editorial",
+        "swiss"
+      ],
+      "title": "Compositionstyle",
       "type": "string"
     },
     "templateId": {

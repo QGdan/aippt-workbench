@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 22,
+  "title": "真实素材与首稿空间适配",
+  "guidance": "按真实素材比例、实际内容区和可用工具制作首稿，保留事实、预算与交付证据。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "理解资料，与用户沟通目标并生成、修改逐页大纲。",
+      "skills": [
+        "ppt-content-plan@1"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "按当前路线和模板能力选择页型与视觉表达。",
+      "skills": [
+        "ppt-art-director@9"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "使用已选路线工具制作，保留事实、对象和设计。",
+      "skills": [
+        "ppt-upstream-author@9"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "交付当前文件并分别记录结构、视觉与编辑验证。",
+      "skills": [
+        "ppt-deliver@6"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

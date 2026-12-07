@@ -16,6 +16,20 @@ python -m pptflow agent start --url http://127.0.0.1:8080/p/<项目ID>/ --reques
 
 ## MCP公开入口与内部工具
 
+### 本地专业配色与前端接口
+
+`GET /api/design-library` 在既有 `styles`、`upstream`、`compositionStyles` 外增加 `paletteProfiles` 列表。每项为 `{id,title,roles,guidance}`：`guidance` 是适用说明字符串，`roles` 的所有值均为实际 `#RRGGBB`，前端可直接用作色样。当前方案 ID 为 `slate-blue`、`pine-teal`、`warm-clay`、`night-blue`；前端以接口列表为准。该字段用于展示可用方案，本次未新增请求参数，也不复用历史 `designStyle` 参数。
+
+角色包括 `paper/surface/soft/dark` 分层底色、`ink/muted/line`、单装饰强调色 `accent`、仅供不同数据系列的 `secondary/tertiary`、状态色 `success/warning/danger/info`，以及 `onPaper/onSurface/onSoft/onDark/onAccent` 成对前景。`inverse` 兼容原生表格表头前景，深色方案的强调底用深字，不能统一套白字。
+
+新建 Codex 任务将 `firstDraftStyle` 冻结为修订 4。有模板时 `palettePolicy.mode=template`，保留各包原色与字体，按包记录 `contrastChecks`；缺主题先读原页，不补本地方案，低对比结果也不自动重染原版。无模板时 `palettePolicy.mode=local-profile`，保存完整 `profile`、选择理由、阈值、`contrastChecks` 和色盲冗余编码要求；该实际配色同时进入 `ppt_context(method=visualStyle)`、概览主题及原生图表/表格物化。字体继续使用工具现有默认微软雅黑。
+
+选择顺序为：任务明确色彩方向（深色仅在明确要求深色背景时选用）、主题适用方向（医疗/生态/公共服务取松青，人文/文化取暖陶）、构图偏好（编辑叙事取暖陶）、默认石墨蓝。输入仅取用户目标、大纲标题和简报；请求有 `brief` 时优先取该简报，不扫描资料正文或页面证据。此为可复现的关键词策略，复杂或否定式自然语言仍需制作模型结合用户意图判断。
+
+本地规则原创整合单强调色、语义状态与中性层次、底色/前景角色配对这些设计原则，不复制第三方模板或注册 Skill。普通文本至少 4.5:1；大字（18pt 常规或 14pt 加粗）和有意义图形至少 3:1。数值按不透明 sRGB HEX 计算，检查回执带角色、实测比值、阈值与通过状态。状态必须附文字和符号，数据系列必须用直接标签与线型/标记/纹理冗余编码；数值通过不代表已完成色盲模拟、整页实际视觉或投影验收。历史修订和缺少 `firstDraftStyle` 的任务维持原冻结数据，续接不回填新配色。
+
+零模型定向验证：`$env:PYTHONPATH='app/src;app/tests'; python -B -X utf8 -m unittest test_codex_ppt.PaletteProfiles test_codex_ppt.FirstDraftStyle`。其中 API 测试直接调用生产 GET 处理器，不监听端口、不重启工作台。源码接口需在下次正常启动后加载；本次不声称 8080 已生效。
+
 公开 MCP 目录仅有 `ppt_context` 和 `ppt_invoke_skill`。后者校验冻结 Skill、路线与可用工具后派发下列内部工具；表中工具不是全部直接公开的 MCP 入口。
 
 | 工具 | 复用实现 |

@@ -1,4 +1,4 @@
-"""Check product versions and owned-directory guides; refresh inventories with --sync-readmes."""
+"""Check versions and active app/workflow guides; --sync-readmes excludes archive content."""
 import argparse
 import ast
 import json
@@ -13,8 +13,8 @@ END = '<!-- /directory-inventory -->'
 SKIP = {'node_modules', '__pycache__', '.git', '.pptflow', '.pytest_cache'}
 OPAQUE = {'app/vendor/ppt-master', 'app/vendor/svg2pptx', 'app/agent-skills/upstream/ppt-master'}
 PURPOSE = {
-    'app': '工作台产品源码、内置资源与依赖声明；从根目录 start-aippt.ps1 启动。',
-    'workflow': '可复用维护脚本、业务样例和当前问题台账。真实模型验证通过运行中工作台 API 调用内存连接。',
+    'app': '工作台现行产品源码、资源入口与依赖声明；从根目录 start-aippt.ps1 启动。退役 SVG 资源的镜像归档不参与本目录正文索引维护。',
+    'workflow': '现行维护脚本、业务样例和当前问题台账。退役模板样本脚本随资源归档，不作为当前命令；真实模型验证通过运行中工作台 API 调用内存连接。',
     'app/src/pptflow': 'Python 服务与 CLI：资料导入、规划、Agent 调度、PPT 制作、Office 导图和交付。入口 cli.py / workbench.py。',
     'app/src/pptflow/agent': '任务调度与工具执行；冻结 Skill 修订、追踪服务调用、维护项目事务和恢复状态。',
     'app/web': '工作台前端；页面与 API 状态、生成记录、模板、改稿和桌面编辑协同。',
@@ -24,7 +24,7 @@ PURPOSE = {
     'app/tests': '按功能保留的可复用测试；针对本次改动选择检查，不要求每轮全量回归。',
     'workflow/fixtures': '可移植的合成业务输入；复用输入不等于使用假模型。',
     'workflow/evidence': '保留当前结论和真实问题；完整旧轮次从 Git 历史查询。',
-    'app/docs': '当前功能说明，分别对应 API、驱动、模型、模板和交付实现；历史轮次研究已清理。',
+    'app/docs': '现行功能、API、驱动、配色与交付边界说明；历史成果保持原版本，退役 SVG 归档内部正文另行维护。',
     'app/config': '运行环境与服务配置模板。runtime.local.json 仅本机覆盖，不提交；SVG 路径相对配置文件解析。',
     'app/src/pptflow/adapters': '将 SVG、PPTX 等外部对象转换到原生 PPT 编译链，保留映射与资源。',
     'app/src/pptflow/planning': '资料读取、来源定位、对话大纲与整稿规划，由工作台策划 API 调用。',
@@ -38,7 +38,8 @@ PURPOSE = {
     'app/node/preview': '离线浏览器预览生成；实际交付排版以 PowerPoint 导图为准。',
     'app/node/svg': 'SVG 度量与转换辅助，由 SVG 适配器调用。',
     'app/scripts': 'Office COM 导出、编辑回读及桌面集成；由 Python 工具调用，不连接业务模型。',
-    'app/template-packs': '内置模板包，pack.json 管理独立修订、原型、主题、能力和资源路径。私有包另在 .aippt。',
+    'app/template-packs': '现行模板扩展入口。四套退役 SVG 包移入 archive 的原路径镜像，旧任务由宿主兼容读取；私有包另在 .aippt。',
+    'app/web/template-library': '现行发布入口与上游版式参考。四套退役包的历史资产由宿主从镜像归档读取，旧 URL 维持；归档不生成正文索引。',
 }
 FILES = {
     'app.js': '网页启动、公共状态与 API 调用。', 'desktop.js': '桌面副本打开、同步保存和导入往返。',
@@ -49,6 +50,7 @@ FILES = {
 
 
 def owned_directories(root=ROOT):
+    """Visit active app/workflow only; archive mirrors retain their own documentation."""
     for base in ('app', 'workflow'):
         for current, dirs, _ in os.walk(root / base, followlinks=False):
             path = Path(current)
@@ -123,6 +125,7 @@ def inventory(path):
 
 
 def sync_readmes():
+    """Refresh maintained blocks and the current method table without entering archive."""
     count = 0
     for path in owned_directories():
         file = guide(path)

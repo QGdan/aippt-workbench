@@ -10,6 +10,7 @@ import re
 import sqlite3
 from uuid import uuid4
 
+from .. import __version__
 from ..runtime import APP, read_json, write_json, write_bytes, sha256
 from .mutation import FileLease, ProjectConflict, project_lock, digest, committed_result
 from .models import SavedTask, TaskReply, TaskControl, pending_question
@@ -103,7 +104,7 @@ class TaskStore:
         try:
             write_bytes(folder / "input.bin", data)
             write_bytes(folder/'project.initial.json',(Path(root)/'project.json').read_bytes())
-            write_json(folder / "request.json", {**metadata, "inputSha256": sha256(folder / "input.bin"),
+            write_json(folder / "request.json", {**metadata, "productVersion": __version__, "inputSha256": sha256(folder / "input.bin"),
                        "initialProjectSha256":sha256(folder/'project.initial.json')})
             value = dict(id=run_id, action=action, status="running", stage=title, revision=1,
                          expectedToken=token, requestSha256=sha256(folder/'request.json'),

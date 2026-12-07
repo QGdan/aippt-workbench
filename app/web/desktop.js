@@ -50,17 +50,57 @@ async function loadStageSkills(){
     }));el('skills-status').textContent='阶段按任务需要调用，可跳过或返回；这里展示当前方法，不要求逐项执行。';
   }catch(error){el('skills-status').textContent=error.message;}
 }
-async function loadDesignLibrary(){
-  const target=el('design-library');if(target.childElementCount)return;
-  try{const response=await json(prefix+'/api/design-library');if(response.upstream){
-    const library=response.upstream,row=node('article',undefined,'design-style-row'),templates=node('button','打开模板库','secondary');templates.type='button';templates.addEventListener('click',()=>openSettings('templates'));
-    row.append(node('h3','视觉风格'),node('p','自动设计可结合 '+library.visualStyles.length+' 种视觉风格，按内容选择图形与配图。下方三套为参考样页，整套版式总览与下载在模板库查看。'),templates);target.append(row);
-  }for(const style of response.styles){
-    const row=node('article',undefined,'design-style-row'),image=node('img');image.src=prefix+'/design-library/'+style.id+'.png';image.alt=style.title+'的真实 PowerPoint 样页';image.loading='lazy';
-    const download=node('a','下载可编辑样页','text-link');download.href=prefix+'/design-library/'+style.id+'.pptx';
-    const preview=node('a');preview.href=image.src;preview.target='_blank';preview.rel='noopener';preview.title='查看样页大图';preview.append(image);
-    row.append(preview,node('h3',style.title),node('p',style.description),node('small',style.layouts+' 种原生预设与自由编排 · 封面、论证、对比、流程、数据与收束'),download);target.append(row);
-  }}catch(error){target.textContent=error.message;}
+function drawCompositionPreference(){
+  const value=currentComposition(),selected=document.querySelector('[name="composition-style"][value="'+value+'"]');
+  if(value==='auto')localStorage.removeItem('ppt-composition:'+prefix);
+  for(const input of document.querySelectorAll('[name="composition-style"]'))input.checked=input.value===value;
+  el('outline-composition').textContent='构图偏好 · '+(selected?.dataset.title||{auto:'按内容自由构图',template:'模板原色',editorial:'编辑叙事',swiss:'瑞士网格'}[value]);
 }
+let designLibraryLoading=false;
+async function loadDesignLibrary(){
+  const target=el('design-library');if(target.childElementCount||designLibraryLoading)return;
+  designLibraryLoading=true;
+  try{
+    const response=await json(prefix+'/api/design-library');
+    if(!response.compositionStyles)throw new Error('当前服务尚未载入构图偏好，请在服务更新后重新打开此面板。');
+    const field=node('fieldset',undefined,'composition-picker'),choices=node('div',undefined,'composition-options');
+    field.append(node('legend','下一次新建任务的构图'));
+    for(const style of response.compositionStyles){
+      const label=node('label',undefined,'composition-option'),input=node('input'),sketch=node('span',undefined,'composition-sketch');
+      const title=style.id==='auto'?'自动 · 按内容自由构图':style.title;
+      input.type='radio';input.name='composition-style';input.value=style.id;input.dataset.title=title;
+      sketch.dataset.composition=style.id;sketch.setAttribute('aria-hidden','true');
+      for(let i=0;i<5;i++)sketch.append(node('i'));
+      label.append(input,node('strong',title),sketch,node('span',style.id==='auto'?'按内容、素材与信息关系选择构图，并匹配合适配色。':style.description,'composition-description'));
+      input.addEventListener('change',()=>{if(!input.checked)return;if(input.value==='auto')localStorage.removeItem('ppt-composition:'+prefix);else localStorage.setItem('ppt-composition:'+prefix,input.value);drawCompositionPreference();});
+      choices.append(label);
+    }
+    field.append(choices,node('p','手选仅作为自由构图偏好；原版页按原有网格和角色适配。','muted'));
+    const principles=node('section',undefined,'composition-principles'),list=node('ul');
+    principles.append(node('h3','自动如何判断'));
+    for(const rule of response.compositionStyles.find(style=>style.id==='auto')?.rules||[])list.append(node('li',rule));
+    principles.append(list);
+    const palettes=node('section',undefined,'palette-library'),grid=node('div',undefined,'palette-grid');
+    palettes.append(node('h3','按内容选择配色'),node('p','以下色板说明各颜色的用途，供自动配色参考。手选原生模板时沿用其原版配色。','muted'),grid);
+    const roleNames={paper:'页面底色',surface:'内容底色',ink:'正文与标题',muted:'次级说明',accent:'局部强调',secondary:'辅助强调',tertiary:'补充强调',line:'分隔线',soft:'浅色衬底',dark:'深色背景',inverse:'反白文字',success:'成功状态',warning:'提醒状态',danger:'风险状态',info:'信息状态',onPaper:'页面底色上的文字',onSurface:'内容底色上的文字',onSoft:'浅色衬底上的文字',onDark:'深色背景上的文字',onAccent:'强调底色上的文字'};
+    for(const profile of response.paletteProfiles||[]){
+      const card=node('article',undefined,'palette-profile'),roles=node('dl',undefined,'palette-roles');card.dataset.paletteId=profile.id;
+      card.append(node('h4',profile.title),node('p',Array.isArray(profile.guidance)?profile.guidance.join('；'):profile.guidance,'palette-guidance'));
+      for(const [role,color]of Object.entries(profile.roles||{})){
+        if(typeof color!=='string'||!/^#?[0-9a-f]{6}$/i.test(color))continue;
+        const hex=(color.startsWith('#')?color:'#'+color).toUpperCase(),item=node('div',undefined,'palette-role'),swatch=node('span',undefined,'palette-swatch');
+        swatch.style.backgroundColor=hex;swatch.setAttribute('aria-hidden','true');
+        const name=node('dt',roleNames[role]||role);name.append(node('span',role,'palette-role-token'));
+        item.append(swatch,name,node('dd',hex));roles.append(item);
+      }
+      card.append(roles);grid.append(card);
+    }
+    if(!grid.childElementCount)grid.append(node('p','当前服务暂无色板；新任务仍按内容自动配色。','muted'));
+    target.replaceChildren(field,principles,palettes);drawCompositionPreference();
+  }catch(error){const message=node('p',error.message,'muted'),retry=node('button','重新读取');retry.type='button';retry.addEventListener('click',()=>{target.replaceChildren();loadDesignLibrary();});target.replaceChildren(message,retry);}
+  finally{designLibraryLoading=false;}
+}
+el('outline-composition').addEventListener('click',()=>openSettings('design'));
+drawCompositionPreference();
 el('polish-deck').addEventListener('click',async()=>{if(busy)return;if(!state.model.ready){openSettings('main');return;}activateView('tasks');await submit('agent',JSON.stringify({goal:'对当前PPT整稿进行实际看图诊断、针对性精修、返修复查。保留标题、事实、数据、讲稿和页序；先通过 ppt_view 查看已有 Office 页图，确无可用页图时才用 ppt_publish 导出，再按实际情况修改并使用 ppt_check 检查。',mode:'improve',automatic:true,workflowRef:state.workflowRef}));});
 el('polish-page').addEventListener('click',async()=>{if(busy||!selectedPage)return;if(!state.model.ready){openSettings('main');return;}const id=selectedPage,index=state.deck.slides.findIndex(p=>p.slideId===id);activateView('tasks');await submit('agent',JSON.stringify({goal:'只对当前第'+(index+1)+'页进行实际看图精修，突出本页主张和关键数据，整理重复页脚与阅读层级。保留标题、原始事实、数量、来源、限定和讲稿。其他页面保持不变；先用 ppt_view 查看已有页图，确无可用页图时才用 ppt_publish 导出，再按实际情况修改并使用 ppt_check 检查。',mode:'improve',automatic:true,workflowRef:state.workflowRef,reviewSlides:[id]}));});

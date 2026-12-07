@@ -213,6 +213,93 @@ class CurrentPageContract(unittest.TestCase):
             (self.root/'project.json').write_text('{"changed":true}',encoding='utf8')
             self.assertFalse(publication_current(self.root,self.folder,self.tool.ctx.metadata)['current'])
 
+    def office_receipts(self,revision=21):
+        from PIL import Image
+        from pptflow.runtime import APP,read_json,sha256
+        self.spec=read_json(APP/'examples/minimal-project/project.json')
+        self.spec['deck']['slides']=self.spec['deck']['slides'][:1]
+        self.spec['assetManifest']['assets']=[]
+        self.spec['deck']['slides'][0]['elements']=[e for e in self.spec['deck']['slides'][0]['elements'] if e['type']!='image']
+        write_json(self.root/'project.json',self.spec)
+        self.pages=self.pages[:1];self.tool.pages=self.pages
+        self.tool.ctx.metadata={'skillBundle':{'workflow':{'revision':revision}},'outlineSnapshot':{'outline':{'pages':self.pages}},'config':{}}
+        build=self.root/'builds'/'unit-build';build.mkdir(parents=True)
+        # Synthetic artifacts exercise the real Office evidence validator without COM or models.
+        (build/'deck.pptx').write_bytes(b'fixture-pptx')
+        (build/'project.json').write_bytes((self.root/'project.json').read_bytes())
+        reports=[]
+        for name,color in [('saved','white'),('later','blue')]:
+            report=build/'render'/name/'office-result.json';report.parent.mkdir(parents=True)
+            (report.parent/'deck.pdf').write_bytes(b'%PDF-1.7 fixture '+name.encode())
+            Image.new('RGB',(1600,900),color).save(report.parent/'slide-001.png')
+            write_json(report,dict(status='completed',sourceSha256=sha256(build/'deck.pptx'),sourceUnchanged=True,slideCount=1,textBounds=[],
+                artifacts=[dict(file=file,sha256=sha256(report.parent/file)) for file in ('deck.pdf','slide-001.png')]))
+            reports.append(report)
+        write_json(build/'build.json',dict(inputSha256=sha256(build/'project.json'),outputSha256=sha256(build/'deck.pptx'),files={'render':str(reports[1].relative_to(build))}))
+        write_json(self.root/'manifest.json',{'builds':[build.name]})
+        receipt=dict(status='exported',buildId=build.name,officeReport=str(reports[0].relative_to(build)),projectToken=sha256(self.root/'project.json'),
+            quality=dict(status='passed',buildId=build.name,projectToken=sha256(self.root/'project.json')),
+            pageInputs=page_inputs(self.author,self.pages,self.spec,include_notes=revision==21))
+        if revision==21:
+            receipt['deliveryProof']=dict(projectToken=receipt['projectToken'],buildSha256=sha256(build/'deck.pptx'),officeReportSha256=sha256(reports[0]),qualitySha256=stable_hash(receipt['quality']),patchSha256=None)
+        write_json(self.folder/'published.json',receipt)
+        return build,*reports,receipt
+
+    def test_v21_current_and_reuse_stay_bound_after_same_build_rerender(self):
+        from pptflow.runtime import read_json
+        build,saved,later,receipt=self.office_receipts()
+        before=(self.folder/'published.json').read_bytes()
+        later_pdf=(later.parent/'deck.pdf').read_bytes()
+        with patch('pptflow.compiler.build_project',side_effect=AssertionError('must reuse publication')),patch('pptflow.agent.office.render_office',side_effect=AssertionError('must not render')):
+            for invalidate_latest in (False,True):
+                with self.subTest(invalidate_latest=invalidate_latest):
+                    if invalidate_latest:(later.parent/'deck.pdf').write_bytes(b'tampered latest export')
+                    self.assertTrue(publication_current(self.root,self.folder,self.tool.ctx.metadata)['current'])
+                    self.assertEqual(self.tool.publish(None),receipt)
+        self.assertEqual((self.folder/'published.json').read_bytes(),before)
+        (later.parent/'deck.pdf').write_bytes(later_pdf)
+        for invalid in ('missing','escape','hash','artifact','quality','proof'):
+            with self.subTest(invalid=invalid):
+                changed=read_json(self.folder/'published.json')
+                pdf=saved.parent/'deck.pdf';original=pdf.read_bytes()
+                if invalid=='missing':changed.pop('officeReport')
+                elif invalid=='escape':changed['officeReport']='../../project.json'
+                elif invalid=='hash':changed['officeReport']=str(later.relative_to(build))
+                elif invalid=='artifact':pdf.write_bytes(b'tampered original export')
+                elif invalid=='quality':changed['quality']['status']='needs_attention'
+                else:changed.pop('deliveryProof')
+                write_json(self.folder/'published.json',changed);unchanged=(self.folder/'published.json').read_bytes()
+                self.assertEqual(publication_current(self.root,self.folder,self.tool.ctx.metadata)['status'],'unverified')
+                with self.assertRaisesRegex(ValueError,'交付证据不匹配'):self.tool.publish(None)
+                self.assertEqual((self.folder/'published.json').read_bytes(),unchanged)
+                pdf.write_bytes(original);write_json(self.folder/'published.json',receipt)
+
+    def test_v21_publish_proof_uses_exported_report_instead_of_latest(self):
+        from dataclasses import make_dataclass
+        from pptflow.runtime import read_json,sha256
+        build,saved,later,receipt=self.office_receipts()
+        Context=make_dataclass('Context',['root','folder','name','spec','request','metadata','job'])
+        self.tool.ctx=Context(self.root,self.folder,'codex',self.spec,SimpleNamespace(mode='improve'),self.tool.ctx.metadata,{'id':'run'})
+        with patch('pptflow.compiler.build_project',return_value={'buildId':build.name}),patch('pptflow.preview.preview_project'),patch('pptflow.agent.office.render_office',return_value={k:v for k,v in receipt.items() if k not in ('deliveryProof','pageInputs')}):
+            result=self.tool.publish(None)
+        self.assertEqual(result['deliveryProof']['officeReportSha256'],sha256(saved))
+        self.assertNotEqual(result['deliveryProof']['officeReportSha256'],sha256(later))
+        self.assertTrue(publication_current(self.root,self.folder,self.tool.ctx.metadata)['current'])
+        delivery=read_json(self.root/'last-successful-delivery.json')
+        self.assertEqual(delivery['officeReport'],receipt['officeReport'])
+        self.assertEqual(delivery['officeReportSha256'],sha256(saved))
+
+    def test_frozen_v18_to_v20_reuse_keeps_latest_report_behavior(self):
+        from pptflow.audit import inspect_office
+        build,saved,later,receipt=self.office_receipts(18)
+        for revision in (18,19,20):
+            with self.subTest(revision=revision):
+                self.tool.ctx.metadata['skillBundle']['workflow']['revision']=revision
+                with patch('pptflow.audit.inspect_office',wraps=inspect_office) as inspect:
+                    self.assertEqual(self.tool.publish(None),receipt)
+                inspect.assert_called_once_with(build)
+                self.assertTrue(publication_current(self.root,self.folder,self.tool.ctx.metadata)['current'])
+
     def test_patch_and_rewritten_page_cannot_import(self):
         before=page_inputs(self.author,self.pages,self.spec)
         write_json(self.folder/'published.json',dict(buildId='old',pageInputs=before,projectToken='old'))

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "scope": "Template demonstration only; never a business source for new tasks",
+  "assets": [
+    {
+      "assetId": "nasa-pia24428",
+      "file": "sample-perseverance.jpg",
+      "sha256": "3dc2ab31fc1b64ecf29a008016f59d35b04e4eea899b792421da76137ac27f40",
+      "width": 2048,
+      "height": 1536,
+      "title": "High-Resolution Still Image of Perseverance's Landing",
+      "sourcePage": "https://www.jpl.nasa.gov/images/pia24428-high-resolution-still-image-of-perseverances-landing/",
+      "officialCaption": "https://science.nasa.gov/photojournal/high-resolution-still-image-of-perseverances-landing/",
+      "download": "https://images-assets.nasa.gov/image/PIA24428/PIA24428~orig.jpg",
+      "credit": "Courtesy NASA/JPL-Caltech",
+      "usagePolicy": "https://www.jpl.nasa.gov/jpl-image-use-policy/",
+      "rightsVerifiedOn": "2026-12-05",
+      "permissionBasis": "JPL policy permits public use of JPL-released images unless otherwise noted. This image page credits NASA/JPL-Caltech and states no third-party restriction. Credit is retained; no endorsement, logo use or recognizable person is implied.",
+      "eventDate": "2021-02-18",
+      "sourceDescription": "Frame from the descent-stage camera capturing Perseverance immediately before touchdown on Mars.",
+      "operations": "Original JPEG bytes; no recoloring or crop. Native image uses xMidYMid slice in a matching 4:3 frame.",
+      "sampleOnly": true,
+      "replaceWithTaskAsset": true,
+      "slotId": "main-photo"
+    }
+  ]
+}

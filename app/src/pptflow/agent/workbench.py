@@ -19,6 +19,7 @@ from ..runtime import read_json, write_json, sha256
 from ..workbench_ai import generate_plan_candidate, suggest_patch
 from .mutation import ProjectConflict, EnvironmentBusy, FileLease, project_lock, operation, committed_result
 from .store import TaskStore, TaskStopped
+from .codex_context import SVG_TEMPLATE_CONTEXT_VERSION,freeze_first_draft_style
 
 STAGES = {"upload":"解析资料", "plan":"生成大纲", "patch":"保存修改", "build":"编译 PPTX",
           "render":"PowerPoint 导图", "ai-plan":"AI 正在规划整稿", "ai-revise":"AI 正在分析框选区域",
@@ -64,8 +65,9 @@ class PersistentTasks:
                 raise ValueError(FROZEN_DRIVER_MESSAGE)
             request = GoalRequest.model_validate(raw_request)
             if not request.workflowRef:
-                from .routes import DEFAULT_WORKFLOW
-                request=request.model_copy(update={'workflowRef':DEFAULT_WORKFLOW});raw_request['workflowRef']=DEFAULT_WORKFLOW
+                from .routes import default_workflow
+                workflow=default_workflow(self.config)
+                request=request.model_copy(update={'workflowRef':workflow});raw_request['workflowRef']=workflow
             raw_request['driver'] = 'codex'
             data = json.dumps(raw_request, ensure_ascii=False).encode()
             if not request.goal.strip():
@@ -139,14 +141,14 @@ class PersistentTasks:
             if action == 'agent' and request.workflowRef:
                 from .skills import load_bundle
                 metadata.update(decisionDriver='json-skills-v1', skillBundle=load_bundle(request.workflowRef).model_dump(mode='json'))
-                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13','presentation@14','presentation@15','presentation@16','presentation@17','presentation@18','presentation@20','presentation@21'):
+                if request.workflowRef in ('presentation@7','presentation@8','presentation@9','presentation@10','presentation@11','presentation@12','presentation@13','presentation@14','presentation@15','presentation@16','presentation@17','presentation@18','presentation@20','presentation@21','presentation@22','presentation@23'):
                     from .stage_methods import production_bundle
                     metadata['skillBundle']=production_bundle(request.workflowRef)
                 if metadata['skillBundle']['workflow'].get('templateThemes') and request.mode=='create':
                     from ..template_library import snapshot
                     outline=metadata.get('outlineSnapshot',{}).get('outline',{})
                     metadata['templatePackages']=snapshot(request.templateId,request.goal+' '+json.dumps(outline.get('brief',{}),ensure_ascii=False)+' '+outline.get('title',''))
-                    if request.workflowRef=='presentation@21':
+                    if request.workflowRef in ('presentation@21','presentation@22','presentation@23'):
                         import base64
                         from ..template_library import public_folder
                         for pack in metadata['templatePackages']:
@@ -158,17 +160,21 @@ class PersistentTasks:
                                 data=file.read_bytes();frozen[str(number)]=dict(data=base64.b64encode(data).decode(),sha256=hash_bytes(data).hexdigest())
                             pack['frozenPreviewPages']=frozen
                     if request.driver!='codex' and any(p.get('adaptation') for p in metadata['templatePackages']):raise ValueError('此原版内容适配包使用Codex驱动，请在设置切换后制作')
-            if action=='agent' and (request.workflowRef in ('presentation@16','presentation@17','presentation@18','presentation@20','presentation@21') or request.route!='auto'):
+            if action=='agent' and (request.workflowRef in ('presentation@16','presentation@17','presentation@18','presentation@20','presentation@21','presentation@22','presentation@23') or request.route!='auto'):
                 from .routes import resolve_route
                 metadata['executionRoute']=resolve_route(request,metadata.get('templatePackages',[]))
-                metadata['automaticModelRepairs']=request.workflowRef in ('presentation@17','presentation@18','presentation@20','presentation@21')
+                metadata['automaticModelRepairs']=request.workflowRef in ('presentation@17','presentation@18','presentation@20','presentation@21','presentation@22','presentation@23') and not (request.mode=='create' and request.firstDraftOnly)
                 metadata['executionRoute']['automaticModelRepairs']=metadata['automaticModelRepairs']
             if action=='ai-apply':
                 proposal=self.proposal
                 if not proposal or proposal['token']!=token or json.loads(data).get('id')!=proposal['id']:
                     raise ProjectConflict('修改建议基于旧版本，请重新框选')
                 metadata['proposal']=proposal
-            if action=='agent' and request.driver=='codex':metadata.update(decisionDriver='codex-cli-v1',contextContractVersion=2)
+            if action=='agent' and request.driver=='codex':metadata.update(decisionDriver='codex-cli-v1',contextContractVersion=3,svgTemplateContextVersion=SVG_TEMPLATE_CONTEXT_VERSION)
+            if action=='agent' and request.driver=='codex' and request.mode=='create':
+                outline=metadata.get('outlineSnapshot',{}).get('outline',{})
+                metadata['firstDraftStyle']=freeze_first_draft_style(metadata.get('templatePackages',[]),request.compositionStyle,
+                    content=dict(goal=request.goal,brief=request.brief.model_dump(mode='json') if request.brief else outline.get('brief',{}),title=outline.get('title','')))
             job,lease=self.store.create(self.root,request_id,fingerprint,action,token,data,metadata,STAGES[action])
             self._launch(job,lease)
             return job
@@ -222,7 +228,7 @@ class PersistentTasks:
             if saved_draft:
                 from .usage import usage_summary
                 from .codex_tools import page_inputs,dependency_hash,stable_hash,effective_page_hash
-                if parent_goal.mode!='create' or parent_goal.driver!='codex' or parent_meta.get('skillBundle',{}).get('workflow',{}).get('revision') not in (18,20,21):raise ProjectConflict('仅支持从失败且可核验的 Codex 制作稿续作')
+                if parent_goal.mode!='create' or parent_goal.driver!='codex' or parent_meta.get('skillBundle',{}).get('workflow',{}).get('revision') not in (18,20,21,22,23):raise ProjectConflict('仅支持从失败且可核验的 Codex 制作稿续作')
                 if parent.get('expectedToken')!=request.projectToken:raise ProjectConflict('父任务停止后项目已变化，不能直接续作')
                 with FileLease(self.store.folder(self.root,parent_id)/'worker.lock'):
                     if usage_summary(self.store,parent_id)['unknownRequests']:raise ProjectConflict('父任务存在结果未知的请求，不能自动续作')
@@ -253,12 +259,13 @@ class PersistentTasks:
                     baseline=dict(rows={p['slideId']:stable_hash(p) for p in current['pages'] if p['slideId'] not in request.repairSlides},targets={p['slideId']:effective_page_hash(p,include_background=True) for p in current['pages'] if p['slideId'] in request.repairSlides},templateSource=current['templateSource'],design=stable_hash({k:v for k,v in design.items() if k!='pages'}))
             conversation = followup_context(self.store,self.root,parent,parent_meta,parent_goal.goal)
             self.store.get(self.root,conversation.rootRunId)
-            child = GoalRequest(goal=request.instruction,mode=request.mode,workflowRef='presentation@21' if saved_draft else parent_goal.workflowRef,
+            child = GoalRequest(goal=request.instruction,mode=request.mode,workflowRef=(parent_goal.workflowRef if parent_goal.workflowRef in ('presentation@22','presentation@23') else 'presentation@21') if saved_draft else parent_goal.workflowRef,
                 output=request.output,visualReview=request.visualReview,driver=parent_goal.driver)
             catalog,_ = self.catalog(load_project(self.root))
             metadata = self.task_metadata('','','',catalog)
             metadata.update(conversationVersion=1,toolsetVersion=6,decisionContextVersion=3,taskGoal=child.goal,parentRunId=parent_id,
                             followupContext=conversation.model_dump(mode='json'))
+            if 'firstDraftStyle' in parent_meta:metadata['firstDraftStyle']=deepcopy(parent_meta['firstDraftStyle'])
             prior_memory=self.store.step(self.root,parent_id,'memory')
             if prior_memory:metadata['priorProjectMemory']=prior_memory
             if continuation:
@@ -276,16 +283,16 @@ class PersistentTasks:
                     from .skills import SkillBundle
                     from .stage_methods import production_bundle
                     inherited={stage['stageId'] for stage in metadata['skillBundle']['workflow']['stages']}
-                    bundle=production_bundle('presentation@21')
+                    bundle=production_bundle(child.workflowRef)
                     bundle['workflow']['stages']=[stage for stage in bundle['workflow']['stages'] if stage['stageId'] in inherited]
                     refs={ref for stage in bundle['workflow']['stages'] for ref in stage['skills']}
                     bundle['skills']=[skill for skill in bundle['skills'] if f"{skill['skillId']}@{skill['revision']}" in refs]
                     metadata['skillBundle']=SkillBundle.model_validate(bundle).model_dump(mode='json')
-            if child.driver=='codex':metadata.update(decisionDriver='codex-cli-v1',contextContractVersion=2)
+            if child.driver=='codex':metadata.update(decisionDriver='codex-cli-v1',contextContractVersion=3,svgTemplateContextVersion=SVG_TEMPLATE_CONTEXT_VERSION)
             if parent_meta.get('executionRoute') and not saved_draft:
                 from .routes import resolve_route
                 metadata['executionRoute']=resolve_route(child)
-                metadata['automaticModelRepairs']=child.workflowRef in ('presentation@17','presentation@18','presentation@20','presentation@21')
+                metadata['automaticModelRepairs']=child.workflowRef in ('presentation@17','presentation@18','presentation@20','presentation@21','presentation@22','presentation@23')
                 metadata['executionRoute']['automaticModelRepairs']=metadata['automaticModelRepairs']
             if saved_draft:
                 for key in ('outlineSnapshot','templatePackages','executionRoute'):

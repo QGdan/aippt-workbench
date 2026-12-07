@@ -111,15 +111,64 @@ class SchemaAndSkill(unittest.TestCase):
                     self.assertEqual(calls,['new','same-thread'])
                     self.assertEqual(result['status'],'goal_completed')
 
-    def test_v21_final_prompts_keep_page_contract_after_route_selection(self):
+    def test_first_draft_keeps_overflow_quality_and_never_launches_paid_repair(self):
+        import json,tempfile
+        from pathlib import Path
+        from contextlib import ExitStack
+        from pptflow.runtime import sha256,read_json,write_json
+        from pptflow.agent.goal import GoalRequest
+        from pptflow.agent.codex_driver import run_codex
+        # Exact failure: first Office publication needs_attention with title overflow.
+        for flag,already_published in ((True,False),(True,True),(False,False),(None,False)):
+            with self.subTest(flag=flag,already_published=already_published),tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
+                root=Path(directory);(root/'project.json').write_text('{}',encoding='utf8')
+                build=root/'build';build.mkdir();(build/'project.json').write_text('{}',encoding='utf8')
+                folder=root/'ai-runs/run/codex';folder.mkdir(parents=True)
+                metadata={'model':{'model':'fixture','protocol':'chat-completions'},'config':{'python':'python'},
+                    'executionRoute':{'id':'svg-native'},'outlineSnapshot':{'outline':{'pages':[]}},
+                    'skillBundle':{'workflow':{'revision':22},'skills':[]}}
+                request=GoalRequest(goal='保留首稿，不精修',mode='create',**({} if flag is None else {'firstDraftOnly':flag}))
+                project=SimpleNamespace(brief=SimpleNamespace(model_dump=lambda **kw:{}),model_dump=lambda **kw:{})
+                bench=SimpleNamespace(root=root,store=Mock());server=Mock();server.server_port=12345
+                receipt=dict(status='exported',buildId='first',officeReport='render/first/office-result.json',
+                    projectToken=sha256(root/'project.json'),pageInputs={'hash':'unchanged'})
+                if already_published:write_json(folder/'published.json',receipt)
+                for name,value in [('load_project',project),('Broker',Mock()),('ThreadingHTTPServer',server),('Thread',Mock()),('current_run',Mock())]:
+                    stack.enter_context(patch('pptflow.agent.codex_driver.'+name,return_value=value) if name!='current_run' else patch('pptflow.agent.codex_driver.current_run'))
+                stack.enter_context(patch('pptflow.compiler.find_build',return_value=build))
+                stack.enter_context(patch('pptflow.agent.codex_tools.publication_current',return_value={'current':True}))
+                stack.enter_context(patch('pptflow.agent.codex_tools.page_inputs',return_value={'hash':'unchanged'}))
+                first_quality={'status':'needs_attention','issues':[{'severity':'error','code':'office_text_overflow','slideId':'P01','elementId':'title'}]}
+                quality=stack.enter_context(patch('pptflow.checks.check_presentation',side_effect=[first_quality,{'status':'passed','issues':[]}]))
+                prompts=[];calls=[]
+                stack.enter_context(patch('pptflow.agent.codex_driver.launch_arguments',side_effect=lambda workspace,prompt,session_id=None:prompts.append(prompt) or [session_id or 'new']))
+                def launch(args,stdout,**kw):
+                    calls.append(args[0]);stdout.write(b'{"type":"thread.started","thread_id":"same-thread"}\n');stdout.flush()
+                    write_json(folder/'published.json',dict(receipt,buildId='first' if len(calls)==1 else 'repaired'))
+                    return SimpleNamespace(returncode=0,poll=lambda:0)
+                stack.enter_context(patch('pptflow.agent.codex_driver.subprocess.Popen',side_effect=launch))
+                result=run_codex(bench,{'id':'run'},request,metadata,None)
+                if flag:
+                    self.assertEqual(calls,[] if already_published else ['new'])
+                    self.assertEqual(result['quality'],first_quality)
+                    self.assertEqual(result['status'],'codex_needs_repair')
+                    self.assertEqual(result['buildId'],'first');self.assertEqual(quality.call_count,1)
+                    self.assertEqual(read_json(folder/'published.json'),receipt)
+                    if prompts:self.assertIn('FIRST_DRAFT_ONLY is the explicit task scope',prompts[0])
+                else:
+                    self.assertEqual(calls,['new','same-thread'])
+                    self.assertEqual(result['status'],'goal_completed')
+                    self.assertEqual(result['buildId'],'repaired')
+
+    def test_v21_to_v23_final_prompts_keep_page_contract_after_route_selection(self):
         import tempfile
         from pathlib import Path
         from contextlib import ExitStack
         from pptflow.agent.codex_driver import run_codex
-        for mode,saved in [('create',False),('create',True),('improve',False)]:
-            with self.subTest(mode=mode,saved=saved),tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
+        for revision,mode,saved in [(r,m,s) for r in (21,22,23) for m,s in [('create',False),('create',True),('improve',False)]]:
+            with self.subTest(revision=revision,mode=mode,saved=saved),tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
                 root=Path(directory);(root/'project.json').write_text('{}',encoding='utf8');prompts=[]
-                metadata={'model':{'model':'fixture','protocol':'chat-completions'},'config':{'python':'python'},'executionRoute':{'id':'template-fill'},'skillBundle':{'workflow':{'revision':21},'skills':[]}}
+                metadata={'contextContractVersion':3 if revision in (22,23) else 2,'model':{'model':'fixture','protocol':'chat-completions'},'config':{'python':'python'},'executionRoute':{'id':'template-fill'},'skillBundle':{'workflow':{'revision':revision},'skills':[]}}
                 if saved:metadata['savedDraft']={'repairSlides':['P01']}
                 project=SimpleNamespace(brief=SimpleNamespace(model_dump=lambda **kw:{}),model_dump=lambda **kw:{})
                 bench=SimpleNamespace(root=root,store=Mock());server=Mock();server.server_port=12345
@@ -137,6 +186,7 @@ class SchemaAndSkill(unittest.TestCase):
                     self.assertIn('blueprintRevision',prompts[0]);self.assertIn('svg-native',prompts[0]);self.assertIn('no required quota',prompts[0])
                 if saved:self.assertIn('ONLY these pages',prompts[0])
                 if mode=='improve':self.assertIn('native-edit patch only requested objects',prompts[0])
+                self.assertEqual('For the first draft read' in prompts[0],revision in (22,23) and mode=='create' and not saved)
 
     def test_v21_skill_attention_not_stage_pass(self):
         import json

@@ -1,6 +1,10 @@
 # AIPPT 工作台技术流程与运行边界
 
-当前版本：1.21.0（开发候选）。产品版本以 [app/pyproject.toml](app/pyproject.toml) 为准；默认工作流为 `presentation@21`。工作流及 Skill 修订独立于产品版本。本文描述当前实现和证据边界，不代表所有路线与真实模型业务均已验收。两条未完成路线见[原生模板填充](路线一_原生模板填充技术实现文档.md)和[整页图像与可编辑化](路线二_整页图像生成与可编辑化技术实现文档.md)。
+当前版本：1.21.8（补丁开发候选，未打包）。产品版本以 [app/pyproject.toml](app/pyproject.toml) 为准；默认工作流 `presentation@23`。
+
+1.21.8 为未打包的宿主路径兼容补丁，默认 `presentation@23`（设计 `ppt-art-director@10`、制作 `ppt-upstream-author@10`）。四套退役 SVG 模板与已发布资产采用 `archive/retired-svg-templates/` 镜像归档；旧任务 URL 维持，宿主从归档读取历史已发布资产。新任务继续按配色规则自由构图，夸克原版保持可选。本版正式 8080 六项 GET 及 48 个旧资源 HTTP 哈希比对通过；116 个原始文件移动时已校验哈希，随后仅维护 README 与历史脚本定位。1.21.8 正式 Edge 浏览器核对通过，真实模型无新增；1.21.7 已验证成果及更早历史保持原版本归属。
+
+历史结果：1.21.3 的 8080 源码/注册核对与离线测试（65 通过、7 冻结跳过）见[历史审计](workflow/audit-resolution-1.21.md#follow-up-1-21-3)；1.21.2 的主入口与候选补导出见[实测归档](workflow/audit-resolution-1.21.md#business-run-1-21-2)。各自保留原边界，不作为 1.21.8 验收。
 
 ## 运行与数据流
 
@@ -32,16 +36,16 @@ flowchart LR
 | 阶段 | 注册方法 | 主要内部权限或作用 |
 | --- | --- | --- |
 | planning | `ppt-content-plan@1` | 资料与大纲规划；注册存在不证明本次实际调用 |
-| design | `ppt-art-director@6` | `ppt_context`、`ppt_template_view`、`ppt_save_design` |
-| production | `ppt-upstream-author@6` | `ppt_map_data`、`ppt_write_page`、`ppt_fill_template_page`、`ppt_generate_image` |
-| refinement | `ppt-deck-editor@5` | 上下文、补丁、逐页制作、模板填充、查看和检查 |
-| delivery | `ppt-deliver@5` | 发布、查看、检查、记录审核 |
+| design | `ppt-art-director@10` | `ppt_context`、`ppt_template_view`、`ppt_save_design` |
+| production | `ppt-upstream-author@10` | `ppt_map_data`、`ppt_write_page`、`ppt_fill_template_page`、`ppt_generate_image`，有限新增只读 `ppt_context` |
+| refinement | `ppt-deck-editor@6` | 上下文、补丁、逐页制作、模板填充、查看和检查 |
+| delivery | `ppt-deliver@6` | 发布、查看、检查、记录审核 |
 
-`ppt-content-plan@1` 的注册没有 `mcpTools` 字段；当前真实单页任务使用已保存大纲，并未验证从零生成大纲。
+上表按默认 `presentation@23` 工作流注册表同步设计/制作 @10；现行指南为按配色规则自由构图与可选夸克原版适配。1.21.7 的正式 GET、浏览器与离线验证保持历史归属；1.21.8 仅调整宿主路径兼容，正式 8080 六项 GET 与 48 个旧资源比对通过，见[本版验收](workflow/audit-resolution-1.21.md#acceptance-1-21-8)；正式 Edge 浏览器核对通过，真实模型无新增。历史 `presentation@22` 及旧冻结方法保留；注册引用不证明本轮实际调用。`ppt-content-plan@1` 的注册没有 `mcpTools` 字段；历史 1.19 真实单页任务使用已保存大纲，并未验证从零生成大纲。
 
 实际可用集合会按模式和路线收缩，以冻结注册表与运行时校验为准。Skill 冻结、备载、请求、加载、显式调用是不同证据；只有相应成功调用事件才能证明调用，不得由注册或加载推断。详见 [Codex 驱动](app/docs/codex-driver.md)及[执行记录](app/docs/generation-records.md)。旧修订仍有历史和测试引用，保留以兼容冻结方法。
 
-内部工具沿用既有制作服务：数据映射读取真实来源；原生页面或模板填充输出编辑对象；发布按路线导出和导入 PPTX，编译并预览，实际导图依赖 Office；检查调用确定性结构检查，查看读取实际导出的 PNG。图片通过生图连接获取；视觉、叙事与关系由模型结合真实页图判断。工具收据记录精确输入、输出与产物，不把父步骤输入冒充子步骤。`presentation@17` 指导针对真实检查错误在同一任务修复和复验；未知结果的付费请求不自动重发。
+内部工具沿用既有制作服务：数据映射读取真实来源；原生页面或模板填充输出编辑对象；发布按路线导出和导入 PPTX，编译并预览，实际导图依赖 Office；检查调用确定性结构检查，查看读取实际导出的 PNG。图片通过生图连接获取；视觉、叙事与关系由模型结合真实页图判断。工具收据记录精确输入、输出与产物，不把父步骤输入冒充子步骤。历史 `presentation@17` 指导针对真实检查错误在同一任务修复和复验；未知结果的付费请求不自动重发。
 
 
 ### 内部工具及同任务闭环
@@ -63,7 +67,7 @@ flowchart LR
 | `ppt_view` | 查看对应构建的实际页图 |
 | `ppt_record_review` | 保存制作智能体的阶段自查 |
 
-`presentation@17` 允许同一会话根据已知问题续修：页已保存但未发布时继续发布；原生补丁未发布时重新发布并检查；文字越界等真实问题应修复并复验。当前仍有阻塞问题时不得报告完成；修复无变化时停止并保留原因。供应商结果未知时不自动重发。具体工具返回和可修复范围仍以本次收据为准。
+历史 `presentation@17` 允许同一会话根据已知问题续修：页已保存但未发布时继续发布；原生补丁未发布时重新发布并检查；文字越界等真实问题应修复并复验。当前仍有阻塞问题时不得报告完成；修复无变化时停止并保留原因。供应商结果未知时不自动重发。具体工具返回和可修复范围仍以本次收据为准。
 
 ## 状态、证据与恢复
 
@@ -90,4 +94,12 @@ flowchart LR
 
 ## 当前真实验证边界
 
-[1.19 单页记录](workflow/evidence/current/README.md#119-真实单页任务摘要)是此前授权下的真实模型任务：使用已保存的大纲，产出单页 PPTX、PDF 和实际页图；结构及 Office 检查与模型自查分别记录。尚未完成从零大纲生成、独立视觉/事实审查及编辑—保存—重开验证，不代表整稿业务通过。[本轮清理验收](workflow/evidence/current/cleanup-acceptance-20261204/README.md)只读检查现有数据，未新建模型任务或运行 Office。
+[1.19 单页记录](workflow/evidence/current/README.md#119-真实单页任务摘要)是此前授权下使用 `presentation@17` 的真实模型任务：使用已保存的大纲，产出单页 PPTX、PDF 和实际页图；结构及 Office 检查与模型自查分别记录。尚未完成从零大纲生成、独立视觉/事实审查及编辑—保存—重开验证，不代表整稿业务通过。[历史单页记录入口](workflow/evidence/current/README.md)另保留 1.20.2 既有单页定向精修的模型与 Office 证据，范围不扩展到整稿精修；普通 improve 的发布当前性只读接口仍标未验证。[2026-12-04 清理验收](workflow/evidence/current/cleanup-acceptance-20261204/README.md)只读检查当时的现有数据，未新建模型任务或运行 Office。上述历史证据均不作为当前 1.21.8 的运行或真实业务验收。
+
+1.21.1 实测失败与 1.21.2 的主入口验收、离线回放及真实单页候选补导出均按历史分开保存。1.21.3 历史源码/注册验收见[审计记录](workflow/audit-resolution-1.21.md#follow-up-1-21-3)。
+
+历史 1.21.4 的已适配原版展示选择、冻结模板颜色/字体角色与风格建议按[历史审计](workflow/audit-resolution-1.21.md#follow-up-1-21-4)记录；主入口与绿金本地单页已核对，真实模型执行及风格建议效果待验。
+
+历史 1.21.5 的编辑叙事 @2 第 9 页图文版式及新任务风格面板见[历史审计](workflow/audit-resolution-1.21.md#follow-up-1-21-5)，该次记录限正式主入口、第 9 页发布与实际 Office 输出；后续[真实模型单页](workflow/audit-resolution-1.21.md#business-run-1-21-5)为单个任务 38 次请求、completed，自动修补标题后第二次发布；首稿停止边界失败，不与第 9 页零模型样张混用。
+
+历史 1.21.6 的启动默认/驱动统一与首稿构图总控台信息按[历史审计](workflow/audit-resolution-1.21.md#follow-up-1-21-6)记录，正式 8080 最终 6 组与证据卡实看已通过；新任务首稿风格合同 revision=3，页上保留必要限定，其余进讲稿。首次发布后停止自动修补的逻辑已实现，22 项定向零模型用例通过；该结论限实现与本地测试，真实模型停止行为尚未新增实测。

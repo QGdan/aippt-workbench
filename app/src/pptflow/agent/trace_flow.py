@@ -20,6 +20,55 @@ CODEX_TOOLS={
     'ppt_record_review':('refinement','保存阶段审核','阶段 / 轮次审核收据（不调用额外模型）')}
 
 
+def first_draft_style_evidence(root,trace,metadata,request,results):
+    """Project saved inputs, design intent and execution receipts without live defaults."""
+    workflow=(metadata.get('skillBundle') or {}).get('workflow') or {}
+    workflow_ref=(f"{workflow['workflowId']}@{workflow['revision']}"
+                  if workflow.get('workflowId') and workflow.get('revision') is not None
+                  else (metadata.get('stageMethods') or {}).get('workflowRef'))
+    style=metadata.get('firstDraftStyle') or {}
+    composition=style.get('composition') or {}
+    preference=(dict(id=composition.get('id'),title=composition.get('title'),source='firstDraftStyle.composition',revision=style.get('revision'))
+                if composition.get('id') else dict(id=request['compositionStyle'],source='saved request') if request.get('compositionStyle') else None)
+    templates=[dict(id=p['id'],title=p.get('title'),revision=p.get('revision')) for p in metadata.get('templatePackages',[])]
+    design=trace.get('design') or {}
+    selected=design.get('templatePack')
+    selected=next((dict(p) for p in templates if p['id']==selected),dict(id=selected,revision=None)) if selected else None
+    actual_driver=None;driver_evidence=[]
+    recorded_driver=(trace.get('result') or {}).get('driver')
+    if isinstance(recorded_driver,str) and recorded_driver:
+        actual_driver='codex' if recorded_driver=='codex-cli' else recorded_driver
+        driver_evidence.append('task result.driver')
+    session=Path(root)/'ai-runs'/trace['runId']/'codex/events.jsonl'
+    if session.is_file():
+        with session.open(encoding='utf-8') as lines:
+            for line in lines:
+                try:event=json.loads(line)
+                except ValueError:continue
+                if isinstance(event,dict) and event.get('type')=='thread.started':
+                    actual_driver='codex';driver_evidence.append('codex/events.jsonl:thread.started');break
+    codex_call=next((a for a in trace.get('actions',[]) if a['step'].startswith('codex:tool-') and a['step'] in results),None)
+    if codex_call:
+        actual_driver='codex';driver_evidence.append(codex_call['step'])
+    elif actual_driver is None and any(name.endswith(':decision') and name.removesuffix(':decision')+':observation' in results for name in results):
+        actual_driver='studio';driver_evidence.append('saved decision + observation')
+    produced=[dict(slideId=a.get('slideId'),tool=a['tool'],stepId=a['step'],
+                   mode='svg-native' if a['tool']=='ppt_write_page' else 'template')
+              for a in trace.get('actions',[]) if a.get('tool') in ('ppt_write_page','ppt_fill_template_page')
+              and results.get(a['step'],{}).get('status') in ('page_ready','template_page_ready')]
+    saved=dict(visualStyle=design.get('visualStyle'),template=selected,source=trace.get('designSource'))
+    if isinstance(design.get('rationale'),str) and design['rationale'].strip():saved['rationale']=design['rationale']
+    policy = style.get('palettePolicy') or {}
+    profile = policy.get('profile') or {}
+    frozen_palette = None
+    if policy.get('mode'):
+        frozen_palette = dict(mode=policy['mode'], title=profile.get('title'), reason=policy.get('selection'))
+    return dict(productVersion=metadata.get('productVersion'),workflowRef=workflow_ref, frozenPalette=frozen_palette,
+                templates=templates,preference=preference,
+                driver=dict(requested=request.get('driver'),configured=metadata.get('decisionDriver'),actual=actual_driver,evidence=driver_evidence),
+                savedDesign=saved,production=produced)
+
+
 def method_trace(root,run_id,metadata,actions=(),store=None):
     """Distinguish frozen configuration, proven driver loading and explicit invocation."""
     from hashlib import sha256 as digest
@@ -182,6 +231,7 @@ def execution_graph(store,root,run_id,after=0,project_token=None,include_ancesto
     if after and after==last and not run.get('parentRunId') and project_token and project_token==sha256(Path(root)/'project.json'):return dict(revision=run['revision'],lastSeq=last,unchanged=True)
     trace=task_trace(store,root,run_id)
     nodes=[dict(id='task',type='task',label='制作流程',status=trace['status'],message='历史记录：当时因旧限制停止；当前版本不再施加该限制。' if (trace.get('result') or {}).get('status')=='request_limit' else None,evidence='task snapshot')];edges=[]
+    if trace.get('styleEvidence') is not None:nodes[0]['styleEvidence']=trace['styleEvidence']
     steps=[{**step,'stageTitle':stage['title']} for stage in trace.get('stageTrace',[]) for step in stage['steps']]
     steps.sort(key=lambda x:(x.get('startedAt') or '',x.get('callOrder') if x.get('callOrder') is not None else 999999))
     seen=set()

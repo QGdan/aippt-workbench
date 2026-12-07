@@ -44,6 +44,10 @@ class SavedDraftFollowup(GoalFixture):
         with patch.object(self.bench_instance,'_launch',side_effect=lambda job,lease:lease.close()):
             child=self.bench_instance.followup_task(self.parent['id'],self.request_saved(),'repair-one')
         meta,data=self.bench_instance.store.request(self.root,child['id'])
+        self.assertEqual(meta['svgTemplateContextVersion'],2)
+        parent_meta,_=self.bench_instance.store.request(self.root,self.parent['id'])
+        self.assertNotIn('svgTemplateContextVersion',parent_meta)
+        self.assertNotIn('firstDraftStyle',meta)
         self.assertEqual(meta['skillBundle']['workflow']['revision'],21)
         from pptflow.agent.skills import SkillBundle
         SkillBundle.model_validate(meta['skillBundle'])
@@ -58,6 +62,20 @@ class SavedDraftFollowup(GoalFixture):
         self.assertTrue((folder/'authoring/pages/P02/authored.json').is_file())
         self.assertFalse((folder/'published.json').exists());self.assertFalse((folder/'native-patch.json').exists())
         self.assertEqual(self.bench_instance.store.get(self.root,self.parent['id'])['status'],'failed')
+
+    def test_saved_draft_inherits_frozen_style_without_regenerating_it(self):
+        from pptflow.agent.codex_context import freeze_first_draft_style
+        from pptflow.agent.store import TaskStore
+        frozen=freeze_first_draft_style([])
+        original_request=TaskStore.request
+        def with_style(store,root,run_id):
+            metadata,data=original_request(store,root,run_id)
+            if run_id==self.parent['id']:metadata['firstDraftStyle']=frozen
+            return metadata,data
+        with patch.object(TaskStore,'request',with_style),patch.object(self.bench_instance,'_launch',side_effect=lambda job,lease:lease.close()),patch('pptflow.agent.workbench.freeze_first_draft_style',side_effect=AssertionError('saved draft must inherit')):
+            child=self.bench_instance.followup_task(self.parent['id'],self.request_saved(),'repair-style')
+        metadata,_=original_request(self.bench_instance.store,self.root,child['id'])
+        self.assertEqual(metadata['firstDraftStyle'],frozen)
 
     def test_existing_native_patch_is_not_dropped(self):
         (self.author.parent/'native-patch.json').write_text('{}',encoding='utf8')

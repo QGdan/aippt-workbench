@@ -8,18 +8,18 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app/src'))
 from pptflow.runtime import write_json,read_json
 from pptflow.planning.draft import source_fingerprint
 from pptflow.planning.draft_models import OutlineSnapshot
-from pptflow.agent.routes import DEFAULT_WORKFLOW
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--template',default='editorial-story');p.add_argument('--workflow',default=DEFAULT_WORKFLOW);p.add_argument('--goal-file');p.add_argument('--review-slides',nargs='+');p.add_argument('--phase',choices=('create','refine'),default='create');p.add_argument('--resume',action='store_true');p.add_argument('--directory',default='experiments/single-page');p.add_argument('--slide',default='P03');p.add_argument('--run',action='store_true',help='Start an authorized paid-model single-page validation; omitted means preview only');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--template',default='auto');p.add_argument('--workflow',help='Explicit workflow override; otherwise use the running workbench default');p.add_argument('--goal-file');p.add_argument('--review-slides',nargs='+');p.add_argument('--phase',choices=('create','refine'),default='create');p.add_argument('--resume',action='store_true');p.add_argument('--directory',default='experiments/single-page');p.add_argument('--slide',default='P03');p.add_argument('--run',action='store_true',help='Start an authorized paid-model single-page validation; omitted means preview only');args=p.parse_args()
     if args.phase=='refine' and (not args.goal_file or not args.review_slides):p.error('refine needs --goal-file and --review-slides')
     if args.review_slides and len(args.review_slides)!=1:p.error('研发验证仅允许一页，不运行整稿压测')
     root=Path(__file__).resolve().parents[1];fixture=root/'workflow/fixtures/appointments-demo';case=read_json(fixture/'case.json')
     selected=next((v for v in case['outline']['pages'] if v['slideId']==args.slide),None)
     if selected is None:p.error('Unknown fixture slide; choose an existing slideId')
     if not args.run:
-        print(json.dumps(dict(status='preview_only',slideId=args.slide,pageCount=1,template=args.template,workflow=args.workflow,modelCalls=0),ensure_ascii=False));return
+        workflow=args.workflow or read_json(root/'workflow/development-workflow.json')['defaultWorkflow']
+        print(json.dumps(dict(status='preview_only',slideId=args.slide,pageCount=1,template=args.template,workflow=workflow,workflowSource='explicit' if args.workflow else 'development-workflow.json (preview; execution uses /api/state)',modelCalls=0),ensure_ascii=False));return
     if args.resume:p.error('不自动继续付费测试；先核对已保存结果，新增调用需当前用户授权')
     folder=root/args.directory;folder.mkdir(parents=True,exist_ok=True)
     file=folder/'journal.json';journal=read_json(file) if file.is_file() else dict(credentialFilesRead=False)
@@ -29,6 +29,7 @@ def main():
         r=urllib.request.Request('http://127.0.0.1:8080'+path,data=data,headers={'X-Pptflow':'workbench','Content-Type':'application/json',**(headers or {})})
         with urllib.request.urlopen(r,timeout=60) as response:return json.load(response)
     settings=req('/api/settings');assert settings['mainModel']['ready']
+    if not args.workflow:args.workflow=req('/api/state')['workflowRef']
     def save():write_json(file,journal)
     if 'url' not in journal:journal.update(url=req('/api/new-project',{'title':'单页最小验证 · '+args.slide})['url'],slideId=args.slide,models={k:settings[k]['model'] for k in ('mainModel','imageModel')});save()
     if journal.get('slideId')!=args.slide:p.error('验证目录属于其他页面；不可复用历史整稿压测')

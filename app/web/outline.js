@@ -92,8 +92,9 @@ el('outline-chat').addEventListener('submit',async event=>{
 el('compose-outline').addEventListener('click',async()=>{
   if(busy||!outlineDraft)return;if(!state.model.ready){openSettings('main');return;}
   try {
+    await getTemplateCatalog();
     await saveOutlineEdits();
-    const body={goal:'严格按照当前保存的大纲和所选路线制作PPT。保留顺序、标题、事实限定和讲稿，以冻结模板规则决定对象处理。交付实际PPTX和页图；发现问题明确记录，不自动再次生成、重试或扩展范围，不重新规划内容。',mode:'create',route:el('creation-route').value,automatic:true,workflowRef:state.workflowRef,designStyle:document.querySelector('.design-picker').hidden?'auto':el('design-style').value,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision};
-    body.templateId=currentTemplate();activateView('tasks');await submit('agent',JSON.stringify(body));
+    const body={goal:'严格按照当前保存的大纲和所选路线制作PPT。保留顺序、标题、事实限定和讲稿；自动模式按内容配色与自由构图，手选原生模板时按冻结适配规则处理对象。交付实际PPTX和页图；发现问题明确记录，不自动再次生成、重试或扩展范围，不重新规划内容。',mode:'create',route:el('creation-route').value,automatic:true,firstDraftOnly:true,workflowRef:state.workflowRef,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision};
+    body.templateId=currentTemplate();body.compositionStyle=currentComposition();activateView('tasks');await submit('agent',JSON.stringify(body));
   }catch(error){el('outline-status').textContent=error.message;}
 });

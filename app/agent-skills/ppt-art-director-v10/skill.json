@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 10,
+  "title": "路线设计",
+  "description": "继承真实素材与首稿空间适配，按背景确定色调角色、对比和数据冗余，保留原版与 Office 编辑性。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design"
+  ]
+}

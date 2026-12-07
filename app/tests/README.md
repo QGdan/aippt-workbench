@@ -29,8 +29,9 @@
 | [test_codex_page_contract.py](test_codex_page_contract.py) | 实现：CurrentPageContract |
 | [test_codex_ppt.py](test_codex_ppt.py) | Targeted transport/scope tests; real model validation is a separate workbench run. |
 | [test_codex_skill_invoke.py](test_codex_skill_invoke.py) | 实现：SchemaAndSkill |
+| [test_color_workflow.py](test_color_workflow.py) | Frozen color roles, @22 capability inheritance, and template-free @23 authoring. |
 | [test_edit_targets.py](test_edit_targets.py) | Office-import object IDs differ from actual nested PowerPoint shape names. |
-| [test_frozen_native.py](test_frozen_native.py) | 实现：FrozenNativeTests |
+| [test_frozen_native.py](test_frozen_native.py) | 实现：FrozenNativeTests、ConfiguredWorkflowTests |
 | [test_ingest.py](test_ingest.py) | Source linkage, extraction boundaries and failed-import preservation. |
 | [test_layouts.py](test_layouts.py) | Template replacement failures and browser input fidelity. |
 | [test_m1.py](test_m1.py) | Concrete contract failures, immutable builds, native data, and connector geometry. |

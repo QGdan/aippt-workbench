@@ -1,21 +1,19 @@
 # template-library
 
+本目录维护现行发布入口与上游版式参考。四个退役旧包的已发布资产移至镜像归档，旧任务 URL 维持，由宿主从归档读取；四套自制包与旧样张下载继续退出当前选型入口。归档边界见[历史入口](../../../archive/README.md)。当前默认自由构图，夸克原版仍可选；资源角色见[模板说明](../../docs/template-packs.md)。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
 
-`app/web/template-library` 的直接文件索引。功能边界由下列源码、配置和方法文件说明。
+现行发布入口与上游版式参考。四套退役包的历史资产由宿主从镜像归档读取，旧 URL 维持；归档不生成正文索引。
 
 产品版本统一读取 [pyproject.toml](../../pyproject.toml)；本目录不另设产品版本。工作流与 Skill 修订独立管理。
 
 | 文件 / 目录 | 作用 |
 | --- | --- |
-| [business-review/](business-review/README.md) | 子目录职责、文件与调用说明见入口。 |
-| [editorial-story/](editorial-story/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [editorial_bleed/](editorial_bleed/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [presentation_core/](presentation_core/README.md) | 子目录职责、文件与调用说明见入口。 |
-| [product-proposal/](product-proposal/README.md) | 子目录职责、文件与调用说明见入口。 |
-| [research-defense/](research-defense/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [catalog.json](catalog.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
 | [editorial_bleed.png](editorial_bleed.png) | 资源或配置文件。 |
 | [editorial_bleed.pptx](editorial_bleed.pptx) | 原生 PowerPoint 资源。 |

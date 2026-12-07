@@ -2,11 +2,11 @@
 
 历史源码与已提交报告可查 [Git 历史](../../archive/HISTORY.md)；旧本地测试二进制已清理，本页历史路径不作为恢复或操作入口。
 
-当前默认presentation@17；阶段分配与方法文件见[方法接入](lightweight-skills.md)。旧@6接口说明归档至1.1版历史（归档原路径：`archive/workbench-1.1.0-20261201/app/docs/skill-driven-agent.md`）。
+当前默认方法与产品版本见[根说明](../../README.md)；阶段分配与方法文件见[方法接入](lightweight-skills.md)。脚本读取运行工作台 `GET /api/state` 的 `workflowRef`，离线预览读取 `workflow/development-workflow.json`，不另写默认修订。旧@6接口说明归档至1.1版历史（归档原路径：`archive/workbench-1.1.0-20261201/app/docs/skill-driven-agent.md`）。
 
-## 执行层
+## 历史 DecisionDriver 接口
 
-DecisionDriver.decide(context, output_schema, directory)返回一个JSON决策。宿主负责缓存、状态及工具执行；更换驱动器不需改变文稿和编译器。
+以下为旧驱动兼容接口，保留原方法引用；当前 Codex MCP 接口见[驱动说明](codex-driver.md)。DecisionDriver.decide(context, output_schema, directory)返回一个JSON决策。宿主负责缓存、状态及工具执行；更换驱动器不需改变文稿和编译器。
 
 ```json
 {"reason":"按当前大纲制作", "action":{"tool":"invoke_skill","stageId":"production","skillRef":"ppt-upstream-author@3","action":{"tool":"create_deck","instruction":"保留大纲标题与顺序"}}}
@@ -20,10 +20,10 @@ DecisionDriver.decide(context, output_schema, directory)返回一个JSON决策�
 
 ## 当前读取接口
 
-GET /api/agent/workflows提供阶段索引；GET /api/agent/skills/ppt-upstream-author@3返回正文与来源。GET /api/state的execution以及GET /api/agent/runs/<id>/trace提供实际阶段、页面缓存、片段进度与调用记录。继续使用POST /api/agent/runs/<id>/control，body为action=resume、最新revision。项目路径前缀为/p/<id>。
+GET /api/agent/workflows 提供阶段索引；从当前阶段中读取实际 skillRef，再访问 GET /api/agent/skills/<skillRef> 返回正文与来源。GET /api/state的execution以及GET /api/agent/runs/<id>/trace提供实际阶段、页面缓存、片段进度与调用记录。继续使用POST /api/agent/runs/<id>/control，body为action=resume、最新revision。项目路径前缀为/p/<id>。
 
 阶段不是审批队列。普通任务自动制作；用户只在需求、大纲讨论和成稿修改时参与。
 
-当前工作流声明productionProfile=ppt-master，启用上游原生制作及全稿看图重设计；其他工作流不会因版本号较大被强制切换策略。GET /api/design-library提供实际风格资源；create_deck/build_preview的当前实现会返回polishReport，trace展示真实检查与修改记录。
+当前默认工作流声明 productionProfile=ppt-master；默认自由 SVG 构图与可选原版适配分别按实际工具能力执行。首稿模式首次发布后停止，后续定向改稿由用户目标决定。历史 create_deck/build_preview 的 polishReport 不代表当前任务自动进入全稿精修；trace 只展示实际发生的检查与修改。
 
 模板包和Agent方法独立：新增结构化模板只需资源清单和真实预览，不能扩大工具权限。模板的事实占位来自本次大纲，设计样稿不作为事实材料。资源详情见template-packs.md。

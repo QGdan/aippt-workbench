@@ -9,7 +9,10 @@ const {chromium}=require('../app/node_modules/playwright');
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const req=route.request(),u=new URL(req.url());if(u.origin!==url.origin){external.push(u.origin);return route.abort();}if(req.method()!=='GET'){writes.push(req.method()+' '+u.pathname);return route.abort();}return route.continue();});
  try{
-  await page.goto(base+'/#tasks');await page.locator('#record-detail .ops-control-room').waitFor();
+  await page.goto(base+'/#tasks');
+  assert.equal(await page.locator('#agent-engine').textContent(),'制作引擎：Codex · PPT 工具');
+  assert.equal(await page.locator('#agent-driver, #design-style, .design-picker').count(),0);
+  await page.locator('#record-detail .ops-control-room').waitFor();
   const run=await page.locator('#record-detail').getAttribute('data-run-id');assert.ok(run);
   const get=async p=>{const r=await page.request.get(base+p);assert.ok(r.ok(),p);return r.json()};
   const trace=await get('/api/agent/runs/'+run+'/trace'),graph=await get('/api/agent/runs/'+run+'/graph'),steps=trace.stageTrace.flatMap(s=>s.steps);

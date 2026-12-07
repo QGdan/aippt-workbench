@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04",
+  "updatedAt": "2026-12-07",
   "kind": "delivery-state",
-  "version": "1.21.0",
-  "defaultWorkflow": "presentation@21",
+  "version": "1.21.8",
+  "defaultWorkflow": "presentation@23",
   "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
   "routeDocuments": {
     "templateFill": "路线一_原生模板填充技术实现文档.md",
     "imageSlide": "路线二_整页图像生成与可编辑化技术实现文档.md",
-    "status": "preflight implemented; one native page locally verified; full template engine and image/conversion pending"
+    "status": "1.21.8 candidate, not packaged; presentation@23 unchanged; formal 8080 six GET checks and 48 archived HTTP resource hash comparisons passed per user feedback; formal Edge browser checks passed per user feedback; previous verified results retain original versions."
   },
-  "productState": "1.21.0开发候选；针对审计问题修正桌面副本冲突、数据映射、页级制作与交付证据；实际验证范围以对应收据为准。",
+  "productState": "1.21.8 为未打包的宿主路径兼容补丁，默认 presentation@23（设计 ppt-art-director@10、制作 ppt-upstream-author@10）。四套退役 SVG 模板与已发布资产采用 archive/retired-svg-templates/ 镜像归档；旧任务 URL 维持，宿主从归档读取历史已发布资产。新任务继续按配色规则自由构图，夸克原版保持可选。本版正式 8080 六项 GET 及 48 个旧资源 HTTP 哈希比对通过；116 个原始文件移动时已校验哈希，随后仅维护 README 与历史脚本定位。1.21.8 正式 Edge 浏览器核对通过，真实模型无新增；1.21.7 已验证成果及更早历史保持原版本归属。",
   "tasks": [
     {
       "id": "codex-mcp-ppt-and-scoped-edit",
@@ -58,17 +58,19 @@
     "workflow/cleanup-summary.json",
     "workflow/evidence/current/native-template-preflight-20261204/summary.json",
     "workflow/evidence/current/native-template-preflight-20261204/control-center.json",
-    "workflow/evidence/current/main-workbench-acceptance-20261204/summary.json"
+    "workflow/evidence/current/main-workbench-acceptance-20261204/summary.json",
+    "workflow/audit-resolution-1.21.md"
   ],
   "limitations": [
+    "1.21.8 未打包，正式 8080 六项 GET 与 48 个旧资源 HTTP 哈希比对通过；116 个原始文件移动时已校验哈希，随后仅维护 README 与历史脚本定位。本版正式 Edge 浏览器三项观察通过，@23 与已冻结方法不变；1.21.7 正式 GET、浏览器及离线验证保持原版本，真实模型无新增。",
     "模型视觉结论不等于用户审美认可；多题材丰富图像整稿质量未全面验收",
     "WPS应用本体未实测",
     "100GB全库系统标注按用户要求暂停",
-    "原版复杂内容适配当前仅验证单套声明区域；未实现任意PPTX全自动适配",
+    "原版复杂内容适配仅覆盖已声明页面与具体单页核对；绿金样张限短文本换字，未验证长文、图表/关系图或照片替换，未实现任意PPTX全自动适配",
     "隔离发行检查复用本机依赖，不等于全新Windows安装验收"
   ],
   "handover": "技术交接报告.md",
-  "audit": "workflow/first-draft-quality-plan.md",
+  "audit": "workflow/audit-resolution-1.21.md#acceptance-1-21-8",
   "firstDraftPlan": "workflow/first-draft-quality-plan.md",
   "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json",
   "developmentRoles": {
@@ -88,7 +90,182 @@
     "runtime": "GET /api/runtime",
     "check": "python -B -X utf8 workflow/check-main-workbench.py",
     "previewIsDelivery": false,
-    "evidence": "workflow/evidence/current/main-workbench-acceptance-20261204/summary.json",
-    "scope": "current source/registry/resources and saved evidence; no new paid business generation"
+    "runtimeStatus": "passed",
+    "businessStatus": "not_claimed_for_current_version",
+    "scope": "User-reported formal 8080 acceptance: 1.21.8 / presentation@23, PID 19652, 644 source files, six GET checks passed. All 48 historical preview/PPTX HTTP resources match archived file hashes. 116 original files were hash-checked when moved; only README and historical script path maintenance followed. Formal 8080 Edge browser acceptance passed: blue-gold original visible, retired editorial narrative not selectable, historical 09.jpg displayed. No new real-model validation; prior verified results retain original versions. This documentation update does not rerun formal acceptance or operate the service.",
+    "businessEvidenceVersion": "1.21.5",
+    "historicalBusinessValidation": {
+      "version": "1.21.5",
+      "runId": "8ddeff774aad401993f17a47183bfb5d",
+      "status": "completed",
+      "pages": 1,
+      "submittedTasks": 1,
+      "providerRequests": 38,
+      "publications": 2,
+      "automaticTitleRepair": true,
+      "firstDraftOnlyBoundaryPassed": false,
+      "firstBuildId": "20261205T052706-47a82453",
+      "secondBuildId": "20261205T052957-fb1b6028",
+      "firstDraftTitleHorizontalOverflowPt": 17.25,
+      "sourcePhotoBytesPreserved": true,
+      "visualFeedback": "Actual page image clear; bottom qualifications occupy too much space.",
+      "scope": "Real model execution with a synthetic science-event brief and a public historical photo; not real user event evidence or latest-source acceptance.",
+      "evidence": "workflow/audit-resolution-1.21.md#business-run-1-21-5"
+    },
+    "historicalRuntimeValidation": {
+      "version": "1.21.6",
+      "processId": 64012,
+      "port": 8080,
+      "startedAt": "2026-12-05T05:46:09.315015+00:00",
+      "sourceFiles": 637,
+      "startupFingerprint": "e64af81f415ffeab5cd48dadb7f82b221a3d3701f70d22c73a54261e414dd04d",
+      "currentFingerprint": "e64af81f415ffeab5cd48dadb7f82b221a3d3701f70d22c73a54261e414dd04d",
+      "changedSinceStart": [],
+      "passedGroups": 6,
+      "modelCalls": 0,
+      "businessWrites": 0,
+      "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-6"
+    },
+    "historicalBrowserValidation": {
+      "version": "1.21.6",
+      "status": "passed_user_observation",
+      "navigation": "home -> operations control center -> formal project",
+      "card": "首稿风格证据",
+      "observed": [
+        "当次模板@2",
+        "自动偏好",
+        "真实Codex驱动",
+        "理由",
+        "P01制作收据"
+      ],
+      "historicalMissingProductVersion": "displayed_as_missing",
+      "scope": "Saved evidence display; not a new 1.21.6 model business run or stop-after-first-publication acceptance.",
+      "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-6"
+    },
+    "historicalFirstDraftBoundary": {
+      "version": "1.21.6",
+      "styleContractRevision": 3,
+      "qualificationPlacement": "Necessary qualifications on page; others in speaker notes.",
+      "stopAfterFirstPublication": "implemented_targeted_zero_model_passed",
+      "localValidation": {
+        "passedCases": 22,
+        "modelCalls": 0,
+        "source": "user_implementation_and_test_feedback",
+        "scope": "Targeted stop-after-first-publication logic; no new real-model validation."
+      },
+      "realModelStopBehavior": "not_newly_exercised",
+      "evidence": "workflow/audit-resolution-1.21.md#stop-boundary-1-21-6"
+    },
+    "runtimeValidation": {
+      "version": "1.21.8",
+      "workflowRef": "presentation@23",
+      "status": "passed",
+      "processId": 19652,
+      "port": 8080,
+      "sourceFiles": 644,
+      "sourceFingerprint": "aed8b934e63eb21a69d4f6d00b50a648806c87027a42b014b87bc6c644c21c2a",
+      "passedGroups": 6,
+      "source": "user_acceptance_feedback",
+      "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
+    },
+    "browserValidation": {
+      "version": "1.21.8",
+      "workflowRef": "presentation@23",
+      "entry": "http://127.0.0.1:8080/",
+      "browser": "Microsoft Edge",
+      "status": "passed_user_observation",
+      "source": "user_acceptance_feedback",
+      "observed": [
+        "当前模板库蓝金原版可见",
+        "退役的编辑叙事不可选",
+        "历史 09.jpg 页面正常显示"
+      ],
+      "scope": "Formal 8080 Edge browser acceptance limited to these three observations; 1.21.7 palette, settings and desktop/mobile checks retain their original version; no new real-model validation.",
+      "evidence": "workflow/audit-resolution-1.21.md#browser-acceptance-1-21-8"
+    },
+    "browserStatus": "passed",
+    "historicalVersionValidations": {
+      "1.21.7": {
+        "runtimeStatus": "passed",
+        "browserStatus": "passed",
+        "runtimeValidation": {
+          "version": "1.21.7",
+          "workflowRef": "presentation@23",
+          "status": "passed",
+          "processId": 29504,
+          "port": 8080,
+          "sourceFiles": 644,
+          "sourceFingerprint": "6169094d887f57b405cdd34a4a5fa386d80a1f99a1bb2332c602b8c201f94f11",
+          "passedGroups": 6,
+          "source": "user_acceptance_feedback",
+          "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-7"
+        },
+        "browserValidation": {
+          "version": "1.21.7",
+          "workflowRef": "presentation@23",
+          "entry": "http://127.0.0.1:8080/",
+          "status": "passed_user_observation",
+          "source": "user_acceptance_feedback",
+          "paletteCount": 4,
+          "colorRoleCount": 80,
+          "roleFields": [
+            "HEX",
+            "用途"
+          ],
+          "historicalSelectionsResetToAuto": 6,
+          "selectableLocalOriginals": 2,
+          "referenceOnlyLegacyPacks": 1,
+          "retiredCustomPacksRemoved": 4,
+          "legacySampleDownloadsRemoved": true,
+          "settingsPanels": 7,
+          "viewports": [
+            "desktop",
+            "mobile"
+          ],
+          "scope": "Formal 8080 browser acceptance; retired packs and sample downloads removed from current UI entries, frozen historical resources preserved; no new real-model validation.",
+          "evidence": "workflow/audit-resolution-1.21.md#browser-acceptance-1-21-7"
+        },
+        "offlineValidation": {
+          "version": "1.21.7",
+          "status": "passed",
+          "pages": 1,
+          "scope": [
+            "template-free single-page writing",
+            "frozen compatibility"
+          ],
+          "modelCalls": 0,
+          "source": "user_acceptance_feedback",
+          "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-7"
+        },
+        "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-7",
+        "scope": "User-reported formal 8080 acceptance: 1.21.7 / presentation@23, PID 29504, 644 source files, six GET checks passed. Template-free single-page writing and frozen compatibility verified offline. Formal 8080 desktop/mobile browser acceptance passed; no new real-model validation. This documentation update does not rerun formal acceptance or operate the service.",
+        "version": "1.21.7"
+      }
+    },
+    "archiveResourceValidation": {
+      "version": "1.21.8",
+      "port": 8080,
+      "status": "passed",
+      "packCount": 4,
+      "httpResources": 48,
+      "allHashesMatchArchive": true,
+      "scope": "Individually compared historical previews and PPTX served by old URLs with archived files.",
+      "source": "user_acceptance_feedback",
+      "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
+    },
+    "archiveMoveValidation": {
+      "version": "1.21.8",
+      "status": "passed_at_move",
+      "originalFiles": 116,
+      "hashesCheckedAtMove": true,
+      "subsequentMaintenance": [
+        "README",
+        "historical script path resolution"
+      ],
+      "scope": "Hashes checked when originals moved; not a claim that files remain byte-identical after subsequent maintenance.",
+      "source": "user_acceptance_feedback",
+      "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
+    },
+    "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
   }
 }

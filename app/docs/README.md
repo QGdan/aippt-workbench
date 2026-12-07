@@ -1,10 +1,12 @@
-# docs
+# 现行功能指南
+
+当前版本与方法见[根说明](../../README.md)。使用指南覆盖现行功能；退役 SVG 资源与样本脚本见[归档入口](../../archive/README.md)，不作为当前维护命令，也不由正文索引工具递归改写。历史已验证成果保留原版本；1.21.8 正式 8080 六项 GET、48 个旧资源 HTTP 哈希比对及 Edge 浏览器核对通过，见[本版验收](../../workflow/audit-resolution-1.21.md#acceptance-1-21-8)。
 
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
 
-当前功能说明，分别对应 API、驱动、模型、模板和交付实现；历史轮次研究已清理。
+现行功能、API、驱动、配色与交付边界说明；历史成果保持原版本，退役 SVG 归档内部正文另行维护。
 
 产品版本统一读取 [pyproject.toml](../pyproject.toml)；本目录不另设产品版本。工作流与 Skill 修订独立管理。
 
@@ -26,6 +28,7 @@
 | [planning.md](planning.md) | 证据台账、逐页大纲与素材任务 |
 | [pptx-import.md](pptx-import.md) | SVG 页内模块导入（WF06） |
 | [presentation-checks.md](presentation-checks.md) | PPT检查工具 |
+| [presentation-color-guidance.md](presentation-color-guidance.md) | 演示文稿配色：来源与首稿决策 |
 | [provider-integration.md](provider-integration.md) | 当前模型接入与官方文档核对 |
 | [revision.md](revision.md) | 页级与对象级修订 |
 | [scene-routing.md](scene-routing.md) | 场景与素材路线：WF13实测结论 |
@@ -35,7 +38,7 @@
 | [task-controls.md](task-controls.md) | 任务暂停、继续与取消 AG03b / AG03f |
 | [task-dialog.md](task-dialog.md) | 原任务补充信息与续接 AG03a |
 | [task-followups.md](task-followups.md) | 完成后的关联修改轮次 AG03c |
-| [template-packs.md](template-packs.md) | 成套模板接入与执行 |
+| [template-packs.md](template-packs.md) | 模板资源、自由构图与原版适配 |
 | [themes-and-preview.md](themes-and-preview.md) | 科研主题、角色模板与离线预览 |
 | [workbench.md](workbench.md) | 工作台操作 |
 

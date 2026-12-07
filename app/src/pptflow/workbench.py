@@ -145,8 +145,8 @@ class Workbench(PersistentTasks):
             proposal = None
         from .editor import history_state
         from .agent.progress import execution_state
-        from .agent.routes import DEFAULT_WORKFLOW,ROUTES
-        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=self.config.get('defaultWorkflow',DEFAULT_WORKFLOW),creationRoutes=ROUTES,editorHistory=history_state(self.root),
+        from .agent.routes import default_workflow,ROUTES
+        return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=default_workflow(self.config),creationRoutes=ROUTES,editorHistory=history_state(self.root),
                     execution=execution_state(self.store,self.root,job['id']) if job else None,
                     officeSource=data.get('officeSource'),sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
                     catalog=catalog_ref, build=build, delivery=last_delivery(self.root,token), job=job, proposal=proposal,
@@ -397,8 +397,9 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     return self.respond(200,dict(workflows=registered_workflows()))
                 if path=='/api/design-library':
                     from .design_library import summary
+                    from .agent.codex_context import composition_styles,palette_profiles
                     from .agent.upstream_studio import resource_catalog
-                    return self.respond(200,dict(styles=summary(),upstream=resource_catalog()))
+                    return self.respond(200,dict(styles=summary(),upstream=resource_catalog(),compositionStyles=composition_styles(),paletteProfiles=palette_profiles()))
                 if path=='/api/template-library':
                     from .template_library import catalog as template_catalog
                     return self.respond(200,template_catalog())
