@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 24,
+  "title": "观众页面与演讲者讲稿分开编写",
+  "guidance": "观众页面用自然的图文讲清主题事实、条件和关系。溯源、来源、署名、提示、警告、免责声明、审核与制作说明移入对应页演讲者讲稿，精修和交付也不回填到画面。假设、预测和计划保留原意，不写成已发生的事实。沿用真实素材、逐页路线、背景配色、Office 编辑性和实际页图检查，未选模板可直接使用独立 SVG。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "按路线安排图文、配色和可编辑对象，避免模板或图片把讲稿说明带入画面。",
+      "skills": [
+        "ppt-art-director@11"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "按蓝图制作自然准确的观众页面，用 speakerNotesAppend 补充对应页演讲者讲稿。",
+      "skills": [
+        "ppt-upstream-author@11"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "交付当前文件并分别记录结构、视觉与编辑验证。",
+      "skills": [
+        "ppt-deliver@6"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

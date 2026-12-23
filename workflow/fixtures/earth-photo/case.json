@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "kind": "synthetic_business_fixture",
+  "sources": [
+    {
+      "sourceId": "activity",
+      "file": "brief.md",
+      "origin": "合成科普活动策划，改编自 experiments/editorial-live-one-page-20261205/brief.md，照片史实据 NASA AS17-148-22727。",
+      "sha256": "0ad3fd84cdac9137a224a7a01724b5b8e4ac62d55acb4d1fb37afd448c6b2cb1"
+    },
+    {
+      "sourceId": "earthphoto",
+      "file": "apollo17-earth.jpg",
+      "origin": "NASA / Apollo 17 crew，AS17-148-22727，1972-12-07，https://images.nasa.gov/details/as17-148-22727",
+      "sha256": "36dad3314b64319ea75465c4293719eb131d943566eb462e8bac3281e02c3bd4"
+    }
+  ],
+  "outline": {
+    "title": "地球影像导读｜合成科普活动策划",
+    "brief": {
+      "scene": "report",
+      "audience": "科普活动策划与视觉内容负责人",
+      "durationMinutes": 2.0,
+      "language": "zh-CN",
+      "targetSoftware": "PowerPoint",
+      "purpose": "用真实地球影像呈现一个合成科普活动的导读页"
+    },
+    "narrative": "奔月途中的一张照片，让观众读到地球的陆地、云层与冰盖；活动为合成策划，史实来自NASA。",
+    "pages": [
+      {
+        "slideId": "P01",
+        "title": "奔月途中，回望地球",
+        "objective": "用上传的真实地球照片组织一页图文导读，图文相得益彰，区分公开史实与合成策划。",
+        "bullets": [
+          "1972年12月7日，阿波罗17号乘员在奔月途中拍摄地球。",
+          "非洲海岸线、南半球云层与南极冰盖，构成画面中的观察线索。",
+          "以真实历史影像做科普导读；活动为合成策划，非现场记录。"
+        ],
+        "visualSuggestion": "结合所附地球照片，引导观众辨认非洲海岸线、南半球云层与南极冰盖。",
+        "notes": "1972年12月7日，阿波罗17号乘员在前往月球途中拍下了这张照片。沿着非洲海岸线向南看，可以看到南半球的大片云层和南极冰盖。活动设想来自合成简报（activity）。照片及史实来自 NASA AS17-148-22727（earthphoto），署名 NASA / Apollo 17 crew。",
+        "sourceIds": [
+          "activity",
+          "earthphoto"
+        ]
+      }
+    ],
+    "limitations": [
+      "活动为合成策划，尚未举办。照片仅用于科普导读，不能作为活动现场或成效的证据。",
+      "不能依据单张照片推断气候变化。使用照片时保留署名，不暗示 NASA 为活动背书。"
+    ]
+  }
+}

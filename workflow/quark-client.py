@@ -1,6 +1,6 @@
 """Run the separately installed official CLI; never read its account/token configuration."""
 from pathlib import Path
-import argparse,json,secrets,subprocess,time
+import argparse,json,os,secrets,subprocess,time
 
 
 
@@ -14,7 +14,11 @@ def main():
     if not cli.is_file():raise ValueError('先安装官方quarkclouddrive Skill和CLI；本脚本不会读取或导入浏览器Cookie')
     values=[*args.command,'--session-input',args.session_input,'--session-id',session]
     command=['node',str(cli),*values]
-    result=subprocess.run(command,capture_output=True,cwd=state)
+    env=os.environ.copy()
+    node_options=env.get('NODE_OPTIONS','').strip()
+    if '--use-system-ca' not in node_options.split():
+        env['NODE_OPTIONS']=(node_options+' --use-system-ca').strip()
+    result=subprocess.run(command,capture_output=True,cwd=state,env=env)
     # Official business output is NDJSON; account configuration belongs to the official CLI.
     output=result.stdout.decode('utf-8',errors='replace')
     print(output,end='')

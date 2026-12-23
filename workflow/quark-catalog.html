@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夸克模板目录 · AIPPT</title><style>
+*{box-sizing:border-box}body{margin:0;color:#202e39;background:#f6f7f6;font:15px/1.6 'Microsoft YaHei',sans-serif}main{max-width:1190px;padding:32px 4%;margin:auto}header,.row,nav,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,nav{justify-content:space-between}small{color:#516579}h1{font-size:30px;letter-spacing:1px;margin:6px 0}strong{font-size:16px;overflow-wrap:anywhere}p{margin:4px 0;color:#506376}.eyebrow{font:bold 12px monospace;letter-spacing:2px;color:#0b7565}.tools{margin:22px 0 12px;gap:8px}input,select,button{padding:10px 12px;font:inherit;border:1px solid #c7d2d3;border-radius:7px;background:white;color:inherit;max-width:100%}input{flex:1;min-width:220px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:enabled:hover,summary:hover{color:#006554}nav{padding:10px 0}section{border:1px solid #dfe4e4;border-radius:12px;background:white;overflow:hidden}article{padding:17px 20px;border-bottom:1px solid #e4e9e9;display:grid;grid-template-columns:125px 1fr;gap:18px}article:last-child{border:0}.pic{height:80px;background:#edf3f2;color:#435c67;font-size:13px;border-radius:6px;overflow:hidden;display:grid;place-items:center;align-content:center}.pic img{display:block;width:100%;height:80px;object-fit:contain}.pic a{cursor:zoom-in}.tag{display:inline-block;font-size:12px;padding:3px 8px;background:#eef2f6;border-radius:5px;margin:5px 5px 3px 0}.ok{background:#e2f4ee;color:#086554}.wait{background:#fff1d2;color:#945611}summary{cursor:pointer;color:#28576c;font-size:13px}details p{font-size:13px;overflow-wrap:anywhere;user-select:all}.info{min-width:0}footer{color:#60717d;margin:19px 0;font-size:13px}dialog{border:none;border-radius:12px;max-width:95vw;padding:12px}dialog img{max-width:86vw;max-height:76vh;display:block;margin:auto}dialog::backdrop{background:#112a3bbb}#empty{text-align:center;padding:35px}@media(max-width:650px){article{display:block;padding:13px}.pic{height:auto;max-width:155px;margin-bottom:8px}.pic img{width:125px}input{min-width:100%}main{padding:20px 4%}select,button{font-size:13px}strong{font-size:14px}}
+</style><main><header><div><div class="eyebrow">AIPPT &nbsp; / &nbsp; QUARK</div><h1>夸克模板目录</h1></div><b id="count"></b></header>
+<p>可用原名、新名或编号查找文稿。展开条目查看网盘位置和配图路径，点缩略图放大。</p>
+<small>配图按文件名和目录关系关联，尚未逐图检查。未归档文稿显示本地建议名，标签仅保存在本机。</small>
+<div class="tools"><input id="q" type="search" aria-label="检索" placeholder="搜名称、编号、目录或标签"><select id="topic" aria-label="用途"></select><select id="style" aria-label="风格"></select><select id="state" aria-label="配图状态"></select><select id="action" aria-label="归档状态"><option value="">全部处理方式</option><option value="yes">拟移动并改名</option><option value="no">保留原位</option></select><button id="clear">清空</button></div>
+<nav><b id="result" aria-live="polite"></b><div class="row"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></nav><section id="list"></section>
+<footer>目录只引用本机已有预览。未缓存的配图可按所列位置在夸克中查找。仅编号相似的图片保留为候选，不参与批量移动。</footer></main>
+<dialog id="modal"><img alt="本机缓存预览" id="full"><form method="dialog"><button>关闭</button></form></dialog>
+<script>
+const data=/*RECORDS*/[];
+const $=id=>document.getElementById(id), node=(type,text,css)=>{const n=document.createElement(type);n.textContent=text||'';if(css)n.className=css;return n};
+const synced=data.some(i=>i.current||i.currentPreview);
+if(synced){$('action').options[1].text='已归档';$('action').add(new Option('位置待核对','partial'))}
+function locationStatus(i){if(!i.planned)return 'no';if(!synced)return 'yes';return i.current&&i.currentPreview?'yes':'partial'}
+const total=data.filter(i=>i.status==='已关联').length;
+$('count').textContent=`${data.length.toLocaleString()} 份文稿   ·   ${total.toLocaleString()} 组配图`;
+for(const [id,key,defaultLabel] of [['topic','topic','全部用途'],['style','style','全部风格'],['state','status','全部配图状态']]){
+ $(id).add(new Option(defaultLabel,''));const counts=new Map();for(const item of data)counts.set(item[key],(counts.get(item[key])||0)+1);
+ for(const [text,n] of [...counts].sort((a,b)=>b[1]-a[1]))$(id).add(new Option(`${text} (${n})`,text));
+}
+$('state').add(new Option('本机有缩略图','cached'));
+let filtered=data,current=0;const limit=24;
+function filter(){const words=$('q').value.toLowerCase().trim().split(/\s+/);const state=$('state').value;
+ filtered=data.filter(i=>(!$('topic').value||$('topic').value===i.topic)&&(!$('style').value||$('style').value===i.style)&&(!state||(state==='cached'?(i.thumbnail||i.reviewImage):i.status===state))&&(!$('action').value||locationStatus(i)===$('action').value)&&words.every(w=>[i.title,i.origin,i.current,i.currentPreview,i.style,...i.tags,...i.preview].join(' ').toLowerCase().includes(w)));
+ current=0;render()}
+function render(){const pages=Math.ceil(filtered.length/limit);$('prev').disabled=current===0;$('next').disabled=current+1>=pages;$('page').textContent=`${pages?current+1:0} / ${pages}`;$('result').textContent=`找到 ${filtered.length.toLocaleString()} 份`;
+ const list=$('list');list.replaceChildren();if(!pages)list.append(node('p','没有符合条件的文稿，请试试其他关键词。'));
+ for(const i of filtered.slice(current*limit,(current+1)*limit)){
+ const row=node('article'),pic=node('div','', 'pic'),info=node('div','','info');row.append(pic,info);list.append(row);
+ if(i.thumbnail||i.reviewImage){const a=node('a'),img=document.createElement('img');img.src=i.reviewImage?'review-previews/'+i.reviewImage+'.jpg':'../template-index/previews/'+i.thumbnail;img.alt='查看预览';a.href=img.src;a.onclick=e=>{e.preventDefault();$('full').src=img.src;$('modal').showModal()};a.append(img);pic.append(a)}
+ else {pic.append(node('b',i.title.split('.').pop().toUpperCase()),node('small',i.reason||i.status))}
+ info.append(node('strong',i.title));const tags=node('div');tags.append(node('span',i.status,i.status==='已关联'?'tag ok':'tag wait'));
+ for(const t of new Set([i.topic,i.style,...i.tags]))tags.append(node('span',t,'tag'));info.append(tags);
+ const state=locationStatus(i),label=state==='no'?'保留原位':state==='partial'?'位置待核对':synced?'已归档':'拟移动并改名';
+ const d=node('details');d.append(node('summary',label+' · '+(i.preview.length?'查看文稿及配图位置':'查看原件位置')));
+ if(i.current)d.append(node('p','归档文稿　'+i.current));
+ if(i.currentPreview)d.append(node('p','归档配图　'+i.currentPreview));
+ d.append(node('p',(i.current?'原文稿　':'文稿　')+i.origin));
+ for(const p of i.preview)d.append(node('p',(i.currentPreview?'原配图　':i.status==='已关联'?'配图　':'候选　')+p));if(i.planned&&!synced){d.append(node('p','建议配图名　'+i.title.slice(0,i.title.lastIndexOf('.'))+i.preview[0].slice(i.preview[0].lastIndexOf('.'))),node('p',`按用途　模板库 · ${i.topic}　　按风格　模板库 · ${i.style}`))}d.append(node('small','标签依据　'+i.evidence));info.append(d);
+ }}
+$('q').oninput=filter;for(const id of ['topic','style','state','action'])$(id).onchange=filter;
+$('clear').onclick=()=>{for(const id of ['q','topic','style','state','action'])$(id).value='';filter()};$('prev').onclick=()=>{current--;render()};$('next').onclick=()=>{current++;render()};render();
+</script></html>

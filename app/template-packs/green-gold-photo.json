@@ -1,0 +1,151 @@
+{
+  "description": "绿金原版图文适配声明，按原件哈希绑定图框、标题和分组。",
+  "family": "green-gold-report",
+  "revision": 4,
+  "sha256": "9d94dfcd85579a6cdc12a4d08b9b16c5ce36fd01be813e65e008f45ea280cc85",
+  "pages": [
+    {
+      "sourceSlide": 4,
+      "layout": "横幅照片与三栏",
+      "relation": "parallel",
+      "photo": 24,
+      "title": 7,
+      "pairs": [
+        [
+          25,
+          26
+        ],
+        [
+          32,
+          33
+        ],
+        [
+          35,
+          36
+        ]
+      ],
+      "pictureSlots": [
+        {
+          "shapeId": 24,
+          "framePt": [
+            794,
+            161
+          ]
+        }
+      ],
+      "titleWidthPt": 190,
+      "bodyLines": 2,
+      "protectedTopLevelShapeIds": [
+        12
+      ],
+      "replaceableShapeIds": []
+    },
+    {
+      "sourceSlide": 7,
+      "layout": "左图和右侧四组图文",
+      "relation": "parallel",
+      "photo": 35,
+      "title": 7,
+      "pairs": [
+        [
+          17,
+          18
+        ],
+        [
+          21,
+          22
+        ],
+        [
+          24,
+          25
+        ],
+        [
+          27,
+          28
+        ]
+      ],
+      "titleWidthPt": 190,
+      "bodyInk": {
+        "18": "345C55",
+        "22": "FFFFFF",
+        "25": "FFFFFF",
+        "28": "345C55"
+      },
+      "pictureSlots": [
+        {
+          "shapeId": 35,
+          "framePt": [
+            409,
+            377
+          ]
+        }
+      ],
+      "bodyLines": 3,
+      "protectedTopLevelShapeIds": [
+        12
+      ],
+      "replaceableShapeIds": []
+    },
+    {
+      "sourceSlide": 12,
+      "layout": "三项纵列与右图",
+      "relation": "parallel",
+      "photo": 34,
+      "title": 7,
+      "pairs": [
+        [
+          14,
+          15
+        ],
+        [
+          23,
+          24
+        ],
+        [
+          28,
+          29
+        ]
+      ],
+      "numbers": [
+        17,
+        22,
+        27
+      ],
+      "pictureSlots": [
+        {
+          "shapeId": 34,
+          "framePt": [
+            351,
+            320
+          ]
+        }
+      ],
+      "titleWidthPt": 190,
+      "bodyLines": 1,
+      "protectedTopLevelShapeIds": [
+        12
+      ],
+      "replaceableShapeIds": [],
+      "textBoxOverrides": [
+        {
+          "shapeId": 14,
+          "widthPt": 190
+        },
+        {
+          "shapeId": 23,
+          "widthPt": 190
+        },
+        {
+          "shapeId": 28,
+          "widthPt": 190
+        }
+      ],
+      "bodyInk": {
+        "15": "345C55",
+        "24": "345C55",
+        "29": "345C55"
+      },
+      "headingGuide": "小标题框宽190磅，原字号24磅，建议每组不超过七个汉字。"
+    }
+  ]
+}

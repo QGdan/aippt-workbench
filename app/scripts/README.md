@@ -1,5 +1,7 @@
 # scripts
 
+`export-template-page.ps1` 由原生预览工具调用，单次只导出指定页，不会改写原件。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
@@ -10,6 +12,7 @@ Office COM 导出、编辑回读及桌面集成；由 Python 工具调用，不�
 
 | 文件 / 目录 | 作用 |
 | --- | --- |
+| [export-template-page.ps1](export-template-page.ps1) | PowerShell 启动或系统集成脚本。 |
 | [render-office.ps1](render-office.ps1) | PowerShell 启动或系统集成脚本。 |
 | [render-svg-office.ps1](render-svg-office.ps1) | PowerShell 启动或系统集成脚本。 |
 

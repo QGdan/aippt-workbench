@@ -24,6 +24,6 @@ GET /api/agent/workflows 提供阶段索引；从当前阶段中读取实际 ski
 
 阶段不是审批队列。普通任务自动制作；用户只在需求、大纲讨论和成稿修改时参与。
 
-当前默认工作流声明 productionProfile=ppt-master；默认自由 SVG 构图与可选原版适配分别按实际工具能力执行。首稿模式首次发布后停止，后续定向改稿由用户目标决定。历史 create_deck/build_preview 的 polishReport 不代表当前任务自动进入全稿精修；trace 只展示实际发生的检查与修改。
+当前默认工作流声明 productionProfile=ppt-master；新任务默认优先复用已适配原版，未匹配页可用独立 SVG。首稿模式首次发布后停止，后续定向改稿由用户目标决定。历史 create_deck/build_preview 的 polishReport 不代表当前任务自动进入全稿精修；trace 只展示实际发生的检查与修改。
 
 模板包和Agent方法独立：新增结构化模板只需资源清单和真实预览，不能扩大工具权限。模板的事实占位来自本次大纲，设计样稿不作为事实材料。资源详情见template-packs.md。

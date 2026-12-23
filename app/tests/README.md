@@ -1,5 +1,7 @@
 # tests
 
+`test_template_match_integration.py` 以本地单页核对原版推荐、手选、讲稿、图片和 PowerPoint 导出。需要本机私有原件和 Office。仅设置 `PPTFLOW_KEEP_TEMPLATE_SAMPLE=1` 时保留本机样稿。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
@@ -43,6 +45,7 @@
 | [test_pipeline.py](test_pipeline.py) | Local HTTP fixtures exercise provider failures and actual build-stage recovery. |
 | [test_planning.py](test_planning.py) | Evidence binding, computation confidence, gaps and executable planning revisions. |
 | [test_pptx_import.py](test_pptx_import.py) | Mixed builds exercise ID collisions, pinned conversions, placement and media relations. |
+| [test_preview_profile.py](test_preview_profile.py) | 预览色系、占比、低分辨率提示和缓存复用的本地检查。 |
 | [test_prompt_prefix.py](test_prompt_prefix.py) | Message-prefix stability, multimodal placement and frozen request compatibility. |
 | [test_revision.py](test_revision.py) | Object changes, shared data dependencies and atomic validation before publication. |
 | [test_routes.py](test_routes.py) | Route selection fails before paid work and preserves frozen template authority. |
@@ -57,7 +60,11 @@
 | [test_svg.py](test_svg.py) | SVG checks generate temporary synthetic inputs; no historical project dependency. |
 | [test_template_adaptation.py](test_template_adaptation.py) | Native grafting must preserve artwork, editable data and independent pages. |
 | [test_template_index.py](test_template_index.py) | Preview deduplication, incremental imports and resumable visual labels. |
+| [test_template_match_integration.py](test_template_match_integration.py) | A one-page template-first workflow integration that makes no model calls. |
+| [test_template_overview.py](test_template_overview.py) | 验证原件总览的版本、页序、缺图回退和原始关联保留。 |
 | [test_template_packs.py](test_template_packs.py) | Read the actual published PPTX files and exercise the frozen resource boundary. |
+| [test_template_review.py](test_template_review.py) | 在隔离单页清单中验证人工配图结论、重建、来源变化和撤销。 |
+| [test_template_sources.py](test_template_sources.py) | 核对本机指定 PPTX 的登记、单页提取、来源一致性与缺图处理。 |
 | [test_trace_details.py](test_trace_details.py) | Read-only method provenance and operation evidence for the control center. |
 | [test_trace_stages.py](test_trace_stages.py) | 实现：Store、StageTrace |
 | [test_upstream_studio.py](test_upstream_studio.py) | Native export integration and source preservation; no model-quality claims. |

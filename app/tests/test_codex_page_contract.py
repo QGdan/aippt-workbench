@@ -107,6 +107,41 @@ class CurrentPageContract(unittest.TestCase):
         self.assertEqual(saved['pages'][1],self.design['pages'][1])
         self.assertEqual(saved['pages'][0]['blueprint']['takeaway'],'modified target')
 
+    def test_unpublished_slide_reports_actual_export_issue(self):
+        from unittest.mock import Mock
+        from pptflow.agent.codex_tools import Empty
+        self.tool.ctx.bench = SimpleNamespace(store=Mock())
+        self.tool.ctx.name = 'codex'
+        self.tool.ctx.job = {'id': 'run'}
+        self.tool.ctx.step = lambda name, title, fn, **kw: fn()
+        issue = dict(slideId='P01', problem='invalid image source')
+        self.tool.calls = {'ppt_publish': (Empty, '', lambda _: dict(status='needs_attention', issues=[issue]))}
+        self.tool.call('ppt_publish', {}, 1)
+        with self.assertRaisesRegex(ValueError, 'P01.*invalid image source'):
+            self.tool.view(SimpleNamespace(slideId='P01'))
+        self.tool.calls['ppt_publish'] = (Empty, '', lambda _: dict(buildId='recovered'))
+        self.tool.call('ppt_publish', {}, 2)
+        self.assertIsNone(self.tool.publication_blocker)
+
+    def test_svg_image_reference_aliases(self):
+        from lxml import etree as E
+        from pptflow.agent.upstream_studio import materialize_images
+        photo = self.root/'photo.jpg'
+        photo.write_bytes(b'original')
+        assets = [dict(assetId='photo', mime='image/jpeg', path=photo)]
+        def image(attrs):
+            svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+                   f'<image id="earth" width="660" {attrs}/></svg>')
+            return E.fromstring(materialize_images(svg, assets).encode())[0]
+        link = 'href="asset:photo"'
+        single = image(link)
+        both = image(link + ' xlink:' + link)
+        self.assertEqual(dict(both.attrib), dict(single.attrib))
+        self.assertEqual(single.get('width'), '660')
+        self.assertEqual(image('xlink:' + link).get('{http://www.w3.org/1999/xlink}href'), single.get('href'))
+        with self.assertRaisesRegex(ValueError, 'earth.*来源冲突'):
+            image(link + ' xlink:href="asset:other"')
+
     def test_v20_registered_source_image_metadata_and_wire_image(self):
         from PIL import Image
         from unittest.mock import Mock

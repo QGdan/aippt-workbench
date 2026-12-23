@@ -44,6 +44,15 @@ class TemplateIndex:
             with db:yield db
         finally:db.close()
 
+    def cache_preview(self, data):
+        with Image.open(BytesIO(data)) as image:
+            image=ImageOps.exif_transpose(image).convert('RGB');image.thumbnail((1920,1920))
+            fingerprint=sha256(str(image.size).encode()+image.tobytes()).hexdigest()
+            buffer=BytesIO();image.save(buffer,'JPEG',quality=86)
+        path=self.root/'previews'/f'{fingerprint}.jpg'
+        if not path.exists():write_bytes(path,buffer.getvalue())
+        return dict(previewHash=fingerprint,previewFile=path.name)
+
     def import_records(self,records):
         changed=0
         with self.connect() as db:
@@ -73,12 +82,7 @@ class TemplateIndex:
                     record['previewHash']=item['previewHash']
                 data=base64.b64decode(item['previewData'],validate=True) if item.get('previewData') else Path(item['previewFile']).read_bytes() if item.get('previewFile') else None
                 if data:
-                    with Image.open(BytesIO(data)) as image:
-                        image=ImageOps.exif_transpose(image).convert('RGB');image.thumbnail((1920,1920))
-                        fingerprint=sha256(str(image.size).encode()+image.tobytes()).hexdigest();buffer=BytesIO();image.save(buffer,'JPEG',quality=86)
-                    path=self.root/'previews'/f'{fingerprint}.jpg'
-                    if not path.exists():write_bytes(path,buffer.getvalue())
-                    record.update(previewHash=fingerprint,previewFile=path.name)
+                    record.update(self.cache_preview(data))
                 elif resource_id(old.get('previewRef',''))!=resource_id(record['previewRef']):record.update(previewHash=item.get('previewHash'),previewFile=None)
                 if item.get('labels'):
                     if not record.get('previewHash'):raise ValueError('外部标注需要对应的预览哈希')
@@ -154,6 +158,8 @@ def analyze(ctx,ids):
     from .providers.text import generate,ProviderConfig
     index=TemplateIndex(directory(ctx.metadata['config']));results=[]
     config=ProviderConfig.model_validate(ctx.metadata['model']).model_copy(update={'maxOutputTokens':2400})
+    if ctx.metadata.get('singlePreviewAttempt'):
+        config=config.model_copy(update={'maxAttempts':1})
     for position,id in enumerate(ids,1):
         record=index.get(id)
         frozen=next((e for e in ctx.metadata.get('templateEntries',[]) if e['id']==id),None)

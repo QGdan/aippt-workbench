@@ -1,5 +1,7 @@
 # current
 
+本目录保留历史实测与问题台账。最新 1.22 系列的运行、单图标注、原生单页和图库界面核对见[验收记录](../../audit-resolution-1.22.md)。当前开发顺序见[项目评估](../../current-project-assessment.md#后续执行顺序)。历史摘要保留原版号。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用

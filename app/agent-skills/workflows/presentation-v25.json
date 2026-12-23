@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 25,
+  "title": "首稿优先沿用选定的模板原页",
+  "guidance": "逐页读取 ppt_context(slideId) 的 layoutSelection。sourceSlide 有编号就用 template 填写指定原页，为 null 才制作独立 SVG。按原版预览和实际文字对象改写，保留数字、单位和限定条件。不改事实，不新增未提供的信息。溯源和提示只进对应页讲稿，用 speakerNotesAppend 追加。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "按 layoutSelection 保存逐页蓝图，依据原版预览、实际文字对象和图片槽安排图文。",
+      "skills": [
+        "ppt-art-director@12"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "按原页文字对象填文、按声明的图片槽配图，无选定原页时写独立 SVG。用 speakerNotesAppend 追加讲稿。",
+      "skills": [
+        "ppt-upstream-author@12"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "交付当前文件并分别记录结构、视觉与编辑验证。",
+      "skills": [
+        "ppt-deliver@6"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

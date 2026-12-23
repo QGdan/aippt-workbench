@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
-  & python -m pip install -e './app[svg,ingest]'
+  & python -m pip install -e './app[svg,ingest,gallery]'
   if ($LASTEXITCODE -ne 0) { throw 'Python 依赖安装失败' }
   & npm --prefix app ci
   if ($LASTEXITCODE -ne 0) { throw 'Node 依赖安装失败' }

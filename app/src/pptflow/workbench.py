@@ -403,6 +403,9 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 if path=='/api/template-library':
                     from .template_library import catalog as template_catalog
                     return self.respond(200,template_catalog())
+                if path=='/api/quark-gallery':
+                    from .quark_gallery import search
+                    return self.respond(200,search(config,parse_qs(urlsplit(self.path).query)))
                 if path=='/api/template-index':
                     from .template_index import TemplateIndex,directory
                     query=parse_qs(urlsplit(self.path).query)
@@ -434,7 +437,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                         events=active.store.events(active.root,run_id,after)
                         return self.respond(200,dict(events=events))
                     return self.respond(200,active.store.get(active.root,run_id))
-                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/templates.js":"templates.js", "/template-index.js":"template-index.js", "/progress.js":"progress.js", "/records.js":"records.js", "/records.css":"records.css", "/style.css": "style.css"}
+                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/templates.js":"templates.js", "/template-index.js":"template-index.js", "/quark-gallery.js":"quark-gallery.js", "/progress.js":"progress.js", "/records.js":"records.js", "/records.css":"records.css", "/style.css": "style.css"}
                 name = None
                 if path in static:
                     file = WEB / static[path]
@@ -450,6 +453,15 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     from .template_library import public_file
                     file=public_file(path)
                     if file.suffix=='.pptx':name=file.name
+                elif re.fullmatch(r'/api/quark-gallery/review/[a-f0-9]{64}\.jpg',path):
+                    from .template_review import material_path
+                    file=material_path(config,Path(path).stem)
+                elif re.fullmatch(r'/api/quark-gallery/overview/[a-f0-9]{64}\.jpg',path):
+                    from .template_overview import overview_file
+                    file=overview_file(config,Path(path).stem)
+                elif re.fullmatch(r'/api/quark-gallery/native/[a-f0-9]{64}\.png',path):
+                    from .template_sources import native_preview
+                    file=native_preview(config,Path(path).stem)
                 elif re.fullmatch(r'/api/template-index/[0-9a-f]{32}/preview',path):
                     from .template_index import TemplateIndex,directory
                     data=TemplateIndex(directory(config)).preview_bytes(path.split('/')[3])
@@ -488,11 +500,14 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 control=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/control',path)
                 followup=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/(followups|continue)',path)
                 if not path.startswith("/api/") or action not in {
-                    "upload", "plan", "patch", "build", "render", "ai-plan", "ai-revise", "ai-apply", "agent", "outline-create", "outline-chat", "outline-save", "editor-undo", "editor-redo", "slide-edit", "office-import", "office-open", "office-sync", "new-project", "model", "model-test", "model-diagnostics", "model-capability", "image-model", "settings/appearance", "template-index/import", "template-analyze"
+                    "upload", "plan", "patch", "build", "render", "ai-plan", "ai-revise", "ai-apply", "agent", "outline-create", "outline-chat", "outline-save", "editor-undo", "editor-redo", "slide-edit", "office-import", "office-open", "office-sync", "new-project", "model", "model-test", "model-diagnostics", "model-capability", "image-model", "settings/appearance", "template-index/import", "quark-gallery/preview", "quark-gallery/adapt", "quark-gallery/review", "quark-gallery/material", "template-analyze", "template-match"
                 } and not control and not followup:
                     return self.respond(404, {"error": "操作不存在"})
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= MAX_UPLOAD:
+                if action=='quark-gallery/material':
+                    if not 0 < length <= 150*1024*1024:
+                        return self.respond(413, {'error':'复核材料超过 150 MB，请先在本机登记原生封面。'})
+                elif not 0 < length <= MAX_UPLOAD:
                     return self.respond(413, {"error": "请选择不超过 60 MB 的文件"})
                 filename = unquote(self.headers.get("X-Filename", ""))
                 source_id = self.headers.get("X-Source-ID", "")
@@ -507,6 +522,11 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 desktop_baseline_build_id=None
                 if len(data) != length:
                     raise ValueError("文件上传不完整")
+                if action=='template-match':
+                    from .template_match import MatchRequest, match_outline
+                    match = MatchRequest.model_validate_json(data)
+                    return self.respond(200, match_outline(active.root, match.outline.model_dump(mode='json'),
+                                                           match.templateId, match.route))
                 if action=='office-open':
                     from .office_bridge import open_in_desktop
                     request=json.loads(data)
@@ -544,6 +564,20 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     return self.respond(202,active.resume_task(control[1]))
                 if action == "model":
                     return self.respond(200, model.connect(data))
+                if action in ('quark-gallery/review','quark-gallery/material'):
+                    from .template_review import operate
+                    if action=='quark-gallery/material':
+                        body=json.loads(self.headers.get('X-Review','{}'))
+                        return self.respond(200,operate(config,body,data=data,filename=filename))
+                    return self.respond(200,operate(config,json.loads(data)))
+                if action=='quark-gallery/preview':
+                    from .quark_gallery import fetch_preview
+                    body=json.loads(data)
+                    return self.respond(200,fetch_preview(config,body.get('id') if isinstance(body,dict) else None))
+                if action=='quark-gallery/adapt':
+                    from .quark_runtime import create_runtime_pack
+                    body=json.loads(data)
+                    return self.respond(200,create_runtime_pack(body.get('code',''),body.get('sessionInput') or '平台按需读取用户选中的夸克模板并建立临时原版模板包'))
                 if action=='template-index/import':
                     from .template_index import TemplateIndex,directory
                     entries=json.loads(data).get('entries')

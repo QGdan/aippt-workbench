@@ -1,5 +1,96 @@
 "use strict";
 let outlineDraft=null,outlineDirty=false;
+let outlineLayouts=null,layoutTimer;
+
+// A save can change the revision and messages without changing the matching inputs.
+function layoutRequestBody(){
+  if(!outlineDraft||el('creation-route').value==='svg-native')return null;
+  return JSON.stringify({outline:outlineDraft.outline,templateId:currentTemplate(),route:el('creation-route').value});
+}
+
+function drawPageLayout(slot,page,match){
+  const preview=node('img'),select=node('select'),reason=node('span',undefined,'muted');
+  preview.loading='lazy';preview.alt='';
+  select.disabled=busy;
+  select.setAttribute('aria-label','第 '+slot.dataset.page+' 页换版');
+  const label=layout=>'原版第 '+layout.sourceSlide+' 页 · '+layout.title;
+  const recommended=page.options.find(layout=>layout.sourceSlide===page.selected);
+  select.append(option('auto','推荐 · '+(recommended?label(recommended):'自由构图（SVG）')));
+  for(const layout of page.options)select.append(option(String(layout.sourceSlide),label(layout)));
+  select.append(option('svg','保留自由构图（SVG）'));
+  const update=()=>{
+    const choice=match.overrides.get(page.slideId);
+    select.value=choice===undefined?'auto':choice===null?'svg':String(choice);
+    const current=choice===undefined?recommended:page.options.find(layout=>layout.sourceSlide===choice);
+    preview.hidden=!current?.preview;
+    if(current?.preview){preview.src=prefix+current.preview;preview.alt=label(current)+'预览';}
+    reason.textContent=choice===undefined?page.reason:current?current.reason||current.notes:'本页不套用原版，使用 SVG 自由构图。';
+    reason.title=current?.notes||'';
+  };
+  select.addEventListener('change',()=>{
+    if(select.value==='auto')match.overrides.delete(page.slideId);
+    else match.overrides.set(page.slideId,select.value==='svg'?null:Number(select.value));
+    update();
+    drawLayoutSummary(match);
+  });
+  const controls=node('div');controls.append(select,reason);
+  slot.replaceChildren(preview,controls);slot.hidden=false;update();
+}
+
+function drawLayoutSummary(match){
+  const summary=el('outline-layout-summary');
+  summary.hidden=!match;
+  summary.replaceChildren();
+  if(match?.familyId)summary.append(node('strong',match.familyTitle));
+  if(!match)return;
+  let description=match.summary;
+  if(match.pages&&match.overrides.size){
+    const count=[...match.pages.values()].filter(page=>
+      (match.overrides.has(page.slideId)?match.overrides.get(page.slideId):page.selected)!=null).length;
+    description=`${count} / ${match.pages.size} 页使用原版，已手选 ${match.overrides.size} 页。`;
+  }
+  summary.append(node('span',description,'muted'));
+}
+
+function drawOutlineLayouts(){
+  const match=outlineLayouts;
+  drawLayoutSummary(match);
+  for(const slot of document.querySelectorAll('.outline-layout')){
+    const page=match?.pages?.get(slot.dataset.slideId);
+    if(page)drawPageLayout(slot,page,match);
+    else {slot.hidden=true;slot.replaceChildren();}
+  }
+}
+
+async function fetchOutlineLayouts(match){
+  try {
+    const result=await json(prefix+'/api/template-match',{method:'POST',headers:{'Content-Type':'application/json','X-Pptflow':'workbench'},body:match.body});
+    if(match!==outlineLayouts)return;
+    if(result.familyId){
+      match.pages=new Map(result.pages.map(page=>[page.slideId,page]));
+      match.familyId=result.familyId;match.familyTitle=result.familyTitle;
+    }
+    match.summary=result.summary||(result.familyId?'可在同套内换版。':'暂无匹配原版，可继续制作。');
+  }catch{
+    if(match!==outlineLayouts)return;
+    match.summary='暂时无法推荐版式，可按当前设置继续制作。';
+  }
+  drawOutlineLayouts();
+}
+
+function refreshOutlineLayouts({editing=false,redraw=false}={}){
+  const body=layoutRequestBody();
+  if(body===(outlineLayouts?.body??null)){
+    if(redraw)drawOutlineLayouts();
+    return;
+  }
+  clearTimeout(layoutTimer);
+  outlineLayouts=body?{body,overrides:new Map(),summary:'正在匹配原版…'}:null;
+  drawOutlineLayouts();
+  if(!outlineLayouts)return;
+  if(editing)layoutTimer=setTimeout(fetchOutlineLayouts,400,outlineLayouts);
+  else fetchOutlineLayouts(outlineLayouts);
+}
 
 function outlineControls() {
   el('save-outline').disabled=busy||!outlineDraft||!outlineDirty;
@@ -8,10 +99,10 @@ function outlineControls() {
   el('outline-add-page').disabled=busy;
   el('outline-chat').querySelector('button').disabled=busy;
   el('outline-chat').querySelector('button').textContent=outlineDraft?'修改大纲':'生成大纲';
-  for(const input of document.querySelectorAll('#outline-pages input,#outline-pages textarea,#outline-pages button,#outline-summary input,#outline-summary textarea'))input.disabled=busy||input.dataset.boundary==='true';
+  for(const input of document.querySelectorAll('#outline-pages input,#outline-pages textarea,#outline-pages button,#outline-pages select,#outline-summary input,#outline-summary textarea'))input.disabled=busy||input.dataset.boundary==='true';
 }
 
-function dirtyOutline(){outlineDirty=true;el('outline-status').textContent='有未保存的修改；发送聊天或制作PPT时会先保存。';outlineControls();}
+function dirtyOutline(){outlineDirty=true;refreshOutlineLayouts({editing:true});el('outline-status').textContent='有未保存的修改；发送聊天或制作PPT时会先保存。';outlineControls();}
 
 async function loadOutlineView() {
   const result=await json(prefix+'/api/outline');
@@ -21,7 +112,7 @@ async function loadOutlineView() {
 
 function renderOutlineView() {
   const target=el('outline-pages');target.replaceChildren();el('outline-summary').replaceChildren();
-  if(!outlineDraft){const welcome=node('div',undefined,'planning-welcome');welcome.append(node('span','01','welcome-index'),node('h2','先说说你想讲什么'),node('p','主题、听众、使用场景，或任何还没想清楚的想法。'),node('p','右侧可添加资料；没有资料也能从主题开始。','muted'));target.append(welcome);outlineControls();return;}
+  if(!outlineDraft){refreshOutlineLayouts();const welcome=node('div',undefined,'planning-welcome');welcome.append(node('span','01','welcome-index'),node('h2','先说说你想讲什么'),node('p','主题、听众、使用场景，或任何还没想清楚的想法。'),node('p','右侧可添加资料；没有资料也能从主题开始。','muted'));target.append(welcome);outlineControls();return;}
   const content=outlineDraft.outline;
   const deckTitle=node('input');deckTitle.value=content.title;deckTitle.maxLength=200;deckTitle.setAttribute('aria-label','大纲总标题');deckTitle.addEventListener('input',()=>{content.title=deckTitle.value;dirtyOutline();});
   const narrative=node('textarea');narrative.value=content.narrative;narrative.rows=2;narrative.maxLength=1500;narrative.setAttribute('aria-label','叙事主线');narrative.addEventListener('input',()=>{content.narrative=narrative.value;dirtyOutline();});
@@ -38,12 +129,15 @@ function renderOutlineView() {
     const title=node('input');title.value=page.title;title.maxLength=160;title.setAttribute('aria-label','第'+(index+1)+'页标题');title.addEventListener('input',()=>{page.title=title.value;dirtyOutline();});
     const objective=node('textarea');objective.rows=2;objective.value=page.objective;objective.setAttribute('aria-label','页面目标');objective.addEventListener('input',()=>{page.objective=objective.value;dirtyOutline();});
     const bullets=node('textarea');bullets.rows=Math.max(3,page.bullets.length);bullets.value=page.bullets.join('\n');bullets.setAttribute('aria-label','逐行编辑要点');bullets.addEventListener('input',()=>{page.bullets=bullets.value.split('\n').map(s=>s.trim()).filter(Boolean);dirtyOutline();});
-    card.append(heading,title,labeled('页面目标',objective),labeled('内容要点（每行一条）',bullets));
+    const layout=node('div',undefined,'outline-layout');layout.hidden=true;
+    layout.dataset.slideId=page.slideId;layout.dataset.page=String(index+1);
+    card.append(heading,title,layout,labeled('页面目标',objective),labeled('内容要点（每行一条）',bullets));
     const detail=node('details'),summary=node('summary','视觉建议与讲稿');detail.append(summary);
     for(const [field,label]of [['visualSuggestion','视觉建议'],['notes','本页讲稿']]){const input=node('textarea');input.rows=3;input.value=page[field];input.addEventListener('input',()=>{page[field]=input.value;dirtyOutline();});detail.append(labeled(label,input));}card.append(detail);
     if(page.sourceIds.length)card.append(node('p','资料：'+page.sourceIds.join('、'),'muted'));
     target.append(card);
   }
+  refreshOutlineLayouts({redraw:true});
   el('outline-messages').replaceChildren(...outlineDraft.messages.map(message=>{
     const entry=node('div',undefined,'outline-message '+message.role);entry.append(node('strong',message.role==='user'?'你':'AI'),node('p',message.content));return entry;
   }));
@@ -92,9 +186,14 @@ el('outline-chat').addEventListener('submit',async event=>{
 el('compose-outline').addEventListener('click',async()=>{
   if(busy||!outlineDraft)return;if(!state.model.ready){openSettings('main');return;}
   try {
-    await getTemplateCatalog();
+    await getTemplateCatalog().catch(error=>{el('template-status').textContent=error.message;});
     await saveOutlineEdits();
-    const body={goal:'严格按照当前保存的大纲和所选路线制作PPT。保留顺序、标题、事实限定和讲稿；自动模式按内容配色与自由构图，手选原生模板时按冻结适配规则处理对象。交付实际PPTX和页图；发现问题明确记录，不自动再次生成、重试或扩展范围，不重新规划内容。',mode:'create',route:el('creation-route').value,automatic:true,firstDraftOnly:true,workflowRef:state.workflowRef,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision};
-    body.templateId=currentTemplate();body.compositionStyle=currentComposition();activateView('tasks');await submit('agent',JSON.stringify(body));
+    const body={goal:'严格按照当前保存的大纲和所选路线制作PPT。保留顺序、标题含义、事实和原讲稿。按原版空间提炼短标题时将完整标题保留在讲稿。出处、署名、提示、警告及免责声明只写入对应页讲稿。自动模式优先复用原版，尊重逐页版式选择。原版页按冻结适配规则处理对象，自由构图页使用 SVG。交付实际PPTX和页图；发现问题明确记录，不自动再次生成、重试或扩展范围，不重新规划内容。',mode:'create',route:el('creation-route').value,automatic:true,firstDraftOnly:true,workflowRef:state.workflowRef,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision};
+    body.templateId=body.route==='svg-native'?'auto':currentTemplate();body.compositionStyle=currentComposition();
+    if(outlineLayouts?.overrides.size&&outlineLayouts.body===layoutRequestBody()){
+      body.layoutFamily=outlineLayouts.familyId;
+      body.layoutOverrides=Object.fromEntries(outlineLayouts.overrides);
+    }
+    activateView('tasks');await submit('agent',JSON.stringify(body));
   }catch(error){el('outline-status').textContent=error.message;}
 });

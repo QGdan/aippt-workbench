@@ -70,7 +70,7 @@ def main():
         actual = get('/api/template-library')
         same(sorted(RETIRED_SVG_PACKS.intersection(p['id'] for p in actual['templates'])), [], 'Retired SVG packs remain in the running new-task catalog')
         same(actual, catalog(), 'Template catalog differs from current manifests')
-        same(snapshot('auto'), [], 'Automatic new tasks must use free SVG without template packages')
+        same(snapshot('auto'), [], 'Bare auto snapshots must remain empty. Selection requires an outline.')
         for pack_id in RETIRED_SVG_PACKS:
             try: snapshot(pack_id)
             except ValueError: pass
@@ -85,7 +85,7 @@ def main():
             if template['id'] in packs: row['ruleHash'] = template_rules(packs[template['id']])['sha256']
             rows.append(row)
         # Reads only; does not label or resume the external template index.
-        get('/api/template-index?limit=1'); get('/api/design-library')
+        get('/api/template-index?limit=1'); get('/api/design-library'); get('/api/quark-gallery?mode=cached')
         return rows
     check('template rules, previews and external-index read access', templates)
     def frontend():

@@ -62,7 +62,8 @@ function activateView(view, updateURL = true) {
 }
 
 function showSetting(name) {
-  if (!["main", "image", "appearance", "skills", "design", "templates", "template-index"].includes(name)) name = "main";
+  if (!["main", "image", "appearance", "skills", "design", "templates", "quark", "template-index"].includes(name)) name = "main";
+  if(name==='quark')loadQuarkGallery();
   if(name==='template-index'&&typeof loadTemplateIndex==='function')loadTemplateIndex();
   if(name==='templates'&&typeof loadTemplateLibrary==='function')loadTemplateLibrary();
   if(name==='design'&&typeof loadDesignLibrary==='function')loadDesignLibrary();

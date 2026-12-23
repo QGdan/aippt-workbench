@@ -1,0 +1,13 @@
+{
+  "stage": "planning",
+  "inputs": [
+    "当前需求、来源、已有大纲与逐页讲稿"
+  ],
+  "outputs": [
+    "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。"
+  ],
+  "references": [
+    "plan-core.md",
+    "strategist.md"
+  ]
+}

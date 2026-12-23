@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-07",
+  "updatedAt": "2026-12-20",
   "kind": "delivery-state",
-  "version": "1.21.8",
-  "defaultWorkflow": "presentation@23",
+  "version": "1.22.6",
+  "defaultWorkflow": "presentation@25",
   "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
   "routeDocuments": {
     "templateFill": "路线一_原生模板填充技术实现文档.md",
     "imageSlide": "路线二_整页图像生成与可编辑化技术实现文档.md",
-    "status": "1.21.8 candidate, not packaged; presentation@23 unchanged; formal 8080 six GET checks and 48 archived HTTP resource hash comparisons passed per user feedback; formal Edge browser checks passed per user feedback; previous verified results retain original versions."
+    "status": "1.22.6 candidate, presentation@25. Match a native family to the outline and freeze per-page choices."
   },
-  "productState": "1.21.8 为未打包的宿主路径兼容补丁，默认 presentation@23（设计 ppt-art-director@10、制作 ppt-upstream-author@10）。四套退役 SVG 模板与已发布资产采用 archive/retired-svg-templates/ 镜像归档；旧任务 URL 维持，宿主从归档读取历史已发布资产。新任务继续按配色规则自由构图，夸克原版保持可选。本版正式 8080 六项 GET 及 48 个旧资源 HTTP 哈希比对通过；116 个原始文件移动时已校验哈希，随后仅维护 README 与历史脚本定位。1.21.8 正式 Edge 浏览器核对通过，真实模型无新增；1.21.7 已验证成果及更早历史保持原版本归属。",
+  "productState": "1.22.6 未打包，默认 presentation@25。总览按原件登记，图库区分本机导出和网盘已同步，已替换项清理旧配图标注。夸克按需原生包已通过真实模型单页制作及导出，自动推荐另行核对，见 workflow/native-template-adaptation.md。",
   "tasks": [
     {
       "id": "codex-mcp-ppt-and-scoped-edit",
@@ -50,6 +50,50 @@
       "id": "main-workbench-reconciliation",
       "status": "completed",
       "scope": "8080 current implementation, Skill/routes/templates and saved evidence readback; future acceptance entry documented"
+    },
+    {
+      "id": "first-publication-and-preview-scope",
+      "status": "completed",
+      "scope": "One @23 first draft on 1.21.8. Template page preview and contract revision 5 delivered on 1.21.9."
+    },
+    {
+      "id": "compact-free-svg-context",
+      "status": "completed",
+      "scope": "Contract 4, replayed offline against the saved 1.21.9 input."
+    },
+    {
+      "id": "audience-notes",
+      "status": "completed",
+      "scope": "Local single-page delivery and speaker notes tests."
+    },
+    {
+      "id": "outline-native-layout-selection",
+      "status": "completed"
+    },
+    {
+      "id": "quark-gallery",
+      "status": "completed",
+      "scope": "Local inventory, on-demand preview caching, shared preview lookup and existing pack selection"
+    },
+    {
+      "id": "preview-color-search",
+      "status": "completed",
+      "scope": "Color, tone and quality hints on cached previews. Readable visual labels and layout search."
+    },
+    {
+      "id": "native-source-review",
+      "status": "completed",
+      "scope": "Local one-page source registration and export, QR localization, candidate-only pairing and review queues"
+    },
+    {
+      "id": "review-decisions",
+      "status": "completed",
+      "scope": "Local comparison, persistent review decisions, undo, stale sources and export. No real pair adjudicated."
+    },
+    {
+      "id": "native-overview",
+      "status": "completed",
+      "scope": "Local primary overview and original comparison, one registered deck. No cloud uploads or deletions."
     }
   ],
   "evidence": [
@@ -59,18 +103,19 @@
     "workflow/evidence/current/native-template-preflight-20261204/summary.json",
     "workflow/evidence/current/native-template-preflight-20261204/control-center.json",
     "workflow/evidence/current/main-workbench-acceptance-20261204/summary.json",
-    "workflow/audit-resolution-1.21.md"
+    "workflow/audit-resolution-1.21.md",
+    "workflow/audit-resolution-1.22.md"
   ],
   "limitations": [
-    "1.21.8 未打包，正式 8080 六项 GET 与 48 个旧资源 HTTP 哈希比对通过；116 个原始文件移动时已校验哈希，随后仅维护 README 与历史脚本定位。本版正式 Edge 浏览器三项观察通过，@23 与已冻结方法不变；1.21.7 正式 GET、浏览器及离线验证保持原版本，真实模型无新增。",
+    "1.21.10 的原任务发布失败。1.21.11 使用已保存输入恢复并重新排版，未调用模型验证 @24。",
     "模型视觉结论不等于用户审美认可；多题材丰富图像整稿质量未全面验收",
     "WPS应用本体未实测",
-    "100GB全库系统标注按用户要求暂停",
-    "原版复杂内容适配仅覆盖已声明页面与具体单页核对；绿金样张限短文本换字，未验证长文、图表/关系图或照片替换，未实现任意PPTX全自动适配",
+    "夸克图库依赖本机清点快照与按需缓存。未批量标注，也未核验全部文稿的内容哈希。",
+    "绿金完整原版已声明第 4、7、12 页图文槽。第 12 页已做单页本地导出。跨套换页、全库标签和 @25 真实模型首稿待验证。",
     "隔离发行检查复用本机依赖，不等于全新Windows安装验收"
   ],
   "handover": "技术交接报告.md",
-  "audit": "workflow/audit-resolution-1.21.md#acceptance-1-21-8",
+  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-6",
   "firstDraftPlan": "workflow/first-draft-quality-plan.md",
   "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json",
   "developmentRoles": {
@@ -92,8 +137,8 @@
     "previewIsDelivery": false,
     "runtimeStatus": "passed",
     "businessStatus": "not_claimed_for_current_version",
-    "scope": "User-reported formal 8080 acceptance: 1.21.8 / presentation@23, PID 19652, 644 source files, six GET checks passed. All 48 historical preview/PPTX HTTP resources match archived file hashes. 116 original files were hash-checked when moved; only README and historical script path maintenance followed. Formal 8080 Edge browser acceptance passed: blue-gold original visible, retired editorial narrative not selectable, historical 09.jpg displayed. No new real-model validation; prior verified results retain original versions. This documentation update does not rerun formal acceptance or operate the service.",
-    "businessEvidenceVersion": "1.21.5",
+    "scope": "夸克全库按原件生成总览。单份与多份实测，发布进度读取本机数据库，不以已导出数量代替已同步数量。",
+    "businessEvidenceVersion": "1.21.10",
     "historicalBusinessValidation": {
       "version": "1.21.5",
       "runId": "8ddeff774aad401993f17a47183bfb5d",
@@ -157,31 +202,17 @@
       "evidence": "workflow/audit-resolution-1.21.md#stop-boundary-1-21-6"
     },
     "runtimeValidation": {
-      "version": "1.21.8",
-      "workflowRef": "presentation@23",
+      "version": "1.22.6",
       "status": "passed",
-      "processId": 19652,
-      "port": 8080,
-      "sourceFiles": 644,
-      "sourceFingerprint": "aed8b934e63eb21a69d4f6d00b50a648806c87027a42b014b87bc6c644c21c2a",
-      "passedGroups": 6,
-      "source": "user_acceptance_feedback",
-      "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
+      "workflowRef": "presentation@25",
+      "processId": 3452,
+      "sourceFiles": 672,
+      "fingerprint": "1e34b7244742cbaf99e081103b05181c3403f3760eaab1c587da84cace6a3475"
     },
     "browserValidation": {
-      "version": "1.21.8",
-      "workflowRef": "presentation@23",
-      "entry": "http://127.0.0.1:8080/",
-      "browser": "Microsoft Edge",
-      "status": "passed_user_observation",
-      "source": "user_acceptance_feedback",
-      "observed": [
-        "当前模板库蓝金原版可见",
-        "退役的编辑叙事不可选",
-        "历史 09.jpg 页面正常显示"
-      ],
-      "scope": "Formal 8080 Edge browser acceptance limited to these three observations; 1.21.7 palette, settings and desktop/mobile checks retain their original version; no new real-model validation.",
-      "evidence": "workflow/audit-resolution-1.21.md#browser-acceptance-1-21-8"
+      "version": "1.22.6",
+      "status": "passed",
+      "scope": "8080 已同步与待同步筛选，按编号查看客户端大文件总览，打开第 23 页再关闭。"
     },
     "browserStatus": "passed",
     "historicalVersionValidations": {
@@ -240,6 +271,276 @@
         "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-7",
         "scope": "User-reported formal 8080 acceptance: 1.21.7 / presentation@23, PID 29504, 644 source files, six GET checks passed. Template-free single-page writing and frozen compatibility verified offline. Formal 8080 desktop/mobile browser acceptance passed; no new real-model validation. This documentation update does not rerun formal acceptance or operate the service.",
         "version": "1.21.7"
+      },
+      "1.21.8": {
+        "runtimeValidation": {
+          "version": "1.21.8",
+          "workflowRef": "presentation@23",
+          "status": "passed",
+          "processId": 19652,
+          "port": 8080,
+          "sourceFiles": 644,
+          "sourceFingerprint": "aed8b934e63eb21a69d4f6d00b50a648806c87027a42b014b87bc6c644c21c2a",
+          "passedGroups": 6,
+          "source": "user_acceptance_feedback",
+          "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
+        },
+        "browserValidation": {
+          "version": "1.21.8",
+          "workflowRef": "presentation@23",
+          "entry": "http://127.0.0.1:8080/",
+          "browser": "Microsoft Edge",
+          "status": "passed_user_observation",
+          "source": "user_acceptance_feedback",
+          "observed": [
+            "当前模板库蓝金原版可见",
+            "退役的编辑叙事不可选",
+            "历史 09.jpg 页面正常显示"
+          ],
+          "scope": "Formal 8080 Edge browser acceptance limited to these three observations; 1.21.7 palette, settings and desktop/mobile checks retain their original version; no new real-model validation.",
+          "evidence": "workflow/audit-resolution-1.21.md#browser-acceptance-1-21-8"
+        },
+        "scope": "User-reported formal 8080 acceptance: 1.21.8 / presentation@23, PID 19652, 644 source files, six GET checks passed. All 48 historical preview/PPTX HTTP resources match archived file hashes. 116 original files were hash-checked when moved; only README and historical script path maintenance followed. Formal 8080 Edge browser acceptance passed: blue-gold original visible, retired editorial narrative not selectable, historical 09.jpg displayed. No new real-model validation; prior verified results retain original versions. This documentation update does not rerun formal acceptance or operate the service.",
+        "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8",
+        "singlePage": {
+          "schemaVersion": 1,
+          "date": "2026-12-13",
+          "version": "1.21.8",
+          "workflow": "presentation@23",
+          "runId": "c2911a0bc1884db9ac61e11297f2bd02",
+          "projectUrl": "/p/7dd0fa4b6d2b4583952aa743e3f7293e/",
+          "fixture": "workflow/fixtures/earth-photo",
+          "slideId": "P01",
+          "route": "svg-native",
+          "firstDraftOnly": true,
+          "publishCount": 1,
+          "buildId": "20261213T080302-86828e90",
+          "pptxSha256": "8647dbb18a643599f051127cdd6da636d72577afd10d13bb60497c54a3b97f51",
+          "officeReport": "builds\\20261213T080302-86828e90\\render\\20261213T080303-b20fa9\\office-result.json",
+          "officeStatus": "completed",
+          "qualityStatus": "passed",
+          "qualityIssues": [],
+          "requests": 21,
+          "unknownRequests": 0,
+          "usage": {
+            "prompt_tokens": 589302,
+            "completion_tokens": 3949,
+            "total_tokens": 593251
+          },
+          "activeSeconds": 206.81299999996554,
+          "savedDesignReadBeforeSaveError": true,
+          "visualReview": "agent saw actual page; no human approval",
+          "editingRoundtrip": {
+            "status": "passed",
+            "method": "PowerPoint temporary copy",
+            "titleReopened": true,
+            "photoBrightnessReopened": true,
+            "originalDeckPreserved": true
+          },
+          "limitations": [
+            "Only P01 from the supplied outline and photo; no image generation or project reimport.",
+            "Style revision 5 was introduced after this run and has not been tested with a new model run."
+          ],
+          "firstDraftStyleRevision": 4,
+          "firstDraftOnlyBoundaryPassed": true,
+          "cachedInputTokens": 501760,
+          "photoByteIdentical": true,
+          "nativeTextBoxes": 18,
+          "downloadHashesMatched": true
+        }
+      },
+      "1.21.9": {
+        "runtimeValidation": {
+          "version": "1.21.9",
+          "workflowRef": "presentation@23",
+          "processId": 28448,
+          "sourceFiles": 644,
+          "fingerprint": "4d46f5281b9779f9666b4dd1e85ef2f5b48a3519e213d81db92299ee3710790b",
+          "status": "passed"
+        },
+        "browserValidation": {
+          "version": "1.21.9",
+          "status": "passed",
+          "scope": "8080 task identity, free SVG default, template counts and page capabilities"
+        },
+        "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-9"
+      },
+      "1.21.10": {
+        "runtimeValidation": {
+          "version": "1.21.10",
+          "workflowRef": "presentation@23",
+          "processId": 13760,
+          "sourceFiles": 644,
+          "fingerprint": "7a3b35932ae28a67776ce24621bb1846dc26d4d1edfe6481ea0f7caeb08563d0",
+          "status": "passed"
+        },
+        "browserValidation": {
+          "version": "1.21.10",
+          "status": "passed",
+          "scope": "8080 saved P01, PowerPoint preview, editable objects and completed task"
+        },
+        "contextReplay": {
+          "initialOverviewBytes": [
+            4028,
+            2044
+          ],
+          "visualStyleBytes": [
+            8160,
+            7712
+          ],
+          "workbenchBytes": [
+            1417,
+            1417
+          ],
+          "executorBytes": [
+            17301,
+            17301
+          ],
+          "contextVersions": [
+            3,
+            4
+          ],
+          "modelCalls": 0
+        },
+        "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-10"
+      },
+      "1.21.11": {
+        "runtimeValidation": {
+          "version": "1.21.11",
+          "workflowRef": "presentation@24",
+          "processId": 22288,
+          "sourceFiles": 656,
+          "fingerprint": "e7af95187a1d39b72dc7720c6ec66fd16d6dce4752fdf7588004d6419a4d8b19",
+          "status": "passed"
+        },
+        "browserValidation": {
+          "version": "1.21.11",
+          "scope": "Imported title and Office preview of the recovery project. Latest audience file checked by Office and downloads.",
+          "status": "passed"
+        }
+      },
+      "1.22.0": {
+        "runtimeValidation": {
+          "version": "1.22.0",
+          "workflowRef": "presentation@25",
+          "processId": 17108,
+          "sourceFiles": 665,
+          "fingerprint": "93c59872b26ba7af0958f17e3012a62dd4bcaf69f08a6d13485e446c9e2397bd",
+          "status": "passed"
+        },
+        "browserValidation": {
+          "version": "1.22.0",
+          "scope": "8080 outline: automatic page 7, page 12 thumbnail, SVG and restore recommendation. No task submitted.",
+          "status": "passed"
+        },
+        "scope": "8080 / presentation@25. Outline matching, same-family swap and independent SVG preview. Single-page offline native export with PowerPoint."
+      },
+      "1.22.1": {
+        "runtimeValidation": {
+          "version": "1.22.1",
+          "workflowRef": "presentation@25",
+          "status": "passed",
+          "processId": 15244,
+          "sourceFiles": 667,
+          "fingerprint": "48986d3c6e828f776105a4d12d7e4aecf6957279a30aac55d4332e4d6c4c2a05"
+        },
+        "browserValidation": {
+          "version": "1.22.1",
+          "scope": "8080 / #settings/quark. Desktop and 390 px mobile, original filename lookup, current image and deck paths, preview zoom, cache reuse, shared previews, eligible packs and pagination.",
+          "status": "passed"
+        },
+        "scope": "8080 / presentation@25. Quark gallery, local search, preview cache and original/picture paths. No new model run."
+      },
+      "1.22.2": {
+        "runtimeValidation": {
+          "version": "1.22.2",
+          "workflowRef": "presentation@25",
+          "status": "passed",
+          "processId": 6616,
+          "sourceFiles": 668,
+          "fingerprint": "a19e6862b12008a00098e7bea2e5fde7d9d7f34b45701b3a5feb81d08f3f0b67"
+        },
+        "browserValidation": {
+          "version": "1.22.2",
+          "scope": "8080 / #settings/quark. Palette, tone, preview warnings, shared metadata, visual labels and scene/layout search. Desktop and 390 px mobile.",
+          "status": "passed"
+        },
+        "scope": "8080 gallery, local pixel measurements and one standalone live preview annotation. No presentation generation.",
+        "previewAnnotation": {
+          "version": "1.22.2",
+          "status": "completed",
+          "project": "/p/7d21bfa7af8c436f9f450db0a1ec69c5/",
+          "runId": "a98b3adac0864d668ffd9dd82d20db09",
+          "action": "template-analyze",
+          "previewCount": 1,
+          "attempts": 1,
+          "model": "gpt-6.1-sol",
+          "reused": 0
+        }
+      },
+      "1.22.3": {
+        "runtimeValidation": {
+          "version": "1.22.3",
+          "workflowRef": "presentation@25",
+          "status": "passed",
+          "processId": 6940,
+          "sourceFiles": 670,
+          "fingerprint": "88aeaad6709b7a8806091220b453b7da3303320c4c1563e0e165fd5da2c94371"
+        },
+        "browserValidation": {
+          "version": "1.22.3",
+          "scope": "8080 gallery: native preview comparison and zoom, title slots, noise, review queues, mobile viewport. GET only.",
+          "status": "passed"
+        },
+        "scope": "Native template source, embedded thumbnail, single PowerPoint page export, preview noise and review queues. No new model call.",
+        "nativeSourceValidation": {
+          "pack": "blue-gold-sail",
+          "page": 1,
+          "objects": 15,
+          "slots": 6,
+          "screen": [
+            1920,
+            1080
+          ],
+          "embedded": [
+            384,
+            216
+          ],
+          "modelCalls": 0
+        }
+      },
+      "1.22.4": {
+        "runtimeValidation": {
+          "version": "1.22.4",
+          "workflowRef": "presentation@25",
+          "status": "passed",
+          "processId": 38480,
+          "sourceFiles": 671,
+          "fingerprint": "2e90c15c077ff868a5b7cd305d98e06483529c7c5ee88a10a0472d1349bd24af"
+        },
+        "browserValidation": {
+          "version": "1.22.4",
+          "scope": "8080 GET-only candidate filters and desktop/mobile comparison UI. Isolated single-page local fixture for import, decisions, persistence and undo.",
+          "status": "passed"
+        },
+        "scope": "Local review of a single candidate pair, version-aware decisions and undo. No cloud writes or model execution."
+      },
+      "1.22.5": {
+        "runtimeValidation": {
+          "version": "1.22.5",
+          "workflowRef": "presentation@25",
+          "status": "passed",
+          "processId": 33240,
+          "sourceFiles": 672,
+          "fingerprint": "e40afaa189b73193ea87c26e5c8f24e6b0eafe57303e2075f04ebf793ecd5cc0"
+        },
+        "browserValidation": {
+          "version": "1.22.5",
+          "scope": "8080: 25 cover and inner-page regions, original and new preview, detail, last page on 390px, separate noise filters. GET only.",
+          "status": "passed"
+        },
+        "runtimeStatus": "passed",
+        "browserStatus": "passed"
       }
     },
     "archiveResourceValidation": {
@@ -266,6 +567,229 @@
       "source": "user_acceptance_feedback",
       "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
     },
-    "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
+    "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-0",
+    "lastSuccessfulModelPage": {
+      "schemaVersion": 1,
+      "date": "2026-12-13",
+      "version": "1.21.9",
+      "workflow": "presentation@23",
+      "runId": "15abac2cbf164064b13e180b4594ff5f",
+      "projectUrl": "/p/62eb884a8371483aaf970e2407b27b3a/",
+      "fixture": "workflow/fixtures/earth-photo",
+      "slideId": "P01",
+      "route": "svg-native",
+      "firstDraftOnly": true,
+      "publishCount": 1,
+      "buildId": "20261213T134519-aa92a0c5",
+      "pptxSha256": "a6b83b10f875866c37437970071b3cb49183e621e62c529524dc8ff971d7d575",
+      "officeReport": "builds\\20261213T134519-aa92a0c5\\render\\20261213T134520-f6df2a\\office-result.json",
+      "officeStatus": "completed",
+      "qualityStatus": "passed",
+      "qualityIssues": [],
+      "requests": 18,
+      "unknownRequests": 0,
+      "usage": {
+        "prompt_tokens": 651247,
+        "completion_tokens": 4396,
+        "total_tokens": 655643
+      },
+      "activeSeconds": 151.015,
+      "savedDesignReadBeforeSaveError": false,
+      "firstDraftStyleRevision": 5,
+      "contextContractVersion": 3,
+      "firstDraftOnlyBoundaryPassed": true,
+      "nativeTextBoxes": 17,
+      "photoByteIdentical": true,
+      "notesPreserved": true,
+      "downloadHashesMatched": true,
+      "editingRoundtrip": {
+        "status": "passed",
+        "method": "PowerPoint temporary copy",
+        "titleReopened": true,
+        "photoBrightnessReopened": true,
+        "originalDeckPreserved": true
+      },
+      "cachedInputTokens": 563840,
+      "cacheDetailRequests": 17,
+      "contextReads": 21,
+      "executorFragments": 5,
+      "limitations": [
+        "One supplied outline and original photo. No image generation, desktop reimport, WPS, independent fact review or multi-page validation.",
+        "Context v4 was tested offline only."
+      ]
+    },
+    "latestSinglePage": {
+      "version": "1.21.10",
+      "workflow": "presentation@23",
+      "runId": "42b9c97c3e8d4aa48b55ca277a4c07b5",
+      "projectUrl": "/p/c0c8b51687a641cc95136217bde9f928/",
+      "status": "failed",
+      "cause": "Duplicate SVG image href and xlink:href",
+      "publishCount": 0,
+      "requests": 13,
+      "usage": {
+        "prompt_tokens": 370703,
+        "completion_tokens": 3516,
+        "total_tokens": 374219
+      },
+      "contextReads": 11,
+      "unknownRequests": 0
+    },
+    "audienceDelivery": {
+      "url": "/p/432bee1570ef49918ec21098d2beb949/",
+      "office-import": "94a8938747784b7ba49dfd89d188bf2d",
+      "buildId": "20261213T171250-17b4ce13",
+      "render": "f1f24c4b06a94ce9a7bbdf2def84fa9f",
+      "previousRender": "b3a740e493ac43a19d38533e8a80626b",
+      "officeReport": "render\\20261213T171838-fd5883\\office-result.json",
+      "version": "1.21.11",
+      "modelCalls": 0,
+      "pptxSha256": "0c5c7768492742cce804da9bc817181ecfe5aeefe08fb545c4c9b7c66796a2dd",
+      "notesVerified": true,
+      "officeCheck": "passed",
+      "downloadHashesMatched": true
+    },
+    "templateFirstSample": {
+      "version": "1.22.0",
+      "workflow": "presentation@25",
+      "family": "green-gold-report",
+      "recommended": 7,
+      "selected": 12,
+      "modelCalls": 0,
+      "buildId": "20261214T111920-cb8f1a13",
+      "pptxSha256": "aa0ba269c93ac45282c484de3e8badebc376fb537cc98ed238c3ab73963fb112",
+      "officeCheck": "passed"
+    },
+    "previewAnnotation": {
+      "version": "1.22.2",
+      "status": "completed",
+      "project": "/p/7d21bfa7af8c436f9f450db0a1ec69c5/",
+      "runId": "a98b3adac0864d668ffd9dd82d20db09",
+      "action": "template-analyze",
+      "previewCount": 1,
+      "attempts": 1,
+      "model": "gpt-6.1-sol",
+      "reused": 0
+    },
+    "nativeSourceValidation": {
+      "pack": "blue-gold-sail",
+      "page": 1,
+      "objects": 15,
+      "slots": 6,
+      "screen": [
+        1920,
+        1080
+      ],
+      "embedded": [
+        384,
+        216
+      ],
+      "modelCalls": 0
+    },
+    "overviewSample": {
+      "pack": "blue-gold-sail",
+      "pages": 25,
+      "columns": 3,
+      "coverWidth": 2048,
+      "pageWidth": 672,
+      "outputBytes": 2154002,
+      "temporaryPageBytes": 5956562,
+      "modelCalls": 0,
+      "cloudDownloads": 0,
+      "scope": "standalone local viewer"
+    },
+    "overviewValidation": {
+      "version": "1.22.5",
+      "pack": "blue-gold-sail",
+      "pages": 25,
+      "coverWidth": 2048,
+      "innerWidth": 672,
+      "overviewWidth": 2096,
+      "overviewHeight": 4352,
+      "overviewBytes": 2154002,
+      "originalImageWidth": 1282,
+      "originalImageHeight": 1920,
+      "noiseQueues": {
+        "current": 18,
+        "original": 19
+      },
+      "cloudWrites": false,
+      "modelCalls": 0
+    },
+    "cloudOverviewPublication": {
+      "version": "1.22.6",
+      "scope": 6501,
+      "sourceBytes": 151454438672,
+      "modelCalls": 0,
+      "command": "workflow/publish-quark-previews.py",
+      "mode": "incremental",
+      "tracking": "published_overviews",
+      "firstMultiFileBatch": 3,
+      "cliDownloadLimitBytes": 52428800,
+      "initialLargeDecks": 681,
+      "clientVerified": 9,
+      "observedPublished": 32,
+      "observedPages": 1695,
+      "staticRun": {
+        "date": "2026-12-17",
+        "maxSourceBytes": 50000000,
+        "initialPublished": 339,
+        "initialLargeDeferred": 699,
+        "initialMotionDeferred": 547,
+        "initialCandidates": 4916,
+        "downloads": 2,
+        "officeInstances": 1,
+        "stitchWorkers": 2,
+        "cloudWriters": 1,
+        "transitionReview": {
+          "revision": 3,
+          "manualTransitionsAllowed": true,
+          "autoAdvanceDeferred": true,
+          "objectAnimationsDeferred": true,
+          "priorPublished": 367,
+          "oldDecisionsRequeued": 199,
+          "candidatesAtRestart": 4878,
+          "realSamplesChecked": 5,
+          "manualTransitionOnly": 2
+        }
+      },
+      "currentFilter": {
+        "revision": 4,
+        "maxSourceBytes": 50000000,
+        "excludedLabels": [
+          "快闪",
+          "轮播",
+          "动态"
+        ],
+        "inspectAnimationContent": false,
+        "priorPublished": 378,
+        "excludedLarge": 699,
+        "excludedByLabel": {
+          "快闪": 273,
+          "轮播": 62,
+          "动态": 210
+        },
+        "priorFailed": 10,
+        "candidatesAtRestart": 4869,
+        "requeuedFromContentChecks": 106
+      }
+    }
+  },
+  "templateLibraryPlan": "workflow/template-library-design.md",
+  "roadmap": "workflow/current-project-assessment.md#后续执行顺序",
+  "nextWork": {
+    "status": "in_progress",
+    "scope": "仅暂缓超过 50 MB、快闪、轮播和明确标注动态的模板。按原始名称、来源目录和标签筛选，取消文稿内容动效判断。",
+    "entry": "http://127.0.0.1:8080/#settings/quark",
+    "validation": "逐批检查云端文件标识、大小、回读哈希及图库关联。最后核对待清理目录的旧图。",
+    "cloudWrites": "user_authorized_preview_publication_only"
+  },
+  "maintenance": {
+    "date": "2026-12-16",
+    "scope": "documentation-and-local-cleanup",
+    "removedFiles": 303,
+    "removedBytes": 60958666,
+    "relocatedEvidenceFiles": 3,
+    "history": "workflow/audit-resolution-1.22.md#acceptance-1-22-3"
   }
 }

@@ -1,5 +1,7 @@
 # workflows
 
+唯一默认入口是 `presentation@25`，按大纲匹配并冻结原版页。旧文件供历史任务按冻结修订读取。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
@@ -25,6 +27,8 @@
 | [presentation-v21.json](presentation-v21.json) | 数据口径与同版交付 |
 | [presentation-v22.json](presentation-v22.json) | 真实素材与首稿空间适配 |
 | [presentation-v23.json](presentation-v23.json) | 按背景配色与实际页图可读性 |
+| [presentation-v24.json](presentation-v24.json) | 观众页面与演讲者讲稿分开编写 |
+| [presentation-v25.json](presentation-v25.json) | 首稿优先沿用选定的模板原页 |
 | [presentation-v3.json](presentation-v3.json) | 演示文稿制作与完善 |
 | [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |

@@ -7,6 +7,8 @@ node_modules/
 .venv/
 /tmp/
 /.aippt/
+# Private Quark organization plans, listings and undo receipts
+/organize-??????/
 .pptflow.lock
 .pptflow/
 

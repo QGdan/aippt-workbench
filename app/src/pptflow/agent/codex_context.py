@@ -118,7 +118,7 @@ def composition_styles():
     ]
 
 
-def freeze_first_draft_style(packs,preference='auto',*,content=''):
+def freeze_first_draft_style(packs,preference='auto',*,content='',audience_notes=False):
     """Project wording and theme roles for new/free native objects, frozen per task."""
     templates=[]
     for pack in packs:
@@ -138,7 +138,13 @@ def freeze_first_draft_style(packs,preference='auto',*,content=''):
             contrastChecks=_palette_contrast(dict(colors,**{'on'+role.title():pair['onSurface'] for role,pair in surfaces.items()}))))
     composition=next((value for value in composition_styles() if value['id']==preference),None)
     if composition is None:raise ValueError('Unknown first-draft composition preference: '+str(preference))
-    return dict(revision=4,scope='new-or-free-native-objects',composition=composition,
+    frozen = dict(revision=5,scope='new-or-free-native-objects',composition=composition,
+        designGuidance=(
+            'Check savedDesign in the ppt_context overview. If false, read the outline, sources and visualStyle, '
+            'then call ppt_save_design before requesting ppt_context(method=savedDesign). '
+            'If true, reuse the saved design. Keep photo credit and essential qualifications on the page. '
+            'Put repeated caveats and background in speaker notes unless explicitly required on the slide. '
+            'Each observation should add a visible detail beyond its heading.'),
         palettePolicy=_palette_policy(packs,preference,content),
         originalPolicy='所有偏好只约束新增或独立自由对象；原版页沿用其网格、角色、字体、色彩与图层，按适配合同填充，不重排原版。手选为可选偏好，仍须审核内容与素材是否相符，并在已保存设计 rationale 中说明取舍。',
         rules=[
@@ -152,6 +158,17 @@ def freeze_first_draft_style(packs,preference='auto',*,content=''):
             '瑞士式构图以对齐网格和字级建立秩序，新增对象通常只用一个强调色；不强套到其他页型。',
         ],templates=templates,
         missingTheme='缺失的颜色或字体角色保持未指定；制作前读取所用原页或已保存设计，再决定新增对象的局部样式。')
+    if audience_notes:
+        frozen['revision'] = 6
+        frozen['designGuidance'] = (
+            'Check savedDesign before reading it. When absent, read outline, assets and visualStyle, '
+            'then call ppt_save_design before requesting savedDesign. On slides show only substantive content. '
+            'Keep dates, units and material distinctions such as planned versus actual accurate. '
+            'Put credits, source links and IDs, warnings, tips, disclaimers and production details only in '
+            'speaker notes. Use speakerNotesAppend for missing notes. Do not reserve a footer for them.')
+        frozen['rules'][1] = '页面只展示主题内容。来源、署名、提示、警告、免责声明和制作说明写进对应页讲稿。保留事实含义，预测、计划和实际结果不能混淆。'
+    return frozen
+
 
 
 def template_content_area(path,svg):

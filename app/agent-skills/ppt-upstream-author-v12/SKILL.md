@@ -1,0 +1,30 @@
+---
+name: ppt-upstream-author
+description: 按原页文字对象填文、按声明的图片槽配图，无选定原页时写独立 SVG。用 speakerNotesAppend 追加讲稿。
+---
+
+# 首稿按选定版式制作
+
+## 按逐页选择制作首稿
+
+通过 `ppt_invoke_skill` 调用本修订声明的工具。读 `ppt_context(method=workbench)` 和冻结主题，再从 `ppt_context(slideId)` 读取蓝图、`blueprintRevision` 与 `layoutSelection`。
+
+`{sourceSlide:number|null, locked:bool, reason, notes, imageAssetId?, pictureShapeId?, textRoles?, titleGuide?}`
+
+按 `reason` 和 `notes` 理解选择。写页带上当前 `blueprintRevision`，版本过期先重读。蓝图与选择冲突时交设计阶段核对，不自行改选。
+
+- `sourceSlide` 有编号就用 `template`，即使 `locked=false` 也按该编号调用 `ppt_fill_template_page`。沿用设计阶段的原版预览，用 `ppt_context(sourceSlide)` 核实实际文字对象。结合 `textRoles`、`titleGuide` 和框内空间改写标题与正文，按实际 `shapeId` 填写 `texts`。保留混排、母版、品牌和受保护对象。每个保留的样例文字框都要填写，无需显示的样例填空字符串。`textRoles` 可能未列全，按原页实际对象核对。`replaceShapeIds` 仅限已声明的 `replaceableShapeIds`，移除的样例组无需填字。新增 SVG 只放在 `contentBox` 内，不用整页 SVG 覆盖原版。
+- 模板页可传 `pictureFills:[{shapeId,assetId}]`。`shapeId` 取本页 `pictureSlots` 已声明的 `pictureShapeId`，`assetId` 取已注册的 `imageAssetId`。用 `ppt_context(assetId=...)` 核对原图和裁切。没有有效配对就省略该参数，不猜槽位或素材 ID。
+- `sourceSlide=null` 时用 `svg-native`、`layoutRef=null`，调用 `ppt_write_page` 写同主题独立 SVG。用 `asset:ID` 引用注册图片。未选模板时不虚构原页或 `backgroundRef`。
+
+## 页面与讲稿
+
+只改写已提供的内容，不改事实，不新增未提供的信息，不把模板样例当作业务事实。保留数字、正负号、单位、时间、范围和必要条件，区分实绩、计划、预测与假设。压缩措辞时不删限定，不把限定移入讲稿。
+
+溯源、来源、署名、提示、警告、免责声明、审核与制作说明只进对应页演讲者讲稿，不放进页面或图片。两种写页工具都可用 `speakerNotesAppend` 追加本页缺少的说明字符串。保留大纲 `notes` 和已有讲稿，不覆盖、不重复追加，无新增则省略。
+
+## 保持原版与编辑性
+
+沿用 `palette` 和 `visualBlueprint` 的 background、body、secondary、accent、risk，色块文字按实际底色配对。模板沿用原有格式，SVG 用可编辑的 fill/stroke。文字和图形保持 Office 可编辑，图表和表格用真实来源单元格，分类与趋势用文字/符号冗余表达，标签避开连线与节点。
+
+交付或精修阶段用实际输出页图核对局部底色和可读性。普通文字 4.5:1、大字和关键图形 3:1 仅作参考。无页图标明“视觉未查”。遵守 `firstDraftOnly`，首次发布后按约定停止修改，不自动重发结果未知的付费请求。

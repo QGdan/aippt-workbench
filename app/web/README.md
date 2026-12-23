@@ -1,5 +1,7 @@
 # web
 
+`quark-gallery.js` 展示本机夸克目录、归档位置和可按需读取的预览图。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
@@ -17,6 +19,7 @@
 | [index.html](index.html) | 页面入口与结构。 |
 | [outline.js](outline.js) | 资料沟通、逐页大纲与制作入口。 |
 | [progress.js](progress.js) | 任务进度、暂停恢复和已保存页面展示。 |
+| [quark-gallery.js](quark-gallery.js) | 浏览器界面与交互逻辑。 |
 | [records.css](records.css) | 界面样式。 |
 | [records.js](records.js) | 生成记录、阶段工具服务和实际页图对照。 |
 | [style.css](style.css) | 界面样式。 |

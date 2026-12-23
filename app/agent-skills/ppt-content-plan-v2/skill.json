@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-content-plan",
+  "revision": 2,
+  "title": "资料与大纲",
+  "description": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+  "tools": [
+    "read_materials",
+    "generate_outline",
+    "revise_outline",
+    "save_outline"
+  ]
+}

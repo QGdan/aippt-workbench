@@ -88,7 +88,7 @@ class ColorWorkflow(unittest.TestCase):
             expected = [r.replace('ppt-art-director@9', 'ppt-art-director@10')
                          .replace('ppt-upstream-author@9', 'ppt-upstream-author@10') for r in previous.skills]
             self.assertEqual(current.skills, expected)
-        self.assertIn('presentation@23', [w['ref'] for w in registered_workflows()])
+        self.assertIn('presentation@25', [w['ref'] for w in registered_workflows()])
         for name in ('ppt-art-director', 'ppt-upstream-author'):
             prior = skill_detail(name+'@9')
             current = skill_detail(name+'@10')
@@ -138,6 +138,45 @@ class ColorWorkflow(unittest.TestCase):
         self.assertIn('色调设计', body)
         self.assertEqual({r['ref'] for r in receipts},
                          {'ppt-art-director@10', 'ppt-upstream-author@10', 'ppt-deck-editor@6', 'ppt-deliver@6'})
+
+    def test_audience_notes_reach_export_without_changing_frozen_outline(self):
+        from pptflow.agent.codex_context import freeze_first_draft_style
+        self.assertNotIn('speakerNotesAppend', self.tools.calls['ppt_write_page'][0].model_fields)
+        self.metadata['skillBundle'] = production_bundle('presentation@24')
+        self.metadata['firstDraftStyle'] = freeze_first_draft_style([], audience_notes=True)
+        self.tools = PptTools(self.ctx)
+        self.assertEqual(self.metadata['firstDraftStyle']['revision'], 6)
+        self.tools.design(self.direction())
+        page = self.tools.calls['ppt_write_page'][0](slideId='P01',
+            blueprintRevision=self.read(slideId='P01')['blueprintRevision'],
+            svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><text x="80" y="160" font-size="32" fill="#17212E">主题</text></svg>',
+            speakerNotesAppend='图片署名与说明', designExplanation='图文页')
+        self.tools.write_page(page)
+        self.assertEqual(self.tools.delivery_pages()[0]['notes'], '原始限定保留\n\n图片署名与说明')
+        self.assertEqual(self.pages[0]['notes'], '原始限定保留')
+        self.assertNotIn('图片署名', (self.tools.folder/'svg_output/001.svg').read_text(encoding='utf8'))
+        self.metadata['templatePackages'] = [dict(id='local', mode='native-pptx', theme={}, adaptation={'pages':[{'sourceSlide':1}]})]
+        tool = PptTools(self.ctx)
+        data = tool.calls['ppt_fill_template_page'][0](slideId='P01', sourceSlide=1, texts=[],
+            speakerNotesAppend='模板来源', explanation='原版')
+        with patch.object(tool, 'require_blueprint'), patch('pptflow.agent.template_adaptation.validate_page'):
+            tool.fill_template(data)
+        self.assertEqual(tool.delivery_pages()[0]['notes'], '原始限定保留\n\n模板来源')
+
+    def test_every_24_revision_membership_inherits_to_25(self):
+        # Keep all later behavior gates in newly created tasks aligned with @24.
+        for path in (APP/'src/pptflow/agent').glob('*.py'):
+            if path.name == 'codex_context.py':
+                continue
+            tree=ast.parse(path.read_text(encoding='utf-8-sig'))
+            for node in ast.walk(tree):
+                if not isinstance(node,ast.Compare):continue
+                for operator,comparator in zip(node.ops,node.comparators):
+                    if not isinstance(operator,(ast.In,ast.NotIn)) or not isinstance(comparator,(ast.Tuple,ast.List,ast.Set)):continue
+                    values=[part.value for part in comparator.elts if isinstance(part,ast.Constant)]
+                    for previous,current in ((24,25),('presentation@24','presentation@25')):
+                        if previous in values:
+                            with self.subTest(file=path.name,line=node.lineno):self.assertIn(current,values)
 
     def test_no_template_design_write_and_stale_blueprint(self):
         self.assertEqual(self.read(method='templates')['templates'], [])
@@ -191,7 +230,22 @@ class ColorWorkflow(unittest.TestCase):
             self.assertIn('firstDraftStyle', metadata)
             ctx = SimpleNamespace(**{**vars(self.ctx), 'folder': self.root/'ai-runs'/parent['id']/'codex',
                                      'metadata': metadata})
+            self.assertEqual(metadata['contextContractVersion'], 4)
             tool = PptTools(ctx)
+            model = tool.calls['ppt_context'][0]
+            compact = tool.context(model())
+            self.assertEqual(compact['svgTemplateContext']['templates'], [])
+            self.assertNotIn('readLayout', compact['svgTemplateContext'])
+            self.assertEqual(compact['authoringContract']['read'], 'ppt_context(method=workbench)')
+            contract = tool.context(model(method='workbench'))
+            self.assertEqual(contract, self.read()['authoringContract'])  # contract 3 in the frozen fixture
+            self.assertIn('readLayout', self.read()['svgTemplateContext'])
+            self.tools = tool
+            with patch('pptflow.agent.studio_context.authoring_methods', side_effect=AssertionError('unused references')):
+                style = self.read(method='visualStyle')['firstDraftStyle']
+            self.assertEqual(dict(style, designGuidance=metadata['firstDraftStyle']['designGuidance']),
+                             metadata['firstDraftStyle'])
+            self.assertNotIn('designGuidance', style)
             tool.design(self.direction())
             page = tool.context(tool.calls['ppt_context'][0].model_validate({'slideId': 'P01'}))
             tool.write_page(PageInput(slideId='P01', blueprintRevision=page['blueprintRevision'],

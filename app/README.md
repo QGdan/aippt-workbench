@@ -1,8 +1,16 @@
 # 产品源码
 
-产品版本以 [pyproject.toml](pyproject.toml) 为准，默认 `presentation@23`。在项目根目录使用 `setup-aippt.ps1` / `start-aippt.ps1`，不要在本目录另起一套配置。
+当前版本：1.22.6（未打包） · 默认工作流 `presentation@25` · [当前验收](../workflow/audit-resolution-1.22.md#acceptance-1-22-6)
 
-当前产品 1.21.8 为宿主路径兼容补丁，默认 `presentation@23` 不变。四套退役 SVG 包、已发布资产与样本脚本采用镜像归档，旧任务 URL 维持；现行目录与归档边界见[历史入口](../archive/README.md)。正式 8080 六项 GET、48 个旧资源 HTTP 哈希比对及 Edge 浏览器核对通过，见[本版验收](../workflow/audit-resolution-1.21.md#acceptance-1-21-8)；1.21.7 已验证成果保持原归属。
+版本以 [pyproject.toml](pyproject.toml) 为准。首次在项目根目录运行 `setup-aippt.ps1`，日常使用 `start-aippt.ps1`。
+
+[工作流](agent-skills/workflows/presentation-v25.json)使用规划 `ppt-content-plan@2`、设计 `ppt-art-director@12`、制作 `ppt-upstream-author@12`、精修 `ppt-deck-editor@6` 和交付 `ppt-deliver@6`。新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。旧任务沿用冻结方法。
+
+提示、警告、免责声明、来源、署名、编号、溯源信息、审核与制作说明都放入对应页演讲者讲稿。两种写页工具均可用 `speakerNotesAppend` 追加新说明，保留原稿。
+
+默认优先复用原版。[模板选择](web/templates.js)与[大纲编辑](web/outline.js)通过 `POST /api/template-match` 获取候选。[匹配模块](src/pptflow/template_match.py) 当前依据已保存大纲、关联素材和适配页预筛候选；研发目标是按场景/色调检索完整套系、冻结背景母版，再按页职责匹配同套原页或背景兼容模块，不能为版式自动改大纲。详见[双范式方案](../workflow/template-library-design.md)。制作前可逐页换版或选择独立 SVG，任务启动时重新校验并冻结选择。
+
+本机三个可用原版包包括绿金完整原件 `green-gold-report@4`（第 4、7、12 页换字和换图）、绿金独立第 7 页（只换字）和蓝金扬帆（保留 8 个适配页）。[绿金声明](template-packs/green-gold-photo.json) 随源码维护，私有原件另存。详见[模板资源](docs/template-packs.md)。成稿任意跨套换页和全库标注尚未实现。1.22.2 已验证单张商品图标注。1.22.3 完成原生单页核对，真实整稿仍待验证。
 
 Python 服务位于 `src/pptflow`，前端在 `web`，Node 原生编译在 `node`，Office 集成在 `scripts`。项目内 Skill 注册表在 `agent-skills`，固定上游在 `vendor`；产品版本、Skill 修订和上游提交各自独立。
 

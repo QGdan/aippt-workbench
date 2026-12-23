@@ -5,10 +5,12 @@ Only declared source objects can be replaced; no opaque page reconstruction.
 """
 import base64,mimetypes,posixpath,sys,zipfile
 from copy import deepcopy
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from lxml import etree as E
 from pydantic import Field
+from pptx.util import Pt
 from ..contracts import Model,Id
 from ..runtime import APP
 from .native_template import TextFill,fill_slide,slide_catalog,NS
@@ -57,6 +59,30 @@ def catalog(pack,*,include_objects=False):
             if 'widthPt' in edit:
                 row['effectiveBoxPt']={**row['boxPt'],'w':round(edit['widthPt']*row['groupScale'][0],2)}
     return pages
+
+
+def validate_matched_objects(pack, page, profile):
+    """Require every remaining sample text, including text nested in groups."""
+    removed = set(page.replaceShapeIds)
+    protected = set(profile.get('protectedTopLevelShapeIds', []))
+    if removed & protected or not removed <= set(profile.get('replaceableShapeIds', [])):
+        raise ValueError('只能移除原版已声明可替换的对象')
+    if page.allowFullCanvas:
+        raise ValueError('复用原版时只能在声明的内容区域内新增对象')
+    with zipfile.ZipFile(BytesIO(base64.b64decode(pack['nativePptxData']))) as archive:
+        root = E.fromstring(archive.read(f'ppt/slides/slide{page.sourceSlide}.xml'))
+    required = set()
+    for obj in root.find('p:cSld/p:spTree', NS):
+        ident = obj.find('.//p:cNvPr', NS)
+        if ident is None or int(ident.get('id')) in removed | protected:
+            continue
+        for shape in obj.iter('{'+NS['p']+'}sp'):
+            body = shape.find('p:txBody', NS)
+            if body is not None and ''.join(body.itertext()).strip():
+                required.add(int(shape.find('p:nvSpPr/p:cNvPr', NS).get('id')))
+    actual = {t.shapeId for t in page.texts}
+    if required != actual or len(actual) != len(page.texts):
+        raise ValueError(f'请逐一填写保留的原生文字对象。缺少 {sorted(required-actual)}，多余 {sorted(actual-required)}，ID 不可重复')
 
 
 def validate_page(pack,page,*,explicit_objects=False):
@@ -228,7 +254,128 @@ def validate_overlay_geometry(pack,pages,overlay,overlay_pages):
                 raise ValueError('叠加页实际原生对象超出允许区域: '+str(shape.name))
 
 
-def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_geometry=False):
+def crop_for_frame(size,frame):
+    """Return centered crop fractions for a native picture frame."""
+    aspect=(size[0]/size[1])/(frame.width/frame.height)
+    horizontal=max(0,(1-1/aspect)/2)
+    vertical=max(0,(1-aspect)/2)
+    return horizontal,vertical,1-horizontal,1-vertical
+
+
+def bind_photo(slide,shape_id,image,*,alt_text=None):
+    """Replace a native picture while retaining its frame and package design."""
+    from pptx.parts.image import Image,ImagePart
+    from pptx.opc.packuri import PackURI
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+    from pptx.oxml.ns import qn
+    matches=[shape for shape in slide.shapes if shape.shape_id==shape_id]
+    if len(matches)!=1 or matches[0].shape_type!=MSO_SHAPE_TYPE.PICTURE:
+        raise ValueError("Picture slot must be an actual top-level native picture")
+    shape=matches[0];element=shape._element;blip_fill=element.find('p:blipFill',NS)
+    blip=blip_fill.find('a:blip',NS) if blip_fill is not None else None
+    if blip is None:raise ValueError("Picture slot has no native image relationship")
+    picture=Image.from_blob(image);package=slide.part.package
+    digest=sha256(image).hexdigest();ext=picture.ext
+    partnames={str(part.partname) for part in package.iter_parts()}
+    stem='picture-'+digest[:20];name=f'/ppt/media/{stem}.{ext}';suffix=1;existing=None
+    while name in partnames:
+        existing=next(part for part in package.iter_parts() if str(part.partname)==name)
+        if existing.blob==image:break
+        name=f'/ppt/media/{stem}-{suffix}.{ext}';suffix+=1;existing=None
+    if existing is None:
+        image_part=ImagePart(PackURI(name),picture.content_type,package,image,picture.filename)
+    else:image_part=existing
+    embed=qn('r:embed');old={node.get(embed) for node in blip.iter() if node.get(embed)}
+    rid=slide.part.relate_to(image_part,'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image')
+    blip.set(embed,rid)
+    # Remove WDP editing layers and image effects but keep the native fill/frame.
+    for child in list(blip):blip.remove(child)
+    transform=element.find('p:spPr/a:xfrm',NS)
+    if transform is not None:
+        transform.attrib.pop('flipH',None);transform.attrib.pop('flipV',None)
+    if alt_text is not None:element.find('p:nvPicPr/p:cNvPr',NS).set('descr',alt_text)
+    left,top,right,bottom=crop_for_frame(picture.size,shape)
+    src=blip_fill.find('a:srcRect',NS)
+    if src is None:src=E.Element('{'+NS['a']+'}srcRect');blip.addnext(src)
+    for key,value in (('l',left),('t',top),('r',1-right),('b',1-bottom)):
+        if value:src.set(key,str(round(value*100000)))
+        else:src.attrib.pop(key,None)
+    if not src.attrib:blip_fill.remove(src)
+    referenced={value for node in slide._element.iter() for key,value in node.attrib.items() if key.startswith('{'+NS['r']+'}')}
+    for old_rid in old:
+        if old_rid not in referenced and old_rid in slide.part.rels:slide.part.drop_rel(old_rid)
+
+
+def bind_pictures(deck,pages,profiles,assets):
+    """Bind requested assets only to declared, unprotected native picture slots."""
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+    profile_map={profile['sourceSlide']:profile for profile in profiles}
+    for index,page in enumerate(pages):
+        requests=page.get('pictureFills') or []
+        profile=profile_map.get(page['sourceSlide'])
+        if not requests and (not profile or not profile.get('pictureSlots') or page.get('pageMode')=='svg-native'):continue
+        if profile is None:raise ValueError("Picture page has no template adaptation profile")
+        declared={slot['shapeId'] for slot in profile.get('pictureSlots',[])}
+        protected=set(profile.get('protectedTopLevelShapeIds',[]))
+        from ..office_bridge import walk_native_shapes
+        slide=deck.slides[index]
+        top_level={shape.shape_id:shape for shape in slide.shapes}
+        actual={shape.shape_id:shape for shape,_,_,_ in walk_native_shapes(slide.shapes)}
+        for request in requests:
+            shape_id=request['shapeId'];asset_id=request['assetId']
+            if shape_id not in declared or shape_id in protected:
+                raise ValueError("Picture replacement requires a declared, unprotected native slot")
+            if shape_id not in top_level or top_level[shape_id].shape_type!=MSO_SHAPE_TYPE.PICTURE:
+                raise ValueError("Picture slot must be an actual top-level native picture")
+            if asset_id not in assets or not isinstance(assets[asset_id],bytes):
+                raise ValueError("Picture assets must be supplied as verified original bytes")
+            bind_photo(slide,shape_id,assets[asset_id],alt_text=request.get('altText',''))
+        title_id=profile.get('title')
+        if profile.get('titleWidthPt') and title_id in actual:
+            title=actual[title_id];center=title.left+title.width//2
+            title.width=Pt(profile['titleWidthPt']);title.left=center-title.width//2
+        for shape_id,ink in profile.get('bodyInk',{}).items():
+            shape=actual.get(int(shape_id))
+            if shape is not None and shape.has_text_frame:
+                color=RGBColor.from_string(ink)
+                for paragraph in shape.text_frame.paragraphs:
+                    for run in paragraph.runs:run.font.color.rgb=color
+
+
+def _sync_bound_pages(entries,saved,slide_count):
+    """Merge changed slides, relationships and media without overwriting media."""
+    with zipfile.ZipFile(saved) as archive:
+        names=set(archive.namelist())
+        for index in range(1,slide_count+1):
+            part=f'ppt/slides/slide{index}.xml';relpart=_rels(part)
+            if part not in names:continue
+            root=E.fromstring(archive.read(part))
+            rels=E.fromstring(archive.read(relpart)) if relpart in names else E.Element('{'+REL+'}Relationships')
+            for rel in rels:
+                if rel.get('TargetMode')=='External' or (not rel.get('Type','').endswith('/image') and not rel.get('Type','').endswith('/hdphoto')):continue
+                target=posixpath.normpath(posixpath.join(posixpath.dirname(part),rel.get('Target'))).lstrip('/')
+                if target not in names:continue
+                blob=archive.read(target)
+                if target in entries and entries[target]!=blob:
+                    base,ext=posixpath.splitext(posixpath.basename(target));digest=sha256(blob).hexdigest()[:20]
+                    candidate=f'ppt/media/{base}-{digest}{ext}';number=1
+                    while candidate in entries and entries[candidate]!=blob:
+                        candidate=f'ppt/media/{base}-{digest}-{number}{ext}';number+=1
+                    target=candidate;rel.set('Target',posixpath.relpath(target,posixpath.dirname(part)))
+                entries[target]=blob
+            entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
+            if relpart in names:entries[relpart]=E.tostring(rels,xml_declaration=True,encoding='utf-8')
+        types=E.fromstring(entries['[Content_Types].xml']);incoming=E.fromstring(archive.read('[Content_Types].xml'))
+        known={(node.tag,node.get('PartName') or node.get('Extension')) for node in types}
+        for node in incoming:
+            key=(node.tag,node.get('PartName') or node.get('Extension'))
+            if key not in known and (not node.get('PartName') or node.get('PartName').lstrip('/') in entries):
+                types.append(deepcopy(node));known.add(key)
+        entries['[Content_Types].xml']=E.tostring(types,xml_declaration=True,encoding='utf-8')
+
+
+def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_geometry=False,picture_assets=None):
     if overlay and strict_geometry:validate_overlay_geometry(pack,pages,overlay,overlay_pages)
     sys.path.insert(0,str(APP/'vendor/ppt-master/scripts'))
     from pptx_ooxml.clone import clone_presentation_slides
@@ -267,18 +414,23 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
     if overlay:graft_content(entries,overlay,overlay_pages,{i for i,p in enumerate(pages,1) if p.get('pageMode')=='svg-native'},{i for i,p in enumerate(pages,1) if p.get('preserveTemplateBackground')})
     # Notes are actual OOXML notes, not just project metadata. Keep every source
     # design part byte-for-byte; take only note-related changes from python-pptx.
-    if outline:
+    photo_profiles = {profile['sourceSlide'] for profile in pack['adaptation']['pages'] if profile.get('pictureSlots')}
+    apply_photo_style = any((picture_assets and page.get('pictureFills')) or (page['sourceSlide'] in photo_profiles and
+                            page.get('pageMode') != 'svg-native') for page in pages)
+    if outline or apply_photo_style:
         from pptx import Presentation
         stream=BytesIO()
         with zipfile.ZipFile(stream,'w',zipfile.ZIP_DEFLATED) as archive:
             for name,data in entries.items():archive.writestr(name,data)
         deck=Presentation(BytesIO(stream.getvalue()))
+        if apply_photo_style:
+            bind_pictures(deck,pages,pack['adaptation'].get('pages',[]),picture_assets or {})
         for slide,page,fill in zip(deck.slides,outline,pages):
-            slide.notes_slide.notes_text_frame.text=page.get('notes','')+'\n\n来源（审核）：'+', '.join(page.get('sourceIds',[]))+'\n模板适配：'+fill['explanation']
+            slide.notes_slide.notes_text_frame.text=page.get('notes','')+'\n\n来源与适配依据保存在任务收据中。'
         saved=BytesIO();deck.save(saved)
         with zipfile.ZipFile(saved) as notes:
             for name in notes.namelist():
-                if name.startswith(('ppt/notesSlides/','ppt/notesMasters/')) or name.startswith('ppt/slides/_rels/') or name not in entries:entries[name]=notes.read(name)
+                if name.startswith(('ppt/notesSlides/','ppt/notesMasters/','ppt/slides/_rels/')) or name not in entries:entries[name]=notes.read(name)
             for part,tag in [('ppt/presentation.xml','p:notesMasterIdLst')]:
                 old=E.fromstring(entries[part]);new=E.fromstring(notes.read(part)).find(tag,NS)
                 if new is not None and old.find(tag,NS) is None:
@@ -289,6 +441,9 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
             for node in E.fromstring(notes.read('[Content_Types].xml')):
                 if (node.tag,node.get('PartName') or node.get('Extension')) not in known:types.append(node)
             entries['[Content_Types].xml']=E.tostring(types,xml_declaration=True,encoding='utf-8')
+        # Apply picture relationship/media sync after importing the note-related package parts.
+        if apply_photo_style:
+            _sync_bound_pages(entries,saved,len(pages))
     # Drop dependencies of replaced sample charts; never leave sample workbooks
     # masquerading as the final editable business data.
     reachable=set()

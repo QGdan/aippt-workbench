@@ -235,7 +235,14 @@ def assets_context(ctx):
 def materialize_images(svg,assets):
     root=E.fromstring(svg.encode('utf-8'),E.XMLParser(resolve_entities=False,no_network=True))
     known={a['assetId']:a for a in assets}
+    xlink_href = '{http://www.w3.org/1999/xlink}href'
     for element in root.iter():
+        # Some SVG authors supply both SVG 2 and legacy image references.
+        if (element.tag in ('image', '{http://www.w3.org/2000/svg}image')
+                and 'href' in element.attrib and xlink_href in element.attrib):
+            if element.get('href') != element.get(xlink_href):
+                raise ValueError(f"图片 {element.get('id', 'image')} 来源冲突，请仅保留一个素材引用")
+            del element.attrib[xlink_href]
         for key,value in list(element.attrib.items()):
             if E.QName(key).localname=='href' and value.startswith('asset:'):
                 asset=known[value[6:]];element.set(key,'data:'+asset['mime']+';base64,'+base64.b64encode(Path(asset['path']).read_bytes()).decode())

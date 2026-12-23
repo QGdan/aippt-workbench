@@ -219,7 +219,8 @@ class FirstDraftStyle(unittest.TestCase):
                     if not themed:pack.pop('theme')
                     before=deepcopy(pack);frozen=freeze_first_draft_style([pack]);row=frozen['templates'][0]
                     self.assertEqual(pack,before)
-                    self.assertEqual((frozen['revision'],frozen['scope']),(4,'new-or-free-native-objects'))
+                    self.assertEqual((frozen['revision'],frozen['scope']),(5,'new-or-free-native-objects'))
+                    self.assertIn('ppt_save_design before requesting',frozen['designGuidance'])
                     self.assertTrue(any('放入讲稿' in rule for rule in frozen['rules']))
                     self.assertEqual(row['originalTemplate'],original)
                     self.assertEqual(row['resourceHash'],builtin['resourceHash'])

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模板预览</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f1f3f6;color:#142944;font:15px/1.55 'Microsoft YaHei',sans-serif}header{position:sticky;z-index:2;top:0;background:#fffffff5;border-bottom:1px solid #dce1e8}nav,.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}nav{padding:13px 20px;max-width:1380px;margin:auto}h1{font-size:18px;margin:0}small{color:#53677d}button,a{font:inherit;cursor:pointer;border:1px solid #ced8e4;border-radius:7px;padding:7px 12px;background:white;color:#184a78;text-decoration:none}button:hover,a:hover{background:#f1f6ff}button:disabled{opacity:.38;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #1971c8;outline-offset:2px}.primary{background:#123d69;color:white;border-color:#123d69}.primary:hover{background:#16528c}main{max-width:1380px;margin:auto}.sheet{position:relative}.sheet img{width:100%;display:block}.sheet button{position:absolute;background:transparent;border:0;padding:0;border-radius:0;cursor:zoom-in}.sheet button:hover,.sheet button:focus-visible{box-shadow:inset 0 0 0 3px #177beb}.sheet button span{position:absolute;top:7px;right:7px;background:#0a213ee8;color:white;padding:2px 9px;border-radius:6px;font-size:13px;opacity:0}.sheet button:hover span,.sheet button:focus-visible span{opacity:1}dialog{padding:0;max-width:min(96vw,1640px);width:96vw;max-height:94vh;border:none;border-radius:12px;background:white;color:inherit}dialog::backdrop{background:#0c1d31cf}.bar{padding:13px 16px;gap:8px}.bar strong{margin-right:auto}#focus{display:block;width:100%;height:auto;max-height:74vh;object-fit:contain;background:#e8ecf2}#note{display:block;padding:12px 16px}#count{font-variant-numeric:tabular-nums}footer{text-align:center;padding:10px 15px 28px;color:#54697e}#mode{color:#124c82;border-color:#70a7d3}button[hidden],a[hidden]{display:none}@media(max-width:720px){nav{padding:10px 12px;gap:6px}h1{font-size:15px}.bar{padding:9px 10px}button,a{font-size:13px;padding:7px 9px}dialog{width:99vw}.bar strong{flex-basis:100%}#note{font-size:12px}.sheet button span{display:none}}
+</style></head><body>
+<header><nav><div><h1 id="heading"></h1><small id="status"></small></div><div class="bar"><button id="sample" hidden>第 9 页清晰度对照</button><button id="start" class="primary">逐页查看</button></div></nav></header><main id="sheets"></main>
+<footer>点击任意页面查看，使用左右方向键翻页，按 Esc 返回总览。</footer>
+<dialog id="viewer"><div class="bar"><strong id="count"></strong><button id="mode" hidden></button><button id="prev">上一页</button><button id="next">下一页</button><button id="close">关闭</button></div><img id="focus" alt="当前页面"><small id="note"></small></dialog>
+<script>
+const data=/*PAYLOAD*/{};
+const $=id=>document.getElementById(id),pages=[],viewer=$('viewer');let current=0,high=false,serial=0;
+$('heading').textContent=document.title=data.title;
+$('status').textContent=`${data.slides.length} 页 · 大封面 + ${data.columns} 列内页 · 点击页面放大`;
+for(const item of data.files.filter(x=>x.boxes)){
+ const block=document.createElement('div'),image=new Image();block.className='sheet';image.src=item.file;image.alt='页面总览';image.width=item.width;image.style.aspectRatio=item.width+'/'+item.height;block.append(image);$('sheets').append(block);
+ for(const [x,y,w,h] of item.boxes){const n=pages.length,button=document.createElement('button'),num=document.createElement('span');num.textContent=`第 ${n+1} 页`;button.setAttribute('aria-label','查看'+num.textContent);button.append(num);button.onclick=()=>show(n);Object.assign(button.style,{left:100*x/item.width+'%',top:100*y/item.height+'%',width:100*w/item.width+'%',height:100*h/item.height+'%'});block.append(button);pages.push({image,x,y,w,h})}
+}
+async function show(n,hd=false){
+ if(n<0||n>=pages.length)return;
+ const {image,x,y,w,h}=pages[n],token=++serial,source=data.originals[n+1];current=n;high=hd&&!!source;
+ $('prev').disabled=n===0;$('next').disabled=n===pages.length-1;$('mode').hidden=!source;$('mode').textContent=high?'切回总览裁片':'查看高清单页';
+ $('count').textContent=`第 ${n+1} / ${pages.length} 页`;$('focus').alt=`第 ${n+1} 页`;if(!viewer.open)viewer.showModal();
+ if(high){const img=new Image();img.onerror=()=>{if(token===serial){show(n);$('note').textContent='高清图不在本机，已回到总览裁片。'}};img.id='focus';img.alt=`高清第 ${n+1} 页`;img.src=source.file;$('focus').replaceWith(img);$('note').textContent=`高清单页 · ${source.width} × ${source.height} · ${source.label}`;return}
+ $('note').textContent=`总览裁片 · ${w} × ${h} · 由长图按页码截取，不额外保存单页文件。`;
+ try{await image.decode();if(token!==serial)return;
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
+ // Local-file viewers may forbid reading canvas pixels. Draw to a visible canvas instead.
+ canvas.id='focus';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',`第 ${n+1} 页`);$('focus').replaceWith(canvas);
+ }catch(e){$('note').textContent='总览图加载失败。请将预览页面与 JPG 放在同一目录。'}
+}
+$('start').onclick=()=>show(0);$('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1);$('close').onclick=()=>viewer.close();$('mode').onclick=()=>show(current,!high);
+if(data.sample && data.originals[data.sample]){$('sample').hidden=false;$('sample').onclick=()=>show(data.sample-1)}
+viewer.onkeydown=e=>{if(e.key==='ArrowRight')show(current+1);if(e.key==='ArrowLeft')show(current-1)};
+</script></body></html>

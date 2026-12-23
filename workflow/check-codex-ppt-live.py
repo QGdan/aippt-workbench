@@ -1,82 +1,262 @@
 """Preview one-page validation; --run explicitly uses the workbench memory connection."""
-import argparse,json,time,urllib.request,urllib.parse,sys
+import argparse
+import uuid
+import json
+import time
+import urllib.request
+import urllib.parse
+import sys
 from copy import deepcopy
-from datetime import datetime,timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from hashlib import sha256
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app/src'))
-from pptflow.runtime import write_json,read_json
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app/src'))
+from pptflow.runtime import write_json, read_json
 from pptflow.planning.draft import source_fingerprint
 from pptflow.planning.draft_models import OutlineSnapshot
 
 
+def digest(value):
+    if isinstance(value, bytes):
+        return sha256(value).hexdigest()
+    return sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+
+
+def create_goal(args):
+    goal = '严格按照当前保存的大纲和所选路线制作一页 PPT。保留标题、事实限定和讲稿。自动模式按内容配色与自由构图，手选原版时按适配声明制作。使用所附来源素材，交付可编辑 PPTX 和实际页图。'
+    if args.goal_file:
+        goal = Path(args.goal_file).read_text(encoding='utf-8')
+    return goal + ' 本次仅验证一页，不扩为整稿、不额外生图；首稿发布后停止修改，不做定向修复、重新发布或自动重试；不得重发未知结果的付费请求，无法完成时报告原因。'
+
+def create_request(args, workflow):
+    return dict(goal=create_goal(args), driver='codex', route=('template-fill' if args.template != 'auto' else 'auto'), mode='create', automatic=True,
+        firstDraftOnly=True, workflowRef=workflow, templateId=args.template, outlineRevision=1, output='pptx')
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--template',default='auto');p.add_argument('--workflow',help='Explicit workflow override; otherwise use the running workbench default');p.add_argument('--goal-file');p.add_argument('--review-slides',nargs='+');p.add_argument('--phase',choices=('create','refine'),default='create');p.add_argument('--resume',action='store_true');p.add_argument('--directory',default='experiments/single-page');p.add_argument('--slide',default='P03');p.add_argument('--run',action='store_true',help='Start an authorized paid-model single-page validation; omitted means preview only');args=p.parse_args()
-    if args.phase=='refine' and (not args.goal_file or not args.review_slides):p.error('refine needs --goal-file and --review-slides')
-    if args.review_slides and len(args.review_slides)!=1:p.error('研发验证仅允许一页，不运行整稿压测')
-    root=Path(__file__).resolve().parents[1];fixture=root/'workflow/fixtures/appointments-demo';case=read_json(fixture/'case.json')
-    selected=next((v for v in case['outline']['pages'] if v['slideId']==args.slide),None)
-    if selected is None:p.error('Unknown fixture slide; choose an existing slideId')
-    if not args.run:
-        workflow=args.workflow or read_json(root/'workflow/development-workflow.json')['defaultWorkflow']
-        print(json.dumps(dict(status='preview_only',slideId=args.slide,pageCount=1,template=args.template,workflow=workflow,workflowSource='explicit' if args.workflow else 'development-workflow.json (preview; execution uses /api/state)',modelCalls=0),ensure_ascii=False));return
-    if args.resume:p.error('不自动继续付费测试；先核对已保存结果，新增调用需当前用户授权')
-    folder=root/args.directory;folder.mkdir(parents=True,exist_ok=True)
-    file=folder/'journal.json';journal=read_json(file) if file.is_file() else dict(credentialFilesRead=False)
-    if args.phase=='refine' and not journal.get('create'):p.error('refine needs an existing create journal')
-    def req(path,body=None,headers=None):
-        data=body if isinstance(body,bytes) else json.dumps(body,ensure_ascii=False).encode() if body is not None else None
-        r=urllib.request.Request('http://127.0.0.1:8080'+path,data=data,headers={'X-Pptflow':'workbench','Content-Type':'application/json',**(headers or {})})
-        with urllib.request.urlopen(r,timeout=60) as response:return json.load(response)
-    settings=req('/api/settings');assert settings['mainModel']['ready']
-    if not args.workflow:args.workflow=req('/api/state')['workflowRef']
-    def save():write_json(file,journal)
-    if 'url' not in journal:journal.update(url=req('/api/new-project',{'title':'单页最小验证 · '+args.slide})['url'],slideId=args.slide,models={k:settings[k]['model'] for k in ('mainModel','imageModel')});save()
-    if journal.get('slideId')!=args.slide:p.error('验证目录属于其他页面；不可复用历史整稿压测')
-    prefix=journal['url'];project=root/'aippt-projects'/prefix.strip('/').split('/')[-1]
-    def action(name,route,body,headers=None):
-        if name not in journal:
-            journal[name]=req(prefix+'api/'+route,body,{'X-Project-Token':req(prefix+'api/state')['token'],**(headers or {})})['id'];save()
-        path=prefix+'api/agent/runs/'+journal[name];job=req(path)
-        if args.resume and job['status'] in ('failed','interrupted','attention','paused','waiting_environment','waiting_credentials'):
-            req(path+'/control',dict(action='resume',revision=job['revision']))
-        previous=None
-        while True:
-            job=req(path);marker=(job['status'],job.get('stage'),job.get('message'))
-            if marker!=previous:print(json.dumps(dict(action=name,status=marker[0],stage=marker[1],message=marker[2]),ensure_ascii=False),flush=True);previous=marker
-            if job['status']!='running':break
-            time.sleep(3)
-        write_json(folder/(name+'-task.json'),job)
-        if job['status']=='attention':write_json(folder/(name+'-trace.json'),req(path+'/trace'))
-        assert job['status']=='completed',(job['status'],job.get('message'),job.get('error'))
-        return job
-    if args.phase=='create':
-        for source in case['sources']:
-            if source['sourceId'] not in selected['sourceIds']:continue
-            data=(fixture/source['file']).read_bytes();assert sha256(data).hexdigest()==source['sha256']
-            action('upload_'+source['sourceId'],'upload',data,{'Content-Type':'application/octet-stream','X-Filename':urllib.parse.quote(source['file']),'X-Source-ID':source['sourceId'],'X-Source-Origin':urllib.parse.quote(source['origin'])})
-            assert any(v['sourceId']==source['sourceId'] and sha256((project/v['path']).read_bytes()).hexdigest()==source['sha256'] for v in read_json(project/'project.json')['sources'])
-        if not journal.get('outlineSeeded'):
-            # Frozen input reuse, not a model fixture: all authoring uses the real configured model.
-            content=deepcopy(case['outline']);content['pages']=[deepcopy(selected)];content['title']+=' · 单页验证';content['narrative']='仅验证当前一页的内容、版式和编辑性，不生成整套演示。'
-            outline=OutlineSnapshot(revision=1,sourceFingerprint=source_fingerprint(read_json(project/'project.json')),outline=content,updatedAt=datetime.now(timezone.utc).isoformat(),runId='reused-business-input',skills=['ppt-content-plan@1']).model_dump(mode='json')
-            write_json(project/'outlines/current.json',outline);write_json(folder/'outline.json',outline)
-            journal.update(outlineSeeded=True,outlineHash=sha256(json.dumps(outline['outline'],sort_keys=True,ensure_ascii=False).encode()).hexdigest());save()
-        outline=read_json(project/'outlines/current.json')
-        goal='仅制作已保存大纲中的当前一页，验证这一页的实际视觉和编辑性，保留数据与原版设计。'
-        if args.goal_file:goal=Path(args.goal_file).read_text(encoding='utf-8')
-        goal+=' 本次仅验证一页，不扩为整稿、不额外生图；同一任务内允许针对实际问题定向修复、重新发布和检查；不得重发未知结果的付费请求，无法完成时报告原因。'
-        job=action('create','agent',dict(goal=goal,driver='codex',mode='create',automatic=True,workflowRef=args.workflow,templateId=args.template,outlineRevision=outline['revision'],
-            output='pptx_pdf'))
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--fixture', choices=('appointments-demo', 'earth-photo'), default='appointments-demo')
+    p.add_argument('--template', default='auto')
+    p.add_argument('--workflow', help='Explicit workflow override; otherwise use the running workbench default')
+    p.add_argument('--goal-file')
+    p.add_argument('--review-slides', nargs='+')
+    p.add_argument('--phase', choices=('create', 'refine'), default='create')
+    p.add_argument('--resume', action='store_true', help='Deprecated; saved runs are inspected but never resumed')
+    p.add_argument('--directory', default='experiments/single-page')
+    p.add_argument('--slide', default='P03')
+    p.add_argument('--readback', action='store_true', help='Only inspect an existing matching task, without submitting')
+    p.add_argument('--run', action='store_true', help='Start an authorized paid-model single-page validation; omitted means preview only')
+    args = p.parse_args()
+    if args.resume:
+        p.error('--resume 已停用，不自动续跑或重发')
+    if args.phase == 'refine' and (not args.goal_file or not args.review_slides):
+        p.error('refine needs --goal-file and --review-slides')
+    if args.review_slides and len(args.review_slides) != 1:
+        p.error('研发验证仅允许一页，不运行整稿压测')
+
+    root = Path(__file__).resolve().parents[1]
+    fixture = root / 'workflow/fixtures' / args.fixture
+    case = read_json(fixture / 'case.json')
+    selected = next((v for v in case['outline']['pages'] if v['slideId'] == args.slide), None)
+    if selected is None:
+        p.error('Unknown fixture slide; choose an existing slideId')
+
+    def req(path, body=None, headers=None):
+        data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode() if body is not None else None
+        request = urllib.request.Request('http://127.0.0.1:8080' + path, data=data,
+            headers={'X-Pptflow': 'workbench', 'Content-Type': 'application/json', **(headers or {})})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return json.load(response)
+
+    folder = root / args.directory
+    file = folder / 'journal.json'
+    journal = read_json(file) if file.is_file() else dict(credentialFilesRead=False)
+    workflow = args.workflow
+    workflow_source = 'explicit'
+    if not workflow:
+        try:
+            workflow = req('/api/state')['workflowRef']
+            workflow_source = '8080 /api/state'
+        except (OSError, ValueError, KeyError):
+            if args.run:
+                raise
+            workflow = read_json(root / 'workflow/development-workflow.json')['defaultWorkflow']
+            workflow_source = 'local fallback'
+    sources = [s for s in case['sources'] if s['sourceId'] in selected['sourceIds']]
+    content = deepcopy(case['outline'])
+    content['pages'] = [selected]
+    if len(case['outline']['pages']) > 1:
+        content['title'] += ' · 单页验证'
+        content['narrative'] = '仅验证当前一页的内容、版式和编辑性，不生成整套演示。'
+    if args.phase == 'create':
+        request_body = create_request(args, workflow)
+        request_body['brief'] = content['brief']
+        if workflow == 'presentation@25' and not args.goal_file:
+            request_body['goal'] = request_body['goal'].replace('自动模式按内容配色与自由构图','自动模式按大纲优先复用原版，保留事实含义，可按版式提炼短标题')
     else:
-        if not args.goal_file or not args.review_slides:p.error('refine needs --goal-file and --review-slides')
-        job=action('refine','agent',dict(goal=Path(args.goal_file).read_text(encoding='utf8'),driver='codex',mode='improve',reviewSlides=args.review_slides,output='pptx_pdf'))
-    trace=req(prefix+'api/agent/runs/'+job['id']+'/trace');write_json(folder/(args.phase+'-trace.json'),trace)
-    journal[args.phase+'BuildId']=job['result']['buildId'];journal[args.phase+'Complete']=True
-    journal.update(mainModel=journal['models']['mainModel'],imageModel=journal['models']['imageModel'],currentRun=job['id'])
-    if args.phase=='create':journal['compose']=job['id']
-    save()
-    print(json.dumps(dict(phase=args.phase,buildId=job['result']['buildId'],requests=trace['usage']['requests'],usage=trace['usage']['returnedUsage'],activeSeconds=trace.get('activeSeconds')),ensure_ascii=False),flush=True)
+        request_body = dict(goal=Path(args.goal_file).read_text(encoding='utf-8'), driver='codex',
+            mode='improve', workflowRef=workflow, reviewSlides=args.review_slides, output='pptx_pdf')
+    from pptflow.agent.goal import GoalRequest
+    GoalRequest.model_validate(request_body)
+    target = dict(fixture=args.fixture, slideId=args.slide, phase=args.phase, request=request_body,
+                  outlineHash=digest(content), sources=sources)
+    request_hash = digest(target)
+    cached = args.phase in journal
+    blocked = bool(journal.get('pendingRequest'))
+    mismatch = bool(file.is_file() and (journal.get('identity') != dict(fixture=args.fixture, slideId=args.slide)
+        or (cached or args.phase in journal.get('phaseTargets', {})) and
+        journal.get('phaseFingerprints', {}).get(args.phase) != request_hash))
+    if args.readback and (args.run or not cached):
+        p.error('--readback 只读已有任务，不能与 --run 同用')
+    def frozen_version(run_id):
+        project_id = journal['url'].strip('/').split('/')[-1]
+        receipt = root / 'aippt-projects' / project_id / 'agent-runs' / run_id / 'request.json'
+        if not receipt.is_file():
+            return None
+        saved = read_json(receipt)
+        return dict(productVersion=saved.get('productVersion'),
+                    contextContractVersion=saved.get('contextContractVersion'),
+                    firstDraftStyleRevision=(saved.get('firstDraftStyle') or {}).get('revision'))
+
+    if not args.run and not args.readback:
+        print(json.dumps(dict(status='preview_only', fixture=args.fixture, slideId=args.slide, pageCount=1,
+            template=args.template, workflow=workflow, workflowSource=workflow_source, modelCalls=0,
+            savedRun=journal.get(args.phase), savedVersion=frozen_version(journal[args.phase]) if cached and journal.get('url') else None,
+            request=request_body, files=[s['file'] for s in sources],
+            operation='unknown' if blocked else 'mismatch' if mismatch else 'readback' if cached else 'submit',
+            uploads=0, businessProjectsCreated=0), ensure_ascii=False))
+        return
+    if blocked:
+        p.error('上次提交结果未知，请先按 journal 中的请求 ID 查明结果，禁止重发')
+    if mismatch:
+        p.error('旧记录与所选输入或请求不一致，需要独立的 --directory')
+    if args.phase == 'refine' and not journal.get('createBuildId'):
+        p.error('refine 需要已有首稿构建')
+    settings = req('/api/settings')
+    if not cached and not settings['mainModel']['ready']:
+        p.error('请先在工作台连接主模型')
+    models = {k: settings[k]['model'] for k in ('mainModel', 'imageModel')}
+    folder.mkdir(parents=True, exist_ok=True)
+    if not file.is_file():
+        journal.update(identity=dict(fixture=args.fixture, slideId=args.slide),
+            fixture=args.fixture, slideId=args.slide, workflow=workflow, template=args.template, models=models)
+    journal.setdefault('phaseTargets', {})[args.phase] = target
+    journal.setdefault('phaseFingerprints', {})[args.phase] = request_hash
+    write_json(file, journal)
+
+    if cached and not journal.get('url'):
+        p.error('缺少原任务项目地址，停止回读')
+    if 'url' not in journal:
+        project_request_id = uuid.uuid4().hex
+        journal['pendingRequest'] = dict(name='new-project', requestId=project_request_id, fingerprint=digest(args.slide))
+        write_json(file, journal)
+        journal['url'] = req('/api/new-project', {'title': '单页首稿 · ' + selected['title'][:80]}, {'X-Request-ID': project_request_id})['url']
+        journal.pop('pendingRequest', None)
+        journal['projectRequestId'] = project_request_id
+        journal['models'] = models
+        write_json(file, journal)
+    prefix = journal['url']
+    project = root / 'aippt-projects' / prefix.strip('/').split('/')[-1]
+
+    def action(name, route, body, headers=None):
+        key = name + 'RequestFingerprint'
+        body_fingerprint = digest(body)
+        if journal.get('phaseFingerprints', {}).get(args.phase) != request_hash:
+            p.error('请求目标已变化；请显式选择新的 --directory')
+        if name in journal:
+            if journal.get(key) != body_fingerprint:
+                p.error(f'{name} 缓存请求参数不匹配；请显式选择新的 --directory')
+        elif journal.get('pendingRequest'):
+            p.error('上次请求结果未知，禁止重发；请核对任务并显式选择新的 --directory')
+        else:
+            request_id = uuid.uuid4().hex
+            journal['pendingRequest'] = dict(name=name, fingerprint=body_fingerprint, requestId=request_id)
+            write_json(file, journal)
+            run_id = req(prefix + 'api/' + route, body,
+                {'X-Project-Token': req(prefix + 'api/state')['token'], 'X-Request-ID': request_id, **(headers or {})})['id']
+            journal[name + 'RequestId'] = request_id
+            journal[name] = run_id
+            journal[key] = body_fingerprint
+            journal.pop('pendingRequest', None)
+            write_json(file, journal)
+        path = prefix + 'api/agent/runs/' + journal[name]
+        previous = None
+        while True:
+            job = req(path)
+            marker = (job['status'], job.get('stage'), job.get('message'))
+            if marker != previous:
+                print(json.dumps(dict(action=name, status=marker[0], stage=marker[1], message=marker[2]), ensure_ascii=False), flush=True)
+                previous = marker
+            if job['status'] != 'running':
+                break
+            time.sleep(3)
+        write_json(folder / (name + '-task.json'), job)
+        if route != 'agent' and job['status'] != 'completed':
+            p.error(f'{name} 结束状态为 {job["status"]}；任务已保存，不会自动重试')
+        return job
+
+    if args.phase == 'create' and not cached:
+        for source in sources:
+            data = (fixture / source['file']).read_bytes()
+            if sha256(data).hexdigest() != source['sha256']:
+                p.error(f'fixture hash mismatch: {source["sourceId"]}')
+            action('upload_' + source['sourceId'], 'upload', data, {
+                'Content-Type': 'application/octet-stream', 'X-Filename': urllib.parse.quote(source['file']),
+                'X-Source-ID': source['sourceId'], 'X-Source-Origin': urllib.parse.quote(source['origin'])})
+            assert any(v['sourceId'] == source['sourceId'] and
+                sha256((project / v['path']).read_bytes()).hexdigest() == source['sha256']
+                for v in read_json(project / 'project.json')['sources'])
+        if not journal.get('outlineSeeded'):
+            outline = OutlineSnapshot(revision=1,
+                sourceFingerprint=source_fingerprint(read_json(project / 'project.json')),
+                outline=content, updatedAt=datetime.now(timezone.utc).isoformat(),
+                runId='reused-business-input', skills=['ppt-content-plan@2' if workflow in ('presentation@24','presentation@25') else 'ppt-content-plan@1']).model_dump(mode='json')
+            write_json(project / 'outlines/current.json', outline)
+            write_json(folder / 'outline.json', outline)
+            journal.update(outlineSeeded=True)
+            write_json(file, journal)
+        outline = read_json(project / 'outlines/current.json')
+        if outline['revision'] != request_body['outlineRevision'] or digest(outline['outline']) != digest(read_json(folder / 'outline.json')['outline']):
+            p.error('大纲已变化，停止提交')
+    job = action(args.phase, 'agent', request_body)
+
+    path = prefix + 'api/agent/runs/' + job['id']
+    trace = req(path + '/trace')
+    write_json(folder / (args.phase + '-trace.json'), trace)
+    result = job.get('result') or {}
+    build_id = result.get('buildId')
+    version = frozen_version(job['id'])
+    journal[args.phase + 'Version'] = version
+    journal[args.phase + 'Status'] = job['status']
+    journal[args.phase + 'ResultStatus'] = result.get('status')
+    journal[args.phase + 'BuildId'] = build_id
+    journal[args.phase + 'Complete'] = job['status'] == 'completed' and bool(build_id)
+    journal['currentRun'] = job['id']
+    if args.phase == 'create':
+        receipt = project / 'ai-runs' / job['id'] / 'first-draft.json'
+        first = read_json(receipt) if receipt.is_file() else {}
+        publications = [a.get('buildId') for a in trace.get('actions', [])
+                        if a.get('tool') == 'ppt_publish' and a.get('status') == 'completed']
+        journal.update(firstBuildId=first.get('buildId'), publications=publications,
+            firstDraftVerified=bool(build_id and first.get('runId') == job['id']
+                and first.get('buildId') == build_id == trace.get('buildId')
+                and publications == [build_id] and (trace.get('executionRoute') or {}).get('automaticModelRepairs') is False
+                and first.get('pptx', {}).get('sha256')
+                and first['pptx']['sha256'] == (result.get('quality') or {}).get('pptxSha256')
+                and (project / 'builds' / build_id / 'deck.pptx').is_file()
+                and sha256((project / 'builds' / build_id / 'deck.pptx').read_bytes()).hexdigest() == first['pptx']['sha256']))
+    write_json(file, journal)
+    if not build_id or job['status'] not in ('completed', 'attention'):
+        p.error(f'任务状态 {job["status"]}，结果已保存，不自动重试')
+    if args.phase == 'create' and not journal['firstDraftVerified']:
+        p.error('首稿与发布记录无法核对，已保留真实结果')
+    print(json.dumps(dict(phase=args.phase, operation='readback' if cached else 'submit', status=job['status'], buildId=build_id,
+        savedVersion=version, resultStatus=result.get('status'), quality=(result.get('quality') or {}).get('status'),
+        firstDraftVerified=journal.get('firstDraftVerified'), runId=job['id'],
+        requests=trace.get('usage', {}).get('requests'), usage=trace.get('usage', {}).get('returnedUsage'),
+        activeSeconds=trace.get('activeSeconds')), ensure_ascii=False), flush=True)
 
 
-if __name__=='__main__':main()
+if __name__ == '__main__':
+    main()
+

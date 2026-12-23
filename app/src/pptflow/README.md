@@ -1,5 +1,19 @@
 # pptflow
 
+`template_overview.py` 校验并登记完整总览，保留旧配图及人工记录。
+
+`template_review.py` 处理本地候选对照、复核决定、撤销和版本失效。
+
+`template_sources.py` 按原件版本关联套系、页面、对象、模块和图像证据。
+
+`preview_profile.py` 对本机预览测量色系、明暗和像素尺寸，独立复用测量结果。
+
+`quark_gallery.py` 将原件目录与现有预览索引关联，仅按所选文稿读取已匹配的图片。
+
+`quark_runtime.py` 只在选定单份资源后取件，核对总览哈希，生成独立页图、原生文字声明和可复用的本机私有包。
+
+`template_match.py` 根据大纲和关联素材推荐同套候选。工作台用 `POST /api/template-match` 预览，任务提交时重新核对并冻结版式与图片。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
@@ -31,12 +45,19 @@ Python 服务与 CLI：资料导入、规划、Agent 调度、PPT 制作、Offic
 | [native.py](native.py) | Small python-pptx toolbox for interchangeable Skill and workflow runners. |
 | [office_bridge.py](office_bridge.py) | Import editable objects while retaining the original PPTX as the export authority. |
 | [preview.py](preview.py) | Build an offline browser preview from a frozen, hash-checked build. |
+| [preview_profile.py](preview_profile.py) | 从本机缓存预览提取色系、明暗分布和像素尺寸，按图片哈希复用。 |
+| [quark_gallery.py](quark_gallery.py) | 夸克模板图库。按本地快照检索，用户指定的唯一配图才通过官方工具读取。 |
+| [quark_runtime.py](quark_runtime.py) | Materialize one selected Quark deck and its verified PowerPoint page previews. |
 | [runtime.py](runtime.py) | Resolve external tools through one configuration, without starting Office. |
 | [runtime_identity.py](runtime_identity.py) | Read-only startup/source identity; never include provider settings or credentials. |
 | [settings.py](settings.py) | Non-secret application preferences and a separate image-provider session. |
 | [template_index.py](template_index.py) | External template references: small previews and annotations, never whole PPT libraries. |
 | [template_inventory.py](template_inventory.py) | Pair preview images with PPT references without opening any PPT bytes. |
 | [template_library.py](template_library.py) | Project-owned design packs; the upstream vendor and agent tools stay independent. |
+| [template_match.py](template_match.py) | Match saved outline pages to local native layouts, then freeze the chosen family. |
+| [template_overview.py](template_overview.py) | 登记经原件和页码校验的 PowerPoint 总览，保留商品图与原有人工决定。 |
+| [template_review.py](template_review.py) | 单条配图复核。按稳定资源与版本保存本地证据和可撤销结论，保留原始匹配。 |
+| [template_sources.py](template_sources.py) | 统一原件、套系、单页、声明模块与原生预览的来源，保留原件版本。 |
 | [workbench.py](workbench.py) | Loopback browser entry point for one existing or newly initialized project. |
 | [workbench_ai.py](workbench_ai.py) | AIPPT model requests and server-side edit scope. |
 

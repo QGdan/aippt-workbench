@@ -165,10 +165,13 @@ class SchemaAndSkill(unittest.TestCase):
         from pathlib import Path
         from contextlib import ExitStack
         from pptflow.agent.codex_driver import run_codex
-        for revision,mode,saved in [(r,m,s) for r in (21,22,23) for m,s in [('create',False),('create',True),('improve',False)]]:
-            with self.subTest(revision=revision,mode=mode,saved=saved),tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
+        cases = [(r,m,s,False) for r in (21,22,23) for m,s in [('create',False),('create',True),('improve',False)]]
+        for revision,mode,saved,compact in cases + [(23,'create',False,True)]:
+            with self.subTest(revision=revision,mode=mode,saved=saved,compact=compact),tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
                 root=Path(directory);(root/'project.json').write_text('{}',encoding='utf8');prompts=[]
                 metadata={'contextContractVersion':3 if revision in (22,23) else 2,'model':{'model':'fixture','protocol':'chat-completions'},'config':{'python':'python'},'executionRoute':{'id':'template-fill'},'skillBundle':{'workflow':{'revision':revision},'skills':[]}}
+                if compact:
+                    metadata.update(contextContractVersion=4, templatePackages=[], executionRoute={'id':'svg-native'})
                 if saved:metadata['savedDraft']={'repairSlides':['P01']}
                 project=SimpleNamespace(brief=SimpleNamespace(model_dump=lambda **kw:{}),model_dump=lambda **kw:{})
                 bench=SimpleNamespace(root=root,store=Mock());server=Mock();server.server_port=12345
@@ -184,6 +187,9 @@ class SchemaAndSkill(unittest.TestCase):
                 self.assertEqual(len(prompts),1)
                 if mode=='create':
                     self.assertIn('blueprintRevision',prompts[0]);self.assertIn('svg-native',prompts[0]);self.assertIn('no required quota',prompts[0])
+                if compact:
+                    self.assertIn('Skip the empty template catalog', prompts[0])
+                    self.assertNotIn('paginated frozen template catalog', prompts[0])
                 if saved:self.assertIn('ONLY these pages',prompts[0])
                 if mode=='improve':self.assertIn('native-edit patch only requested objects',prompts[0])
                 self.assertEqual('For the first draft read' in prompts[0],revision in (22,23) and mode=='create' and not saved)

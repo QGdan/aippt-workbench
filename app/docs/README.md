@@ -1,6 +1,8 @@
 # 现行功能指南
 
-当前版本与方法见[根说明](../../README.md)。使用指南覆盖现行功能；退役 SVG 资源与样本脚本见[归档入口](../../archive/README.md)，不作为当前维护命令，也不由正文索引工具递归改写。历史已验证成果保留原版本；1.21.8 正式 8080 六项 GET、48 个旧资源 HTTP 哈希比对及 Edge 浏览器核对通过，见[本版验收](../../workflow/audit-resolution-1.21.md#acceptance-1-21-8)。
+当前版本与方法见[根说明](../../README.md)。使用指南覆盖现行功能；退役 SVG 资源与样本脚本见[归档入口](../../archive/README.md)，不作为当前维护命令，也不由正文索引工具递归改写。
+
+常用入口为[工作台操作](workbench.md)、[图库和外部索引](external-template-index.md)、[制作包能力](template-packs.md)、[原版适配](original-template-adaptation.md)与[任务记录](generation-records.md)。当前范围见[1.22 验收](../../workflow/audit-resolution-1.22.md)，历史结论保留原版本。
 
 <!-- directory-inventory -->
 

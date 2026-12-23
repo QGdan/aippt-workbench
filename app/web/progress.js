@@ -29,6 +29,12 @@ function drawRunProgress(){
   dock.hidden=!visible;
   if(!visible){document.documentElement.style.setProperty('--execution-height','0px');return;}
   const content=progressContent(execution,true),actions=node('div',undefined,'execution-actions');
+  if(execution.canResume && state.job?.id===execution.runId){
+    const job=state.job;
+    const kind=job.action==='template-analyze'?'模板标注':job.action==='agent'?'文稿制作与修改':job.stage;
+    const date=job.createdAt?new Date(job.createdAt).toLocaleDateString('zh-CN'):'';
+    content.prepend(node('span',[state.brief?.purpose,kind,date].filter(Boolean).join(' · '),'muted'));
+  }
   const link=node('a','查看阶段记录','text-link');link.href='#tasks';link.addEventListener('click',e=>{e.preventDefault();activateView('tasks');});actions.append(link);
   if(execution.canResume){const button=node('button','从已保存进度继续','primary');button.type='button';button.disabled=busy||controlInFlight;button.addEventListener('click',()=>controlTask('resume'));actions.append(button);}
   dock.replaceChildren(content,actions);requestAnimationFrame(()=>document.documentElement.style.setProperty('--execution-height',dock.offsetHeight+'px'));

@@ -111,7 +111,11 @@ def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,de
                 used.add(ident);elements.append(element);bindings[ident]=dict(path=list(current),transform=list(transform),name=shape.name)
             if not identity and 'headline' not in used:
                 # Export paint order can put the source footer first; prefer an upper-page display title.
-                titles=[e for e in elements if e['type']=='text' and e['boxPt']['y']<height*.35 and not re.search(r'footer|source|label|page|caption|note',e['id'],re.I)]
+                upper = [e for e in elements if e['type']=='text' and e['boxPt']['y'] < height*.35]
+                # An authored page-title is a heading even though page numbers are excluded.
+                titles = [e for e in upper if re.fullmatch(r'page[-_.]?title', e['id'], re.I)]
+                if not titles:
+                    titles = [e for e in upper if not re.search(r'footer|source|label|page|caption|note',e['id'],re.I)]
                 if titles:
                     headline=max(titles,key=lambda e:(candidate['theme']['textStyles'][e['style']]['fontSize'],-e['boxPt']['y']))
                     old_id=headline['id'];headline['id']='headline';bindings['headline']=bindings.pop(old_id);used.add('headline')

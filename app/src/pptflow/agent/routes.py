@@ -2,7 +2,7 @@
 from hashlib import sha256
 import json
 
-DEFAULT_WORKFLOW = 'presentation@23'
+DEFAULT_WORKFLOW = 'presentation@25'
 
 
 def default_workflow(config):
@@ -10,7 +10,7 @@ def default_workflow(config):
 
 
 ROUTES = [
-    dict(id='auto', title='按所选模板匹配', available=True),
+    dict(id='auto', title='优先复用原版', available=True),
     dict(id='template-fill', title='原生模板内容适配', available=True),
     dict(id='svg-native', title='SVG 原生制作', available=True),
     dict(id='image-slide', title='整页图像与可编辑化', available=False),
@@ -34,6 +34,10 @@ def resolve_route(request, packs=()):
         raise ValueError('整页图像路线尚未接入；本次未发出生图或转换请求')
     native = [p for p in packs if p.get('mode') == 'native-pptx']
     actual = 'template-fill' if native else 'svg-native'
+    # A user may opt out of every original page after choosing a native family.
+    if selected == 'template-fill' and getattr(request, 'layoutOverrides', None) and not native and all(
+            slide is None for slide in request.layoutOverrides.values()):
+        selected = 'auto'
     if selected != 'auto' and selected != actual:
         raise ValueError('制作路线与所选模板不匹配；原生模板内容适配需明确选择原版 PPTX 模板')
     if native and request.driver == 'codex' and any(not p.get('adaptation') for p in native):

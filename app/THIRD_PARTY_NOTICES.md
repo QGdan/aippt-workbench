@@ -1,5 +1,7 @@
 # 上游与依赖记录
 
+图库的二维码区域检测依赖 `opencv-python` 和 `numpy`，安装版本见 `pyproject.toml` 的 gallery 依赖组。仅定位候选区域，不解码或访问二维码内容。
+
 原生写出使用 npm 包 `pptxgenjs` 4.0.1（MIT，Brent Ely），依赖锁及完整性摘要在 `package-lock.json`，原许可证随安装位于 `node_modules/pptxgenjs/LICENSE`。Node 编译器调用该公开包，未复制其实现。
 
 SVG 转换器固定为 `JamieJustTang/svg2pptx-skill` 提交 `876c188e34fefc3c4e24919494c752edf25d1ae9`，保存在 `vendor/svg2pptx/`，MIT 许可证保留在原目录。它的转换核心来自 Hugo He 的 PPT Master；上游许可证同时声明了该来源。WF05 已通过独立适配器接入，源码哈希清单为 `config/svg-vendor.lock.json`；原转换器已迁入产品vendor，锁定源码及哈希保持。

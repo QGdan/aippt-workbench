@@ -33,6 +33,83 @@ class TemplateAdaptation(unittest.TestCase):
         self.assertEqual(root.get('viewBox'),'0 0 1280 720')
         self.assertEqual(list(map(float,root[0].get('data-pptx-bounds').split())),[200,200,400,300])
 
+    def test_picture_binding_requires_declared_unprotected_top_level_slot(self):
+        from PIL import Image
+        original=Presentation();slide=original.slides.add_slide(original.slide_layouts[6])
+        source=BytesIO();Image.new('RGB',(8,8),'red').save(source,format='PNG');source.seek(0)
+        photo=slide.shapes.add_picture(source,Inches(1),Inches(1),Inches(4),Inches(3));photo_id=photo.shape_id
+        title=slide.shapes.add_textbox(Inches(1),Inches(5),Inches(3),Inches(.5));title.text='Title'
+        body=slide.shapes.add_textbox(Inches(1),Inches(6),Inches(3),Inches(.5));body.text='Body'
+        raw=BytesIO();original.save(raw)
+        pack=dict(nativePptxData=base64.b64encode(raw.getvalue()).decode(),adaptation=dict(pages=[dict(sourceSlide=1,protectedTopLevelShapeIds=[photo_id],pictureSlots=[dict(shapeId=photo_id)],title=title.shape_id,titleWidthPt=190,bodyInk={str(body.shape_id):'345C55'})]))
+        fill=dict(sourceSlide=1,texts=[],replaceShapeIds=[],explicitObjects=True,explanation='native picture binding',pictureFills=[dict(shapeId=photo_id,assetId='photo')])
+        asset=BytesIO();Image.new('RGB',(16,8),'blue').save(asset,format='JPEG');image=asset.getvalue()
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError,'unprotected native slot'):
+                compose(pack,[fill],Path(tmp)/'protected',picture_assets={'photo':image})
+            profile=pack['adaptation']['pages'][0]
+            profile['protectedTopLevelShapeIds']=[]
+            output=compose(pack,[fill],Path(tmp)/'bound',picture_assets={'photo':image})
+            result=Presentation(output);bound=result.slides[0]
+            replaced=next(shape for shape in bound.shapes if shape.shape_id==photo_id)
+            self.assertEqual(replaced.image.blob,image)
+            self.assertIsNone(replaced._element.spPr.xfrm.get('flipH'))
+            self.assertIsNone(replaced._element.spPr.xfrm.get('flipV'))
+            self.assertIsNone(replaced._element.blipFill.blip.find('a:extLst',replaced._element.nsmap))
+            self.assertAlmostEqual(replaced.crop_left,1/6,places=3)
+            resized=next(shape for shape in bound.shapes if shape.shape_id==title.shape_id)
+            self.assertAlmostEqual(resized.width.pt,190,places=2)
+            self.assertEqual(str(next(shape for shape in bound.shapes if shape.shape_id==body.shape_id).text_frame.paragraphs[0].runs[0].font.color.rgb),'345C55')
+            with zipfile.ZipFile(output) as archive:
+                media=[name for name in archive.namelist() if name.startswith('ppt/media/')]
+                self.assertTrue(any(archive.read(name)==image for name in media))
+                self.assertFalse(any(name.endswith('.wdp') for name in media))
+                rels=archive.read('ppt/slides/_rels/slide1.xml.rels')
+                self.assertNotIn(b'hdphoto',rels)
+
+    def test_green_gold_original_page_binds_existing_earth_photo(self):
+        import json
+        from pptflow.agent.native_template import slide_catalog
+        root=Path(__file__).resolve().parents[2]
+        pack_dir=root/'.aippt/template-packs/green-gold-report-codex'
+        if not (pack_dir/'pack.json').is_file():self.skipTest('Local private template unavailable')
+        pack_manifest=json.loads((pack_dir/'pack.json').read_text(encoding='utf-8'))
+        original=(pack_dir/pack_manifest['nativePptx']).read_bytes()
+        profile=json.loads((root/'app/template-packs/green-gold-photo.json').read_text(encoding='utf-8'))['pages'][1].copy()
+        profile.update(sourceSlide=1,pictureSlots=[dict(shapeId=35)],protectedTopLevelShapeIds=[])
+        image=(root/'workflow/fixtures/earth-photo/apollo17-earth.jpg').read_bytes()
+        texts=[dict(shapeId=row['shapeId'],text=row['text']) for row in slide_catalog(original)[0]['texts']]
+        pack=dict(nativePptxData=base64.b64encode(original).decode(),adaptation=dict(pages=[profile]))
+        page=dict(sourceSlide=1,texts=texts,replaceShapeIds=[],explanation='one-page native photo bind',notes='integration notes',sourceIds=['earthphoto'],
+                  pictureFills=[dict(shapeId=35,assetId='earthphoto')])
+        with tempfile.TemporaryDirectory() as tmp:
+            output=compose(pack,[page],Path(tmp),outline=[dict(notes='integration notes',sourceIds=['earthphoto'])],picture_assets={'earthphoto':image})
+            result=Presentation(output)
+            self.assertEqual(len(result.slides),1)
+            slide=result.slides[0]
+            picture=next(shape for shape in slide.shapes if shape.shape_id==35)
+            self.assertEqual(picture.image.blob,image)
+            title=next(shape for shape in slide.shapes if shape.shape_id==profile['title'])
+            self.assertAlmostEqual(title.width.pt,profile['titleWidthPt'],places=2)
+            bodies={shape.shape_id:shape for shape,_,_,_ in __import__('pptflow.office_bridge',fromlist=['walk_native_shapes']).walk_native_shapes(slide.shapes)}
+            for shape_id,ink in profile['bodyInk'].items():
+                color=bodies[int(shape_id)].text_frame.paragraphs[0].runs[0].font.color.rgb
+                self.assertEqual(str(color),ink)
+            with zipfile.ZipFile(output) as archive:
+                self.assertFalse(any(name.endswith('.wdp') for name in archive.namelist() if name.startswith('ppt/media/')))
+                rels=archive.read('ppt/slides/_rels/slide1.xml.rels')
+                self.assertNotIn(b'hdphoto',rels)
+                self.assertTrue(any(name.startswith('ppt/notesSlides/notesSlide') for name in archive.namelist()))
+
+    def test_picture_assets_without_requests_leave_template_unchanged(self):
+        original=Presentation();slide=original.slides.add_slide(original.slide_layouts[6]);shape=slide.shapes.add_textbox(Inches(1),Inches(1),Inches(3),Inches(1));shape.text='Keep'
+        raw=BytesIO();original.save(raw)
+        pack=dict(nativePptxData=base64.b64encode(raw.getvalue()).decode(),adaptation=dict(pages=[dict(sourceSlide=1,pictureSlots=[])]))
+        page=dict(sourceSlide=1,texts=[dict(shapeId=shape.shape_id,text='Keep')],replaceShapeIds=[],explanation='legacy page',pictureFills=[dict(shapeId=shape.shape_id,assetId='missing')])
+        with tempfile.TemporaryDirectory() as tmp:
+            output=compose(pack,[page],Path(tmp))
+            self.assertEqual(Presentation(output).slides[0].shapes[0].text,'Keep')
+
     def test_duplicate_layout_chart_workbook_and_real_notes(self):
         original=Presentation();slide=original.slides.add_slide(original.slide_layouts[6])
         text=slide.shapes.add_textbox(Inches(1),Inches(1),Inches(5),Inches(1));text.text='Original title'

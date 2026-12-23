@@ -16,6 +16,7 @@
   <script src="/desktop.js" defer></script>
   <script src="/templates.js" defer></script>
   <script src="/template-index.js" defer></script>
+  <script src="/quark-gallery.js" defer></script>
   <script src="/progress.js" defer></script>
   <script src="/records.js" defer></script>
 </head>
@@ -134,10 +135,12 @@
 </div>
 <section id="view-outline" class="page-view planning-page" data-page="outline" hidden>
   <div class="page-heading"><div><p class="eyebrow">从想法到演示</p><h1>一起理清这份 PPT</h1><p class="muted">上传参考资料，和 AI 讨论内容，再把大纲变成演示文稿。</p></div><div class="dialog-actions"><button id="new-outline" type="button">设置生成要求</button><button id="save-outline" type="button" disabled>保存大纲</button><button id="compose-outline" type="button" class="primary" disabled>生成 PPT</button></div></div>
-  <div class="outline-template"><span>制作设计 <strong id="outline-template-name">自动 · 按内容配色与自由构图</strong></span><button id="outline-template-browse" class="quiet-button" type="button">浏览模板库 →</button><button id="outline-composition" class="quiet-button" type="button">构图偏好 · 按内容自由构图</button><label class="route-picker">制作方式<select id="creation-route" aria-describedby="creation-route-note"><option value="auto">按内容配色与自由构图</option></select></label><span id="creation-route-note" class="muted">自动按内容选择配色与自由构图；也可手选原生模板。</span></div>
+  <div class="outline-template"><span>制作设计 <strong id="outline-template-name">自动 · 优先复用原版</strong></span><button id="outline-template-browse" class="quiet-button" type="button">浏览模板库 →</button><button id="outline-composition" class="quiet-button" type="button">构图偏好 · 按内容自由构图</button><label class="route-picker">制作方式<select id="creation-route" aria-describedby="creation-route-note"><option value="auto">优先复用原版</option></select></label><span id="creation-route-note" class="muted">按大纲推荐同套版式，可逐页换版或保留自由构图。</span></div>
   <div class="planning-workspace">
     <section class="planning-main" aria-label="需求沟通与内容大纲">
-      <div class="planning-scroll"><div id="outline-messages" class="outline-messages" role="log" aria-live="polite"></div><div id="outline-summary"></div><div id="outline-pages"><div class="planning-welcome"><span class="welcome-index">01</span><h2>先说说你想讲什么</h2><p>主题、听众、使用场景，或任何还没想清楚的想法。</p><p class="muted">右侧可添加资料；没有资料也能从主题开始。</p></div></div><button id="outline-add-page" type="button" hidden>添加一页</button></div>
+      <div class="planning-scroll"><div id="outline-messages" class="outline-messages" role="log" aria-live="polite"></div><div id="outline-summary"></div>
+        <div id="outline-layout-summary" role="status" hidden></div>
+        <div id="outline-pages"><div class="planning-welcome"><span class="welcome-index">01</span><h2>先说说你想讲什么</h2><p>主题、听众、使用场景，或任何还没想清楚的想法。</p><p class="muted">右侧可添加资料；没有资料也能从主题开始。</p></div></div><button id="outline-add-page" type="button" hidden>添加一页</button></div>
       <form id="outline-chat" class="planning-composer"><label class="sr-only" for="outline-message">演示需求或大纲修改要求</label><textarea id="outline-message" rows="3" maxlength="5000" placeholder="例如：为团队做一份产品季度总结，先梳理成果，再讲下一步计划。" required></textarea><div class="composer-footer"><span id="outline-status" class="muted" role="status" aria-live="polite"></span><button type="submit" class="primary">发送需求</button></div></form><p id="outline-skills" class="sr-only"></p>
     </section>
     <aside class="planning-materials" aria-label="参考资料">
@@ -181,10 +184,23 @@
     <button type="button" data-setting="image">生图模型</button>
     <button type="button" data-setting="appearance">外观</button>
     <button type="button" data-setting="templates">模板库</button>
+    <button type="button" data-setting="quark">夸克模板图库</button>
     <button type="button" data-setting="template-index">外部模板索引</button>
     <button type="button" data-setting="design">风格与版式</button>
     <button type="button" data-setting="skills">阶段 Skill</button>
-  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>模板库</h2><p class="muted" id="template-library-count">手选可用于制作的原生模板，或浏览外部视觉参考。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">自动 · 按内容配色与自由构图</button><button type="button" id="template-refresh" class="secondary">刷新模板库</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="native-adapted" aria-pressed="false">原生可选</button><button type="button" data-template-filter="reference" aria-pressed="false">外部参考</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><div class="template-actions"><a class="template-return text-link" href="#outline">返回大纲制作 →</a><a class="template-return text-link" href="#settings/template-index">浏览外部模板参考 →</a></div><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">新任务默认按内容配色与自由构图。可查看色板用途，或为下次新建任务指定构图偏好。</p></div><div id="design-library"></div></section><section class="settings-content" data-settings-panel="template-index" hidden>
+  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>模板库</h2><p class="muted" id="template-library-count">手选可用于制作的原生模板，或浏览外部视觉参考。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">自动 · 优先复用原版</button><button type="button" id="template-refresh" class="secondary">刷新模板库</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="native-adapted" aria-pressed="false">原生可选</button><button type="button" data-template-filter="reference" aria-pressed="false">外部参考</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><div class="template-actions"><a class="template-return text-link" href="#outline">返回大纲制作 →</a><a class="template-return text-link" href="#settings/template-index">浏览外部模板参考 →</a></div><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">新任务默认优先复用原版。可查看色板用途，或为自由构图页指定构图偏好。</p></div><div id="design-library"></div></section><section class="settings-content" data-settings-panel="quark" hidden>
+  <div class="settings-heading"><h2>夸克模板图库</h2><p id="qg-count" class="muted"></p></div>
+  <div class="qg-search"><input type="search" id="qg-search" placeholder="搜索原名、编号、标签或色值" aria-label="检索夸克模板"><button class="secondary" id="qg-reset" type="button">重置</button></div>
+  <div class="qg-filters"><select id="qg-topic" aria-label="筛选用途"><option value="">全部用途</option></select><select id="qg-style" aria-label="筛选风格"><option value="">全部风格</option></select>
+  <select id="qg-mode" aria-label="筛选配图与归档状态"><option value="">全部状态</option><option value="usable">可用于制作</option><option value="native">原生页与对象</option><option value="overview">原件重导总览</option><option value="published">网盘已替换</option><option value="unpublished">待同步网盘</option><option value="to-review">待复核配图</option><option value="confirmed">人工已确认</option><option value="rejected">已排除候选</option><option value="deferred">已暂缓</option><option value="stale">来源变化</option><option value="pending">未归档文稿</option><option value="purpose">用途待审</option><option value="bundle">配套待核对</option><option value="suggestions">补图新线索</option><option value="cached">已缓存</option><option value="shared">相同预览图</option><option value="review">预览需细看</option><option value="tagged">已视觉标注</option><option value="cloud">可获取配图</option><option value="archived">已归档</option><option value="uncertain">配图待核对</option><option value="missing">未找到配图</option></select></div>
+  <div class="qg-visual"><span>预览图</span><select id="qg-color" aria-label="预览图色系"><option value="">全部色系</option></select>
+  <select id="qg-tone" aria-label="预览图明暗"><option value="">全部明暗</option><option>偏亮</option><option>偏暗</option><option>明暗混合</option></select>
+  <small id="qg-visual-count" class="muted"></small></div>
+  <p class="muted qg-caption">点击色块筛选同色系。优先展示原件重导图。颜色来自当前预览。点击图片放大，展开“原生页与对象”可对照原件。</p>
+  <p id="qg-notice" role="status" hidden></p>
+  <div class="qg-pager"><span id="qg-status" aria-live="polite"></span><button class="secondary" id="qg-prev" type="button">上一页</button><input id="qg-page" type="number" min="1" step="1" aria-label="跳转到第几页"><button class="secondary" id="qg-go" type="button">跳转</button><button class="secondary" id="qg-next" type="button">下一页</button></div>
+  <div id="qg-grid"></div>
+</section><section class="settings-content" data-settings-panel="template-index" hidden>
   <div class="settings-heading"><h2>外部模板索引</h2><p class="muted">按预览寻找合适的设计。原始PPT保留在网盘或外部目录。</p></div>
   <p id="external-template-count" class="muted"></p>
   <div class="external-template-toolbar"><label><span class="sr-only">搜索模板标签</span><input id="external-template-search" type="search" placeholder="搜索场景、风格或配色，用空格组合"></label><button id="external-template-refresh" type="button" class="secondary">刷新</button><button id="external-template-label-page" type="button" class="secondary" disabled>标注本页待处理预览</button><label class="secondary external-template-import-label">导入索引清单<input id="external-template-import" type="file" accept=".json,.jsonl" class="sr-only"></label></div>
@@ -274,6 +290,21 @@
   </form>
 </dialog>
 
+<dialog id="qg-overview" aria-labelledby="qg-overview-title">
+  <div class="template-preview-heading"><h2 id="qg-overview-title">原件重导总览</h2><button type="button" class="quiet-button" id="qg-overview-close">关闭 ×</button></div>
+  <div class="qg-overview-bar"><span id="qg-where" aria-live="polite"></span><button type="button" id="qg-grid-view" class="secondary">总览</button><button type="button" id="qg-back" class="secondary">上一页</button><button type="button" id="qg-forward" class="secondary">下一页</button><button type="button" id="qg-detail" class="secondary">高清原页</button></div>
+  <div id="qg-overview-body"></div>
+</dialog>
+<dialog id="qg-compare" aria-labelledby="qg-compare-title">
+  <div class="template-preview-heading"><h2 id="qg-compare-title">复核配图</h2><button type="button" class="quiet-button" id="qg-compare-close">关闭 ×</button></div>
+  <div class="qg-compare-body">
+    <div class="qg-compare-bar"><strong id="qg-compare-state"></strong><select id="qg-candidates" aria-label="选择候选图"></select></div>
+    <div id="qg-compare-images"></div>
+    <p class="muted">仅在本机保存对照图、文件摘要和复核结论。内置图可能过时，文件名和大小相同也可能是不同版本。不会移动或重命名网盘文件。</p>
+    <p id="qg-compare-message" role="status" aria-live="polite"></p>
+    <div class="qg-compare-actions"><button type="button" data-review="approved">确认配对</button><button type="button" data-review="rejected" class="secondary">排除此图</button><button type="button" data-review="deferred" class="secondary">暂缓</button><button type="button" data-review="undo" class="quiet-button">撤销上次结论</button></div>
+  </div>
+</dialog>
 <dialog id="external-template-preview-dialog"><div class="template-preview-heading"><h2 id="external-template-preview-title"></h2><button id="external-template-preview-close" type="button" class="quiet-button">关闭 ×</button></div><img id="external-template-preview-image" alt=""></dialog>
 <dialog id="template-preview-dialog" aria-labelledby="template-preview-title" aria-describedby="template-preview-description">
   <div class="template-preview-heading"><div><p class="eyebrow">版式预览</p><h2 id="template-preview-title"></h2><p id="template-preview-description" class="muted"></p></div><button id="template-preview-close" type="button" class="quiet-button" aria-label="关闭模板预览">关闭 ×</button></div>

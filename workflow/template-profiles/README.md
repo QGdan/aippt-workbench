@@ -1,5 +1,7 @@
 # template-profiles
 
+绿金图文试验按完整原件哈希、页号、图片 ID 和各组标题/正文 ID 绑定，供 [单页工具](../try-template-reuse.py) 读取。第 7 页包含实测后的标题宽度及正文颜色调整。其他候选只做预选。现行工作台的私有模板包不受影响。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用

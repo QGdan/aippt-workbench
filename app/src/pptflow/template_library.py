@@ -1,5 +1,6 @@
 """Project-owned design packs; the upstream vendor and agent tools stay independent."""
 from pathlib import Path
+from functools import lru_cache
 import base64,json,re
 from hashlib import sha256
 from .runtime import APP,read_json
@@ -27,6 +28,39 @@ def public_folder(id):
     return APP/'web/template-library'/id if folder.parent==PACKS else folder/'public'
 
 
+@lru_cache(maxsize=8)
+def _native_digest(path, stamp, size):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def _register_photo_profile(pack, folder):
+    # Attach only to the exact original. The extracted text-only package stays separate.
+    if pack.get('adaptation') or pack.get('mode') != 'native-pptx':
+        return
+    profile = read_json(APP/'template-packs/green-gold-photo.json')
+    if pack['id'] != profile['family'] or pack['revision'] != profile['revision']:
+        return
+    path = contained(folder, pack['nativePptx'])
+    if not path.is_file():
+        return
+    stat = path.stat()
+    if _native_digest(path, stat.st_mtime_ns, stat.st_size) != profile['sha256']:
+        return
+    for page in profile['pages']:
+        roles = {str(page['title']): 'short-title'}
+        for i, (heading, body) in enumerate(page['pairs'], 1):
+            roles[str(heading)] = f'heading-{i}'
+            roles[str(body)] = f'body-{i}'
+        for i, number in enumerate(page.get('numbers', []), 1):
+            roles[str(number)] = f'number-{i}'
+        page.update(role=page['layout'], textRoles=roles,
+            titleGuide=f"主标题提炼为四字短题，保留原意。{len(page['pairs'])}组标题和正文，每组正文约{page['bodyLines']}行。{page.get('headingGuide','')}保留全部数据与事实，长说明入讲稿。")
+    pack.update(adaptation=dict(schemaVersion=1, canvas=[1280,720], pages=profile['pages'],
+                                sourceSha256=profile['sha256']),
+                description='原版图文适配。第 4、7、12 页支持按大纲选择原页、换字和替换指定照片。',
+                rules=['按声明填充全部文字，仅 pictureSlots 内的图片可换。保护原生分组、底板和母版。'])
+
+
 def manifests():
     values=[]
     seen=set()
@@ -38,8 +72,24 @@ def manifests():
         value=read_json(file)
         if value['id']!=file.parent.name or not re.fullmatch(r'[a-z][a-z0-9-]{0,63}',value['id']):raise ValueError('模板包ID应与目录一致，使用小写字母、数字和连字符')
         if value['id'] in seen:raise ValueError('模板包ID重复：'+value['id'])
+        _register_photo_profile(value, file.parent)
         seen.add(value['id']);values.append(value)
     return values
+
+
+def _native_preview(pack,slides):
+    profiles={page['sourceSlide']:page for page in (pack.get('adaptation') or {}).get('pages',[])}
+    original=pack.get('provenance',{}).get('sourceOriginalSlide') if len(slides)==1 else None
+    # Native previews are published in pack order. Extracted pages keep a separate original number.
+    pages=[]
+    for index,slide in enumerate(slides,1):
+        number=slide.get('sourceSlide',index)
+        profile=profiles.get(number,{})
+        source=profile.get('sourceOriginalSlide') or slide.get('sourceOriginalSlide') or original
+        pages.append(dict(slide,sourceSlide=number,sourceOriginalSlide=source,
+            adapted=bool(profile),canReplacePicture=bool(profile.get('pictureSlots')),hasContentBox=bool(profile.get('contentBox'))))
+    return dict(slides=pages,adaptedPages=sum(page['adapted'] for page in pages),
+        contentBoxPages=sum(page['hasContentBox'] for page in pages))
 
 
 def catalog(*,include_retired=False):
@@ -49,9 +99,10 @@ def catalog(*,include_retired=False):
         public=public_folder(pack['id'])
         if not (public/'preview.json').is_file():continue
         preview=read_json(public/'preview.json')
+        details=_native_preview(pack,preview['slides']) if pack.get('mode')=='native-pptx' else dict(slides=preview['slides'])
         values.append(dict(id=pack['id'],title=pack['title'],description=pack['description'],kind='design',
             revision=pack['revision'],categories=pack['categories'],colors=pack['theme']['colors'],
-            pages=len(preview['slides']),cover=preview['slides'][0]['image'],slides=preview['slides'],
+            pages=len(preview['slides']),cover=preview['slides'][0]['image'],**details,
             overview=f'/template-library/{pack["id"]}/overview.png',download=f'/template-library/{pack["id"]}/template.pptx',
             renderer=preview['renderer'],editable=True,mode=pack.get('mode','design'),
             supportedDrivers=['codex'] if pack.get('mode')!='native-pptx' or pack.get('adaptation') else [],
@@ -79,7 +130,7 @@ def public_file(path):
     return contained(public_folder(pack['id']),parts[2])
 
 
-def snapshot(selected='auto',query=''):
+def snapshot(selected='auto',query='',*,selected_numbers=None):
     if selected in RETIRED_SVG_PACKS:raise ValueError('所选自制 SVG 模板包已退役，请使用自动自由 SVG 或手选夸克原版模板')
     if selected in LEGACY:return []
     if selected=='auto':return []
@@ -88,11 +139,19 @@ def snapshot(selected='auto',query=''):
     result=[]
     for pack in packs:
         value={**pack,'layouts':[]}
+        if selected_numbers and pack.get('provenance',{}).get('runtime'):
+            # Freeze only used rules and previews. Never send the entire deck's object map to the CLI.
+            profiles = [p for p in pack['adaptation']['pages'] if p['sourceSlide'] in selected_numbers]
+            value['adaptation'] = dict(pack['adaptation'], pages=profiles)
         for layout in pack['layouts']:
             svg=contained(pack_folder(pack['id']),layout['file']).read_text(encoding='utf-8')
             value['layouts'].append({**layout,'path':f'workbench/{pack["id"]}/{layout["file"]}','svg':svg})
         if pack.get('mode')=='native-pptx':
-            value['nativePptxData']=base64.b64encode(contained(pack_folder(pack['id']),pack['nativePptx']).read_bytes()).decode()
+            data = contained(pack_folder(pack['id']), pack['nativePptx']).read_bytes()
+            expected = (pack.get('adaptation') or {}).get('sourceSha256')
+            if expected and sha256(data).hexdigest() != expected:
+                raise ValueError('模板原件已变化，请刷新选版')
+            value['nativePptxData'] = base64.b64encode(data).decode()
         overview=public_folder(pack['id'])/'overview.png'
         value['overviewData']='data:image/png;base64,'+base64.b64encode(overview.read_bytes()).decode()
         value['resourceHash']=sha256(json.dumps(value,sort_keys=True,ensure_ascii=False).encode()).hexdigest()

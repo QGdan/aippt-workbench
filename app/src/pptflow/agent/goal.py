@@ -31,6 +31,8 @@ class GoalRequest(Model):
         description='Historical color preference; current Codex authoring uses the frozen template theme.',exclude_if=lambda value:value=='auto')
     compositionStyle: Literal['auto','template','editorial','swiss'] = Field(default='auto',exclude_if=lambda value:value=='auto')
     templateId: str = Field(default='auto',pattern=r'^[a-z][a-z0-9_-]{0,63}$',exclude_if=lambda value:value=='auto')
+    layoutFamily: str | None = Field(default=None, pattern=r'^[a-z][a-z0-9_-]{0,63}$', exclude_if=lambda v:v is None)
+    layoutOverrides: dict[Id, Annotated[int, Field(strict=True,ge=1)] | None] = Field(default_factory=dict,max_length=80,exclude_if=lambda v:not v)
     reviewSlides: list[Id] | None = Field(default=None,min_length=1,max_length=80,exclude_if=lambda value:value is None)
 
     @model_validator(mode='before')
@@ -42,6 +44,9 @@ class GoalRequest(Model):
 
     @model_validator(mode='after')
     def review_scope(self):
+        if (self.layoutFamily or self.layoutOverrides) and (not self.layoutFamily or self.mode!='create' or self.route=='svg-native'
+                                     or self.workflowRef not in (None,'presentation@25')):
+            raise ValueError('逐页换版需要当前原版工作流及对应模板')
         if self.reviewSlides is not None and (self.mode!='improve' or len(set(self.reviewSlides))!=len(self.reviewSlides)):
             raise ValueError('单页/选页精修仅用于改善现有文稿，页面ID不可重复')
         return self

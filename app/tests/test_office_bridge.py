@@ -184,6 +184,20 @@ class OfficeBridge(GoalFixture):
             changed=[n for n in before.namelist() if before.read(n)!=after.read(n)]
             self.assertEqual(changed,['ppt/slides/slide4.xml'])
 
+    def test_page_title_survives_import_alongside_date_and_page_number(self):
+        deck=native.create();page=native.add_slide(deck)
+        native.add_text(page,'1972年12月7日',[40,118,500,30],size=19).name='photo-date'
+        native.add_text(page,'01',[730,18,120,50],size=40).name='page-number'
+        native.add_text(page,'奔月途中，回望地球',[40,48,640,60],size=30).name='page-title'
+        file=native.save(deck,self.base/'page-title.pptx')
+        import_pptx(self.root,file,'page-title.pptx')
+        spec=read_json(self.root/'project.json')
+        slide=spec['deck']['slides'][0]
+        self.assertEqual(slide['headline'],'奔月途中，回望地球')
+        saved=read_json(self.root/spec['officeSource']['snapshot'])
+        self.assertEqual(saved['mapping'][slide['slideId']]['bindings']['headline']['name'],'page-title')
+        self.assertEqual(sha256(file),sha256(build_project(self.root,self.config)['file']))
+
     def test_source_footer_before_title_is_not_used_as_slide_headline(self):
         deck=native.create();page=native.add_slide(deck)
         footer=native.add_text(page,'来源：合成演示',[40,490,600,25],size=12);footer.name='source-footer'
