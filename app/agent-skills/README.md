@@ -2,7 +2,7 @@
 
 <!-- current-workflow -->
 
-当前默认 [presentation@31](workflows/presentation-v31.json)。下表由工作流注册文件同步，历史方法保持原修订。
+当前默认 [presentation@32](workflows/presentation-v32.json)。下表由工作流注册文件同步，历史方法保持原修订。
 
 | 阶段 | 当前方法 |
 | --- | --- |

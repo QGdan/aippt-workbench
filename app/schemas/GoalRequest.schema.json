@@ -67,6 +67,7 @@
         "auto",
         "template-fill",
         "svg-native",
+        "hybrid",
         "image-slide"
       ],
       "title": "Route",

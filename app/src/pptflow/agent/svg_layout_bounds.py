@@ -74,6 +74,19 @@ def _native_ink(shape,affine):
     # A surviving visible stroke may run past the path centre, even for a vertical/horizontal line.
     ln=shape.find(P+'spPr/'+A+'ln');pad=int(ln.get('w','0'))/2 if ln is not None and ln.find(A+'noFill') is None else 0
     xx=(x-pad,x+w+pad);yy=(y-pad,y+h+pad);a,b,c,d,e,f=matrix
+    # A flat-ended segment projects only along its normal. The exporter
+    # gives zero-height paths a nonzero transform, so read the actual path.
+    if pad and ln.get('cap')=='flat' and ln.find(A+'headEnd') is None and ln.find(A+'tailEnd') is None:
+        paths=shape.findall(P+'spPr/'+A+'custGeom/'+A+'pathLst/'+A+'path')
+        if len(paths)==1 and [n.tag for n in paths[0]]==[A+'moveTo',A+'lnTo']:
+            path=paths[0]
+            pw,ph=int(path.get('w','0')),int(path.get('h','0'))
+            if pw>0 and ph>0:
+                points=[(x+w*int(pt.get('x'))/pw,y+h*int(pt.get('y'))/ph) for pt in path.iter(A+'pt')]
+                if len(points)==2:
+                    (x1,y1),(x2,y2)=points
+                    if y1==y2 and x1!=x2:xx=(x1,x2);yy=(y1-pad,y1+pad)
+                    if x1==x2 and y1!=y2:xx=(x1-pad,x1+pad);yy=(y1,y2)
     pts=[(a*u+c*v+e,b*u+d*v+f) for u in xx for v in yy]
     return [(int(nv.get('id')),(min(z[0] for z in pts),min(z[1] for z in pts),max(z[0] for z in pts),max(z[1] for z in pts)))]
 

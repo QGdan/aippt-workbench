@@ -1,10 +1,10 @@
 # 产品源码
 
-当前版本：1.22.12（未打包） · 默认工作流 `presentation@31` · [当前验收](../workflow/audit-resolution-1.22.md#acceptance-1-22-12)
+当前版本：1.22.13（未打包） · 默认工作流 `presentation@32` · [当前验收](../workflow/audit-resolution-1.22.md#acceptance-1-22-13)
 
 版本以 [pyproject.toml](pyproject.toml) 为准。首次在项目根目录运行 `setup-aippt.ps1`，日常使用 `start-aippt.ps1`。
 
-[工作流](agent-skills/workflows/presentation-v26.json)使用规划 `ppt-content-plan@2`、设计 `ppt-art-director@13`、制作 `ppt-upstream-author@13`、精修 `ppt-deck-editor@6` 和交付 `ppt-deliver@6`。新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。旧任务沿用冻结方法。
+[工作流](agent-skills/workflows/presentation-v32.json)使用规划 `ppt-content-plan@2`、设计 `ppt-art-director@18`、制作 `ppt-upstream-author@18`、精修 `ppt-deck-editor@6` 和交付 `ppt-deliver@8`。新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。旧任务沿用冻结方法。
 
 提示、警告、免责声明、来源、署名、编号、溯源信息、审核与制作说明都放入对应页演讲者讲稿。两种写页工具均可用 `speakerNotesAppend` 追加新说明，保留原稿。
 

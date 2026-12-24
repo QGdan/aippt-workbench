@@ -20,7 +20,7 @@ class LayoutPlanTests(unittest.TestCase):
         old={'skillBundle':production_bundle('presentation@25'),'executionRoute':{'id':'template-fill'}}
         new={'skillBundle':production_bundle(DEFAULT_WORKFLOW),'executionRoute':{'id':'template-fill'}}
         oldbody,oldr=frozen_methods(old);body,rs=frozen_methods(new)
-        self.assertEqual(DEFAULT_WORKFLOW,'presentation@31')
+        self.assertEqual(DEFAULT_WORKFLOW,'presentation@32')
         aligned,aligned_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@30')))
         regional,regional_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@29')))
         measured,measured_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@28')))

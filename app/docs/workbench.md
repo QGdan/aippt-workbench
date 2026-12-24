@@ -1,6 +1,6 @@
 # 工作台操作
 
-当前版本：1.22.12（未打包） · 默认工作流 `presentation@31` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-12)
+当前版本：1.22.13（未打包） · 默认工作流 `presentation@32` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-13)
 
 ### 组内排版和视觉审核
 

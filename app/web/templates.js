@@ -22,11 +22,11 @@ function drawTemplatePreference(){
     routeSelect.value=state.creationRoutes.some(r=>r.id===chosen&&r.available)?chosen:'auto';
     if(routeSelect.value==='auto')localStorage.removeItem('ppt-route:'+prefix);
   }
-  const id=currentTemplate(),free=routeSelect.value==='svg-native';
-  const name=free?'自由构图（SVG）':templateNames[id]||templateNames.auto;
+  const hybrid=routeSelect.value==='hybrid',id=hybrid?'blue-gold-sail':currentTemplate(),free=routeSelect.value==='svg-native';
+  const name=hybrid?'蓝金原生背景 + SVG 前景':free?'自由构图（SVG）':templateNames[id]||templateNames.auto;
   el('template-preference').textContent='下次制作：'+name;
   el('outline-template-name').textContent=name;
-  el('creation-route-note').textContent=free?'整稿使用自由构图，不套用原版。':id==='auto'?
+  el('creation-route-note').textContent=hybrid?'固定蓝金第 9 页原生背景，前景自由排版。':free?'整稿使用自由构图，不套用原版。':id==='auto'?
     '按大纲推荐同套版式，可逐页换版或保留自由构图。':'保留所选原版的配色与版式，可在同套内换版或单页自由构图。';
   if(typeof refreshOutlineLayouts==='function')refreshOutlineLayouts();
   for(const button of document.querySelectorAll('[data-template-id]')){
@@ -44,7 +44,7 @@ function chooseTemplate(id){
   if(id==='auto'){localStorage.removeItem('ppt-template:'+prefix);localStorage.removeItem('ppt-route:'+prefix);el('creation-route').value='auto';}
   else {
     localStorage.setItem('ppt-template:'+prefix,id);
-    if(id.startsWith('quark-') || el('creation-route').value==='svg-native'){localStorage.setItem('ppt-route:'+prefix,'template-fill');el('creation-route').value='template-fill';}
+    if(id.startsWith('quark-') || ['hybrid','svg-native'].includes(el('creation-route').value)){localStorage.setItem('ppt-route:'+prefix,'template-fill');el('creation-route').value='template-fill';}
   }
   drawTemplatePreference();
   return true;

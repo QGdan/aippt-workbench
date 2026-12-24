@@ -1,5 +1,11 @@
 # 模板资源、自由构图与原版适配
 
+## 蓝金原生背景与自由前景
+
+新建选择「原生背景 + SVG 前景（蓝金）」时，固定使用蓝金扬帆第 9 页。无需选逐页版式。只保留经原件哈希核对的母版、版式和背景，清除样例对象与计时。标题在顶部 86 px 深蓝带内，其余区域为浅蓝底。透明 SVG 和原生数据表随前景导出。其他模板未核验，不自动启用。
+
+API 指定 `route=hybrid`、`templateId=blue-gold-sail`。蓝图为 `svg-native`，省略 layoutRef 和 backgroundRef，读取 layoutSelection.hybridBackground 后用 ppt_write_page 制作。原来的 backgroundRef 语义不变。
+
 ### 原位改字与局部增图是两件事
 
 原版数据页的 `contentBox` 只标定新增图表、表格或其他原生对象可以占用的区域。普通业务稿中，若本页有经原件 SHA-256、实际页序、原生文字 ID 和完整组路径核验的 `foregroundText`，宿主把动作冻结在目标页的 `layoutSelection`：`rewrite` 必须换成业务文字、`clear` 传空字符串、`rewrite-or-clear` 按语义处理。动作只作用于该原框；不扩大、不换图、不删除分组，不改底图、版式或母版。未授权的区外文字仍保留。纯文字或既有照片槽页面不因这项改动要求逐页另绑定。
@@ -8,7 +14,7 @@
 
 需要做原页严格局部对照时，可在创建参数中传 `strictRegionSlides: ["P01"]`；原件有可用插入区但未声明区外可改角色时也按严格区域执行，模型得到区外缺少权限的具体说明。旧任务未包含新策略的冻结记录保持原有局部范围，不回写原始模板包、已冻结选择或旧稿。
 
-当前版本：1.22.12（未打包） · 默认工作流 `presentation@31` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-12)
+当前版本：1.22.13（未打包） · 默认工作流 `presentation@32` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-13)
 
 新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@18`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
 

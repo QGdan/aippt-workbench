@@ -2,7 +2,7 @@
 from hashlib import sha256
 import json
 
-DEFAULT_WORKFLOW = 'presentation@31'
+DEFAULT_WORKFLOW = 'presentation@32'
 
 
 def default_workflow(config):
@@ -13,6 +13,7 @@ ROUTES = [
     dict(id='auto', title='优先复用原版', available=True),
     dict(id='template-fill', title='原生模板内容适配', available=True),
     dict(id='svg-native', title='SVG 原生制作', available=True),
+    dict(id='hybrid', title='原生背景 + SVG 前景（蓝金）', available=True),
     dict(id='image-slide', title='整页图像与可编辑化', available=False),
 ]
 
@@ -34,6 +35,10 @@ def resolve_route(request, packs=()):
         raise ValueError('整页图像路线尚未接入；本次未发出生图或转换请求')
     native = [p for p in packs if p.get('mode') == 'native-pptx']
     actual = 'template-fill' if native else 'svg-native'
+    if selected=='hybrid':
+        if len(native)!=1 or native[0]['id']!='blue-gold-sail':
+            raise ValueError('混合路线需要已核验的蓝金背景')
+        actual='hybrid'
     # A user may opt out of every original page after choosing a native family.
     if selected == 'template-fill' and getattr(request, 'layoutOverrides', None) and not native and all(
             slide is None for slide in request.layoutOverrides.values()):

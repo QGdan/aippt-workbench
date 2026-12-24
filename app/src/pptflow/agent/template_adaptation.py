@@ -36,6 +36,28 @@ class TemplateView(Model):
     sourceSlide:int=Field(ge=1)
 
 
+def hybrid_background(pack):
+    # Slide 9 inherits the title band from layout 3. No sample object belongs to the background.
+    digest='aff4331efa9039e1e18de1d643c141848aa02cd678b8d46d87d63bce6dbad982'
+    if (pack.get('id')!='blue-gold-sail' or pack['adaptation']['sourceSha256']!=digest
+            or sha256(base64.b64decode(pack['nativePptxData'])).hexdigest()!=digest):
+        raise ValueError('混合背景与已核验原版不一致')
+    return dict(sourceSlide=9,canvas=[1280,720],titleBand=[0,0,1280,86],
+                guide='原生深蓝标题带 y=0..86，使用浅色标题。下方浅蓝底，SVG 透明，不重画背景。')
+
+
+def validate_hybrid_foreground(svg,spec):
+    width,height=spec['canvas']
+    for shape in E.fromstring(svg.encode(),parser=E.XMLParser(resolve_entities=False)).iter():
+        if shape.tag not in ('{http://www.w3.org/2000/svg}rect','rect'):continue
+        if shape.get('fill')=='none' or shape.get('opacity')=='0' or shape.get('fill-opacity')=='0':continue
+        def length(attr,total):
+            value=shape.get(attr,'0').strip()
+            return float(value[:-1])*total/100 if value.endswith('%') else float(value.removesuffix('px'))
+        if length('width',width)>=width and length('height',height)>=height:
+            raise ValueError('混合前景不可用整页色块覆盖原生背景，请移除画布底色')
+
+
 def has_slide_background(pack,source_slide):
     """Only explicit slide-level backgrounds can be reused as backgroundRef."""
     from pptx import Presentation
@@ -402,7 +424,7 @@ def _rels(part):
     return posixpath.join(posixpath.dirname(part),'_rels',posixpath.basename(part)+'.rels')
 
 
-def graft_content(entries,overlay,slide_map,independent_pages=(),preserve_background=(),*,local_layer=None,bindings=None):
+def graft_content(entries,overlay,slide_map,independent_pages=(),preserve_background=(),*,hybrid_pages=(),local_layer=None,bindings=None):
     """Copy reachable native OOXML objects, including charts and their workbooks.
 
     Imported parts get a separate namespace; original media/master/layout/theme bytes
@@ -434,7 +456,7 @@ def graft_content(entries,overlay,slide_map,independent_pages=(),preserve_backgr
             if output_index in independent_pages:
                 for shape in list(tree):
                     if E.QName(shape).localname not in ('nvGrpSpPr','grpSpPr'):tree.remove(shape)
-                root.set('showMasterSp','0')
+                root.set('showMasterSp','1' if output_index in hybrid_pages else '0')
                 if output_index not in preserve_background:
                     current_bg=root.find('p:cSld/p:bg',NS)
                     if current_bg is not None:current_bg.getparent().remove(current_bg)
@@ -563,6 +585,9 @@ def validate_overlay_geometry(pack,pages,overlay,overlay_pages):
         for shape,_,transform,bounds in walk_native_shapes(slide.shapes):
             if bounds is None:raise ValueError('叠加对象缺少可核验几何')
             bx,by,bw,bh=bounds
+            if page.get('hybridBackground') and bw>=right-left-.5 and bh>=bottom-top-.5 and (
+                    shape._element.find('p:spPr/a:solidFill',NS) is not None or shape._element.tag=='{'+NS['p']+'}pic'):
+                raise ValueError('混合页前景覆盖了原生背景')
             rotation=float(getattr(shape,'rotation',0) or 0)
             if rotation:
                 if abs(transform[0]-transform[1])>1e-9:raise ValueError('非等比组合内的旋转对象无法可靠核验实际区域')
@@ -705,6 +730,12 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
         selected=row.get('layoutSelection') or {}
         if selected.get('narrativeBinding') and (not overlay or list(overlay_pages).count(output_index)!=1):
             raise ValueError('叙事约束区缺少已转换的实际可编辑文字。')
+        if row.get('hybridBackground'):
+            spec=hybrid_background(pack)
+            if (row['hybridBackground']!=spec or row['sourceSlide']!=spec['sourceSlide']
+                    or row.get('pageMode')!='svg-native' or not row.get('preserveTemplateBackground')
+                    or not overlay or list(overlay_pages).count(output_index)!=1):
+                raise ValueError('混合页需要冻结原生背景和唯一的透明前景')
         if selected.get('nativeContentBinding'):
             if not overlay or list(overlay_pages).count(output_index)!=1:raise ValueError('原位内容框缺少本页唯一最终原生表。')
             if not selected.get('nativeTableDemand'):raise ValueError('原位表格缺少冻结来源行列。')
@@ -786,7 +817,7 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
             if 'widthPt' in edit:transform.find('a:ext',NS).set('cx',str(round(edit['widthPt']*12700)))
             if edit.get('name') and not text_widths_only:shape.find('p:nvSpPr/p:cNvPr',NS).set('name',edit['name'])
         entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
-    if overlay:graft_content(entries,overlay,overlay_pages,{i for i,p in enumerate(pages,1) if p.get('pageMode')=='svg-native'},{i for i,p in enumerate(pages,1) if p.get('preserveTemplateBackground')},local_layer=local_layer,bindings=bindings)
+    if overlay:graft_content(entries,overlay,overlay_pages,{i for i,p in enumerate(pages,1) if p.get('pageMode')=='svg-native'},{i for i,p in enumerate(pages,1) if p.get('preserveTemplateBackground')},hybrid_pages={i for i,p in enumerate(pages,1) if p.get('hybridBackground')},local_layer=local_layer,bindings=bindings)
     # Notes are actual OOXML notes, not just project metadata. Keep every source
     # design part byte-for-byte; take only note-related changes from python-pptx.
     photo_profiles = {profile['sourceSlide'] for profile in pack['adaptation']['pages'] if profile.get('pictureSlots')}

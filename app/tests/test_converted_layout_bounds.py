@@ -16,7 +16,7 @@ from pptflow.workbench import ModelSession,Workbench,start_project
 
 class ReachedImport(Exception):pass
 
-def offline_page(base,revision,*,budget=False):
+def offline_page(base,revision,*,budget=False,hybrid=False):
     project=base/'project';start_project(project);m=ROOT/'workflow/fixtures/appointments-demo'
     ingest_project(project,m/'青岚试点方案.txt','brief','明确标注的合成业务案例')
     case=read_json(m/'case.json');outline=case['outline'].copy()
@@ -27,7 +27,7 @@ def offline_page(base,revision,*,budget=False):
     cfg=read_json(APP/'config/runtime.example.json');cfg.update(agentStateDir=str(base/'state'),python=sys.executable,node=shutil.which('node'),powershell=shutil.which('pwsh') or 'pwsh',fontFiles=['msyh.ttc'])
     no_model=ModelSession(dict(model='never-called',protocol='chat-completions',endpoint='https://fixture.invalid/v1/chat/completions',apiKeyEnv=''))
     bench=Workbench(project,cfg,None,no_model)
-    req=GoalRequest(goal='展示待批预算和责任分工。' if budget else '将已冻结资料表达为一页可编辑的独立自由画布。',mode='create',route='template-fill' if budget else 'svg-native',driver='codex',workflowRef='presentation@'+str(revision),outlineRevision=1,templateId='blue-gold-sail' if budget else 'auto',firstDraftOnly=True)
+    req=GoalRequest(goal='展示待批预算和责任分工。' if budget else '将已冻结资料表达为一页可编辑的独立自由画布。',mode='create',route='hybrid' if hybrid else 'template-fill' if budget else 'svg-native',driver='codex',workflowRef='presentation@'+str(revision),outlineRevision=1,templateId='blue-gold-sail' if budget else 'auto',firstDraftOnly=True)
     with patch.object(bench,'_launch',side_effect=lambda job,lease:lease.close()):
         job=bench.submit('agent',sha256(project/'project.json'),req.model_dump_json().encode(),'','','','offline-region-test')
     meta,raw=bench.store.request(project,job['id']);folder=project/'ai-runs'/job['id']/'codex';spec=read_json(project/'project.json')
@@ -155,6 +155,37 @@ class NativeHierarchyTests(unittest.TestCase):
             self.assertGreater(len(heights),1)
 
 class ConvertedFreeLayoutTests(unittest.TestCase):
+    def test_converted_title_and_flat_divider_stay_on_locked_edges(self):
+        from pptflow.agent.upstream_studio import export_native
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            _,_,tools,_,_=offline_page(base,32,budget=True,hybrid=True)
+            (base/'svg_output').mkdir()
+            (base/'notes').mkdir()
+            (base/'notes/001.md').write_text('单页预算',encoding='utf-8')
+            (base/'svg_output/001.svg').write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">'
+                '<g id="title" transform="translate(66 16)"><text x="0" y="43" font-size="38" font-family="Microsoft YaHei" fill="#FFFFFF">拟议预算上限36万元</text></g>'
+                '<g id="rule" transform="translate(770 185)"><line x1="0" x2="444" y1="48" y2="48" stroke="#C9AD69" stroke-width="3"/></g></svg>',encoding='utf-8')
+            req={'001.svg':dict(slideId='P06',canvas=[1280,720],regions={'title':[66,16,1148,58],'rule':[770,185,444,414]})}
+            export_native(base,tools.ctx.metadata['config'],native=True,local_font_metrics=True,anchor_text=True,layout_regions=req)
+            title,rule=read_json(base/'validation/layout-flow-bounds.json')['regions']
+            self.assertEqual(title['actualBox'][0],66)
+            self.assertEqual(rule['actualBox'],[770,231.5,444,3])
+
+    def test_hybrid_freezes_layout_without_template_slots(self):
+        from pptflow.agent.template_adaptation import validate_hybrid_foreground
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),32,budget=True,hybrid=True)
+            selection=tools.ctx.metadata['layoutSelections'][sid]
+            self.assertIsNone(selection['sourceSlide'])
+            spec=selection['hybridBackground']
+            self.assertEqual(spec['sourceSlide'],9)
+            with self.assertRaisesRegex(ValueError,'覆盖'):
+                validate_hybrid_foreground('<svg><rect width="100%" height="720" fill="white"/></svg>',spec)
+            validate_hybrid_foreground('<svg><text>拟议预算</text></svg>',spec)
+
+
     def run_case(self,rev,out):
         with tempfile.TemporaryDirectory(dir=ROOT/'tmp') as temp:return exercise_space(Path(temp),rev,out)
     def test_actual_design_write_publish_rejects_escape_before_import(self):

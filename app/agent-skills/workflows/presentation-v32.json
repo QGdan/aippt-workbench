@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 32,
+  "title": "原生背景与可编辑 SVG 前景",
+  "guidance": "按选定路线冻结背景。混合页以原版版式为底，使用透明 SVG 与原生对象制作前景。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "用标题明确决策状态，保留证据边界和起算节点。",
+      "skills": [
+        "ppt-art-director@18"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "让表格、限定信息和职责起点与来源一致。",
+      "skills": [
+        "ppt-upstream-author@18"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "据发布原图和 Office 边界记录生产者自查，独立读图由用户另行触发。",
+      "skills": [
+        "ppt-deliver@8"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}
