@@ -175,7 +175,7 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [deduplicate-quark-templates.py](deduplicate-quark-templates.py) | 基于已验证 PPTX 源哈希建立夸克模板去重表并隐藏重复记录。 |
 | [development-workflow.json](development-workflow.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
 | [export-template-overviews.py](export-template-overviews.py) | 逐份导出演示文稿预览。默认只列计划，--run 后以大封面和等宽内页生成长图。 |
-| [first-draft-quality-plan.md](first-draft-quality-plan.md) | 制作路线与最小验证计划 |
+| [first-draft-quality-plan.md](first-draft-quality-plan.md) | 首稿质量与制作路线 |
 | [inspect-quark-template-on-demand.py](inspect-quark-template-on-demand.py) | 按需读取单个夸克 PPTX，生成原生对象适配档案；不会批量取件，也不保留 PPTX。 |
 | [install-template-fonts.ps1](install-template-fonts.ps1) | PowerShell 启动或系统集成脚本。 |
 | [inventory-native-template-packs.py](inventory-native-template-packs.py) | Create a private native-object and font inventory for current native template packs. |

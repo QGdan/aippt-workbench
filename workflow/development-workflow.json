@@ -136,8 +136,8 @@
     "check": "python -B -X utf8 workflow/check-main-workbench.py",
     "previewIsDelivery": false,
     "runtimeStatus": "passed",
-    "businessStatus": "model_draft_replayed_review_needs_revision",
-    "scope": "P06 @30 真实设计与制作，首次发布被表头单位拒绝。修复后复用相同蓝图和填页输入导出，独立读图建议修改。@31 仅离线验证。",
+    "businessStatus": "single_page_engineering_passed_visual_revision_requested",
+    "scope": "青岚 P06 @31 真实首稿发布一次。独立读图识别完整联合主体、试点周次和测算依据缺口，审批状态与职责区密度仍需调整。",
     "businessEvidenceVersion": "1.22.12",
     "historicalBusinessValidation": {
       "version": "1.21.5",
@@ -766,28 +766,29 @@
     },
     "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-12",
     "lastSuccessfulModelPage": {
-      "version": "1.22.10",
+      "version": "1.22.12",
       "date": "2026-12-24",
-      "workflow": "presentation@29",
-      "runId": "88ca8d1221874657b315e2d20e6b32cf",
-      "projectUrl": "/p/aa767f3524ff49a48970853ea4f0c70e/",
+      "workflow": "presentation@31",
+      "runId": "2b65555c552d4d71a42633cc0a246009",
+      "projectUrl": "/p/6a1401d044044b45bc90f32b44f3b88e/",
       "slideId": "P06",
       "status": "completed",
       "firstDraftOnly": true,
       "publishCount": 1,
-      "buildId": "20261224T122133-bd111b5f",
-      "pptxSha256": "d47c8bf84ed30f66787ab3390ac805e5d573c373a5706a0d370a1cad6f50a660",
-      "requests": 35,
+      "buildId": "20261224T145834-84a4cebe",
+      "pptxSha256": "475a77b062eaadb724fef5e010930b156aa1f61af8bdf5f05431f0734ea23dd8",
+      "requests": 18,
+      "unknownRequests": 0,
       "usage": {
-        "total_tokens": 1686999
+        "total_tokens": 831000
       },
       "independentReview": {
         "requests": 1,
-        "total_tokens": 2895,
+        "total_tokens": 2890,
         "verdict": "needs_revision"
       }
     },
-    "latestSinglePage": {
+    "priorSinglePageReplay": {
       "version": "1.22.12",
       "date": "2026-12-24",
       "workflow": "presentation@30",
@@ -814,6 +815,29 @@
           "total_tokens": 2800,
           "verdict": "needs_revision"
         }
+      }
+    },
+    "latestSinglePage": {
+      "version": "1.22.12",
+      "date": "2026-12-24",
+      "workflow": "presentation@31",
+      "runId": "2b65555c552d4d71a42633cc0a246009",
+      "projectUrl": "/p/6a1401d044044b45bc90f32b44f3b88e/",
+      "slideId": "P06",
+      "status": "completed",
+      "firstDraftOnly": true,
+      "publishCount": 1,
+      "buildId": "20261224T145834-84a4cebe",
+      "pptxSha256": "475a77b062eaadb724fef5e010930b156aa1f61af8bdf5f05431f0734ea23dd8",
+      "requests": 18,
+      "unknownRequests": 0,
+      "usage": {
+        "total_tokens": 831000
+      },
+      "independentReview": {
+        "requests": 1,
+        "total_tokens": 2890,
+        "verdict": "needs_revision"
       }
     },
     "audienceDelivery": {
