@@ -60,6 +60,18 @@ class RegionalDirection(MeasuredDirection):
     pages:list[RegionalPage]
 
 
+class EditorialBlueprint(RegionalBlueprint):
+    headline:str=Field(min_length=1,max_length=600,description="Final on-slide title respecting titlePolicy. Verbatim preserves the full outline title.")
+    evidenceGrouping:str=Field(min_length=1,max_length=600,description="Which visual evidence supports the claim, where to place its limits, and what must not be implied by alignment.")
+    visualChoice:str=Field(min_length=1,max_length=400,description="Explain what to reuse or draw and why. Specify any asset gap without inventing asset IDs.")
+
+class EditorialPage(RegionalPage):
+    blueprint:EditorialBlueprint
+
+class EditorialDirection(RegionalDirection):
+    pages:list[EditorialPage]
+
+
 def redistribute(plan,selection):
     """Resolve simultaneously. Only copy moves between groups, not shapes or timing targets."""
     if not plan or not any(r.destinationGroup for r in plan.flow):return

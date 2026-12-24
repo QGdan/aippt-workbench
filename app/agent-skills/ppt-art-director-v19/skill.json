@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 19,
+  "title": "用阅读顺序组织主张与证据",
+  "description": "按标题权限确定上屏主张，安排证据、限制和视觉素材。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design"
+  ]
+}

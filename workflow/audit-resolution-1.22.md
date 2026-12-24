@@ -1,5 +1,18 @@
 # 1.22 原版选页与模板图库验收
 
+<a id="acceptance-1-22-14"></a>
+## 1.22.14 · 2026-12-25
+
+默认 `presentation@33`。标题权限与设计蓝图使用设计 @19，制作 @18、交付 @8 和混合导出方式不变。
+
+### 青岚 P06 首次发布与独立读图
+
+[8080 真实项目](http://127.0.0.1:8080/p/ae1827d0b65d4bd2af2299fb23772c73/)任务 `faf0a8ebc70440b1b724ca1d14a40ee5`，构建 `20261224T161800-d16e8ba9`。本地时间 12 月 25 日，构建编号使用 UTC。只提交青岚 P06，使用 `hybrid`、`blue-gold-sail`、`titlePolicy=semantic` 和 `firstDraftOnly=true`。无生图、无重放、无发布后修订。一次 ppt_publish 成功，首次发布收据与最终文件哈希一致，firstDraftVerified 为真。三个文字区域检查通过，原生表 6 行 2 列，Office 25 项实测无溢出。
+
+独立读者只看首次发布整页图，SHA-256 为 `11c72a2f10849cf7053cab7207579f23956e3a165aff0a521b9758963e6073f5`。首读明确审批请求，结论 `needs_revision`。主要问题和不应直接照搬的建议见[四版比较](first-draft-quality-plan.md)。首稿讲稿中自动保留原题与模型追加原题重复，后续已加去重逻辑并离线验证，历史首稿保持原样。
+
+零模型预览使用 `python -B -X utf8 workflow/check-codex-ppt-live.py --fixture appointments-demo --slide P06 --route hybrid --template blue-gold-sail --title-policy semantic --directory experiments/qinglan-p06-hybrid33-20261224`。真实任务已经完成，保留日志，不重复提交。
+
 <a id="acceptance-1-22-13"></a>
 ## 1.22.13 · 2026-12-24
 

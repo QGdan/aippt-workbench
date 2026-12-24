@@ -1,8 +1,8 @@
 # 当前项目评估与后续计划
 
-2026-12-24 · 当前平台 1.22.13（未打包） · 正式工作流 `presentation@32` · [本版验收](audit-resolution-1.22.md#acceptance-1-22-13)
+2026-12-25 · 当前平台 1.22.14（未打包） · 正式工作流 `presentation@33` · [本版验收](audit-resolution-1.22.md#acceptance-1-22-14)
 
-当前 @32 可选蓝金原生背景与 SVG 自由前景。设计与制作沿用 @18，见[三版比较与设计研究](first-draft-quality-plan.md)。
+当前 @33 沿用蓝金原生背景与 SVG 自由前景。设计升级 @19，制作沿用 @18，见[四版比较与设计研究](first-draft-quality-plan.md)。
 
 历史 @31 在蓝金原第 9 页保留同排对齐并使用 17 pt 职责标题。设计先说待决动作和数字范围，注明时间起点与依据缺口。独立读图仅使用当前发布实图，保留生产者自查、独立判断和工程证据。范围见本版验收。
 
@@ -105,9 +105,9 @@
 - **异常资源：按用户决定关闭。** 22 份压缩结构异常文件不进入当前图库建设和制作规划；保留已有错误台账供追溯，不重新下载、不分类、不归档。
 
 <a id="p06-priorities"></a>
-### 青岚 P06 当前判断与下一步（2026-12-24）
+### 青岚 P06 当前判断与下一步（2026-12-25）
 
-[三版首稿与独立审核](audit-resolution-1.22.md#acceptance-1-22-13)中，原生版先读表格再确认待批。独立 SVG 和混合版均先读待批再读表格。混合版复用了原生版的母版和版式，限制仍在页脚，审批动作仍需推断。先统一标题改写权限，再验证上限审批表达。混合版由真实输入离线重放发布，尚未证明修正后的首次在线发布成功。
+[四版首稿与独立审核](audit-resolution-1.22.md#acceptance-1-22-14)显示，新版首次发布成功，读者先读到请求批准 36 万元上限。右侧层级仍平，测算依据和费用归口缺口未在页上明确。下一步先处理职责重复、证据缺口与角色层级。设计端已记录素材取舍，按需复用完整原生组件的[建议方案](template-library-design.md#让设计端选择保留替换与补作的对象)尚未接入生产。
 
 [后续改进方案](first-draft-quality-plan.md)仅为建议。当前保持一页，不自动扩至跨套或多页。历史 @26 的[人工正控](native-template-adaptation.md#content-layout-plan-v26-20261223)及[真实首稿](native-template-adaptation.md#qinglan-p06-live-26-20261223)保留原结论。
 
@@ -172,7 +172,7 @@
 
 ## 一页是怎样做出来的
 
-[网页大纲](../app/web/outline.js)提交已保存的版本。[任务调度](../app/src/pptflow/agent/workbench.py)冻结资料、大纲、工作流、模板与执行路线。[Codex 驱动](../app/src/pptflow/agent/codex_driver.py)通过工作台内存中的模型连接工作，调用 `ppt_context` 和 `ppt_invoke_skill`。设计 `ppt-art-director@18` 保存主题、配色和逐页蓝图，制作 `ppt-upstream-author@18` 读取对应修订，按页写入 SVG 或适配原件。[制作工具](../app/src/pptflow/agent/codex_tools.py)连接编译、PowerPoint 导出、页图和检查。后续可针对指定对象修改，或导入桌面编辑结果。
+[网页大纲](../app/web/outline.js)提交已保存的版本。[任务调度](../app/src/pptflow/agent/workbench.py)冻结资料、大纲、工作流、模板与执行路线。[Codex 驱动](../app/src/pptflow/agent/codex_driver.py)通过工作台内存中的模型连接工作，调用 `ppt_context` 和 `ppt_invoke_skill`。设计 `ppt-art-director@19` 保存主题、配色和逐页蓝图，制作 `ppt-upstream-author@18` 读取对应修订，按页写入 SVG 或适配原件。[制作工具](../app/src/pptflow/agent/codex_tools.py)连接编译、PowerPoint 导出、页图和检查。后续可针对指定对象修改，或导入桌面编辑结果。
 
 定位问题时，先看冻结大纲能否支持页面主张，再看蓝图和写页输入是否一致，最后对照实际 Office 页图、可编辑对象和任务下载的构建。历史任务沿用各自冻结方法。
 

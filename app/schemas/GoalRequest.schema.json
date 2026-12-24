@@ -73,6 +73,16 @@
       "title": "Route",
       "type": "string"
     },
+    "titlePolicy": {
+      "default": "verbatim",
+      "description": "Create @33: preserve the exact title by default or allow a meaning-preserving headline.",
+      "enum": [
+        "verbatim",
+        "semantic"
+      ],
+      "title": "Titlepolicy",
+      "type": "string"
+    },
     "mode": {
       "default": "improve",
       "enum": [

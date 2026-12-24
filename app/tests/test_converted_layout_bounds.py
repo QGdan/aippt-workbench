@@ -16,7 +16,7 @@ from pptflow.workbench import ModelSession,Workbench,start_project
 
 class ReachedImport(Exception):pass
 
-def offline_page(base,revision,*,budget=False,hybrid=False):
+def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbatim"):
     project=base/'project';start_project(project);m=ROOT/'workflow/fixtures/appointments-demo'
     ingest_project(project,m/'青岚试点方案.txt','brief','明确标注的合成业务案例')
     case=read_json(m/'case.json');outline=case['outline'].copy()
@@ -27,7 +27,7 @@ def offline_page(base,revision,*,budget=False,hybrid=False):
     cfg=read_json(APP/'config/runtime.example.json');cfg.update(agentStateDir=str(base/'state'),python=sys.executable,node=shutil.which('node'),powershell=shutil.which('pwsh') or 'pwsh',fontFiles=['msyh.ttc'])
     no_model=ModelSession(dict(model='never-called',protocol='chat-completions',endpoint='https://fixture.invalid/v1/chat/completions',apiKeyEnv=''))
     bench=Workbench(project,cfg,None,no_model)
-    req=GoalRequest(goal='展示待批预算和责任分工。' if budget else '将已冻结资料表达为一页可编辑的独立自由画布。',mode='create',route='hybrid' if hybrid else 'template-fill' if budget else 'svg-native',driver='codex',workflowRef='presentation@'+str(revision),outlineRevision=1,templateId='blue-gold-sail' if budget else 'auto',firstDraftOnly=True)
+    req=GoalRequest(titlePolicy=title_policy,goal='展示待批预算和责任分工。' if budget else '将已冻结资料表达为一页可编辑的独立自由画布。',mode='create',route='hybrid' if hybrid else 'template-fill' if budget else 'svg-native',driver='codex',workflowRef='presentation@'+str(revision),outlineRevision=1,templateId='blue-gold-sail' if budget else 'auto',firstDraftOnly=True)
     with patch.object(bench,'_launch',side_effect=lambda job,lease:lease.close()):
         job=bench.submit('agent',sha256(project/'project.json'),req.model_dump_json().encode(),'','','','offline-region-test')
     meta,raw=bench.store.request(project,job['id']);folder=project/'ai-runs'/job['id']/'codex';spec=read_json(project/'project.json')
@@ -155,6 +155,25 @@ class NativeHierarchyTests(unittest.TestCase):
             self.assertGreater(len(heights),1)
 
 class ConvertedFreeLayoutTests(unittest.TestCase):
+    def test_editorial_permission_and_original_notes(self):
+        from types import SimpleNamespace
+        from pptflow.agent.foreground import EditorialDirection
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),33,budget=True,hybrid=True)
+            self.assertIs(tools.calls['ppt_save_design'][0],EditorialDirection)
+            bp=SimpleNamespace(pageMode='svg-native',headline='提请批准预算上限')
+            with self.assertRaisesRegex(ValueError,'已锁定标题'):
+                tools.design(SimpleNamespace(pages=[SimpleNamespace(slideId=sid,blueprint=bp)]))
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),33,budget=True,hybrid=True,title_policy='semantic')
+            with patch.object(tools,'blueprint',return_value=({'blueprint':{'headline':bp.headline}},'rev')):
+                notes=tools.page_notes(1,SimpleNamespace(speakerNotesAppend='补充内容'))
+                self.assertIn(tools.pages[0]['title'],notes)
+                self.assertIn('补充内容',notes)
+                title=tools.pages[0]['title']
+                notes=tools.page_notes(1,SimpleNamespace(speakerNotesAppend='本页原题：'+title+'。补充内容'))
+                self.assertEqual(notes.count(title),1)
+
     def test_converted_title_and_flat_divider_stay_on_locked_edges(self):
         from pptflow.agent.upstream_studio import export_native
         with tempfile.TemporaryDirectory() as tmp:

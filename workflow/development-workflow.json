@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-25",
   "kind": "delivery-state",
-  "version": "1.22.13",
-  "defaultWorkflow": "presentation@32",
+  "version": "1.22.14",
+  "defaultWorkflow": "presentation@33",
   "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
   "routeDocuments": {
     "templateFill": "路线一_原生模板填充技术实现文档.md",
     "imageSlide": "路线二_整页图像生成与可编辑化技术实现文档.md",
-    "status": "1.22.13 candidate, presentation@32. Bind the page reading flow to executable foreground layout; retain native backgrounds and frozen page choices."
+    "status": "1.22.14 candidate, presentation@33. Bind the page reading flow to executable foreground layout; retain native backgrounds and frozen page choices."
   },
-  "productState": "1.22.13 未打包，默认 presentation@32，设计与制作 @18、交付 @8，支持原生背景混合制作、SVG 文字锚点校正及独立视觉审核。总览按原件登记，图库区分本机导出和网盘已同步，已替换项清理旧配图标注。夸克按需原生包已通过真实模型单页制作及导出，自动推荐另行核对，见 workflow/native-template-adaptation.md。",
+  "productState": "1.22.14 未打包，默认 presentation@33，设计 @19、制作 @18、交付 @8，支持标题权限、证据布局、原生背景混合制作、SVG 文字锚点校正及独立视觉审核。总览按原件登记，图库区分本机导出和网盘已同步，已替换项清理旧配图标注。夸克按需原生包已通过真实模型单页制作及导出，自动推荐另行核对，见 workflow/native-template-adaptation.md。",
   "tasks": [
     {
       "id": "codex-mcp-ppt-and-scoped-edit",
@@ -115,7 +115,7 @@
     "隔离发行检查复用本机依赖，不等于全新Windows安装验收"
   ],
   "handover": "技术交接报告.md",
-  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-13",
+  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-14",
   "firstDraftPlan": "workflow/first-draft-quality-plan.md",
   "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json",
   "developmentRoles": {

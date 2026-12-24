@@ -1,6 +1,14 @@
 "use strict";
 let outlineDraft=null,outlineDirty=false;
 let outlineLayouts=null,layoutTimer;
+const titlePolicyPicker=document.createElement('select');
+titlePolicyPicker.id='title-policy';
+titlePolicyPicker.add(new Option('按原意提炼','semantic'));
+titlePolicyPicker.add(new Option('逐字保留','verbatim'));
+const titleLabel=document.createElement('label');
+titleLabel.className='route-picker';
+titleLabel.append('上屏标题',titlePolicyPicker);
+el('creation-route').closest('label').after(titleLabel);
 
 // A save can change the revision and messages without changing the matching inputs.
 function layoutRequestBody(){
@@ -189,6 +197,10 @@ el('compose-outline').addEventListener('click',async()=>{
     await getTemplateCatalog().catch(error=>{el('template-status').textContent=error.message;});
     await saveOutlineEdits();
     const body={goal:'严格按照当前保存的大纲和所选路线制作PPT。保留顺序、标题含义、事实和原讲稿。按原版空间提炼短标题时将完整标题保留在讲稿。出处、署名、提示、警告及免责声明只写入对应页讲稿。自动模式优先复用原版，尊重逐页版式选择。原版页按冻结适配规则处理对象，自由构图页使用 SVG。交付实际PPTX和页图；发现问题明确记录，不自动再次生成、重试或扩展范围，不重新规划内容。',mode:'create',route:el('creation-route').value,automatic:true,firstDraftOnly:true,workflowRef:state.workflowRef,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision};
+    if(body.workflowRef==='presentation@33'){
+      body.titlePolicy=titlePolicyPicker.value;
+      body.goal=body.goal.replace('按原版空间提炼短标题时将完整标题保留在讲稿。',body.titlePolicy==='semantic'?'允许按原意提炼上屏标题，原题留在讲稿。':'逐字保留原标题。');
+    }
     if(body.route==='hybrid')body.goal=body.goal.replace('自动模式优先复用原版，尊重逐页版式选择。原版页按冻结适配规则处理对象，自由构图页使用 SVG。','保留蓝金原生背景，使用透明 SVG 自由排版前景。');
     body.templateId=body.route==='hybrid'?'blue-gold-sail':body.route==='svg-native'?'auto':currentTemplate();body.compositionStyle=currentComposition();
     if(outlineLayouts?.overrides.size&&outlineLayouts.body===layoutRequestBody()){

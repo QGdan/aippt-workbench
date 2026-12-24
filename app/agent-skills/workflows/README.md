@@ -37,6 +37,7 @@
 | [presentation-v30.json](presentation-v30.json) | 同排对齐与首稿信息层级 |
 | [presentation-v31.json](presentation-v31.json) | 决策标题与证据边界 |
 | [presentation-v32.json](presentation-v32.json) | 原生背景与可编辑 SVG 前景 |
+| [presentation-v33.json](presentation-v33.json) | 标题权限与证据布局 |
 | [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |

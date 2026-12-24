@@ -18,6 +18,8 @@ class GoalRequest(Model):
     goal: str = Field(min_length=1, max_length=2500)
     driver: Literal['codex'] = 'codex'
     route: Literal['auto','template-fill','svg-native','hybrid','image-slide'] = Field(default='auto',exclude_if=lambda value:value=='auto')
+    titlePolicy: Literal['verbatim','semantic'] = Field(default='verbatim',exclude_if=lambda v:v=='verbatim',
+        description='Create @33: preserve the exact title by default or allow a meaning-preserving headline.')
     mode: Literal['improve', 'create'] = 'improve'
     brief: Brief | None = None
     workflowRef: VersionRef | None = None
@@ -46,13 +48,15 @@ class GoalRequest(Model):
 
     @model_validator(mode='after')
     def review_scope(self):
-        if self.route=='hybrid' and (self.mode!='create' or self.driver!='codex' or self.workflowRef not in (None,'presentation@32') or self.layoutFamily or self.layoutOverrides):
+        if self.titlePolicy!='verbatim' and (self.mode!='create' or self.workflowRef not in (None,'presentation@33')):
+            raise ValueError('按原意提炼标题仅用于 presentation@33 新建任务')
+        if self.route=='hybrid' and (self.mode!='create' or self.driver!='codex' or self.workflowRef not in (None,'presentation@32','presentation@33') or self.layoutFamily or self.layoutOverrides):
             raise ValueError('混合背景路线仅用于新版创建，不能同时覆盖逐页版式')
         if (self.layoutFamily or self.layoutOverrides) and (not self.layoutFamily or self.mode!='create' or self.route=='svg-native'
-                                     or self.workflowRef not in (None,'presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32')):
+                                     or self.workflowRef not in (None,'presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33')):
             raise ValueError('逐页换版需要当前原版工作流及对应模板')
         if self.strictRegionSlides and (self.mode!='create' or self.route not in ('auto','template-fill') or
-                self.workflowRef not in (None,'presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32') or len(set(self.strictRegionSlides))!=len(self.strictRegionSlides)):
+                self.workflowRef not in (None,'presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33') or len(set(self.strictRegionSlides))!=len(self.strictRegionSlides)):
             raise ValueError('严格局部模式只用于当前原版制作；页面 ID 不能重复')
         if self.reviewSlides is not None and (self.mode!='improve' or len(set(self.reviewSlides))!=len(self.reviewSlides)):
             raise ValueError('单页/选页精修仅用于改善现有文稿，页面ID不可重复')

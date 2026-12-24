@@ -49,8 +49,8 @@ def independent_review(bench,model,request):
     from .store import now
     root=bench.root
     metadata,_=bench.store.request(root,request.runId)
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (29,30,31,32):
-        raise ValueError('此审核入口用于 presentation@29 至 @32 的已发布页')
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (29,30,31,32,33):
+        raise ValueError('此审核入口用于 presentation@29 至 @33 的已发布页')
     folder=root/'ai-runs'/request.runId/'codex'
     if not (folder/'published.json').is_file():raise ValueError('此任务没有发布收据')
     receipt=read_json(folder/'published.json')
