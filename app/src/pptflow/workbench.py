@@ -220,14 +220,27 @@ class ModelSession:
                     transport=dict(streaming=config.streaming,idleTimeoutSeconds=config.streamIdleTimeoutSeconds),
                     endpoint=config.endpoint, host=urlsplit(config.endpoint).netloc,check=check)
 
+    def _matches_current(self, config, key):
+        """Called with the lock held; ignore results for a replaced credential."""
+        current, session_key = self.connection
+        return key is not None and config == current.model_dump(mode="json") and key == self._effective_key(current, session_key)
+
+    @staticmethod
+    def _failed_check(failure, key):
+        result = dict(status="failed", message=str(failure), **failure.details())
+        for field in ("message", "hint"):
+            if isinstance(result.get(field), str):
+                result[field] = result[field].replace(key, "[REDACTED]")
+        return result
+
     def failed(self, config, key, failure):
         with self.lock:
-            if (config, key) == (self.connection[0].model_dump(mode="json"), self.connection[1]):
-                self.check = dict(status="failed", message=str(failure), **failure.details())
+            if self._matches_current(config, key):
+                self.check = self._failed_check(failure, key)
 
     def succeeded(self, config, key):
         with self.lock:
-            if (config, key) == (self.connection[0].model_dump(mode="json"), self.connection[1]):
+            if self._matches_current(config, key):
                 self.check = dict(status="passed", message="模型请求已成功完成")
 
     def test(self):
@@ -235,35 +248,54 @@ class ModelSession:
             if self.check["status"] == "testing":
                 raise Conflict("正在测试连接，请稍候")
             original = self.connection
-            provider, key = original
-            if not self._ready(provider, key):
-                raise ValueError("请先在网页的模型连接中填写模型和密钥")
-            config = provider.model_dump(mode="json")
+            provider, key = self._credentials_locked()
             self.check = dict(status="testing", message="正在测试模型 JSON 响应")
         try:
-            latency = probe(ProviderConfig.model_validate(config), key or os.environ.get(config["apiKeyEnv"]))
+            latency = probe(provider, key)
             result = dict(status="passed", message="模型 JSON 响应测试通过", latencyMs=latency)
         except ProviderFailure as exc:
-            result = dict(status="failed", message=str(exc), **exc.details())
+            result = self._failed_check(exc, key)
         except Exception:
             result = dict(status="failed", message="连接测试未能完成", code="test",
                           hint="检查服务日志并重新测试。")
         with self.lock:
             if original != self.connection:
                 raise Conflict("连接配置已变更，请重新测试")
+            if key != self._effective_key(*original):
+                self.check = dict(status="untested", message="连接尚未测试")
+                raise Conflict("连接配置已变更，请重新测试")
             self.check = result
         return self.status()
 
     @staticmethod
-    def _ready(config, key):
-        return bool(key or not config.apiKeyEnv or os.environ.get(config.apiKeyEnv)) and config.model != "REPLACE_WITH_AVAILABLE_MODEL"
+    def _valid_format(key):
+        return all(33 <= ord(ch) <= 126 for ch in key)
+
+    @classmethod
+    def _effective_key(cls, config, session_key):
+        """Use only the explicit session credential or this provider's registered environment."""
+        if config.model == "REPLACE_WITH_AVAILABLE_MODEL":
+            return None
+        key = (session_key or "").strip()
+        if not key and config.apiKeyEnv:
+            key = (os.environ.get(config.apiKeyEnv) or "").strip()
+        return key if key and cls._valid_format(key) else None
+
+    @classmethod
+    def _ready(cls, config, key):
+        return cls._effective_key(config, key) is not None
+
+    def _credentials_locked(self):
+        config, session_key = self.connection
+        key = self._effective_key(config, session_key)
+        if key is None:
+            raise ValueError("请先在网页的模型连接中填写模型和密钥")
+        return config, key
 
     def credentials(self):
         with self.lock:
-            config, key = self.connection
-        if not self._ready(config, key):
-            raise ValueError("请先在网页的模型连接中填写模型和密钥")
-        return config.model_dump(mode="json"), key
+            config, key = self._credentials_locked()
+            return config.model_dump(mode="json"), key
 
     def connect(self, data):
         fields = json.loads(data)
@@ -271,7 +303,7 @@ class ModelSession:
                 for name in ("key", "protocol", "endpoint", "model") if name in fields):
             raise ValueError("连接配置需包含文本格式的接口地址、协议、模型名和密钥")
         key = fields.get("key", "").strip()
-        if len(key) > 1024 or any(not 33 <= ord(ch) <= 126 for ch in key):
+        if len(key) > 1024 or not self._valid_format(key):
             raise ValueError("密钥格式无效")
         with self.lock:
             original = self.connection
@@ -283,6 +315,9 @@ class ModelSession:
                 endpoint += ("/v1" if not urlsplit(endpoint).path else "") + (
                     "/responses" if updates.get("protocol", current.protocol) == "responses" else "/chat/completions")
             updates["endpoint"] = endpoint
+            if endpoint != current.endpoint:
+                # A process environment credential is bound to the previously configured destination.
+                updates["apiKeyEnv"] = ""
         changed = any(value != getattr(current, name) for name, value in updates.items())
         if changed and not key:
             raise ValueError("切换连接配置时请填写该服务的密钥")
@@ -500,6 +535,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 control=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/control',path)
                 followup=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/(followups|continue)',path)
                 if not path.startswith("/api/") or action not in {
+                    "independent-review",
                     "upload", "plan", "patch", "build", "render", "ai-plan", "ai-revise", "ai-apply", "agent", "outline-create", "outline-chat", "outline-save", "editor-undo", "editor-redo", "slide-edit", "office-import", "office-open", "office-sync", "new-project", "model", "model-test", "model-diagnostics", "model-capability", "image-model", "settings/appearance", "template-index/import", "quark-gallery/preview", "quark-gallery/adapt", "quark-gallery/review", "quark-gallery/material", "template-analyze", "template-match"
                 } and not control and not followup:
                     return self.respond(404, {"error": "操作不存在"})
@@ -522,6 +558,9 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 desktop_baseline_build_id=None
                 if len(data) != length:
                     raise ValueError("文件上传不完整")
+                if action=='independent-review':
+                    from .agent.vision import BlindRequest,independent_review
+                    return self.respond(200,independent_review(active,model,BlindRequest.model_validate_json(data)))
                 if action=='template-match':
                     from .template_match import MatchRequest, match_outline
                     match = MatchRequest.model_validate_json(data)

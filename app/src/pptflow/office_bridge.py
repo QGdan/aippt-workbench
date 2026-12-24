@@ -10,6 +10,7 @@ from pptx.dml.color import RGBColor
 from .runtime import read_json,write_json,write_bytes,sha256
 from .contracts import Project,contained
 from .agent.mutation import project_lock,commit_project
+from .agent.table_lineage import verified_tables,source_still_current
 
 
 def rgb(color,fallback):
@@ -34,13 +35,51 @@ def walk_native_shapes(shapes, path=(), transform=(1,1,0,0)):
             yield shape,current,transform,(ox+shape.left.pt*sx,oy+shape.top.pt*sy,shape.width.pt*sx,shape.height.pt*sy)
 
 
-def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,desktop_baseline=None):
+
+def _verified_frame_sources(file, presentation, identities, promises, datasets):
+    """Resolve every promised original frame and verify its complete CSV values before import."""
+    if not promises: return {}
+    from .audit import chart_data
+    by_id = {d['datasetId']: d for d in datasets}
+    ids = [p['slideId'] for p in identities or ()]
+    checked = {}
+    with zipfile.ZipFile(file) as archive:
+        for sid, promise in promises.items():
+            try:
+                frame_id, ref = promise['shapeId'], promise['dataRef']
+                if ids.count(sid) != 1 or type(frame_id) is not int or frame_id <= 0 or ref not in by_id:
+                    raise ValueError('冻结页、图框或来源数据集不存在或不唯一')
+                slide = presentation.slides[ids.index(sid)]
+                tree = slide._element.xpath('p:cSld/p:spTree')[0]
+                if sum(n.get('id') == str(frame_id) for n in tree.xpath('.//p:cNvPr')) != 1:
+                    raise ValueError('原生图框标识不存在或不唯一')
+                target = next((s for s in slide.shapes if s.shape_id == frame_id and s.has_chart), None)
+                if target is None: raise ValueError('冻结图框不是顶层原生图表')
+                plots = target.chart.plots
+                if len(plots) != 1: raise ValueError('冻结图框不是单图类型')
+                chart_ns = '{http://schemas.openxmlformats.org/drawingml/2006/chart}'
+                plot = plots[0]._element
+                direction = plot.find(chart_ns + 'barDir')
+                kind = 'line' if plot.tag == chart_ns+'lineChart' else (
+                    {'bar':'bar','col':'column'}.get(direction.get('val'))
+                    if plot.tag == chart_ns+'barChart' and direction is not None else None)
+                if not kind or kind != promise['chartType']: raise ValueError('冻结图框类型不符')
+                chart_data(archive, str(target.chart.part.partname).lstrip('/'), by_id[ref])
+                checked[sid] = (frame_id, ref)
+            except (KeyError, IndexError, ValueError, TypeError, AttributeError, zipfile.BadZipFile) as exc:
+                raise ValueError(f'CHART_SOURCE_BINDING: {sid} 原生图框未能对应已冻结的来源数据：{exc}') from exc
+    return checked
+
+
+def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,desktop_baseline=None,frozen_chart_bindings=None,frozen_table_bindings=None):
     root=Path(root);file=Path(file)
     with project_lock(root):
         before=read_json(root/'project.json');candidate=deepcopy(before)
         presentation=Presentation(file);width=presentation.slide_width.pt;height=presentation.slide_height.pt
         if not presentation.slides:raise ValueError('PPTX 至少需要一页')
         if page_identity is not None and len(page_identity)!=len(presentation.slides):raise ValueError('原生PPT页数与大纲不一致')
+        verified_frames=_verified_frame_sources(file,presentation,page_identity,frozen_chart_bindings,candidate['datasets'])
+        verified_table=verified_tables(root,candidate,presentation,page_identity,frozen_table_bindings)
         from uuid import uuid4
         folder=root/'office-imports'/(sha256(file)[:16]+'_'+uuid4().hex[:8]);folder.mkdir(parents=True,exist_ok=True)
         original=folder/'original.pptx'
@@ -67,6 +106,8 @@ def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,de
                 from uuid import uuid4
                 slide_id='office_'+uuid4().hex[:12]
             used_slide_ids.add(slide_id);elements=[];bindings={};used=set();first_text=True
+            frame=verified_frames.get(slide_id); imported_frame=False
+            table=verified_table.get(slide_id); imported_table=False
             for shape,current,transform,bounds in walk_native_shapes(native.shapes):
                 if bounds is None:preserved+=1;continue
                 x,y,w,h=bounds
@@ -91,14 +132,21 @@ def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,de
                         chart=shape.chart;data_id=slide_id+'_'+ident
                         data=dict(datasetId=data_id,categories=[str(c.label) for c in chart.plots[0].categories],series=[dict(name=s.name,values=[float(v) for v in s.values]) for s in chart.series],unit='',synthetic=False,sourceRefs=[dict(sourceId=source_id,pageIndex=index)])
                         from .contracts import Dataset
-                        binding=(dataset_bindings or {}).get(slide_id,{}).get(shape.name)
+                        bound = frame is not None and current==(frame[0],)
+                        binding = frame[1] if bound else (None if frame else (dataset_bindings or {}).get(slide_id,{}).get(shape.name))
                         original_dataset=next((d for d in candidate['datasets'] if d['datasetId']==binding),None)
                         if original_dataset and original_dataset['categories']==data['categories'] and original_dataset['series']==data['series']:
                             data_id=binding
+                            if bound: imported_frame=True
+                        elif bound:
+                            raise ValueError('CHART_SOURCE_BINDING: 冻结图框的来源分类、系列或数值不一致')
                         else:
                             data=Dataset.model_validate(data).model_dump(mode='json');candidate['datasets']=[d for d in candidate['datasets'] if d['datasetId']!=data_id]+[data]
                         element.update(type='chart',chartType='line' if chart.chart_type in (4,63,64,65,66,67) else 'bar',dataRef=data_id)
-                    except (ValueError,AttributeError,TypeError):preserved+=1;continue
+                    except (ValueError,AttributeError,TypeError) as exc:
+                        if frame is not None and current==(frame[0],):
+                            raise ValueError(f'CHART_SOURCE_BINDING: {slide_id} 无法导入已核验的数据图框') from exc
+                        preserved+=1;continue
                 elif shape._element.tag.rsplit('}',1)[-1]=='pic':
                     try:image=shape.image
                     except (ValueError,AttributeError):preserved+=1;continue
@@ -109,6 +157,8 @@ def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,de
                     element.update(type='image',assetRef=asset_id,fit='contain')
                 else:preserved+=1;continue
                 used.add(ident);elements.append(element);bindings[ident]=dict(path=list(current),transform=list(transform),name=shape.name)
+                if table and current==(table['frameId'],) and element['type']=='table':
+                    bindings[ident]['tableSource']=table; imported_table=True
             if not identity and 'headline' not in used:
                 # Export paint order can put the source footer first; prefer an upper-page display title.
                 upper = [e for e in elements if e['type']=='text' and e['boxPt']['y'] < height*.35]
@@ -119,6 +169,10 @@ def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,de
                 if titles:
                     headline=max(titles,key=lambda e:(candidate['theme']['textStyles'][e['style']]['fontSize'],-e['boxPt']['y']))
                     old_id=headline['id'];headline['id']='headline';bindings['headline']=bindings.pop(old_id);used.add('headline')
+            if table and not imported_table:
+                raise ValueError(f'TABLE_SOURCE_BINDING: {slide_id} 冻结来源表未被实际导入')
+            if frame is not None and not imported_frame:
+                raise ValueError(f'CHART_SOURCE_BINDING: {slide_id} 已冻结的数据图框未被实际导入')
             title=identity['title'] if identity else next((e['text'] for e in elements if e['id']=='headline'),'幻灯片 '+str(index+1))
             notes=identity.get('notes','') if identity else native.notes_slide.notes_text_frame.text if native.has_notes_slide else ''
             try:background=rgb(native.background.fill.fore_color,'paper')
@@ -206,6 +260,9 @@ def build_office(root,spec,destination,resources):
             binding=record['bindings'][ident];shape=find_shape(slide,binding['path']);element=current.get(ident)
             if element is None:shape._element.getparent().remove(shape._element);changed=True;touched_slides.add(slide.slide_id);continue
             entries[ident]=dict(name=binding['name'],shapeId=shape.shape_id,type=element['type'],path=binding['path'])
+            table=binding.get('tableSource')
+            if table and element['type']=='table' and element['rows']==old_object['rows'] and source_still_current(root,spec,snapshot,table):
+                entries[ident]['tableSource']=table
             shape_changed=element!=old_object if element['type']!='chart' else {k:v for k,v in element.items() if k!='showValues'}!={k:v for k,v in old_object.items() if k!='showValues'}
             if shape_changed or (element['type']=='text' and spec['theme']['textStyles'][element['style']]!=snapshot['theme']['textStyles'][old_object['style']]):
                 changed=True;touched_slides.add(slide.slide_id)

@@ -30,31 +30,100 @@ class StageReview(Model):
     reviewedSlides:list[Id]=Field(default_factory=list,max_length=100)
     findings:list[ReviewFinding]=Field(default_factory=list,max_length=50)
 
+class VisualReading(Model):
+    slideId:Id
+    firstImpression:str=Field(min_length=1,max_length=300)
+    readerAnswer:str=Field(min_length=1,max_length=600)
+    hierarchy:str=Field(min_length=1,max_length=600)
+    verdict:Literal['clear','needs_revision','uncertain']
+
+    @field_validator('firstImpression','readerAnswer','hierarchy')
+    @classmethod
+    def actual_observation(cls,value):
+        if not value.strip():raise ValueError('请说明实际看见的内容')
+        return value.strip()
+
+
+class VisualReview(StageReview):
+    visualReadings:list[VisualReading]=Field(default_factory=list,max_length=100)
+
+
+def page_measurements(office,number):
+    from ..audit import text_overflows
+    rows=[r for r in office['textBounds'] if r['slide']==number]
+    return dict(groupTextMeasured=bool(office.get('groupTextMeasured')),measured=len(rows),
+                grouped=sum(bool(r.get('groupPath')) for r in rows),
+                overflow=[dict(name=r['name'],shapeId=r.get('shapeId'),groupPath=r.get('groupPath',[]),
+                               sizePt=r.get('fontSize'),frame=r['frame'],bound=r['bound'],
+                               font=r.get('eastAsianFont') or r.get('fontName'),lines=r.get('lineCount'))
+                          for r in rows if text_overflows(r)])
+
+
+def assess_readings(record):
+    readings=record['visualReadings']
+    observed={item['slideId'] for item in readings}
+    target=set(record['reviewedSlides'])
+    if len(observed)!=len(readings) or not observed<=target.intersection(record['pageImagesRead']):
+        raise ValueError('每页视觉判断必须唯一，并绑定本次已读取的发布页图')
+    for item in readings:
+        if item['verdict']=='needs_revision' and not any(
+            f['slideId']==item['slideId'] and f['category']=='visual' and f['severity']=='blocking'
+            for f in record['findings']):
+            raise ValueError('请在 findings 中指出该页具体视觉问题、位置及修改建议，标为 blocking')
+    complete=bool(target) and target==observed
+    uncertain=any(r['verdict']=='uncertain' for r in readings)
+    overflow=any(record['pageImagesRead'][sid]['officeText']['overflow'] for sid in observed)
+    record['visualStatus']=('needs_revision' if any(r['verdict']=='needs_revision' for r in readings)
+                            else 'uncertain' if uncertain else 'reviewed' if complete else 'incomplete')
+    if record['status']=='passed' and (not complete or uncertain or overflow):
+        record['status']='needs_attention'
+
+
 def record_review(ctx,value):
     spec=load_project(ctx.root).model_dump(mode='json');ids={p['slideId'] for p in spec['deck']['slides']}
     ids.update(p['slideId'] for p in (ctx.metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[]))
     if not set(value.reviewedSlides)<=ids or any(f.slideId and f.slideId not in ids for f in value.findings):raise ValueError('Review contains unknown slideId')
     published=read_json(ctx.folder/'published.json') if (ctx.folder/'published.json').is_file() else {}
     token=sha256(ctx.root/'project.json');build_current=bool(published and published.get('projectToken')==token);images={}
-    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25):
+    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29):
         from .codex_tools import publication_current
         build_current=publication_current(ctx.root,ctx.folder,ctx.metadata).get('current') is True
+    measured=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (28,29)
+    if measured and build_current:
+        from ..compiler import find_build
+        build=find_build(ctx.root,published['buildId'])
+        report=contained(build,published['officeReport'])
+        office=read_json(report)
+        numbers={s['slideId']:i for i,s in enumerate(read_json(build/'project.json')['deck']['slides'],1)}
     for file in (ctx.folder/'tools').glob('*/output.json'):
         item=read_json(file)
         if build_current and item.get('imageFile') and item.get('buildId')==published.get('buildId'):
-            if sha256(contained(ctx.root,item['imageFile']))==item['sha256']:images[item['slideId']]=dict(file=item['imageFile'],sha256=item['sha256'])
+            path=contained(ctx.root,item['imageFile'])
+            if measured:
+                number=numbers.get(item.get('slideId'))
+                if (not number or item.get('officeReport')!=published['officeReport']
+                        or path!=report.parent/f'slide-{number:03d}.png'):continue
+            if sha256(path)==item['sha256']:
+                evidence=dict(file=item['imageFile'],sha256=item['sha256'])
+                if measured:evidence.update(officeText=page_measurements(office,number),officeReport=published['officeReport'])
+                images[item['slideId']]=evidence
     design=ctx.folder/'authoring/design.json'
     record=dict(**value.model_dump(mode='json'),status='needs_repair' if any(f.severity=='blocking' for f in value.findings) else 'passed',
         reviewer='production-agent',model=ctx.metadata['model']['model'],createdAt=now(),projectToken=token,
         buildId=published.get('buildId'),buildCurrent=build_current,pageImagesRead=images,designSha256=sha256(design) if design.is_file() else None,
         note='智能体审核声明；pageImagesRead只证明工具读取了对应页图，不等同于独立视觉验收。')
-    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25):
+    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29):
         visual=bool(value.reviewedSlides) and set(value.reviewedSlides)<=set(images)
         record['visualStatus']='observed' if visual else 'not_checked'
         if record['status']=='passed' and not visual:record['status']='needs_attention'
         record['note']='生产者自查；实际页图未读取时视觉未查。即使读过页图，也不等于独立视觉验收。'
+    if measured:
+        record['officeReport']=published.get('officeReport') if build_current else None
+        record.setdefault('visualReadings',[])
+        assess_readings(record)
     previous=[read_json(f) for f in sorted((ctx.folder/'reviews').glob(value.stageId+'-*.json'))]
     keys=('summary','reviewedSlides','findings','projectToken','buildId','pageImagesRead','designSha256')
+    if measured:keys+=('visualReadings','officeReport','visualStatus','status')
     reused=bool(previous and all(previous[-1].get(k)==record.get(k) for k in keys))
     if reused:record=previous[-1]
     else:

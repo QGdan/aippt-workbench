@@ -32,12 +32,21 @@
 | [test_codex_ppt.py](test_codex_ppt.py) | Targeted transport/scope tests; real model validation is a separate workbench run. |
 | [test_codex_skill_invoke.py](test_codex_skill_invoke.py) | 实现：SchemaAndSkill |
 | [test_color_workflow.py](test_color_workflow.py) | Frozen color roles, @22 capability inheritance, and template-free @23 authoring. |
+| [test_compact_native_chart.py](test_compact_native_chart.py) | The minimum-height template chart must remain native and keep its full meaning. |
+| [test_converted_layout_bounds.py](test_converted_layout_bounds.py) | Isolated single-page SVG and native template checks up to import. No model or live server. |
 | [test_edit_targets.py](test_edit_targets.py) | Office-import object IDs differ from actual nested PowerPoint shape names. |
 | [test_frozen_native.py](test_frozen_native.py) | 实现：FrozenNativeTests、ConfiguredWorkflowTests |
 | [test_ingest.py](test_ingest.py) | Source linkage, extraction boundaries and failed-import preservation. |
+| [test_layout_plan.py](test_layout_plan.py) | Reading intent must refer to the actual source or newly produced page, not decorative boilerplate. |
 | [test_layouts.py](test_layouts.py) | Template replacement failures and browser input fidelity. |
 | [test_m1.py](test_m1.py) | Concrete contract failures, immutable builds, native data, and connector geometry. |
 | [test_method_registry.py](test_method_registry.py) | 实现：MethodRegistry |
+| [test_narrative_layout.py](test_narrative_layout.py) | Compound narratives count semantic roles, not outline bullets or fixture/page IDs. |
+| [test_native_chart_binding.py](test_native_chart_binding.py) | Business-mode in-place chart binding. Real private source is optional, no model. |
+| [test_native_chart_publication.py](test_native_chart_publication.py) | Verify published in-place charts keep original tabular lineage through Office import. |
+| [test_native_content_frame.py](test_native_content_frame.py) | Offline, generated suites: select/verify a content frame by what it can actually produce. |
+| [test_native_line_style.py](test_native_line_style.py) | Typed line-chart display choices: dense/clear, repeated anchors, hard all, and contrast. |
+| [test_native_table_publication.py](test_native_table_publication.py) | Publication lineage for original-template native tables, including a derived total. |
 | [test_native_template.py](test_native_template.py) | Original-template filling preserves design parts and never adds masking shapes. |
 | [test_native_workspace.py](test_native_workspace.py) | Official native-object export and real template contracts; no model fixtures. |
 | [test_office_bridge.py](test_office_bridge.py) | 实现：OfficeBridge |

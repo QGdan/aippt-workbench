@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 13,
+  "title": "内容驱动的页面布局规划",
+  "description": "在冻结大纲后，为原版换内容、增删前景或独立自由构图规划信息主次、阅读顺序和可执行的页面布局。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design"
+  ]
+}

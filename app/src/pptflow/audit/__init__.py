@@ -162,6 +162,14 @@ def inspect_structure(dest):
     return spec, mapping, inspect_package(dest/'deck.pptx',spec,mapping)
 
 
+def text_overflows(text,cell_margins=None):
+    x,y,w,h=text['frame'];bx,by,bw,bh=text['bound']
+    if text.get('coordinateSpace')=='cell-local-size-only':
+        left,top,right,bottom=text.get('margins') or (cell_margins or {}).get((text['slide'],text['name']),(9,9,9,9))
+        return bw>w-left-right+2 or bh>h-top-bottom+2
+    return bx<x-2 or by<y-2 or bx+bw>x+w+2 or by+bh>y+h+2
+
+
 def inspect_office(dest, result_path=None):
     """Validate existing Office evidence without rendering or publishing an audit."""
     dest=Path(dest).resolve();manifest=read_json(dest/'build.json')
@@ -198,13 +206,7 @@ def inspect_office(dest, result_path=None):
                         for c,cell in enumerate(row.cells,1):
                             cell_margins[number,f'{shape.name}/cell-{r}-{c}']=[v.pt for v in (cell.margin_left,cell.margin_top,cell.margin_right,cell.margin_bottom)]
         for number,slide in enumerate(Presentation(dest/'deck.pptx').slides,1):walk(slide.shapes,number)
-    for text in office['textBounds']:
-        x,y,w,h=text['frame'];bx,by,bw,bh=text['bound']
-        if text.get('coordinateSpace')=='cell-local-size-only':
-            left,top,right,bottom=text.get('margins') or cell_margins.get((text['slide'],text['name']),(9,9,9,9))
-            exceeded=bw>w-left-right+2 or bh>h-top-bottom+2
-        else: exceeded=bx<x-2 or by<y-2 or bx+bw>x+w+2 or by+bh>y+h+2
-        if exceeded: overflow.append(text)
+    overflow.extend(text for text in office['textBounds'] if text_overflows(text,cell_margins))
     return result_path,office,overflow
 
 

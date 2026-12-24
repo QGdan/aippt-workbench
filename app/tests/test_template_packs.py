@@ -20,6 +20,91 @@ def historical_snapshot(selected):
 
 
 class TemplatePacks(unittest.TestCase):
+
+    def test_runtime_quark_freeze_completes_only_missing_source_roles(self):
+        from copy import deepcopy
+        from hashlib import sha256
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from zipfile import ZipFile
+        from lxml import etree as E
+        from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+        from pptx.util import Pt
+        from pptflow import template_library as lib, quark_runtime
+        from pptflow.runtime import read_json
+        from pptflow.agent.native_template import NS
+
+        # A single source slide, with its own accent mapping and non-default scheme.
+        doc=Presentation(); slide=doc.slides.add_slide(doc.slide_layouts[6])
+        slide.shapes.add_textbox(Pt(10),Pt(10),Pt(120),Pt(30)).text='Title'
+        master=slide.slide_layout.slide_master
+        clrmap=dict(master._element.find('p:clrMap',NS).attrib,accent3='accent4')
+        override=slide._element.find('p:clrMapOvr',NS)
+        for node in list(override): override.remove(node)
+        E.SubElement(override,'{'+NS['a']+'}overrideClrMapping',**clrmap)
+        theme_part=master.part.part_related_by(RT.THEME)
+        xml=E.fromstring(theme_part.blob)
+        scheme=xml.find('a:themeElements/a:clrScheme',NS)
+        scheme.find('a:accent4/a:srgbClr',NS).set('val','2846AD')
+        scheme.find('a:lt2/a:srgbClr',NS).set('val','EFE3B1')
+        theme_part._blob=E.tostring(xml)
+
+        with TemporaryDirectory() as tmp:
+            folder=Path(tmp)/'quark-test'; folder.mkdir()
+            original=folder/'original.pptx'; doc.save(original)
+            source=original.read_bytes()
+            item=dict(title='Example',topic='Test',style='Demo',resourceId='test')
+            with patch.object(quark_runtime,'_previews',side_effect=lambda public,*_:(public/'overview.png').write_bytes(b'overview')):
+                quark_runtime._build(original,item,sha256(source).hexdigest(),1,[],folder)
+            manifest_path=folder/'pack.json'; persisted=manifest_path.read_bytes()
+            generated=read_json(manifest_path)
+            for revision in (quark_runtime.REVISION,quark_runtime.REVISION-1):
+                cached=deepcopy(generated); cached['revision']=revision
+                previous=deepcopy(cached)
+                with patch.object(lib,'manifests',return_value=[cached]),patch.object(lib,'pack_folder',return_value=folder),patch.object(lib,'public_folder',return_value=folder/'public'):
+                    frozen=lib.snapshot(cached['id'],selected_numbers={1})[0]
+                colors=frozen['theme']['colors']
+                self.assertEqual(colors['tertiary'],'#2846AD')
+                self.assertEqual(colors['soft'],'#EFE3B1')
+                self.assertEqual(cached,previous)
+                self.assertEqual(colors,{**previous['theme']['colors'],'tertiary':'#2846AD','soft':'#EFE3B1'})
+                unhashed={k:v for k,v in frozen.items() if k!='resourceHash'}
+                self.assertEqual(frozen['resourceHash'],sha256(json.dumps(unhashed,sort_keys=True,ensure_ascii=False).encode()).hexdigest())
+            self.assertEqual(manifest_path.read_bytes(),persisted)
+            self.assertEqual(original.read_bytes(),source)
+
+            native=NativeObject.model_validate(dict(kind='table',id='demo',box=dict(x=0,y=0,w=400,h=200),dataRef='demo',tableTotal=True))
+            table=data_object(native,dict(categories=['A'],series=[dict(name='count',values=[5])]),frozen['theme'])
+            self.assertIn('#EFE3B1',E.tostring(table,encoding='unicode'))
+            # Install into an independent output, never into the original source.
+            out=Path(tmp)/'output.pptx'; out.write_bytes(source)
+            lib.install_theme(out,frozen['theme'])
+            with ZipFile(out) as package:
+                result=E.fromstring(package.read('ppt/theme/theme1.xml')).find('a:themeElements/a:clrScheme',NS)
+                self.assertEqual(result.find('a:accent3/a:srgbClr',NS).get('val'),'2846AD')
+                self.assertEqual(result.find('a:accent6/a:srgbClr',NS).get('val'),'EFE3B1')
+
+            # Already declared colors, including a manually refined runtime pack, win.
+            cached=deepcopy(generated);cached['theme']['colors']['tertiary']='#314159'
+            with patch.object(lib,'manifests',return_value=[cached]),patch.object(lib,'pack_folder',return_value=folder),patch.object(lib,'public_folder',return_value=folder/'public'):
+                colors=lib.snapshot(cached['id'],selected_numbers={1})[0]['theme']['colors']
+            self.assertEqual((colors['tertiary'],colors['soft']),('#314159','#EFE3B1'))
+
+            # An unsupported transform is not replaced with a guessed RGB value.
+            from io import BytesIO
+            E.SubElement(scheme.find('a:accent4/a:srgbClr',NS),'{'+NS['a']+'}tint',val='60000')
+            theme_part._blob=E.tostring(xml)
+            alternate=BytesIO(); doc.save(alternate)
+            unresolved=lib._freeze_quark_theme(generated,alternate.getvalue(),{1})
+            self.assertEqual(unresolved['unresolvedSourceColors'],['tertiary'])
+            self.assertNotIn('tertiary',unresolved['colors'])
+            # This table needs soft, but not a third chart series color.
+            data_object(native,dict(categories=['A'],series=[dict(name='count',values=[5])]),unresolved)
+            with self.assertRaisesRegex(ValueError,'tertiary'): lib.install_theme(out,unresolved)
+            self.assertEqual(Presentation(BytesIO(alternate.getvalue())).slides[0].shapes[0].text,'Title')
+
+
     def test_archive_only_resources_keep_old_urls_and_frozen_fixture_paths(self):
         import tempfile
         from pathlib import Path

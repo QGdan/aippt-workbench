@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-upstream-author",
+  "revision": 14,
+  "title": "按蓝图制作可编辑前景",
+  "description": "读取已保存的层级和文字组，复用自动排版结果，核对可见信息与原生数据。",
+  "tools": [
+    "create_deck",
+    "generate_image",
+    "read_slide",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_map_data",
+    "ppt_write_page",
+    "ppt_fill_template_page",
+    "ppt_generate_image",
+    "ppt_context"
+  ]
+}

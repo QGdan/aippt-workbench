@@ -33,6 +33,8 @@ class GoalRequest(Model):
     templateId: str = Field(default='auto',pattern=r'^[a-z][a-z0-9_-]{0,63}$',exclude_if=lambda value:value=='auto')
     layoutFamily: str | None = Field(default=None, pattern=r'^[a-z][a-z0-9_-]{0,63}$', exclude_if=lambda v:v is None)
     layoutOverrides: dict[Id, Annotated[int, Field(strict=True,ge=1)] | None] = Field(default_factory=dict,max_length=80,exclude_if=lambda v:not v)
+    strictRegionSlides: list[Id] = Field(default_factory=list,max_length=80,exclude_if=lambda v:not v,
+        description='Selected native pages used for a region-only edit/comparison: preserve original text outside the insertion area.')
     reviewSlides: list[Id] | None = Field(default=None,min_length=1,max_length=80,exclude_if=lambda value:value is None)
 
     @model_validator(mode='before')
@@ -45,8 +47,11 @@ class GoalRequest(Model):
     @model_validator(mode='after')
     def review_scope(self):
         if (self.layoutFamily or self.layoutOverrides) and (not self.layoutFamily or self.mode!='create' or self.route=='svg-native'
-                                     or self.workflowRef not in (None,'presentation@25')):
+                                     or self.workflowRef not in (None,'presentation@25','presentation@26','presentation@27','presentation@28','presentation@29')):
             raise ValueError('逐页换版需要当前原版工作流及对应模板')
+        if self.strictRegionSlides and (self.mode!='create' or self.route not in ('auto','template-fill') or
+                self.workflowRef not in (None,'presentation@25','presentation@26','presentation@27','presentation@28','presentation@29') or len(set(self.strictRegionSlides))!=len(self.strictRegionSlides)):
+            raise ValueError('严格局部模式只用于当前原版制作；页面 ID 不能重复')
         if self.reviewSlides is not None and (self.mode!='improve' or len(set(self.reviewSlides))!=len(self.reviewSlides)):
             raise ValueError('单页/选页精修仅用于改善现有文稿，页面ID不可重复')
         return self

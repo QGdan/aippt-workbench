@@ -193,12 +193,14 @@ def classify_svg_gate(report):
     return result
 
 
-def export_native(project,config,*,native=False,theme=None,local_font_metrics=False):
+def export_native(project,config,*,native=False,theme=None,local_font_metrics=False,layout_regions=None):
     # The exporter extracts OOXML beside its output; nested edit runs exceed Windows path limits.
     temporary=APP.parent/'tmp';temporary.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='pptx-',dir=temporary) as short:
         output=Path(short)/'deck.pptx'
         commands=([['stamp_native_fallbacks.py',project/'svg_output','--write']] if native else [])+[['svg_quality_checker.py',project,'--quick-generate','--canonical-authoring','--stage','final','--json'],['svg_to_pptx.py',project,'--quick-generate','--with-notes','--no-animations','--primary-language','zh-CN','-o',output]+(['--native-charts-and-tables'] if native else [])]
+        if layout_regions:
+            trace=Path(short)/'layout-trace.json';commands[-1].extend(['--conversion-trace',trace])
         for args in commands:
             script=(APP/'src/pptflow/agent/svg_export.py') if local_font_metrics and args[0]=='svg_to_pptx.py' else VENDOR/'scripts'/args[0]
             try:completed=run([config['python'],'-X','utf8',script,*args[1:]],cwd=VENDOR,timeout=180)
@@ -213,8 +215,14 @@ def export_native(project,config,*,native=False,theme=None,local_font_metrics=Fa
                         if not adjusted['categories']['blocking']['issues']:continue
                 raise ValueError('PPT-master原生导出未完成：'+message[-7000:]) from exc
             (project/(args[0]+'.log')).write_text(completed.stdout+completed.stderr,encoding='utf-8')
+        if layout_regions:
+            from .svg_layout_bounds import verify_converted_groups
+            verify_converted_groups(output,trace,layout_regions,project/'validation/layout-flow-bounds.json')
         shutil.copyfile(output,project/'deck.pptx')
     if theme:install_theme(project/'deck.pptx',theme)
+    if native:
+        from .native_line_style import style_exported_lines
+        style_exported_lines(project/'deck.pptx',project)
     preserve_page_number_format(project/'deck.pptx',project)
     return project/'deck.pptx'
 

@@ -1,6 +1,6 @@
 # AIPPT 智能体工作台
 
-当前版本：1.22.6（未打包） · 默认工作流 `presentation@25` · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-6)
+当前版本：1.22.10（未打包） · 默认工作流 `presentation@29` · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-10)
 
 在本机网页整理资料和逐页大纲，制作可编辑 PPT，查看 PowerPoint 实际页图，也可导入桌面修改稿。新任务默认由本地 Codex 驱动，原生 Agent 驱动已[冻结](frozen/native-agent-1.16.0/README.md)。
 
@@ -41,7 +41,7 @@
 | [技术实现](AIPPT智能体技术实现文档.md) | 调度流程、API、数据与工具关系 |
 | [审计输入（历史）](AIPPT后续技术实施与验收指南.md) | 1.19.1 时的审计建议，字段不代表当前 API；现行实现以技术实现文档为准 |
 | [执行画布与证据链](app/docs/generation-records.md#执行链与证据边界) | 输入到交付的连接、可证明关系及尚未实现范围 |
-| [候选与验收状态](workflow/development-workflow.json) | [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-6)与制作前换版范围 |
+| [候选与验收状态](workflow/development-workflow.json) | [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-7)与制作前换版范围 |
 | [配色来源与首稿决策](app/docs/presentation-color-guidance.md) | 设计来源、色彩角色与实际页面应用 |
 | [路线一：原生模板填充](路线一_原生模板填充技术实现文档.md) | 原生填充技术设计，已实现范围见当前验收 |
 | [路线二：整页图像与可编辑化](路线二_整页图像生成与可编辑化技术实现文档.md) | 整页生图、图片稿、Codia 转换及编辑性核对的拟实施方案 |

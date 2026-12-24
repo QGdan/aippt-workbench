@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 15,
+  "title": "按原件字宽安排可编辑前景",
+  "description": "在已验证文字组内根据主次和实际字宽选择纵排、横排或自动重构。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design"
+  ]
+}

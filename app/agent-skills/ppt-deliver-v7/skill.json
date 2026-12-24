@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deliver",
+  "revision": 7,
+  "title": "核对实图与可编辑成品",
+  "description": "对照同一发布版本的 PowerPoint 整页和文字实测，分别记录阅读效果、事实与工程问题。",
+  "tools": [
+    "build_preview",
+    "inspect_build",
+    "render_office",
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_publish",
+    "ppt_view",
+    "ppt_check",
+    "ppt_record_review"
+  ]
+}

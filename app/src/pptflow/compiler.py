@@ -208,7 +208,7 @@ def find_build(project, build_id=None):
 
 @project_write
 @office_write
-def render_project(project, config, build_id=None, edit_probe=False):
+def render_project(project, config, build_id=None, edit_probe=False, *, measure_groups=False):
     dest=find_build(project,build_id)
     manifest=read_json(dest/"build.json")
     if manifest["status"] not in ("built","rendered","audited"):
@@ -242,6 +242,7 @@ def render_project(project, config, build_id=None, edit_probe=False):
     write_json(plan_file,plan)
     command=[config["powershell"],"-NoProfile","-File",APP/"scripts/render-office.ps1",
              "-InputPptx",dest/"deck.pptx","-OutputDir",render_dir,"-PlanFile",plan_file,"-MapFile",dest/"object-map.json"]
+    if measure_groups:command.append('-MeasureGroups')
     try:
         result=run(command,timeout=180)
         (render_dir/"command.log").write_text(result.stdout+result.stderr,encoding="utf-8")

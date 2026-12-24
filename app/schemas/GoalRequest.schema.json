@@ -173,6 +173,47 @@
       "title": "Templateid",
       "type": "string"
     },
+    "layoutFamily": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Layoutfamily"
+    },
+    "layoutOverrides": {
+      "maxProperties": 80,
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_.-]*$": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "title": "Layoutoverrides",
+      "type": "object"
+    },
+    "strictRegionSlides": {
+      "description": "Selected native pages used for a region-only edit/comparison: preserve original text outside the insertion area.",
+      "items": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+        "type": "string"
+      },
+      "maxItems": 80,
+      "title": "Strictregionslides",
+      "type": "array"
+    },
     "reviewSlides": {
       "anyOf": [
         {

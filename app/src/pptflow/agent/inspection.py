@@ -258,6 +258,11 @@ def task_trace(store, root, run_id):
         from .codex_tools import publication_current
         publication=publication_current(Path(root),Path(root)/'ai-runs'/run_id/'codex',metadata)
         reconcile_publication_receipts(trace['receiptBuilds'],publication)
+        if (publication.get('current') is True and
+                metadata.get('skillBundle',{}).get('workflow',{}).get('revision')==29):
+            from .vision import review_pages
+            folder=Path(root)/'ai-runs'/run_id/'codex'
+            trace['independentPages']=[p for p,_,_ in review_pages(Path(root),folder,read_json(folder/'published.json'))]
     for saved in trace['receiptBuilds']:
         ident=saved['buildId'];quality=saved['quality'];current=saved['current']
         trace['receiptFindings'].extend(dict(stageId='delivery',stepId=saved['stepId'],buildId=ident,historical=not current,title=((i.get('slideId')+' ') if i.get('slideId') else '')+('文字越界' if i.get('code')=='office_text_overflow' else '文字框宽度' if i.get('code')=='office_tight_text_frame' else (i.get('elementId') or '交付检查')),message=i.get('message'),severity=i.get('severity'),source='本任务工具检查收据') for i in quality.get('issues',[]))
@@ -284,6 +289,9 @@ def task_trace(store, root, run_id):
         for review in trace['stageReviews']:
             review['stepId']=next((name for name,value in results.items() if value.get('status')=='review_saved' and value.get('stageId')==review['stageId'] and value.get('round')==review['round']),None)
             review['currentProject']=review.get('projectToken')==token
+            if 'visualReadings' in review:
+                review['currentProject']=bool(review['currentProject'] and (publication or {}).get('current')
+                    and review.get('buildId')==trace.get('buildId') and review.get('officeReport')==trace.get('officeReport'))
             review['latestInStage']=review['round']==max(r['round'] for r in trace['stageReviews'] if r['stageId']==review['stageId'])
         for stage in trace['stageTrace']:stage['reviews']=[r for r in trace['stageReviews'] if r['stageId']==stage['id']]
         from .codex_tools import stable_hash

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-upstream-author",
+  "revision": 13,
+  "title": "首稿按选定版式制作",
+  "description": "按冻结阅读流和真实原件能力制作首稿，保留原生数据、底图和编辑性。",
+  "tools": [
+    "create_deck",
+    "generate_image",
+    "read_slide",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_map_data",
+    "ppt_write_page",
+    "ppt_fill_template_page",
+    "ppt_generate_image",
+    "ppt_context"
+  ]
+}

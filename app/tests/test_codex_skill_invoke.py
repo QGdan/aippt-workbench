@@ -83,7 +83,7 @@ class SchemaAndSkill(unittest.TestCase):
                 build=root/'build';build.mkdir();(build/'project.json').write_text('{}',encoding='utf8')
                 bench=SimpleNamespace(root=root,store=Mock())
                 request=SimpleNamespace(mode='create',goal='one page')
-                metadata={'model':{'model':'fixture','protocol':'chat-completions'},'config':{'python':'python'},'skillBundle':{'workflow':{'revision':17},'skills':[]}}
+                metadata={'model':{'model':'fixture','protocol':'chat-completions'},'config':{'python':'python'},'layouts':None,'skillBundle':{'workflow':{'revision':17},'skills':[]}}
                 project=SimpleNamespace(brief=SimpleNamespace(model_dump=lambda **kw:{}),model_dump=lambda **kw:{})
                 server=Mock();server.server_port=12345
                 stack.enter_context(patch('pptflow.agent.codex_driver.load_project',return_value=project))
@@ -125,7 +125,7 @@ class SchemaAndSkill(unittest.TestCase):
                 build=root/'build';build.mkdir();(build/'project.json').write_text('{}',encoding='utf8')
                 folder=root/'ai-runs/run/codex';folder.mkdir(parents=True)
                 metadata={'model':{'model':'fixture','protocol':'chat-completions'},'config':{'python':'python'},
-                    'executionRoute':{'id':'svg-native'},'outlineSnapshot':{'outline':{'pages':[]}},
+                    'layouts':None,'executionRoute':{'id':'svg-native'},'outlineSnapshot':{'outline':{'pages':[]}},
                     'skillBundle':{'workflow':{'revision':22},'skills':[]}}
                 request=GoalRequest(goal='保留首稿，不精修',mode='create',**({} if flag is None else {'firstDraftOnly':flag}))
                 project=SimpleNamespace(brief=SimpleNamespace(model_dump=lambda **kw:{}),model_dump=lambda **kw:{})

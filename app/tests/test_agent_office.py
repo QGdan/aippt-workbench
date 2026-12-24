@@ -20,7 +20,7 @@ from pptflow.runtime import read_json,write_json,sha256
 
 
 class OfficeExport(GoalFixture):
-    def renderer(self,*,overflow=False,busy=False,tight=False):
+    def renderer(self,*,overflow=False,busy=False,tight=False,color='white'):
         original=compiler.run
         def run(args,**kw):
             if not any(str(a).endswith('render-office.ps1') for a in args):return original(args,**kw)
@@ -30,7 +30,7 @@ class OfficeExport(GoalFixture):
                 raise subprocess.CalledProcessError(2,args,stderr='fixture user session busy')
             source=Path(args[args.index('-InputPptx')+1]);spec=read_json(source.parent/'project.json')
             (dest/'deck.pdf').write_bytes(b'%PDF-1.7\nfixture; real COM is verified separately\n%%EOF')
-            for i in range(1,len(spec['deck']['slides'])+1):Image.new('RGB',(1600,900),'white').save(dest/f'slide-{i:03}.png')
+            for i in range(1,len(spec['deck']['slides'])+1):Image.new('RGB',(1600,900),color).save(dest/f'slide-{i:03}.png')
             report=dict(status='completed',renderer='explicit local test fixture',version='fixture',build='fixture',
                 sourceSha256=sha256(source),sourceUnchanged=True,slideCount=len(spec['deck']['slides']),edits=[],svgObjects=[],textBounds=[])
             if overflow:report['textBounds']=[dict(slide=1,name='headline',frame=[0,0,100,50],bound=[0,0,150,50])]
@@ -114,6 +114,211 @@ class OfficeExport(GoalFixture):
         self.assertNotEqual(first['buildId'],result['result']['buildId'])
         file,_=bench.artifact(first['buildId'],'deck.pdf',Path(first['officeReport']).parent.name)
         self.assertTrue(file.is_file())
+
+    def test_published_layout_capacity_is_preserved_by_codex_checks(self):
+        from contextlib import ExitStack
+        from unittest.mock import Mock
+        from pptflow.agent.codex_driver import run_codex
+        from pptflow.agent.codex_tools import CheckInput, PptTools
+        from pptflow.agent.goal import GoalRequest
+        from pptflow.agent.tools import ToolContext
+        from pptflow.contracts import load_project
+
+        # The real package and deterministic checks run; only the external Office
+        # renderer and the Codex process/server are replaced by local fixtures.
+        spec = read_json(self.root/'project.json')
+        spec['deck']['slides'][0].update(layoutId='text-cover', headline='AB')
+        write_json(self.root/'project.json', spec)
+        bench = self.bench()
+        request = GoalRequest(mode='improve', goal='Check the existing cover')
+        for limit, expected, detector in [(1, 'codex_needs_repair', 'failed'), (2, 'goal_completed', 'passed')]:
+            with self.subTest(limit=limit), ExitStack() as stack:
+                job = {'id': 'layout-' + str(limit)}
+                folder = self.root/'ai-runs'/job['id']/'codex'
+                layouts = read_json(self.root/'layouts.json')
+                layouts['layouts']['text-cover']['slots']['headline']['capacity']['maxChars'] = limit
+                metadata = dict(layouts=layouts, config=self.config,
+                    model=dict(model='fixture', protocol='chat-completions'),
+                    skillBundle=dict(workflow=dict(revision=25), skills=[]))
+                spec = load_project(self.root).model_dump(mode='json')
+                ctx = ToolContext(bench, job, 'codex', folder, request, spec['brief'], spec, metadata, None, lambda _:None)
+                tools = PptTools(ctx)
+                stack.enter_context(patch.object(bench, '_step', side_effect=lambda job,name,title,fn,files,mutates:fn()))
+                with self.renderer():
+                    published = tools.publish(None)
+                report = published['quality']
+                self.assertEqual({c['name']:c['status'] for c in report['checks']
+                    if c['name'] in ('layout_capacity', 'office', 'build_structure')},
+                    dict(layout_capacity=detector, office='passed', build_structure='passed'))
+                self.assertEqual([i['code'] for i in report['issues']], ['layout_capacity'] if limit == 1 else [])
+                stack.enter_context(patch.object(bench.store, 'update'))
+                stack.enter_context(patch('pptflow.agent.codex_driver.ThreadingHTTPServer', return_value=Mock(server_port=12345)))
+                stack.enter_context(patch('pptflow.agent.codex_driver.Thread'))
+                stack.enter_context(patch('pptflow.agent.codex_driver.launch_arguments', return_value=['fixture']))
+                launch = stack.enter_context(patch('pptflow.agent.codex_driver.subprocess.Popen',
+                    return_value=SimpleNamespace(returncode=0, poll=lambda:0)))
+                result = run_codex(bench, job, request, metadata, None)
+                self.assertEqual(result['status'], expected)
+                self.assertEqual(result['quality'], report)
+                self.assertEqual(result['buildId'], published['buildId'])
+                self.assertEqual(read_json(folder/'driver-result.json')['quality'], report)
+                checked = tools.check(CheckInput())
+                self.assertTrue(checked.pop('publicationCurrent')['current'])
+                self.assertEqual(checked, report)
+                launch.assert_called_once()
+
+    def test_saved_draft_preflight_binds_the_original_office_batch(self):
+        from pptflow.agent.codex_driver import inherited_draft_preflight
+        from pptflow.agent.codex_tools import PptTools, effective_page_hash, page_inputs, stable_hash
+        from pptflow.agent.goal import GoalRequest
+        from pptflow.agent.tools import ToolContext
+
+        # The preflight gets R1 from publish, but the same build already points
+        # to R2 by the time the preflight record is written. No model or live Office.
+        bench = self.bench()
+        job = {'id': 'preflight-batch'}
+        folder = self.root/'ai-runs'/job['id']/'codex'
+        author = folder/'authoring'
+        author.mkdir(parents=True)
+        design = {'pages': []}
+        write_json(author/'design.json', design)
+        pages = [{'slideId': 'cover', 'title': 'Saved cover'}]
+        spec = read_json(self.root/'project.json')
+        inputs = page_inputs(author, pages, spec, include_notes=True)
+        saved = dict(repairSlides=['cover'], baseline=dict(design=stable_hash({}), rows={},
+            targets={'cover': effective_page_hash(inputs['pages'][0], include_background=True)},
+            templateSource=inputs['templateSource']))
+        metadata = dict(skillBundle=dict(workflow=dict(revision=25)), savedDraft=saved,
+                        outlineSnapshot={'outline': {'pages': pages}})
+        ctx = ToolContext(bench, job, 'codex', folder, GoalRequest(mode='create', goal='Repair cover'),
+                          spec['brief'], spec, metadata, None, lambda _: None)
+        bid = compiler.build_project(self.root, self.config)['buildId']
+        build = self.root/'builds'/bid
+        with self.renderer():
+            r1 = compiler.render_project(self.root, self.config, bid)['officeReport']
+        with self.renderer(color='blue'):
+            r2 = compiler.render_project(self.root, self.config, bid)['officeReport']
+        h1 = sha256(build/r1)
+        self.assertNotEqual(h1, sha256(build/r2))
+        first = folder.parent/'first-draft.json'
+        receipt = folder/'inherited-preflight.json'
+        result = dict(status='exported', buildId=bid, projectToken=sha256(build/'project.json'),
+                      officeReport=r1, deliveryProof={'officeReportSha256': h1}, pageInputs=inputs)
+
+        def publish(_):
+            write_json(folder/'published.json', result)
+            write_json(first, dict(kind='inherited-draft-preflight', runId=job['id'], buildId=bid,
+                                   officeReport=str((build/r1).relative_to(self.root))))
+            return result
+
+        with patch('pptflow.agent.usage.usage_summary', return_value={'unknownRequests': 0}), \
+             patch.object(PptTools, 'publish', side_effect=publish) as calls:
+            value = inherited_draft_preflight(ctx, metadata)
+            self.assertEqual((value.get('officeReport'), value['officeReportSha256']), (r1, h1))
+            self.assertEqual(inherited_draft_preflight(ctx, metadata), value)
+            legacy = {k:v for k,v in value.items() if k != 'officeReport'}
+            write_json(receipt, legacy)
+            self.assertEqual(inherited_draft_preflight(ctx, metadata), legacy)
+            self.assertEqual(read_json(receipt), legacy)
+            # Without an immutable locator, a digest-only receipt can recover
+            # exactly one matching render, never choose between identical copies.
+            first.unlink()
+            self.assertEqual(inherited_draft_preflight(ctx, metadata), legacy)
+            duplicate = build/'render'/'duplicate'/'office-result.json'
+            duplicate.parent.mkdir()
+            duplicate.write_bytes((build/r1).read_bytes())
+            with self.assertRaises(ValueError):
+                inherited_draft_preflight(ctx, metadata)
+            for wrong in (None, str(Path('render')/'missing'/'office-result.json'), r2):
+                write_json(receipt, {**value, 'officeReport': wrong})
+                with self.assertRaises(ValueError):
+                    inherited_draft_preflight(ctx, metadata)
+            write_json(receipt, value)
+            (build/r1).write_bytes((build/r2).read_bytes())
+            with self.assertRaises(ValueError):
+                inherited_draft_preflight(ctx, metadata)
+            calls.assert_called_once()
+
+    def test_published_batch_stays_bound_for_view_check_diff_and_finish(self):
+        from contextlib import ExitStack
+        from unittest.mock import Mock
+        from pptflow.agent.codex_driver import run_codex
+        from pptflow.agent.codex_tools import CheckInput, PptTools, ViewInput
+        from pptflow.agent.goal import GoalRequest
+        from pptflow.agent.tools import ToolContext
+
+        # Build a real one-page PPTX. R1 blocks delivery; R2 for the SAME file
+        # passes. A newer, never-published build must not become the diff target.
+        bench = self.bench()
+        job = {'id': 'batch'}
+        folder = self.root/'ai-runs'/job['id']/'codex'
+        request = GoalRequest(mode='improve', goal='Inspect the published page')
+        spec = read_json(self.root/'project.json')
+        metadata = dict(layouts=read_json(self.root/'layouts.json'), config=self.config,
+            model=dict(model='fixture', protocol='chat-completions'),
+            skillBundle=dict(workflow=dict(revision=25), skills=[]))
+        ctx = ToolContext(bench, job, 'codex', folder, request, spec['brief'], spec, metadata, None, lambda _:None)
+        tools = PptTools(ctx)
+        self.assertFalse(tools.check(CheckInput())['publicationCurrent']['current'])
+        with patch.object(bench, '_step', side_effect=lambda job,name,title,fn,files,mutates:fn()), self.renderer(overflow=True):
+            published = tools.publish(None)
+        bid = published['buildId']
+        dest = self.root/'builds'/bid
+        r1 = dest/published['officeReport']
+        self.assertEqual(published['quality']['issues'][0]['code'], 'office_text_overflow')
+        with self.renderer(color='blue'):
+            r2 = compiler.render_project(self.root, self.config, bid)
+            later = compiler.build_project(self.root, self.config)['buildId']
+            compiler.render_project(self.root, self.config, later)
+        self.assertNotEqual(r1, dest/r2['officeReport'])
+        self.assertNotEqual(later, bid)
+        download, digest = bench.artifact(bid, 'slide-001.png', r1.parent.name)
+        self.assertEqual((download, digest), (r1.parent/'slide-001.png', sha256(r1.parent/'slide-001.png')))
+        view = tools.view(ViewInput(slideId='cover'))
+        with self.subTest('published view'):
+            self.assertEqual((self.root/view['imageFile'], view['sha256']), (download, digest))
+        checked = tools.check(CheckInput(beforeBuildId=later))
+        self.assertTrue(checked.pop('publicationCurrent')['current'])
+        comparison = checked.pop('comparison')
+        with self.subTest('published quality'):
+            self.assertEqual(checked, published['quality'])
+        with self.subTest('published comparison'):
+            self.assertEqual(comparison['afterBuildId'], bid)
+            self.assertEqual(comparison['pageImages']['changedPages'], [1])
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(bench.store, 'update'))
+            stack.enter_context(patch('pptflow.agent.codex_driver.ThreadingHTTPServer', return_value=Mock(server_port=12345)))
+            stack.enter_context(patch('pptflow.agent.codex_driver.Thread'))
+            stack.enter_context(patch('pptflow.agent.codex_driver.launch_arguments', return_value=['fixture']))
+            stack.enter_context(patch('pptflow.agent.codex_driver.subprocess.Popen',
+                return_value=SimpleNamespace(returncode=0, poll=lambda:0)))
+            result = run_codex(bench, job, request, metadata, None)
+        with self.subTest('published final'):
+            self.assertEqual(result['status'], 'codex_needs_repair')
+            self.assertEqual(result['quality'], published['quality'])
+            self.assertEqual(result['officeReport'], published['officeReport'])
+        # A later edit makes the publication historical, without changing its page identity/QA.
+        editable = read_json(self.root/'project.json')
+        editable['deck']['slides'][0]['slideId'] = 'new-cover-id'
+        write_json(self.root/'project.json', editable)
+        historical = tools.view(ViewInput(slideId='cover'))
+        self.assertFalse(historical['publicationCurrent']['current'])
+        self.assertEqual(self.root/historical['imageFile'], download)
+        frozen_check = tools.check(CheckInput())
+        self.assertFalse(frozen_check.pop('publicationCurrent')['current'])
+        self.assertEqual(frozen_check, published['quality'])
+        write_json(self.root/'project.json', spec)
+        # An intact R2 may not rescue a receipt with missing or swapped evidence.
+        for bad in (None, r2['officeReport']):
+            invalid = dict(published, officeReport=bad)
+            write_json(folder/'published.json', invalid)
+            for read, args in [(tools.check, CheckInput()), (tools.view, ViewInput(slideId='cover'))]:
+                with self.subTest(bad=bad, reader=read.__name__), self.assertRaises(ValueError):
+                    read(args)
+        # No task publication is different: explicit draft/current behavior stays available.
+        (folder/'published.json').unlink()
+        draft = tools.view(ViewInput(slideId='cover'))
+        self.assertEqual((draft['buildId'], draft['publicationCurrent']['status']), (later, 'unpublished'))
 
     def test_office_overflow_is_located_and_tampered_evidence_is_rejected(self):
         bench=self.bench()

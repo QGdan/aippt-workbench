@@ -12,6 +12,7 @@
 
 | 文件 / 目录 | 作用 |
 | --- | --- |
+| [blue-gold-sail-foreground.json](blue-gold-sail-foreground.json) | 蓝金原件的可编辑前景角色与已核验原位图表槽。 |
 | [green-gold-photo.json](green-gold-photo.json) | 绿金原版图文适配声明，按原件哈希绑定图框、标题和分组。 |
 
 修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。

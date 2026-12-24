@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-upstream-author",
+  "revision": 15,
+  "title": "落实文字组重构与原生内容",
+  "description": "使用已定稿的文字、排版尺寸和字体测量提示，保持原生数据、底图和动画。",
+  "tools": [
+    "create_deck",
+    "generate_image",
+    "read_slide",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_map_data",
+    "ppt_write_page",
+    "ppt_fill_template_page",
+    "ppt_generate_image",
+    "ppt_context"
+  ]
+}

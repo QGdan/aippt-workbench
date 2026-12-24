@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deliver",
+  "revision": 8,
+  "title": "分开记录自查与独立意见",
+  "description": "据发布原图和 Office 边界记录生产者自查，独立读图由用户另行触发。",
+  "tools": [
+    "build_preview",
+    "inspect_build",
+    "render_office",
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_publish",
+    "ppt_view",
+    "ppt_check",
+    "ppt_record_review"
+  ]
+}

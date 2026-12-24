@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 27,
+  "title": "按观众问题组织主次并落实到可编辑对象",
+  "guidance": "从观众需要的结论或证据选择构图，按视觉层级安排阅读流。授权文字组可自动排版，保留原生数据、母版和受保护内容。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "在冻结版式内权衡构图，指定焦点、证据和必要限定。将文字组的主句和补充说明绑定到真实对象。",
+      "skills": [
+        "ppt-art-director@14"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "读取已保存的层级和文字组，复用自动排版结果，核对可见信息与原生数据。",
+      "skills": [
+        "ppt-upstream-author@14"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "交付当前文件并分别记录结构、视觉与编辑验证。",
+      "skills": [
+        "ppt-deliver@6"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

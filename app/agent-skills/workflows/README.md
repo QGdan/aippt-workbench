@@ -1,6 +1,6 @@
 # workflows
 
-唯一默认入口是 `presentation@25`，按大纲匹配并冻结原版页。旧文件供历史任务按冻结修订读取。
+唯一默认入口是 `presentation@26`，按大纲匹配并冻结原版页。旧文件供历史任务按冻结修订读取。
 
 <!-- directory-inventory -->
 
@@ -29,6 +29,10 @@
 | [presentation-v23.json](presentation-v23.json) | 按背景配色与实际页图可读性 |
 | [presentation-v24.json](presentation-v24.json) | 观众页面与演讲者讲稿分开编写 |
 | [presentation-v25.json](presentation-v25.json) | 首稿优先沿用选定的模板原页 |
+| [presentation-v26.json](presentation-v26.json) | 按业务结论规划并落实整页前景布局 |
+| [presentation-v27.json](presentation-v27.json) | 按观众问题组织主次并落实到可编辑对象 |
+| [presentation-v28.json](presentation-v28.json) | 按实测字宽重排前景并核对整页视觉 |
+| [presentation-v29.json](presentation-v29.json) | 跨区域编排与独立读图 |
 | [presentation-v3.json](presentation-v3.json) | 演示文稿制作与完善 |
 | [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |

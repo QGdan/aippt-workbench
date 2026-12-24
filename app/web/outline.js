@@ -15,9 +15,9 @@ function drawPageLayout(slot,page,match){
   select.setAttribute('aria-label','第 '+slot.dataset.page+' 页换版');
   const label=layout=>'原版第 '+layout.sourceSlide+' 页 · '+layout.title;
   const recommended=page.options.find(layout=>layout.sourceSlide===page.selected);
-  select.append(option('auto','推荐 · '+(recommended?label(recommended):'自由构图（SVG）')));
+  select.append(option('auto','推荐 · '+(recommended?label(recommended):match.familyId?'待选择原页或确认局部内容区':'自由构图（SVG）')));
   for(const layout of page.options)select.append(option(String(layout.sourceSlide),label(layout)));
-  select.append(option('svg','保留自由构图（SVG）'));
+  select.append(option('svg','明确不套用本页原版（独立 SVG）'));
   const update=()=>{
     const choice=match.overrides.get(page.slideId);
     select.value=choice===undefined?'auto':choice===null?'svg':String(choice);

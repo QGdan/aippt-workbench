@@ -7,7 +7,7 @@ import re
 from lxml import etree as E
 from pydantic import Field
 
-from ..contracts import Model, load_project
+from ..contracts import Model, contained, load_project
 from ..audit import inspect_structure, inspect_office
 from ..compiler import find_build
 from ..layouts import LayoutCatalog, check_capacity
@@ -42,10 +42,12 @@ class QualityReport(Model):
     package: dict | None = None
 
 
-def inspect_build(project, catalog=None, *, build_id=None):
+def inspect_build(project, catalog=None, *, build_id=None, use_snapshot=False):
     root = Path(project).resolve()
-    spec = load_project(root).model_dump(mode='json')
-    report = dict(projectToken=sha256(root/'project.json'),revision=spec['deck']['revision'],
+    # A published batch describes the immutable build, even after changes to the draft.
+    spec_path = (find_build(root,build_id) if use_snapshot else root)/'project.json'
+    spec = read_json(spec_path) if use_snapshot else load_project(root).model_dump(mode='json')
+    report = dict(projectToken=sha256(spec_path),revision=spec['deck']['revision'],
                   status='passed',checks=[],issues=[])
     def issue(code,detector,message,action,**where):
         report['issues'].append(dict(code=code,detector=detector,message=message,suggestedAction=action,**where))
@@ -101,12 +103,13 @@ def inspect_build(project, catalog=None, *, build_id=None):
     return QualityReport.model_validate(report).model_dump(mode='json',exclude_none=True)
 
 
-def inspect_export(project,build_id,catalog=None):
+def inspect_export(project,build_id,catalog=None,*,office_report=None):
     root=Path(project).resolve();dest=find_build(root,build_id)
-    report=inspect_build(root,catalog,build_id=build_id)
+    report=inspect_build(root,catalog,build_id=build_id,use_snapshot=office_report is not None)
     report['checks']=[c for c in report['checks'] if c['name']!='office']
     try:
-        _,office,overflow=inspect_office(dest)
+        result_path=contained(dest,office_report) if office_report is not None else None
+        _,office,overflow=inspect_office(dest,result_path)
         spec=read_json(dest/'project.json')
         for text in overflow:
             number=text['slide'];page=spec['deck']['slides'][number-1]

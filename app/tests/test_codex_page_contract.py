@@ -168,7 +168,7 @@ class CurrentPageContract(unittest.TestCase):
         from pptflow.agent.codex_driver import inherited_draft_preflight
         from pptflow.runtime import sha256
         build=self.root/'build';build.mkdir();(build/'deck.pptx').write_bytes(b'deck');(build/'project.json').write_bytes(b'project')
-        report=build/'office.json';report.write_bytes(b'report')
+        report=build/'render'/'r1'/'office-result.json';report.parent.mkdir(parents=True);report.write_bytes(b'report')
         write_json(build/'build.json',{'outputSha256':sha256(build/'deck.pptx')})
         inputs=page_inputs(self.author,self.pages,self.spec)
         saved=dict(repairSlides=['A'],baseline=dict(rows={'B':stable_hash(inputs['pages'][1])},targets={'A':effective_page_hash(inputs['pages'][0])},templateSource=inputs['templateSource']))

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 29,
+  "title": "跨区域编排与独立读图",
+  "guidance": "按信息优先级在授权区域间重新分配内容。保留可编辑对象及其动画。成稿整页可以单独送审，生产者自评与独立意见分别保存。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "先选最能回答问题的原生区域，再按阅读路径调整整组内容。",
+      "skills": [
+        "ppt-art-director@16"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "按保存后的对象编号填写定稿内容并核对标题与数据。",
+      "skills": [
+        "ppt-upstream-author@16"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "据发布原图和 Office 边界记录生产者自查，独立读图由用户另行触发。",
+      "skills": [
+        "ppt-deliver@8"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

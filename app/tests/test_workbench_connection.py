@@ -6,7 +6,8 @@ import socket
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 from urllib import error
 
 from pptflow.providers.text import ProviderConfig, ProviderFailure, generate, http_failure, probe
@@ -25,7 +26,151 @@ class ConnectionTests(unittest.TestCase):
         file = self.base / "provider.json"
         write_json(file, dict(model="fixture", endpoint="https://example.test/v1/chat/completions",
                               protocol="chat-completions", apiKeyEnv=""))
-        return ModelSession(file)
+        session = ModelSession(file)
+        session.connect(json.dumps({"key": "fixture-session"}))
+        return session
+
+    def registered_model(self, env_name="PPTFLOW_TEST_MAIN", model="fixture"):
+        return ModelSession(dict(model=model, endpoint="https://fixture.invalid/v1/chat/completions",
+                                 protocol="chat-completions", apiKeyEnv=env_name))
+
+    def broker(self, model):
+        from pptflow.agent.codex_driver import Broker
+        broker = Broker.__new__(Broker)
+        broker.ctx = SimpleNamespace(bench=SimpleNamespace(model=model), folder=self.base,
+                                     metadata={"model": model.connection[0].model_dump(mode="json")})
+        broker.tools = SimpleNamespace(catalog=lambda: [])
+        broker.requests = 0
+        return broker
+
+    def test_registered_environment_reaches_real_broker_without_leaking_to_receipts(self):
+        fake = "env-only-unit-test"
+        model = self.registered_model()
+        broker = self.broker(model)
+        with patch("pptflow.workbench.os.environ", {"PPTFLOW_TEST_MAIN": fake}), \
+             patch("pptflow.agent.codex_driver.http.build_opener") as opener:
+            self.assertTrue(model.status()["ready"])
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.status, response.headers = 200, {"Content-Type": "application/json"}
+            response.read1.side_effect = [b'{"usage":{"input_tokens":1}}', b""]
+            broker.proxy(MagicMock(), {"messages": []})
+            opener.return_value.open.assert_called_once()
+            call = opener.return_value.open.call_args.args[0]
+            self.assertEqual(call.full_url, model.status()["endpoint"])
+            self.assertEqual(json.loads(call.data)["model"], "fixture")
+            self.assertEqual(call.get_header("Authorization"), "Bearer " + fake)
+            config, key = model.credentials()
+            self.assertIsInstance(key, str)
+            self.assertEqual(config, model.connection[0].model_dump(mode="json"))
+            model.succeeded(config, key)
+            self.assertEqual(model.status()["check"]["status"], "passed")
+            self.assertNotIn(fake, json.dumps(model.status()))
+            for receipt in (self.base / "provider").rglob("*"):
+                if receipt.is_file():
+                    self.assertNotIn(fake.encode(), receipt.read_bytes())
+
+    def test_registered_environment_is_used_for_probe_and_failures_but_not_after_rotation(self):
+        fake, new = "first-unit-key", "second-unit-key"
+        env = {"PPTFLOW_TEST_MAIN": fake}
+        model = self.registered_model()
+        def rotate(*args):
+            env["PPTFLOW_TEST_MAIN"] = new
+            return 8
+        with patch("pptflow.workbench.os.environ", env):
+            with patch("pptflow.workbench.probe", return_value=7) as check:
+                self.assertEqual(model.test()["check"]["latencyMs"], 7)
+                self.assertEqual(check.call_args.args[1], fake)
+            config, key = model.credentials()
+            model.failed(config, key, ProviderFailure("credentials", "测试回显 " + fake, "检查设置 " + fake, 401))
+            self.assertNotIn(fake, json.dumps(model.status()))
+            self.assertEqual(model.status()["check"]["status"], "failed")
+            with patch("pptflow.workbench.probe", side_effect=rotate):
+                with self.assertRaises(Conflict):
+                    model.test()
+            self.assertNotEqual(model.status()["check"]["status"], "testing")
+            model.succeeded(config, key)
+            self.assertNotEqual(model.status()["check"]["status"], "passed")
+            self.assertNotIn(fake, json.dumps(model.status()))
+            self.assertNotIn(new, json.dumps(model.status()))
+
+    def test_explicit_session_wins_over_registered_environment_and_keeps_public_config(self):
+        model = self.registered_model()
+        saved = []
+        model.on_change = saved.append
+        with patch("pptflow.workbench.os.environ", {"PPTFLOW_TEST_MAIN": "other-unit-key"}):
+            old = model.credentials()
+            model.connect(json.dumps({"key": "session-only-unit-test"}))
+            config, key = model.credentials()
+            self.assertEqual(key, "session-only-unit-test")
+            self.assertEqual(config, old[0])
+            self.assertEqual(saved, [config])
+            self.assertNotIn(key, json.dumps(saved) + json.dumps(model.status()))
+            model.succeeded(*old)
+            self.assertEqual(model.status()["check"]["status"], "untested")
+            with patch("pptflow.workbench.probe", return_value=1) as check:
+                model.test()
+                self.assertEqual(check.call_args.args[1], key)
+
+    def test_missing_blank_unregistered_or_placeholder_connections_cannot_send(self):
+        for name, env, model_name in [
+            ("PPTFLOW_TEST_MAIN", {}, "fixture"),
+            ("PPTFLOW_TEST_MAIN", {"PPTFLOW_TEST_MAIN": ""}, "fixture"),
+            ("PPTFLOW_TEST_MAIN", {"PPTFLOW_TEST_MAIN": "  "}, "fixture"),
+            ("PPTFLOW_TEST_MAIN", {"PPTFLOW_TEST_MAIN": "not a valid header"}, "fixture"),
+            ("", {"PPTFLOW_TEST_MAIN": "not-registered"}, "fixture"),
+            ("PPTFLOW_TEST_MAIN", {"PPTFLOW_TEST_MAIN": "not-the-model"}, "REPLACE_WITH_AVAILABLE_MODEL"),
+        ]:
+            with self.subTest(name=name, model=model_name), patch("pptflow.workbench.os.environ", env), \
+                 patch("pptflow.workbench.probe") as check, \
+                 patch("pptflow.agent.codex_driver.http.build_opener") as opener:
+                model = self.registered_model(name, model_name)
+                model.connect('{"key":"   "}')
+                self.assertFalse(model.status()["ready"])
+                for action in (model.credentials, model.test,
+                               lambda: self.broker(model).proxy(MagicMock(), {"messages": []})):
+                    with self.assertRaisesRegex(ValueError, "模型和密钥") as error:
+                        action()
+                    self.assertNotIn("not-the-model", str(error.exception))
+                check.assert_not_called()
+                opener.assert_not_called()
+                self.assertFalse((self.base / "provider").exists())
+
+    def test_changing_endpoint_drops_previous_environment_binding_after_restart(self):
+        saved = []
+        model = self.registered_model()
+        model.on_change = saved.append
+        with patch("pptflow.workbench.os.environ", {"PPTFLOW_TEST_MAIN": "fixture-for-a"}), \
+             patch("pptflow.agent.codex_driver.http.build_opener") as opener:
+            original, old = model.credentials()
+            target = "https://other-fixture.invalid/v1/chat/completions"
+            with self.assertRaisesRegex(ValueError, "填写该服务的密钥"):
+                model.connect(json.dumps({"endpoint": target}))
+            self.assertEqual(model.credentials(), (original, old))
+            model.connect(json.dumps({"endpoint": target, "key": "fixture-for-b", "apiKeyEnv": "PPTFLOW_TEST_MAIN"}))
+            new, key = model.credentials()
+            self.assertEqual((new["endpoint"], key), (target, "fixture-for-b"))
+            self.assertEqual(saved[-1]["apiKeyEnv"], "")
+            self.assertEqual(saved[-1], new)
+            self.assertNotIn(key, json.dumps(saved))
+            restarted = ModelSession(saved[-1])
+            self.assertFalse(restarted.status()["ready"])
+            with self.assertRaisesRegex(ValueError, "模型和密钥"):
+                self.broker(restarted).proxy(MagicMock(), {"messages": []})
+            opener.assert_not_called()
+            self.assertFalse((self.base / "provider").exists())
+
+    def test_same_normalized_endpoint_keeps_its_registered_environment_after_restart(self):
+        model = self.registered_model()
+        saved = []
+        model.on_change = saved.append
+        with patch("pptflow.workbench.os.environ", {"PPTFLOW_TEST_MAIN": "same-trusted-env"}):
+            model.connect(json.dumps({"endpoint": "https://fixture.invalid/v1/", "model": "updated-model",
+                                      "key": "fixture-one-session"}))
+            config, key = model.credentials()
+            self.assertEqual(key, "fixture-one-session")
+            self.assertEqual(config["apiKeyEnv"], "PPTFLOW_TEST_MAIN")
+            self.assertEqual(config["endpoint"], "https://fixture.invalid/v1/chat/completions")
+            self.assertEqual(ModelSession(saved[-1]).credentials(), (config, "same-trusted-env"))
 
     def test_configuration_is_not_a_verified_connection_and_base_url_normalizes(self):
         model = self.session()

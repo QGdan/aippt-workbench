@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 26,
+  "title": "按业务结论规划并落实整页前景布局",
+  "guidance": "保留冻结路线和原件底图；设计先确立读者问题、结论和阅读流，再将新增或保留语义绑定到真实对象。仅在已核验区域重排前景。显式独立路线才设计整页 SVG。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "读取来源与版式能力，用阅读顺序和对象绑定构图；明确主次、前景取舍与可执行空间。",
+      "skills": [
+        "ppt-art-director@13"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "按原页文字对象填文、按声明的图片槽配图，无选定原页时写独立 SVG。用 speakerNotesAppend 追加讲稿。",
+      "skills": [
+        "ppt-upstream-author@13"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "交付当前文件并分别记录结构、视觉与编辑验证。",
+      "skills": [
+        "ppt-deliver@6"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

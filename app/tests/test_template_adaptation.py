@@ -10,6 +10,206 @@ from pptflow.agent.template_adaptation import compose,TemplatePage,validate_page
 
 
 class TemplateAdaptation(unittest.TestCase):
+    def _local_group_case(self):
+        from pptx.enum.shapes import MSO_SHAPE
+        from pptx.util import Pt
+
+        deck=Presentation();deck.slide_width=Pt(720);deck.slide_height=Pt(540)
+        slide=deck.slides.add_slide(deck.slide_layouts[6])
+        def rect(shapes,name,x,y,w,h):
+            shp=shapes.add_shape(MSO_SHAPE.RECTANGLE,Pt(x),Pt(y),Pt(w),Pt(h))
+            shp.name=name
+            return shp
+        group=slide.shapes.add_group_shape();group.name='Outer group'
+        inner=group.shapes.add_group_shape();inner.name='Inner group'
+        a=rect(inner.shapes,'Mirrored mark',0,0,10,10)
+        b=rect(inner.shapes,'Frame marker',90,40,10,10)
+        # Native group range 0..100 x 0..50 is mapped to 100..300 x 100..150.
+        group.left=Pt(100);group.top=Pt(100);group.width=Pt(200);group.height=Pt(50)
+        group._element.grpSpPr.xfrm.set('flipH','1')
+        from pptflow.agent.template_adaptation import validate_matched_objects,validate_overlay_geometry
+        profile=dict(sourceSlide=1,contentBox=[60,65,500,360],replaceableShapeIds=[group.shape_id])
+        def check(*,removed=(),patch=(400,250,8,6),geometry=False,folder=None,texts=()):
+            native=BytesIO();deck.save(native)
+            pack=dict(nativePptxData=base64.b64encode(native.getvalue()).decode(),
+                      adaptation=dict(canvas=[720,540],pages=[profile]))
+            selected=dict(sourceSlide=1,preserveSourcePage=True)
+            page=TemplatePage(slideId='P01',sourceSlide=1,explanation='local fixture',texts=list(texts),
+                              svg='<svg/>',replaceShapeIds=list(removed))
+            if not geometry:
+                return validate_matched_objects(pack,page,profile,selection=selected)
+            paint=Presentation();paint.slide_width=Pt(720);paint.slide_height=Pt(540)
+            rect(paint.slides.add_slide(paint.slide_layouts[6]).shapes,'Patch',*patch)
+            stream=BytesIO();paint.save(stream);stream.seek(0)
+            pages=[dict(**page.model_dump(),layoutSelection=selected,explicitObjects=True)]
+            if folder is not None:return compose(pack,pages,folder,stream,[1],strict_geometry=True)
+            return validate_overlay_geometry(pack,pages,stream,[1])
+        return slide,group,inner,a,b,profile,check,rect
+
+    def test_local_mirror_checks_only_visible_leaf_positions(self):
+        _,_,_,_,_,_,check,_=self._local_group_case()
+        # A's actual x is 280..300, not 100..120. A sparse group is not a solid rectangle.
+        for where in [(400,250,8,6),(102,102,8,6),(190,120,8,6)]:
+            with self.subTest(where=where):check(patch=where,geometry=True)
+        with self.assertRaisesRegex(ValueError,'Mirrored mark'):
+            check(patch=(282,102,8,6),geometry=True)
+
+    def test_local_mirror_composes_nested_flips(self):
+        _,_,inner,_,_,_,check,_=self._local_group_case()
+        inner._element.grpSpPr.xfrm.set('flipH','true')
+        inner._element.grpSpPr.xfrm.set('flipV','true')
+        with self.assertRaisesRegex(ValueError,'Mirrored mark'):
+            check(patch=(102,142,8,6),geometry=True)
+        with self.assertRaisesRegex(ValueError,'Frame marker'):
+            check(patch=(282,102,8,6),geometry=True)
+        check(patch=(102,102,8,6),geometry=True)
+
+    def test_local_mirror_unknown_group_transform_fails_closed(self):
+        for mode in ('rotation','missing-child-extent','empty-axis','invalid-boolean','unparsed-child'):
+            with self.subTest(mode=mode):
+                _,group,_,_,_,_,check,_=self._local_group_case()
+                from lxml import etree
+                xf=group._element.grpSpPr.xfrm
+                if mode=='rotation':xf.set('rot','2700000')
+                if mode=='missing-child-extent':xf.remove(xf.chExt)
+                if mode=='empty-axis':xf.chExt.set('cx','0')
+                if mode=='invalid-boolean':xf.set('flipH','maybe')
+                if mode=='unparsed-child':etree.SubElement(group._element,'{urn:unknown}content')
+                with self.assertRaises(ValueError):check(geometry=True)
+                with self.assertRaises(ValueError):check(removed=[group.shape_id])
+
+    def test_local_group_anchor_requires_explicit_whole_group_authority(self):
+        from pptx.util import Pt
+        slide,group,inner,a,b,profile,check,rect=self._local_group_case()
+        # Positive both at declaration validation and at the independent strict compose guard.
+        check(removed=[group.shape_id]);check(removed=[group.shape_id],geometry=True)
+        def reject():
+            for geometry in (False,True):
+                with self.subTest(geometry=geometry),self.assertRaises(ValueError):
+                    check(removed=[group.shape_id],geometry=geometry)
+        profile['replaceableShapeIds']=[];reject()
+        profile['replaceableShapeIds']=[group.shape_id]
+        profile['protectedTopLevelShapeIds']=[a.shape_id];reject()
+        profile.pop('protectedTopLevelShapeIds')
+        profile['textRoles']={str(b.shape_id):'title'};reject()
+        profile.pop('textRoles')
+        # Half a point of edit tolerance is not deletion authority beyond the slot.
+        profile['contentBox']=[100.2,100,250,150];reject()
+        profile['contentBox']=[60,65,500,360]
+        # The parent's own frame stays inside, but a retained descendant now crosses its edge.
+        a.left=Pt(300);reject()
+
+    def test_local_group_anchor_splices_at_earliest_root_and_keeps_both_layers(self):
+        slide,group,_,_,_,profile,check,rect=self._local_group_case()
+        back=rect(slide.shapes,'Lower logo',62,68,10,10)
+        group._element.addprevious(back._element)
+        front=rect(slide.shapes,'Front badge',155,123,5,4)
+        later=rect(slide.shapes,'Second replaceable anchor',330,200,20,15)
+        profile['replaceableShapeIds'].append(later.shape_id)
+        profile['protectedTopLevelShapeIds']=[back.shape_id,front.shape_id]
+        # User listed the later anchor first; the output z-order still follows original source order.
+        removed=[later.shape_id,group.shape_id]
+        check(removed=removed)
+        with self.assertRaisesRegex(ValueError,'Lower logo'):
+            check(removed=removed,patch=(63,70,8,6),geometry=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            result=check(removed=removed,patch=(150,120,20,12),geometry=True,folder=Path(tmp)/'result')
+            out=Presentation(result).slides[0]
+            self.assertEqual([obj.name for obj in out.shapes],['Lower logo','Patch','Front badge'])
+            self.assertEqual([out.shapes[i].shape_id for i in (0,2)],[back.shape_id,front.shape_id])
+
+    def test_local_mirror_does_not_grant_text_rewrites_or_discard_required_fills(self):
+        _,group,_,a,_,_,check,_=self._local_group_case()
+        a.text='Source text'
+        check()  # retained mirrored text is still optional and verbatim
+        check(texts=[dict(shapeId=a.shape_id,text='Source text')])
+        with self.assertRaises(ValueError):check(texts=[dict(shapeId=a.shape_id,text='Rewrite')])
+        for direct in (False,True):
+            with self.subTest(direct=direct),self.assertRaises(ValueError):
+                check(texts=[dict(shapeId=a.shape_id,text='Required')],removed=[group.shape_id],geometry=direct)
+
+    def test_local_group_anchor_blocks_unknown_lower_layer(self):
+        from lxml import etree
+        _,group,_,_,_,_,check,_=self._local_group_case()
+        group._element.addprevious(etree.Element('{urn:unknown}possiblePicture'))
+        with self.assertRaises(ValueError):check(removed=[group.shape_id],geometry=True)
+
+    def test_local_group_anchor_cannot_discard_child_timing(self):
+        from lxml import etree
+        from pptflow.agent.native_template import NS
+        slide,group,_,a,_,_,check,_=self._local_group_case()
+        timing=etree.SubElement(slide._element,'{'+NS['p']+'}timing')
+        etree.SubElement(timing,'{'+NS['p']+'}spTgt',spid=str(a.shape_id))
+        for geometry in (False,True):
+            with self.subTest(geometry=geometry),self.assertRaises(ValueError):
+                check(removed=[group.shape_id],geometry=geometry)
+
+    def test_matched_texts_bind_to_the_logical_source_page_after_reorder(self):
+        from pptflow.agent.native_template import slide_catalog
+        from pptflow.agent.template_adaptation import validate_matched_objects
+
+        deck=Presentation()
+        ordinary=deck.slides.add_slide(deck.slide_layouts[6])
+        old=ordinary.shapes.add_textbox(Inches(1),Inches(1),Inches(2),Inches(1))
+        old.text='Original first'
+        moved=deck.slides.add_slide(deck.slide_layouts[6])
+        group=moved.shapes.add_group_shape()
+        nested=group.shapes.add_textbox(Inches(1),Inches(1),Inches(2),Inches(1))
+        nested.text='Moved to front'
+        self.assertNotEqual(old.shape_id,nested.shape_id)
+
+        def validate_first(expected,other):
+            stream=BytesIO();deck.save(stream);source=stream.getvalue()
+            profile=dict(sourceSlide=1)
+            pack=dict(nativePptxData=base64.b64encode(source).decode(),adaptation=dict(pages=[profile]))
+            first=slide_catalog(source)[0]['texts']
+            self.assertEqual([(r['shapeId'],r['text']) for r in first],[(expected.shape_id,expected.text)])
+            def page(shape_id):
+                return TemplatePage(slideId='P01',sourceSlide=1,explanation='selected source page',
+                                    texts=[dict(shapeId=shape_id,text='Replaced')])
+            validate_matched_objects(pack,page(expected.shape_id),profile)
+            with self.assertRaises(ValueError):
+                validate_matched_objects(pack,page(other.shape_id),profile)
+            return pack,page(expected.shape_id)
+
+        validate_first(old,nested)
+        order=deck.slides._sldIdLst
+        order.insert(0,order[1])
+        pack,page=validate_first(nested,old)
+        with tempfile.TemporaryDirectory() as tmp:
+            result=compose(pack,[page.model_dump()],Path(tmp))
+            self.assertEqual([r['text'] for r in slide_catalog(result.read_bytes())[0]['texts']],['Replaced'])
+
+    def test_matched_texts_require_an_internal_source_slide_relationship(self):
+        from lxml import etree
+        from pptflow.agent.template_adaptation import validate_matched_objects
+
+        deck=Presentation()
+        slide=deck.slides.add_slide(deck.slide_layouts[6])
+        shape=slide.shapes.add_textbox(Inches(1),Inches(1),Inches(2),Inches(1))
+        shape.text='Source'
+        stream=BytesIO();deck.save(stream)
+        page=TemplatePage(slideId='P01',sourceSlide=1,explanation='selected source page',
+                          texts=[dict(shapeId=shape.shape_id,text='Replaced')])
+        profile=dict(sourceSlide=1)
+        for problem in ('missing relationship','wrong type','missing target'):
+            with self.subTest(problem=problem):
+                output=BytesIO()
+                with zipfile.ZipFile(BytesIO(stream.getvalue())) as original, zipfile.ZipFile(output,'w') as altered:
+                    for info in original.infolist():
+                        blob=original.read(info)
+                        if info.filename=='ppt/_rels/presentation.xml.rels':
+                            root=etree.fromstring(blob)
+                            rel=next(row for row in root if row.get('Type').endswith('/slide'))
+                            if problem=='missing relationship':root.remove(rel)
+                            elif problem=='wrong type':rel.set('Type',rel.get('Type')+'Layout')
+                            else:rel.set('Target','slides/absent.xml')
+                            blob=etree.tostring(root)
+                        altered.writestr(info,blob)
+                pack=dict(nativePptxData=base64.b64encode(output.getvalue()).decode())
+                with self.assertRaises(ValueError):
+                    validate_matched_objects(pack,page,profile)
+
     def test_content_type_defaults_compare_extensions_case_insensitively(self):
         from lxml import etree
         root=etree.fromstring(b'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="JPG" ContentType="image/.jpg"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="PNG" ContentType="image/png"/><Default Extension="png" ContentType="image/png"/></Types>')

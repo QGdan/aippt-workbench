@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 28,
+  "title": "按实测字宽重排前景并核对整页视觉",
+  "guidance": "按原字号和授权区域布局，保留原生对象。对照实际 Office 整页核对视觉重心、阅读顺序和文字边界，分开记录生产者自查与独立验收。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "在已验证文字组内根据主次和实际字宽选择纵排、横排或自动重构。",
+      "skills": [
+        "ppt-art-director@15"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "使用已定稿的文字、排版尺寸和字体测量提示，保持原生数据、底图和动画。",
+      "skills": [
+        "ppt-upstream-author@15"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "对照同一发布版本的 PowerPoint 整页和文字实测，分别记录阅读效果、事实与工程问题。",
+      "skills": [
+        "ppt-deliver@7"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

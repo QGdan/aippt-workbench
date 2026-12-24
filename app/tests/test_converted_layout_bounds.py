@@ -1,0 +1,160 @@
+"""Isolated single-page SVG and native template checks up to import. No model or live server."""
+import json,shutil,sys,tempfile,unittest
+from datetime import datetime,timezone
+from pathlib import Path
+from unittest.mock import patch
+from lxml import etree as E
+ROOT=Path(__file__).resolve().parents[2];APP=ROOT/'app';sys.path.insert(0,str(APP/'src'))
+from pptflow.agent.codex_tools import PptTools
+from pptflow.agent.goal import GoalRequest
+from pptflow.agent.tools import ToolContext
+from pptflow.agent.svg_layout_bounds import _native_ink,IDENTITY
+from pptflow.ingest import ingest_project
+from pptflow.planning.draft import source_fingerprint
+from pptflow.runtime import read_json,write_json,sha256
+from pptflow.workbench import ModelSession,Workbench,start_project
+
+class ReachedImport(Exception):pass
+
+def offline_page(base,revision,*,budget=False):
+    project=base/'project';start_project(project);m=ROOT/'workflow/fixtures/appointments-demo'
+    ingest_project(project,m/'青岚试点方案.txt','brief','明确标注的合成业务案例')
+    case=read_json(m/'case.json');outline=case['outline'].copy()
+    if budget:ingest_project(project,m/'预算计划.csv','budget','拟议预算')
+    pg=next(p for p in outline['pages'] if p['sourceIds']==(['budget','brief'] if budget else ['brief']))
+    outline['pages']=[pg];sid=pg['slideId']
+    write_json(project/'outlines/current.json',dict(revision=1,sourceFingerprint=source_fingerprint(read_json(project/'project.json')),outline=outline,updatedAt=datetime.now(timezone.utc).isoformat(),runId='offline',skills=['ppt-content-plan@2']))
+    cfg=read_json(APP/'config/runtime.example.json');cfg.update(agentStateDir=str(base/'state'),python=sys.executable,node=shutil.which('node'),powershell=shutil.which('pwsh') or 'pwsh',fontFiles=['msyh.ttc'])
+    no_model=ModelSession(dict(model='never-called',protocol='chat-completions',endpoint='https://fixture.invalid/v1/chat/completions',apiKeyEnv=''))
+    bench=Workbench(project,cfg,None,no_model)
+    req=GoalRequest(goal='展示待批预算和责任分工。' if budget else '将已冻结资料表达为一页可编辑的独立自由画布。',mode='create',route='template-fill' if budget else 'svg-native',driver='codex',workflowRef='presentation@'+str(revision),outlineRevision=1,templateId='blue-gold-sail' if budget else 'auto',firstDraftOnly=True)
+    with patch.object(bench,'_launch',side_effect=lambda job,lease:lease.close()):
+        job=bench.submit('agent',sha256(project/'project.json'),req.model_dump_json().encode(),'','','','offline-region-test')
+    meta,raw=bench.store.request(project,job['id']);folder=project/'ai-runs'/job['id']/'codex';spec=read_json(project/'project.json')
+    tools=PptTools(ToolContext(bench,job,'codex',folder,GoalRequest.model_validate_json(raw),spec['brief'],spec,meta,None,lambda _:None))
+    def invoke(ref,tool,arguments,i):
+        x=tools.call('ppt_invoke_skill',dict(skillRef=ref,tool=tool,arguments=arguments),str(i))
+        return json.loads(x['content'][0]['text'])['result']
+    return project,folder,tools,sid,invoke
+
+def exercise_space(base,revision,escaped,*,stop_at_import=True):
+    project,folder,tools,sid,invoke=offline_page(base,revision)
+    bp=dict(readerQuestion='这次试点需要决定什么？',takeaway='仍是拟议方案。',dominantVisual='核心条件和行动。',evidencePlacement='原大纲讲稿。',adjacentContrast='单页。',pageMode='svg-native',layoutRef=None)
+    if revision==26:bp['layoutPlan']={'flow':[dict(role='待决事项',newIds=['story'],box=[40,70,350,130]),dict(role='行动',newIds=['action'],box=[675,400,340,155])]}
+    design=dict(rationale='按待决事项与行动分开表达。',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='待决事项和行动',visualBlueprint='两组对齐。',blueprint=bp)])
+    dv='13' if revision==26 else '12';invoke('ppt-art-director@'+dv,'ppt_save_design',design,1)
+    _,h=tools.blueprint(sid);x,y=(700,420) if escaped else (12,56)
+    # Exact planned border; its visible stroke extends 0.6 logical px and is intentionally legal.
+    border='' if escaped else '<rect x="0" y="0" width="350" height="130" fill="none" stroke="#7494A5" stroke-width="1.2"/>'
+    svg=(f'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" lang="zh-CN"><rect width="1280" height="720" fill="#FFFFFF"/>'
+        f'<g id="story" transform="translate(40 70)">{border}<text x="{x}" y="{y}" font-family="Microsoft YaHei" font-size="32" fill="#16354A">待决事项</text></g>'
+        '<g id="action" transform="translate(675 400)"><g transform="translate(18 13)"><rect x="0" y="0" width="198" height="71" rx="4" fill="#C7D9E2"/>'
+        '<text x="12" y="44" font-family="Microsoft YaHei" font-size="22" fill="#16354A">核验现有资料</text></g></g></svg>')
+    invoke('ppt-upstream-author@'+dv,'ppt_write_page',dict(slideId=sid,blueprintRevision=h,designExplanation='原生可编辑的两组业务内容',svg=svg,nativeObjects=[]),2)
+    out={'revision':revision,'escaped':escaped,'modelCalls':0,'folder':str(folder)}
+    if stop_at_import:
+        with patch.object(tools,'import_authored_output',side_effect=ReachedImport) as imported:
+            try:invoke('ppt-deliver@6','ppt_publish',{},3)
+            except ReachedImport:out.update(status='verified-before-real-import')
+            except ValueError as err:out.update(status='blocked',error=str(err))
+            out['importCalled']=imported.called
+    else:
+        try:out['published']=invoke('ppt-deliver@6','ppt_publish',{},3);out['status']='published'
+        except ValueError as err:out.update(status='blocked',error=str(err))
+    proof=folder/'authoring/validation/layout-flow-bounds.json'
+    if proof.is_file():out['geometry']=read_json(proof)
+    out['storedPublication']=(folder/'published.json').is_file();out['project']=str(project)
+    return out
+
+class NativeHierarchyTests(unittest.TestCase):
+    def prepare_budget(self,temp):
+        project,folder,tools,sid,invoke=offline_page(Path(temp),29,budget=True)
+        sel=tools.ctx.metadata['layoutSelections'][sid]
+        frame=sel['nativeContentBinding']
+        self.assertEqual(sel['hierarchyVersion'],1)
+        flow=[dict(role='待决预算',priority='primary',sourceIds=[7]),
+              dict(role='分配',priority='support',sourceIds=[frame['shapeId']]),
+              dict(role='范围',priority='qualification',sourceIds=[85,86])]
+        copy=[('中心负责人','批准预算上限'),('信息化负责人','负责系统适配'),
+              ('运营与信息化负责人','前两周统一字段、交接责任并培训')]
+        from pptflow.agent.layout_plan import text_pairs
+        pairs=text_pairs(sel)
+        self.assertEqual(len(pairs),len(copy))
+        for pair,(who,what) in zip(pairs,copy):
+            ids=[pair['heading'],pair['detail']]
+            flow.append(dict(role=who,priority='support',sourceIds=ids,arrange='auto',
+                             wording=[dict(shapeId=i,text=t) for i,t in zip(ids,(who,what))]))
+        bp=dict(readerQuestion='需要批准什么，谁来落实？',takeaway='拟议预算上限36万元',dominantVisual='预算决策',
+                evidencePlacement='预算计划',adjacentContrast='单页',pageMode='template',layoutRef=sel['sourceSlide'],
+                layoutPlan=dict(flow=flow,compositionReason='用原生表核对分配，按责任主体查找动作。'))
+        design=dict(rationale='按决定、分配与责任组织。',visualStyle='business',
+                    palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},
+                    typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='蓝金',
+                    pages=[dict(slideId=sid,relationship='分配与分工',visualBlueprint='表格下按人分组',blueprint=bp)])
+        self.assertEqual(sel['titleFrame']['shapeId'],7)
+        self.assertEqual(sel['regionPairs'],pairs)
+        for role,dest in zip(flow[-3:],pairs[1:]+pairs[:1]):
+            role['destinationGroup']=dest['groupId']
+        pairs=pairs[1:]+pairs[:1]
+        estimate=invoke('ppt-art-director@16','ppt_save_design',design,1)
+        self.assertEqual(len(estimate['fontEstimates'][sid]),len(copy))
+        saved,rev=tools.blueprint(sid)
+        moves=saved['blueprint']['layoutPlan']['moves']
+        self.assertEqual(len(moves),6)
+        from pptflow.agent.layout_plan import merge_wording
+        from pptflow.agent.codex_tools import MatchedTemplatePage
+        conflict=MatchedTemplatePage(slideId=sid,sourceSlide=sel['sourceSlide'],explanation='冲突输入',
+                                     texts=[dict(shapeId=pairs[0]['heading'],text='改回泛化标题')])
+        with self.assertRaisesRegex(ValueError,'与设计定稿不符'):
+            merge_wording(saved['blueprint']['layoutPlan'],sel,conflict)
+        author='ppt-upstream-author@16'
+        data=invoke(author,'ppt_map_data',dict(datasets=[dict(sourceId='budget',firstDataRow=2,lastDataRow=5,categoryColumn=1,valueColumns=[2])]),2)
+        x,y,w,h=frame['frameBox']
+        table=dict(id='budgetTable',kind='table',box=dict(x=x,y=y,w=w,h=h),dataRef=data['datasets'][0]['datasetId'],
+                   tableHeaders=['预算项目','拟议金额（万元）'],tableTotal=True,fill='#0B5CA2')
+        svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" lang="zh-CN" font-family="Microsoft YaHei"><g data-workbench-object="budgetTable" data-pptx-bounds="{x} {y} {w} {h}"/></svg>'
+        labels={7:'拟议预算上限36万元',85:'非报价或实际支出',86:'待批准计划'}
+        texts=[dict(shapeId=r['shapeId'],text=labels.get(r['shapeId'],'')) for r in sel['foregroundText'] if r['role'] not in ('support-heading','support-copy')]
+        args=dict(slideId=sid,blueprintRevision=rev,sourceSlide=sel['sourceSlide'],texts=texts,explanation='按责任人分组',nativeObjects=[table],svg=svg)
+        invoke(author,'ppt_fill_template_page',args,3)
+        return tools,invoke,pairs,copy
+
+    def test_budget_handoff_and_native_layout(self):
+        from pptx import Presentation
+        with tempfile.TemporaryDirectory(dir=ROOT/'tmp') as temp:
+            tools,invoke,pairs,copy=self.prepare_budget(Path(temp))
+            with patch.object(tools,'import_authored_output',side_effect=ReachedImport):
+                with self.assertRaises(ReachedImport):invoke('ppt-deliver@8','ppt_publish',{},4)
+            slide=Presentation(tools.folder/'original-adaptation/adapted.pptx').slides[0]
+            title=next(s for g in slide.shapes if g.shape_id==10 for s in g.shapes if s.shape_id==7)
+            self.assertAlmostEqual(title.height.pt,60,places=2)
+            self.assertEqual(len([s for s in slide.shapes if s.has_table]),1)
+            for pair,(who,what) in zip(pairs,copy):
+                group=next(s for s in slide.shapes if s.shape_id==pair['groupId'])
+                shapes={s.shape_id:s for s in group.shapes}
+                head,detail=shapes[pair['heading']],shapes[pair['detail']]
+                self.assertEqual((head.text,detail.text),(who,what))
+                self.assertEqual(head.width,detail.width)
+                self.assertLess(head.top+head.height,detail.top)
+                self.assertLess(detail.top-head.top-head.height,head.height)
+
+class ConvertedFreeLayoutTests(unittest.TestCase):
+    def run_case(self,rev,out):
+        with tempfile.TemporaryDirectory(dir=ROOT/'tmp') as temp:return exercise_space(Path(temp),rev,out)
+    def test_actual_design_write_publish_rejects_escape_before_import(self):
+        r=self.run_case(26,True);self.assertFalse(r['importCalled']);self.assertFalse(r['storedPublication'])
+        self.assertIn('LAYOUT_REGION',r['error']);self.assertEqual(r['geometry']['status'],'blocked')
+        rec=r['geometry']['regions'][0];self.assertEqual(rec['groupId'],'story');self.assertTrue(rec['outsideShapeIds']);self.assertGreater(rec['actualBox'][0],600)
+    def test_valid_named_groups_full_native_and_nested_transforms_reach_import(self):
+        r=self.run_case(26,False);self.assertTrue(r['importCalled'],r);self.assertEqual(r['geometry']['status'],'passed')
+        self.assertEqual([row['groupId'] for row in r['geometry']['regions']],['story','action'])
+        first=r['geometry']['regions'][0]
+        self.assertAlmostEqual(first['actualBox'][0],40,delta=1);self.assertAlmostEqual(first['actualBox'][2],350,delta=2)
+        self.assertEqual(r['geometry']['regions'][1]['visibleLeafCount'],2)
+    def test_historical_explicit_svg_still_uses_frozen_contract(self):
+        r=self.run_case(25,True);self.assertTrue(r['importCalled'],r);self.assertNotIn('geometry',r)
+    def test_real_group_transform_handles_rotation_flip_and_different_child_scale(self):
+        # DrawML positions in arbitrary EMU. +90 degrees about group centre, horizontal flip and 2x child scale.
+        from pptflow.agent.native_template import NS
+        root=E.fromstring(f'<p:grpSp xmlns:p="{NS["p"]}" xmlns:a="{NS["a"]}"><p:nvGrpSpPr><p:cNvPr id="20"/></p:nvGrpSpPr><p:grpSpPr><a:xfrm rot="5400000" flipH="1"><a:off x="100" y="100"/><a:ext cx="100" cy="100"/><a:chOff x="10" y="20"/><a:chExt cx="50" cy="50"/></a:xfrm></p:grpSpPr><p:sp><p:nvSpPr><p:cNvPr id="31"/></p:nvSpPr><p:spPr><a:xfrm><a:off x="10" y="20"/><a:ext cx="10" cy="20"/></a:xfrm></p:spPr></p:sp></p:grpSp>')
+        ident,bounds=_native_ink(root,IDENTITY)[0];self.assertEqual(ident,31);self.assertEqual(tuple(round(v,4) for v in bounds),(160,180,200,200))

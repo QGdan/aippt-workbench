@@ -8,19 +8,25 @@ import sys
 from pathlib import Path
 
 from .compiler import find_build,related_part
+from .contracts import contained
 from .runtime import APP, read_json, sha256
 
 
-def check_presentation(project, catalog=None, *, build_id=None, upstream=False):
+def check_presentation(project, catalog=None, *, build_id=None, upstream=False, office_report=None):
     """Reuse package/data checks and any existing hash-bound Office evidence."""
     from .agent.quality import inspect_build, inspect_export
     root=Path(project).resolve()
+    if office_report is not None and not build_id:
+        raise ValueError('An Office receipt requires its build ID')
     builds=read_json(root/'manifest.json')['builds']
     if not builds:
         return {**inspect_build(root,catalog,build_id=build_id),'modelRequests':0}
     build=find_build(root,build_id)
     rendered='render' in read_json(build/'build.json').get('files',{})
-    report=inspect_export(root,build.name,catalog) if rendered else inspect_build(root,catalog,build_id=build.name)
+    if office_report is not None:
+        report=inspect_export(root,build.name,catalog,office_report=office_report)
+    else:
+        report=inspect_export(root,build.name,catalog) if rendered else inspect_build(root,catalog,build_id=build.name)
     if report.get('pptxSha256'):
         pages=read_json(build/'project.json')['deck']['slides']
         report['nativeContent']=native_content(build/'deck.pptx',pages)
@@ -74,10 +80,12 @@ def native_content(pptx,pages):
     return result
 
 
-def compare_builds(project,before_id,after_id=None):
+def compare_builds(project,before_id,after_id=None,*,after_report=None):
     """Compare immutable PPTX parts and existing real Office pages; never render."""
     from .audit import inspect_structure,inspect_office
     from PIL import Image,ImageChops
+    if after_report is not None and not after_id:
+        raise ValueError('An Office receipt requires its comparison build ID')
     before=find_build(project,before_id);after=find_build(project,after_id)
     old,_,_=inspect_structure(before);new,_,_=inspect_structure(after)
     with ZipFile(before/'deck.pptx') as a,ZipFile(after/'deck.pptx') as b:
@@ -89,7 +97,8 @@ def compare_builds(project,before_id,after_id=None):
         chartsAndWorkbooksBytesUnchanged=not any(n.startswith(('ppt/charts/','ppt/embeddings/')) for n in changed),
         mediaBytesUnchanged=not any(n.startswith('ppt/media/') for n in changed),pageImages=dict(status='not_run',pages=[]))
     try:
-        a,_,_=inspect_office(before);b,_,_=inspect_office(after)
+        b,_,_=inspect_office(after,contained(after,after_report)) if after_report is not None else inspect_office(after)
+        a=b if before==after else inspect_office(before)[0]
         pages=[]
         if len(old['deck']['slides'])!=len(new['deck']['slides']):raise ValueError('Page counts differ')
         for i,(p,q) in enumerate(zip(old['deck']['slides'],new['deck']['slides']),1):

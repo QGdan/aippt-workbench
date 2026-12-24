@@ -186,6 +186,7 @@ except ProjectConflict:sys.exit(19)
         provider=self.base/'provider.json'
         write_json(provider,dict(model='fixture',protocol='chat-completions',endpoint='https://example.test/v1/chat/completions',apiKeyEnv=''))
         bench=self.bench(ModelSession(provider))
+        bench.model.connect(json.dumps(dict(key="fixture-only")))
         page=self.spec['deck']['slides'][0];canvas=self.spec['deck']['canvas']
         request=dict(slideId=page['slideId'],region=dict(x=0,y=0,w=canvas['widthPt'],h=canvas['heightPt']),instruction='精简标题')
         def concurrent(*args):

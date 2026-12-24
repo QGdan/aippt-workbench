@@ -1,7 +1,7 @@
 """Project-owned design packs; the upstream vendor and agent tools stay independent."""
 from pathlib import Path
 from functools import lru_cache
-import base64,json,re
+import base64,json,math,re
 from hashlib import sha256
 from .runtime import APP,read_json
 from .contracts import contained
@@ -11,6 +11,19 @@ PRIVATE_PACKS=APP.parent/'.aippt/template-packs'
 RETIRED_ROOT=APP.parent/'archive/retired-svg-templates'
 LEGACY={'presentation_core','editorial_bleed'}
 RETIRED_SVG_PACKS=frozenset({'business-review','product-proposal','research-defense','editorial-story'})
+
+
+def local_content_box(profile, canvas):
+    """Return a declared in-bounds sub-rectangle, never the whole slide."""
+    box = profile.get('contentBox')
+    if not isinstance(box, (tuple, list)) or len(box) != 4:
+        return None
+    if not all(type(v) in (int, float) and math.isfinite(v) for v in box):
+        return None
+    x, y, w, h = box; width, height = canvas
+    if x < 0 or y < 0 or w <= 0 or h <= 0 or x+w > width or y+h > height:
+        return None
+    return None if w == width and h == height else list(box)
 
 
 def pack_folder(id):
@@ -130,6 +143,93 @@ def public_file(path):
     return contained(public_folder(pack['id']),parts[2])
 
 
+def _quark_source_colors(data, number, wanted):
+    """Read only the selected slide's theme chain; do not decode media or open Office."""
+    from io import BytesIO
+    from zipfile import ZipFile
+    from lxml import etree as E
+    from .compiler import NS, related_part, relationships
+
+    with ZipFile(BytesIO(data)) as package:
+        def read(part):
+            return E.fromstring(package.read(part),E.XMLParser(resolve_entities=False,no_network=True))
+
+        pres='ppt/presentation.xml'
+        ids=read(pres).findall('p:sldIdLst/p:sldId',NS)
+        if not 1 <= number <= len(ids):
+            return {}
+        slide=relationships(package,pres).get(ids[number-1].get('{'+NS['r']+'}id'))
+        if not slide: return {}
+        layout=related_part(package,slide,'slideLayout')
+        master=related_part(package,layout,'slideMaster') if layout else None
+        if not master: return {}
+        palette=related_part(package,master,'theme')
+        if not palette: return {}
+        scheme=read(palette).find('a:themeElements/a:clrScheme',NS)
+        master_map=read(master).find('p:clrMap',NS)
+        mapping=master_map
+        for part in (layout,slide):
+            override=related_part(package,part,'themeOverride')
+            if override:
+                override_scheme=read(override).find('a:clrScheme',NS)
+                if override_scheme is not None: scheme=override_scheme
+            rules=read(part).find('p:clrMapOvr',NS)
+            if rules is not None:
+                explicit=rules.find('a:overrideClrMapping',NS)
+                mapping=explicit if explicit is not None else master_map
+        if scheme is None: return {}
+        colors={}
+        for role,token,default in [('tertiary','accent3','accent3'),('soft','bg2','lt2')]:
+            if role not in wanted: continue
+            slot=mapping.get(token,default) if mapping is not None else default
+            entry=next((e for e in scheme if e.tag=='{'+NS['a']+'}'+slot),None)
+            if entry is None or len(entry)!=1: continue
+            node=entry[0]
+            if len(node): continue  # Do not report an untransformed swatch as the actual color.
+            value=(node.get('val') if node.tag=='{'+NS['a']+'}srgbClr' else
+                   node.get('lastClr') if node.tag=='{'+NS['a']+'}sysClr' else None)
+            if value and re.fullmatch(r'[A-Fa-f0-9]{6}',value): colors[role]='#'+value.upper()
+        return colors
+
+
+def _freeze_quark_theme(pack,data,selected_numbers):
+    theme=pack['theme']; colors=theme['colors']
+    missing={'tertiary','soft'}-colors.keys()
+    if not missing: return theme
+    # The frozen family has one palette, anchored to the first selected original page.
+    number=min(selected_numbers or [p['sourceSlide'] for p in pack['adaptation']['pages']],default=1)
+    from lxml.etree import XMLSyntaxError
+    try:
+        derived=_quark_source_colors(data,number,missing)
+    except (KeyError, XMLSyntaxError):
+        # No silent default palette. Leave the native source usable on its own.
+        derived={}
+    result=dict(theme,colors={**colors,**derived})
+    unresolved=sorted(missing-derived.keys())
+    if unresolved: result['unresolvedSourceColors']=unresolved
+    return result
+
+
+def render_colors(theme,*roles):
+    """Only a consumer of the frozen palette needs these roles; native fill does not."""
+    unresolved=set(roles).intersection(theme.get('unresolvedSourceColors',()))
+    if unresolved:
+        raise ValueError('原页主题无法解析配色角色：'+', '.join(sorted(unresolved)))
+    return theme['colors']
+
+
+def bind_local_foreground(pack,data,selected_numbers=None):
+    """Use the exact same source-bound sidecar for candidate inspection and the frozen job."""
+    if pack['id']!='blue-gold-sail' or not pack.get('adaptation'):return pack
+    extra=read_json(APP/'template-packs/blue-gold-sail-foreground.json')
+    additions={p['sourceSlide']:p for p in extra['pages']}
+    if pack['revision']!=extra['packRevision'] or (selected_numbers and not set(selected_numbers).intersection(additions)):return pack
+    if sha256(data).hexdigest()!=extra['sourceSha256']:
+        raise ValueError('已声明前景角色的蓝金原页与绑定原件哈希不符，请重新适配；不沿用旧对象编号。')
+    return dict(pack,adaptation=dict(pack['adaptation'],sourceSha256=extra['sourceSha256'],
+        pages=[dict(p,**{key:val for key,val in additions.get(p['sourceSlide'],{}).items() if key in
+              ('foregroundText','nativeChartSlot','nativeContentSlot','applyDeclaredTextWidths','preservedBusinessForegroundIds','reflowTextGroups','narrativeSlot','contentBox')}) for p in pack['adaptation']['pages']]))
+
 def snapshot(selected='auto',query='',*,selected_numbers=None):
     if selected in RETIRED_SVG_PACKS:raise ValueError('所选自制 SVG 模板包已退役，请使用自动自由 SVG 或手选夸克原版模板')
     if selected in LEGACY:return []
@@ -148,9 +248,13 @@ def snapshot(selected='auto',query='',*,selected_numbers=None):
             value['layouts'].append({**layout,'path':f'workbench/{pack["id"]}/{layout["file"]}','svg':svg})
         if pack.get('mode')=='native-pptx':
             data = contained(pack_folder(pack['id']), pack['nativePptx']).read_bytes()
+            value=bind_local_foreground(value,data,selected_numbers)
             expected = (pack.get('adaptation') or {}).get('sourceSha256')
             if expected and sha256(data).hexdigest() != expected:
                 raise ValueError('模板原件已变化，请刷新选版')
+            provenance=pack.get('provenance',{})
+            if pack['id'].startswith('quark-') and provenance.get('runtime') and provenance.get('sourceResourceId'):
+                value['theme']=_freeze_quark_theme(value,data,selected_numbers)
             value['nativePptxData'] = base64.b64encode(data).decode()
         overview=public_folder(pack['id'])/'overview.png'
         value['overviewData']='data:image/png;base64,'+base64.b64encode(overview.read_bytes()).decode()
@@ -179,7 +283,7 @@ def install_theme(pptx,theme):
     from zipfile import ZipFile,ZIP_DEFLATED
     from lxml import etree as E
     from .runtime import write_bytes
-    ns='http://schemas.openxmlformats.org/drawingml/2006/main';colors=theme['colors']
+    ns='http://schemas.openxmlformats.org/drawingml/2006/main';colors=render_colors(theme,'tertiary','soft')
     roles=dict(dk1='ink',lt1='surface',dk2='dark',lt2='paper',accent1='accent',accent2='secondary',accent3='tertiary',accent4='line',accent5='dark',accent6='soft',hlink='accent',folHlink='secondary')
     output=BytesIO()
     with ZipFile(pptx) as source,ZipFile(output,'w',ZIP_DEFLATED) as target:

@@ -8,7 +8,7 @@ from pydantic import Field
 from .contracts import Model, contained, load_project
 from .planning.draft_models import DraftContent
 from .runtime import read_json
-from .template_library import manifests, public_folder, snapshot
+from .template_library import local_content_box, manifests, public_folder, snapshot
 
 
 class MatchRequest(Model):
@@ -115,6 +115,8 @@ def _options(pack, preview, need, manual):
                     candidate.update(score=1,reason='按现有原生文字框提炼短文。')
                 else:
                     continue
+            elif not manual and role in ('table','trend','comparison') and layout.get('contentBox'):
+                candidate['reason']='待从实际原件核实数据框。'
             elif manual:
                 candidate['reason'] = '手选原页，制作前核对文字容量和原有图片。'
             else:
@@ -123,7 +125,21 @@ def _options(pack, preview, need, manual):
     return sorted(entries, key=lambda v: (-v['score'], v['sourceSlide']))
 
 
-def match_outline(root, outline, template_id='auto', route='auto', *, forced_family=None):
+def business_data_capability(pack,profile,data,role,sid,table=None):
+    """Preflight source-only promises. Rendering still validates the actual authored content."""
+    from .agent.template_adaptation import verified_foreground_text
+    if profile.get('narrativeSlot'):raise ValueError('叙事限定空带不承载数据图表。')
+    if local_content_box(profile,pack['adaptation'].get('canvas',[1280,720])) is None:
+        raise ValueError('缺少已登记的局部内容区')
+    if not profile.get('foregroundText'):
+        raise ValueError('未核验业务标题与样例文字的处理权限')
+    actions=verified_foreground_text(pack,profile,data,sid)
+    if not any(row['role'] in ('title','headline','short-title') and row['action']!='clear' for row in actions):
+        raise ValueError('没有可填写的业务标题')
+    from .agent.content_frame import source_plan
+    return source_plan(pack,profile,data,role,sid,table)
+
+def match_outline(root, outline, template_id='auto', route='auto', *, forced_family=None, strict_slides=(), structured_narratives=True):
     pages = outline.get('pages', [])
     fallback = dict(familyId=None, familyTitle='', summary='没有匹配的原版，按内容自由构图。',
                     pages=[dict(slideId=p['slideId'], selected=None, options=[], reason='使用自由构图。') for p in pages])
@@ -139,10 +155,12 @@ def match_outline(root, outline, template_id='auto', route='auto', *, forced_fam
     images = _source_images(root,spec,pages)
     tables = {s['sourceId'] for s in spec['sources'] if s['path'].lower().endswith(('.csv','.xlsx'))}
     needs = [_need(p,images,tables) for p in pages]
+    from .narrative_layout import demand as narrative_demand, source_plan as narrative_plan
+    narratives=[narrative_demand(p) if structured_narratives and p['slideId'] not in strict_slides and req[0] not in ('table','trend','comparison','photo','cover') else None for p,req in zip(pages,needs)]
     packs = manifests()
     # Select ONE catalog reference from the AI outline. Previewing or editing never downloads it.
     # Keep specialist local bindings for data charts, process diagrams and user photos.
-    if selected_family == 'auto' and all(role in ('cover', 'parallel', None) for role,_,_ in needs):
+    if selected_family == 'auto' and not any(narratives) and all(role in ('cover', 'parallel', None) for role,_,_ in needs):
         from .quark_runtime import QUEUE, choose_candidate
         candidate = choose_candidate(outline) if QUEUE.is_file() else None
         if candidate:
@@ -161,44 +179,121 @@ def match_outline(root, outline, template_id='auto', route='auto', *, forced_fam
             continue
         preview = read_json(public_folder(pack['id'])/'preview.json')['slides']
         options = [_options(pack,preview,need,manual) for need in needs]
-        scores = [rows[0]['score'] if rows else 0 for rows in options]
+        # Check promising data layouts before ranking families; manual entries may expose an
+        # unsupported choice with an explanation, never as an automatically usable page.
+        raw=None; checked_pack=None; checks={}; had_blocked=False
+        # Recognize purpose and source-verified native group + conditions capacity;
+        # a matching bullet count alone is never evidence for these compound layouts.
+        if any(narratives):
+            from . import template_library as library
+            raw=contained(library.pack_folder(pack['id']),pack['nativePptx']).read_bytes()
+            checked_pack=library.bind_local_foreground(pack,raw)
+            for j,(logical,requirement) in enumerate(zip(pages,narratives)):
+                if not requirement:continue
+                rows=[]
+                for pf in checked_pack['adaptation']['pages']:
+                    n=pf['sourceSlide']
+                    if not 0<n<=len(preview) or (not manual and not pf.get('narrativeSlot')):continue
+                    row=dict(sourceSlide=n,title=pf.get('layout') or pf.get('role') or f'原版第 {n} 页',preview=preview[n-1]['image'],notes=pf.get('titleGuide',''),score=0)
+                    try:binding=narrative_plan(checked_pack,pf,raw,requirement,logical['slideId'])
+                    except ValueError as exc:
+                        row.update(narrativeCapabilityIssue=str(exc),reason=str(exc),blockedMatch=bool(pf.get('narrativeSlot')))
+                        had_blocked|=bool(pf.get('narrativeSlot'))
+                    else:
+                        row.update(score=180,narrativeBinding=binding,narrativeDemand=requirement,localOverlayBox=binding['qualificationBox'],
+                            reason='沿用已核验的原生主体组；上下文、终点及条件另列。原始要点和讲稿均保留。')
+                    rows.append(row)
+                options[j]=sorted(rows,key=lambda z:(-z['score'],z['sourceSlide']))
+        for logical,rows,(role,_,_) in zip(pages,options,needs):
+            if role not in ('trend','comparison','table') or logical['slideId'] in strict_slides:continue
+            from .agent.content_frame import table_demand
+            table=None;table_problem=None
+            if role=='table':
+                try:table=table_demand(spec,logical)
+                except ValueError as exc:table_problem=str(exc)
+            for row in rows:
+                number=row['sourceSlide'];key=(number,role,logical['slideId'])
+                if raw is None:
+                    from . import template_library as library
+                    raw=contained(library.pack_folder(pack['id']),pack['nativePptx']).read_bytes()
+                if key not in checks:
+                    try:
+                        checked_pack=library.bind_local_foreground(pack,raw,{number})
+                        pf=next(p for p in checked_pack['adaptation']['pages'] if p['sourceSlide']==number)
+                        if table_problem:raise ValueError(table_problem)
+                        capability=business_data_capability(checked_pack,pf,raw,role,logical['slideId'],table)
+                        checks[key]=(capability,None)
+                    except ValueError as exc:checks[key]=(None,str(exc))
+                capability,problem=checks[key]
+                if problem:
+                    if row['score']:
+                        had_blocked=True;row['blockedMatch']=True
+                    row['score']=0;row['dataCapabilityIssue']=problem
+                else:
+                    row.update(capability)
+                    if capability.get('nativeContentBinding') or capability.get('nativeChartBinding'):row['score']=max(row['score'],140)
+        scores = [max((r['score'] for r in rows),default=0) for rows in options]
         coverage = sum(score>0 for score in scores)
-        if coverage or manual:
+        if coverage or manual or had_blocked:
             families.append((coverage, sum(scores), pack, options))
     if not families:
         return fallback
     _, _, pack, choices = max(families, key=lambda x:(x[0],x[1],bool(x[2].get('provenance',{}).get('runtime'))))
     results = []
     used = Counter()
-    for page, options in zip(pages,choices):
-        candidates = [row for row in options if row['score']]
+    # A chosen native source is the artwork, not merely a colour reference.
+    canvas = pack['adaptation'].get('canvas', [1280,720])
+    data_slots = {p['sourceSlide']: box for p in pack['adaptation']['pages']
+                  if (box := local_content_box(p, canvas)) is not None}
+    for page, options, (role, _, _), narrative in zip(pages, choices, needs, narratives):
+        needs_data_slot = role in ('trend','comparison','table')
+        if needs_data_slot:
+            for option in options:
+                box = data_slots.get(option['sourceSlide'])
+                if option.get('dataCapabilityIssue'):
+                    option['reason']='当前原页不可执行业务数据适配：'+option['dataCapabilityIssue']
+                elif box:
+                    option['localOverlayBox'] = box
+                    option['localOverlayKind'] = 'table' if role == 'table' else 'chart'
+                    option['reason'] = '保留原页底图和版式，在已有原生框内处理核准文字；新增图表或表格只放在声明的局部内容区。'
+                else:
+                    option['reason'] = '该原页未声明可安全使用的局部内容区，不能承载本页图表或表格。'
+        candidates = [row for row in options if row['score'] and
+                      (not needs_data_slot or row.get('localOverlayBox'))]
         best = max(candidates,key=lambda row:row['score']-min(used[row['sourceSlide']],2)*8,default=None)
-        if not best and manual and options and not options[0].get('pictureShapeId'):
+        if not best and manual and not needs_data_slot and not narrative and options and not options[0].get('pictureShapeId'):
             # Keep legacy manual packs available without pretending to know the right layout.
             best = options[0] if len(options)==1 else None
         selected = best['sourceSlide'] if best else None
         if best:
             used[selected]+=1
+        blocked_reasons=[f"第 {r['sourceSlide']} 页：{r.get('dataCapabilityIssue') or r.get('narrativeCapabilityIssue')}" for r in options if r.pop('blockedMatch',False)]
         for row in options:
             row.pop('score')
         results.append(dict(slideId=page['slideId'],selected=selected, options=options,
-                            reason=best['reason'] if best else '该页缺少匹配版式，使用同主题自由构图。'))
+                            needsLocalDataSlot=needs_data_slot,
+                            reason=best['reason'] if best else '当前匹配原页不能完成该业务适配：'+'；'.join(blocked_reasons) if blocked_reasons else
+                            ('未找到可用于该图表或表格的原页局部内容区，请选择带已声明内容区的原页或先适配此页。'
+                             if needs_data_slot else '未找到合适的原页，请选择合适的已适配原页。')))
     return dict(familyId=pack['id'],familyTitle=pack['title'],pages=results,
                 summary=f'{sum(used.values())} / {len(pages)} 页匹配原版，可逐页更换。')
 
 
 def freeze_layouts(root, outline, request):
     template_id = request.templateId
-    plan = match_outline(root,outline,template_id,request.route,forced_family=request.layoutFamily)
+    strict=set(getattr(request,'strictRegionSlides',()))
+    plan = match_outline(root,outline,template_id,request.route,forced_family=request.layoutFamily,strict_slides=strict,structured_narratives=getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29'))
     # Recommendation is read-only. Only a creation request may fetch one selected deck.
     if plan.get('pendingQuarkCode'):
         from .quark_runtime import create_runtime_pack
         runtime = create_runtime_pack(plan['pendingQuarkCode'])
-        plan = match_outline(root,outline,runtime['templateId'],request.route)
+        plan = match_outline(root,outline,runtime['templateId'],request.route,strict_slides=strict)
         if not plan['familyId']:
             raise ValueError('所选夸克模板没有可用原页，请改选模板')
     family = plan['familyId']
     overrides = request.layoutOverrides
+    if strict-{p['slideId'] for p in plan['pages']}:
+        raise ValueError('严格局部比较页面不在当前大纲中')
     if (request.layoutFamily and request.layoutFamily != family) or (overrides and (
             not family or set(overrides)-{p['slideId'] for p in plan['pages']})):
         raise ValueError('逐页选择已与大纲或模板不匹配，请刷新推荐')
@@ -213,20 +308,82 @@ def freeze_layouts(root, outline, request):
             option=next((v for v in page['options'] if v['sourceSlide']==chosen),None)
             if not option:
                 raise ValueError(f'{sid} 所选原页无法匹配当前素材，请刷新推荐')
+            if option.get('narrativeCapabilityIssue'):
+                raise ValueError(f"{sid}：{option['narrativeCapabilityIssue']} 不会退回整页 SVG。")
+            if option.get('dataCapabilityIssue'):
+                raise ValueError(f"{sid}：原页 {chosen} 暂不能用于此业务内容：{option['dataCapabilityIssue']}。可改选已适配的原页；不会退回整页 SVG。")
+            if page.get('needsLocalDataSlot') and not option.get('localOverlayBox'):
+                raise ValueError(f'{sid}：原页 {chosen} 没有已声明的局部内容区。请选有内容区的原页或先适配该页；原页未更改。')
             selection.update({k:v for k,v in option.items() if k not in ('preview','title')})
+            selection['preserveSourcePage'] = True
         elif sid in overrides:
-            selection['reason']='用户选择独立 SVG。'
+            selection['reason']='用户明确选择独立 SVG，不套用本页原版。'
+        elif family:
+            raise ValueError(f"{sid}：{page['reason']} 不会自动用整页 SVG 替换原版。")
+        if sid in strict and chosen is None:
+            raise ValueError(f'{sid}：严格局部模式须选择实际原页。')
+        if getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29') and sid not in strict:
+            selection['layoutPlanVersion']=1
+            if request.workflowRef in ('presentation@27','presentation@28','presentation@29'):selection['hierarchyVersion']=1
         selections[sid]=selection
-    if not family or all(s['sourceSlide'] is None for s in selections.values()):
-        return [], selections
     selected_numbers = {s['sourceSlide'] for s in selections.values() if s['sourceSlide'] is not None}
+    if not selected_numbers:
+        # No suite chosen or all pages explicitly opted out. Do not invent a source page.
+        return [], selections
     pack = snapshot(family, selected_numbers=selected_numbers)[0]
     profiles = {p['sourceSlide']:p for p in pack['adaptation']['pages']}
-    for item in selections.values():
+    # The source page and the permission to insert new shapes are independent of
+    # permission to edit literal text in an existing, identified source object.
+    from .agent.template_adaptation import verified_foreground_text
+    from base64 import b64decode
+    checked={};raw=None
+    for sid,item in selections.items():
         if item['sourceSlide'] is None:
             continue
         profile=profiles[item['sourceSlide']]
         item.update(textRoles=profile.get('textRoles',{}),titleGuide=profile.get('titleGuide',''))
+        if item.get('narrativeBinding'):
+            from .narrative_layout import source_plan,demand
+            if raw is None:raw=b64decode(pack['nativePptxData'])
+            logical=next(page for page in outline['pages'] if page['slideId']==sid)
+            needed=demand(logical)
+            if needed!=item.get('narrativeDemand') or source_plan(pack,profile,raw,needed,sid)!=item['narrativeBinding']:
+                raise ValueError(f'{sid}：原页的叙事结构或空带从推荐到冻结已变化。')
+        if item.get('dataRole'):
+            if raw is None:raw=b64decode(pack['nativePptxData'])
+            actual=business_data_capability(pack,profile,raw,item['dataRole'],sid,item.get('nativeTableDemand'))
+            if any(item.get(k)!=v for k,v in actual.items()) or any(item.get(k)!=actual.get(k) for k in ('nativeChartBinding','nativeContentBinding','nativeTableDemand')):
+                raise ValueError(f'{sid}：原页能力从推荐到冻结发生变化，请刷新选版。')
+        has_box=local_content_box(profile,pack['adaptation'].get('canvas',[1280,720])) is not None
+        if sid in strict and item.get('pictureShapeId'):
+            raise ValueError(f'{sid}：严格局部比较不能另换照片，请选无需换图的原页。')
+        if sid in strict and (not has_box or profile.get('narrativeSlot')):
+            raise ValueError(f'{sid}：严格局部模式需要原页已登记的有效内容区。')
+        if sid in strict or (item.get('localOverlayKind') and not profile.get('foregroundText')):
+            item.update(sourceTextPolicy='strict-region',foregroundText=[])
+            item['titleGuide']=item['notes']='严格局部制作：区外原生文字和图片不改，不扩框；需要区外改写时应先补充适配。'
+        elif has_box and not item.get('pictureShapeId') and profile.get('foregroundText') and (not profile.get('narrativeSlot') or item.get('narrativeBinding')):
+            number=profile['sourceSlide']
+            if number not in checked:
+                if raw is None:raw=b64decode(pack['nativePptxData'])
+                checked[number]=verified_foreground_text(pack,profile,raw,sid)
+            item.update(sourceTextPolicy='declared-foreground',foregroundText=checked[number],
+                        textRoles={**item['textRoles'],**{str(r['shapeId']):r['role'] for r in checked[number]}})
+            item['titleGuide']=item['notes']='按 foregroundText 原位处理，使用原框 boxPt，不扩框。按原字号提炼业务标题，完整表述可进讲稿；仍放不下请报告容量不足。'
+            if item.get('narrativeBinding'):
+                item['titleGuide']=item['notes']='原生主组按 narrativeBinding.groups 表达，不把补充条件当并列主体，末决策不造新时段。上下文原框可承载共同职责，不能把多人多事项塞入小框。已声明标题宽度可用；在 qualificationBox 内按蓝图制作可编辑条件、边界或状态文字。'
+            if item.get('nativeContentBinding'):
+                item['titleGuide']=item['notes']='原位复用冻结内容框，按精确 frameBox 生成唯一有数据来源、可编辑的原生表。按 frozen gridRows/gridColumns 和合计要求制作，保留原框身份和动画。按角色处理其余文字，不删原框、不加图表或额外装饰。'
+            if item.get('nativeChartBinding'):
+                item['titleGuide']=item['notes']='按 foregroundText 填写业务标题、清空模板样例，已声明的标题和指标宽度可用。用一个来源数据绑定的原生图表占位，保留原框、原图层和整对象动画；其余元素不遮盖。'
+        if item.get('layoutPlanVersion') and item.get('sourceTextPolicy')=='declared-foreground' and profile.get('reflowTextGroups'):
+            from .agent.layout_plan import verified_zones
+            item['reflowZones']=verified_zones(pack,profile)
+        if getattr(request,'workflowRef',None)=='presentation@29' and item.get('sourceTextPolicy')=='declared-foreground':
+            from .agent.foreground import title_frame,text_pairs
+            if rule:=title_frame(pack,profile):item['titleFrame']=rule
+            pairs=text_pairs(item)
+            if len(pairs)>1:item['regionPairs']=pairs
     return [pack], selections
 
 

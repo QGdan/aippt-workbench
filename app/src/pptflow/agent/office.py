@@ -55,9 +55,12 @@ def render_office(ctx,action):
     def render():
         office_action='reused'
         try:
-            report,_,_=inspect_office(dest)
+            report,office,_=inspect_office(dest)
+            if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (28,29) and not office.get('groupTextMeasured'):
+                raise ValueError('当前导出未测量组内文字')
         except (ValueError,OSError,KeyError,IndexError,TypeError):
-            render_project(ctx.root,ctx.metadata['config'],built['buildId'])
+            grouped=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (28,29)
+            render_project(ctx.root,ctx.metadata['config'],built['buildId'],**({'measure_groups':True} if grouped else {}))
             office_action='rendered'
             report,_,_=inspect_office(dest)
         return dict(status='exported',buildId=built['buildId'],projectToken=built['projectToken'],
@@ -66,7 +69,10 @@ def render_office(ctx,action):
     record_first_draft(ctx,dest,exported)
     report_file=ctx.folder/'export/quality.json'
     def inspect():
-        quality=check_presentation(ctx.root,ctx.metadata['layouts'],build_id=built['buildId'])
+        # Receipt-bound workflows check this export step, never a later render of its build.
+        revision=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision')
+        binding={'office_report':exported['officeReport']} if revision in (21,22,23,24,25,26,27,28,29) else {}
+        quality=check_presentation(ctx.root,ctx.metadata['layouts'],build_id=built['buildId'],**binding)
         write_json(report_file,quality)
         return quality
     quality=ctx.step('office-check','核对 Office 导出与文字边界',inspect,lambda r:[report_file])

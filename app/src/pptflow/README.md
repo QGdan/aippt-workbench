@@ -1,5 +1,6 @@
 # pptflow
 
+
 `template_overview.py` 校验并登记完整总览，保留旧配图及人工记录。
 
 `template_review.py` 处理本地候选对照、复核决定、撤销和版本失效。
@@ -42,6 +43,7 @@ Python 服务与 CLI：资料导入、规划、Agent 调度、PPT 制作、Offic
 | [editor.py](editor.py) | Native editor history and page operations over the shared project writer. |
 | [layouts.py](layouts.py) | Instantiate versioned role templates into the existing DeckSpec contract. |
 | [mcp.py](mcp.py) | Minimal stdio MCP adapter for a workbench-owned PPT tool session. |
+| [narrative_layout.py](narrative_layout.py) | Source-bound native narrative groups plus ONE proven empty strip for their qualifications. |
 | [native.py](native.py) | Small python-pptx toolbox for interchangeable Skill and workflow runners. |
 | [office_bridge.py](office_bridge.py) | Import editable objects while retaining the original PPTX as the export authority. |
 | [preview.py](preview.py) | Build an offline browser preview from a frozen, hash-checked build. |

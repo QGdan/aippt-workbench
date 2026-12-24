@@ -258,11 +258,60 @@ function renderRecordDetail(trace,target){
     if(flow.unassignedRequests?.length)body.append(node('p',flow.unassignedRequests.length+' 次决策或旧请求没有明确的阶段绑定，单独保留，不按时间猜测。','ops-tab-note'));
   }
   function drawArtifacts(){
+    if(trace.independentPages?.length){
+      const card=opsCard('独立读图','单独调用当前主模型，仅发送选定的发布页图，不带讲稿、制作过程或自评。使用模型额度，不改稿。');
+      for(const page of trace.independentPages){
+        const row=node('div'),review=page.reading;
+        row.append(node('strong',page.slideId));
+        if(review?.status==='completed'){
+          const opinion=review.opinion;
+          row.append(node('p',({clear:'阅读清楚',needs_revision:'建议修改',uncertain:'暂不能判断'})[opinion.verdict]+' · '+review.model),
+            node('p','第一眼看到 '+opinion.firstImpression),node('p','读者理解 '+opinion.readerAnswer),node('p',opinion.hierarchy));
+          for(const issue of opinion.issues)row.append(node('p',issue));
+          row.append(node('small','仅供视觉判断，未经人工签收。'));
+        }else if(review){
+          row.append(node('p',review.status==='pending'?'审核已提交，可刷新查看。':
+            (review.status==='not_sent'?'请求准备失败，未发送':review.status==='failed'?'审核请求失败 '+(review.httpStatus||''):'审核结果未知')+'，未重复发送。'));
+        }else{
+          const send=node('button','独立审核此页');send.type='button';
+          send.addEventListener('click',async()=>{
+            send.disabled=true;send.textContent='正在读图…';
+            try{
+              await json(prefix+'/api/independent-review',{method:'POST',headers:{'Content-Type':'application/json','X-Pptflow':'workbench'},
+                body:JSON.stringify({runId:trace.runId,buildId:page.buildId,slideId:page.slideId,imageSha256:page.imageSha256})});
+              if(selectedRecord===trace.runId){recordRevision='';await selectRecord(trace.runId);}
+            }catch(error){send.textContent='刷新任务后核对状态';row.append(node('p',error.message));}
+          });
+          row.append(send);
+        }
+        card.append(row);
+      }
+      body.append(card);
+    }
     body.append(recordEffects(trace,'delivery'));const quality=trace.exportQuality||trace.result?.quality;
     if(trace.officeFailures?.length){const errors=opsCard('Office 导出失败','以下失败来自本任务实际发布收据，未产生成功交付；结构检查与 Office 导出分别记录。');for(const failure of trace.officeFailures)errors.append(node('p','Office 打开或导出失败：'+(failure.error||'详见保存的执行收据'),'record-error'));body.append(errors);}
     if(quality){body.append(node('p',(trace.exportQualityCurrent===false?'对应当次任务 · 已过期或未发布':trace.exportQualityCurrent===true?'对应当前构建':'同版状态未验证')+'；下列结果按各项检查范围解释。','ops-tab-note'));const checks=node('div',undefined,'ops-check-grid');for(const check of quality.checks||[]){const row=node('section');row.append(opsLabel(check.status==='passed'?'通过':check.status==='not_run'?'未执行':'待处理',check.status==='passed'?'loaded':'neutral'),node('strong',check.name),node('p',check.message));checks.append(row);}body.append(checks);}
     if(route?.ruleSources?.length){const rules=opsCard('模板规则来源','本任务冻结版本');for(const source of route.ruleSources){rules.append(node('code',source.templateId+' r'+source.revision),node('p',source.source));for(const rule of source.rules||[])rules.append(node('p',rule));}body.append(rules);}
-    if(trace.stageReviews?.length){const reviews=opsCard('阶段 / 轮次审核','智能体声明与工具证据分别记录；用量以供应商收据总计为准，检查工具零调用不代表制作流程零调用。');for(const review of trace.stageReviews){const entry=node('details',undefined,'ops-review');entry.append(node('summary',stageName(review.stageId)+' · 第 '+review.round+' 轮 · '+(review.currentProject===false?'已过期 · ':review.latestInStage===false?'历史审核 · ':'')+(review.status==='passed'?'声明通过':'有待处理发现')),node('p',review.summary));for(const finding of review.findings||[])entry.append(node('p',(finding.slideId?finding.slideId+' · ':'')+finding.problem+' → '+finding.fix));entry.append(node('small','模型 '+review.model+' · 读取当前版本页图 '+Object.keys(review.pageImagesRead||{}).length+' 页 · '+recordTime(review.createdAt)),node('p',review.note||'制作智能体声明，不等于独立验收。'));reviews.append(entry);}body.append(reviews);}
+    if(trace.stageReviews?.length){const reviews=opsCard('阶段 / 轮次审核','智能体声明与工具证据分别记录；用量以供应商收据总计为准，检查工具零调用不代表制作流程零调用。');for(const review of trace.stageReviews){const entry=node('details',undefined,'ops-review');entry.append(node('summary',stageName(review.stageId)+' · 第 '+review.round+' 轮 · '+(review.currentProject===false?'已过期 · ':review.latestInStage===false?'历史审核 · ':'')+(review.status==='passed'?'声明通过':'有待处理发现')),node('p',review.summary));if(review.visualReadings){
+      const verdicts={clear:'阅读清楚',needs_revision:'设计需修改',uncertain:'仍有疑问'};
+      for(const reading of review.visualReadings){
+        const proof=review.pageImagesRead?.[reading.slideId]?.officeText;
+        entry.append(node('strong',reading.slideId+' · '+verdicts[reading.verdict]),
+          node('p','第一眼看到 '+reading.firstImpression),node('p','读者能答出 '+reading.readerAnswer),
+          node('p','层级与阅读顺序 '+reading.hierarchy));
+        if(proof){
+          entry.append(node('small','Office 实测 '+proof.measured+' 个文字框和单元格 · '+(proof.groupTextMeasured?'组内 '+proof.grouped+' 个':'组内未测')+' · 越界 '+proof.overflow.length+' 个'));
+          for(const t of proof.overflow){
+            const [x,y,w,h]=t.frame,[l,top,bw,bh]=t.bound;
+            const edges=[['左',x-l],['上',y-top],['右',l+bw-x-w],['下',top+bh-y-h]];
+            const detail=t.name.includes('/cell-')?'单元格内容超出可用空间':edges.filter(([,n])=>n>2).map(([edge,n])=>edge+'侧超出 '+n.toFixed(2)+' pt').join('、');
+            entry.append(node('p',[t.name,t.font,t.sizePt>0?t.sizePt+' pt':'混合字号',detail].filter(Boolean).join(' · ')));
+          }
+        }
+      }
+      if(review.visualStatus==='incomplete')entry.append(node('p','尚无完整的逐页视觉判断。'));
+    }
+    for(const finding of review.findings||[])entry.append(node('p',(finding.slideId?finding.slideId+' · ':'')+finding.problem+' → '+finding.fix));entry.append(node('small','模型 '+review.model+' · 读取当前版本页图 '+Object.keys(review.pageImagesRead||{}).length+' 页 · '+recordTime(review.createdAt)),node('p',review.note||'制作智能体声明，不等于独立验收。'));reviews.append(entry);}body.append(reviews);}
   }
   function drawDesign(){
     const design=trace.design;body.append(node('p',design.rationale||design.visualStyle||'该设计快照未保存说明。','ops-tab-note'));

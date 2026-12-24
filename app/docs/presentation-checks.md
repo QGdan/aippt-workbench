@@ -33,6 +33,10 @@ python -B -X utf8 -m pptflow check --project <项目目录> --compare-build <改
 
 直接调用项目已固定的[PPT-master交付检查器](https://github.com/hugohe3/ppt-master/blob/main/skills/ppt-master/scripts/pptx_delivery_check.py)，继续使用其SVG检查与原生导出器，不更新vendor或复制网上新版本。图表与工作簿分别验证的依据也可参照[python-pptx Chart Data说明](https://python-pptx.readthedocs.io/en/latest/dev/analysis/cht-chart-data.html)。本轮新增的是统一编排及项目数据核对，未再引入一套PPT生成引擎、审核服务或人工审批层。
 
+`presentation@21` 至 `@25` 有发布收据时，查页图、质检与最终判定均使用该收据指定的构建和 Office 导出批次；同一构建再次导图不会替换历史交付。`beforeBuildId` 的比较目标是此次检查的已发布构建及其页图，不是更新但未发布的构建。未发布的草稿仍可按当前构建检查；已发布但证据无效时不能回退成最新导图。
+
+已保存稿续作的零模型预检单独固定其构建内的 Office 报告路径与哈希；同一构建后来重导不会替换该预检。无路径的历史收据优先按本次任务的首稿记录定位，若无首稿记录，只复用原构建内唯一匹配哈希的批次。原批次不能核验则停止恢复，不重发模型请求。
+
 ## 当前最小验证入口
 
 `workflow/check-codex-ppt-live.py` 默认只预览一页范围，用户授权后显式 `--run` 才通过工作台内存连接执行。旧八页专用压测脚本和产物已清理。检查复用 CLI `check`、`render --edit-probe` 及现有数据/Office服务，不另写一套审核引擎。

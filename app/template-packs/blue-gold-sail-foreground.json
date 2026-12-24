@@ -1,0 +1,544 @@
+{
+  "description": "蓝金原件的可编辑前景角色与已核验原位图表槽。",
+  "revision": 5,
+  "packRevision": 2,
+  "sourceSha256": "aff4331efa9039e1e18de1d643c141848aa02cd678b8d46d87d63bce6dbad982",
+  "pages": [
+    {
+      "sourceSlide": 24,
+      "foregroundText": [
+        {
+          "shapeId": 7,
+          "groupPath": [
+            10
+          ],
+          "role": "title",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 8,
+          "groupPath": [
+            10
+          ],
+          "role": "sample-title-fragment",
+          "action": "clear"
+        },
+        {
+          "shapeId": 26,
+          "groupPath": [
+            25
+          ],
+          "role": "supporting-copy",
+          "action": "rewrite-or-clear"
+        },
+        {
+          "shapeId": 27,
+          "groupPath": [
+            25
+          ],
+          "role": "section-heading",
+          "action": "rewrite-or-clear"
+        }
+      ]
+    },
+    {
+      "sourceSlide": 9,
+      "foregroundText": [
+        {
+          "shapeId": 7,
+          "groupPath": [
+            10
+          ],
+          "role": "title",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 8,
+          "groupPath": [
+            10
+          ],
+          "role": "sample-title-fragment",
+          "action": "clear"
+        },
+        {
+          "shapeId": 68,
+          "groupPath": [
+            67
+          ],
+          "role": "sample-english",
+          "action": "clear"
+        },
+        {
+          "shapeId": 69,
+          "groupPath": [
+            67
+          ],
+          "role": "support-heading",
+          "action": "rewrite-or-clear"
+        },
+        {
+          "shapeId": 70,
+          "groupPath": [
+            67
+          ],
+          "role": "support-copy",
+          "action": "rewrite-or-clear"
+        },
+        {
+          "shapeId": 72,
+          "groupPath": [
+            71
+          ],
+          "role": "sample-english",
+          "action": "clear"
+        },
+        {
+          "shapeId": 73,
+          "groupPath": [
+            71
+          ],
+          "role": "support-heading",
+          "action": "rewrite-or-clear"
+        },
+        {
+          "shapeId": 74,
+          "groupPath": [
+            71
+          ],
+          "role": "support-copy",
+          "action": "rewrite-or-clear"
+        },
+        {
+          "shapeId": 76,
+          "groupPath": [
+            75
+          ],
+          "role": "sample-english",
+          "action": "clear"
+        },
+        {
+          "shapeId": 77,
+          "groupPath": [
+            75
+          ],
+          "role": "support-heading",
+          "action": "rewrite-or-clear"
+        },
+        {
+          "shapeId": 78,
+          "groupPath": [
+            75
+          ],
+          "role": "support-copy",
+          "action": "rewrite-or-clear"
+        },
+        {
+          "shapeId": 84,
+          "groupPath": [
+            89,
+            82
+          ],
+          "role": "metric-value",
+          "action": "rewrite-or-clear"
+        },
+        {
+          "shapeId": 85,
+          "groupPath": [
+            89,
+            82
+          ],
+          "role": "metric-description",
+          "action": "rewrite-or-clear"
+        },
+        {
+          "shapeId": 86,
+          "groupPath": [
+            89,
+            82
+          ],
+          "role": "metric-label",
+          "action": "rewrite-or-clear"
+        }
+      ],
+      "nativeChartSlot": {
+        "shapeId": 87,
+        "chartType": "line"
+      },
+      "applyDeclaredTextWidths": true,
+      "reflowTextGroups": [
+        67,
+        71,
+        75
+      ],
+      "nativeContentSlot": {
+        "shapeId": 87,
+        "sourceKind": "chart",
+        "sourceChartType": "column",
+        "allowedOutputs": [
+          "chart:line",
+          "table"
+        ],
+        "animationPolicy": "whole-object-only"
+      }
+    },
+    {
+      "sourceSlide": 23,
+      "foregroundText": [
+        {
+          "shapeId": 7,
+          "groupPath": [
+            10
+          ],
+          "role": "title",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 8,
+          "groupPath": [
+            10
+          ],
+          "role": "old-headline",
+          "action": "clear"
+        },
+        {
+          "shapeId": 9,
+          "groupPath": [
+            47,
+            6
+          ],
+          "role": "phase-detail",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 11,
+          "groupPath": [
+            47,
+            6
+          ],
+          "role": "phase-label",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 16,
+          "groupPath": [
+            12,
+            15
+          ],
+          "role": "terminal-detail",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 17,
+          "groupPath": [
+            12,
+            15
+          ],
+          "role": "terminal-label",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 23,
+          "groupPath": [
+            48,
+            22
+          ],
+          "role": "phase-detail",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 24,
+          "groupPath": [
+            48,
+            22
+          ],
+          "role": "phase-label",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 30,
+          "groupPath": [
+            50,
+            29
+          ],
+          "role": "phase-detail",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 31,
+          "groupPath": [
+            50,
+            29
+          ],
+          "role": "phase-label",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 37,
+          "groupPath": [
+            49,
+            36
+          ],
+          "role": "phase-detail",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 38,
+          "groupPath": [
+            49,
+            36
+          ],
+          "role": "phase-label",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 40,
+          "groupPath": [
+            39
+          ],
+          "role": "context-detail",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 42,
+          "groupPath": [
+            39
+          ],
+          "role": "context-lead",
+          "action": "rewrite"
+        }
+      ],
+      "applyDeclaredTextWidths": true,
+      "contentBox": [
+        66,
+        635,
+        1148,
+        77
+      ],
+      "narrativeSlot": {
+        "kind": "phases-then-decision",
+        "groups": [
+          {
+            "groupId": 47,
+            "role": "phase",
+            "textIds": [
+              11,
+              9
+            ]
+          },
+          {
+            "groupId": 48,
+            "role": "phase",
+            "textIds": [
+              24,
+              23
+            ]
+          },
+          {
+            "groupId": 49,
+            "role": "phase",
+            "textIds": [
+              38,
+              37
+            ]
+          },
+          {
+            "groupId": 50,
+            "role": "phase",
+            "textIds": [
+              31,
+              30
+            ]
+          },
+          {
+            "groupId": 12,
+            "role": "terminal",
+            "textIds": [
+              17,
+              16
+            ]
+          }
+        ],
+        "qualificationBox": [
+          66,
+          635,
+          1148,
+          77
+        ],
+        "baseArtwork": {
+          "layout": {
+            "sha256": "01bde0bb5f3224485d956f2641840806dfdb011d46668969c39111251f60af2d",
+            "paintIds": [
+              7,
+              8,
+              9
+            ]
+          },
+          "master": {
+            "sha256": "32757c4bd75a499c292bd78f19cf40235c4d5a27f6b6fa300f0a7c86be2b4a23",
+            "paintIds": []
+          }
+        },
+        "bodyInkIds": [
+          11
+        ]
+      }
+    },
+    {
+      "sourceSlide": 6,
+      "foregroundText": [
+        {
+          "shapeId": 7,
+          "groupPath": [
+            10
+          ],
+          "role": "title",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 8,
+          "groupPath": [
+            10
+          ],
+          "role": "old-headline",
+          "action": "clear"
+        },
+        {
+          "shapeId": 18,
+          "groupPath": [
+            2
+          ],
+          "role": "decision-heading",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 19,
+          "groupPath": [
+            2
+          ],
+          "role": "decision-detail",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 20,
+          "groupPath": [
+            2
+          ],
+          "role": "ordinal",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 29,
+          "groupPath": [
+            21
+          ],
+          "role": "decision-heading",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 32,
+          "groupPath": [
+            21
+          ],
+          "role": "decision-detail",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 35,
+          "groupPath": [
+            21
+          ],
+          "role": "ordinal",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 58,
+          "groupPath": [
+            38
+          ],
+          "role": "decision-heading",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 59,
+          "groupPath": [
+            38
+          ],
+          "role": "decision-detail",
+          "action": "rewrite"
+        },
+        {
+          "shapeId": 60,
+          "groupPath": [
+            38
+          ],
+          "role": "ordinal",
+          "action": "rewrite"
+        }
+      ],
+      "applyDeclaredTextWidths": true,
+      "contentBox": [
+        66,
+        635,
+        1148,
+        77
+      ],
+      "narrativeSlot": {
+        "kind": "decision-requests",
+        "groups": [
+          {
+            "groupId": 2,
+            "role": "decision",
+            "textIds": [
+              20,
+              18,
+              19
+            ]
+          },
+          {
+            "groupId": 21,
+            "role": "decision",
+            "textIds": [
+              35,
+              29,
+              32
+            ]
+          },
+          {
+            "groupId": 38,
+            "role": "decision",
+            "textIds": [
+              60,
+              58,
+              59
+            ]
+          }
+        ],
+        "qualificationBox": [
+          66,
+          635,
+          1148,
+          77
+        ],
+        "baseArtwork": {
+          "layout": {
+            "sha256": "01bde0bb5f3224485d956f2641840806dfdb011d46668969c39111251f60af2d",
+            "paintIds": [
+              7,
+              8,
+              9
+            ]
+          },
+          "master": {
+            "sha256": "32757c4bd75a499c292bd78f19cf40235c4d5a27f6b6fa300f0a7c86be2b4a23",
+            "paintIds": []
+          }
+        },
+        "bodyInkIds": [
+          19,
+          32,
+          59
+        ]
+      }
+    }
+  ]
+}

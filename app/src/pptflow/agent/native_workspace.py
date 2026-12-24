@@ -10,7 +10,7 @@ from lxml import etree as E
 from pydantic import Field
 from ..contracts import Model,Id,Box,contained
 from ..runtime import APP,run,write_json
-from ..template_library import prototype as template_svg
+from ..template_library import prototype as template_svg,render_colors
 
 VENDOR=APP/'vendor/ppt-master'
 SVG='http://www.w3.org/2000/svg'
@@ -41,6 +41,7 @@ class NativeObject(Model):
     dataRef:str=''
     chartType:Literal['column','line']='column'
     showValues:bool=True
+    lineValueLabels:Literal['auto','all']=Field(default='auto',description='For a multi-series line chart, use all if every point must have a visible value label. Auto can use readable anchors on crowded curves. showValues=false hides all labels.',exclude_if=lambda v:v=='auto')
     majorUnit:float|None=Field(default=None,gt=0)
     axisTitle:str=''
     categoryLabel:str=''
@@ -127,9 +128,9 @@ def data_object(item,data,theme=None):
     if min(w,h)<80:raise ValueError('数据对象的显示区域过小')
     root=E.Element(tag('g'),id=item.id,nsmap={None:SVG});root.set('data-pptx-bounds',f'{x} {y} {w} {h}');root.set('data-pptx-replace-with',item.kind)
     root.set('data-pptx-native-authority','json')
-    colors=theme['colors'] if theme else dict(paper='#FFFFFF',surface='#FFFFFF',ink='#193746',muted='#91A4AE',line='#CBD5E1',soft='#E2E8F0',accent=item.fill,secondary='#91B1C7',tertiary='#C89036',inverse='#FFFFFF')
+    required=(('soft',) if item.tableTotal else ()) if item.kind=='table' else ('tertiary',)
+    colors=render_colors(theme,*required) if theme else dict(paper='#FFFFFF',surface='#FFFFFF',ink='#193746',muted='#91A4AE',line='#CBD5E1',soft='#E2E8F0',accent=item.fill,secondary='#91B1C7',tertiary='#C89036',inverse='#FFFFFF')
     font=theme['typography']['body'] if theme else 'Microsoft YaHei';size=24 if theme else 20
-    series_colors=[colors[k] for k in ('accent','secondary','tertiary')]
     if item.kind=='table':
         def display(value):return str(int(value)) if float(value).is_integer() else str(value)
         period=[str(data['period'])] if item.includePeriod and data.get('period') else []
@@ -151,12 +152,30 @@ def data_object(item,data,theme=None):
                 element(root,'rect',x=x+c*cw,y=y+r*rh,width=cw,height=rh,fill=metadata['style']['header_fill'] if r==0 else colors['soft'] if total else colors['surface'],stroke=colors['line'])
                 node=element(root,'text',x=x+(c+1)*cw-12 if c else x+12,y=y+r*rh+rh*.6,font_size=size,font_family=font,font_weight='bold' if total else 'normal',text_anchor='end' if c else 'start',fill=metadata['style']['header_text'] if r==0 else colors['ink']);node.text=value
     else:
+        series_colors=[colors[k] for k in ('accent','secondary','tertiary')]
+        multi_line=item.chartType=='line' and len(data['series'])>1
+        if multi_line:
+            from .native_line_style import readable_color
+            surface=colors.get('surface','#FFFFFF')
+            series_colors=[readable_color(v,surface) for v in series_colors]
+            root.set('data-pptflow-line-policy',item.lineValueLabels if item.showValues else 'off')
         values=[v for s in data['series'] for v in s['values']]
         style=dict(colors=series_colors,font_family=font,font_size=20 if theme else 18,text_color=colors['ink'])
         if theme:style.update(chart_area_fill=colors['surface'],plot_area_fill=colors['surface'],grid_color=colors['line'],axis_color=colors['line'])
-        metadata=dict(name=item.id,x=x,y=y,width=w,height=h,type=item.chartType,categories=data['categories'],series=data['series'],show_legend=True,legend_position='top' if theme else 'bottom',style=style)
+        # Office clips the two columns/category labels below a top key in these short
+        # template slots. A side key preserves the metric and gives height back to the plot.
+        legend='top' if theme else 'bottom'
+        if (theme and item.chartType=='column' and len(data['series'])==1 and
+                len(data['categories'])==2 and w>=360 and h<=96):
+            legend='right'
+        metadata=dict(name=item.id,x=x,y=y,width=w,height=h,type=item.chartType,categories=data['categories'],series=data['series'],show_legend=True,legend_position=legend,style=style)
         metadata['data_labels']=dict(show_value=True,font_size=22,number_format='General') if item.showValues else False
         if item.majorUnit:metadata['axes']=dict(value=dict(major_unit=item.majorUnit))
+        if multi_line:
+            style.update(chart_area_fill=surface,plot_area_fill=surface)
+            scale=metadata.setdefault('axes',{}).setdefault('value',{})
+            if min(values)>=0:scale['minimum']=0
+            elif max(values)<=0:scale['maximum']=0
         if item.axisTitle:metadata['axis_titles']=dict(value=item.axisTitle)
         minimum=min(0,min(values));maximum=max(max(values),1);left=x+44;top=y+30;plotw=w-64;ploth=h-100;count=len(data['categories']);series_count=len(data['series']);baseline=top+ploth-(0-minimum)/(maximum-minimum)*ploth
         element(root,'line',x1=left,y1=baseline,x2=left+plotw,y2=baseline,stroke=colors['muted'])

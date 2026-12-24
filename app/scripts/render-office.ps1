@@ -2,7 +2,8 @@ param(
  [Parameter(Mandatory=$true)][string]$InputPptx,
  [Parameter(Mandatory=$true)][string]$OutputDir,
  [Parameter(Mandatory=$true)][string]$PlanFile,
- [string]$MapFile
+ [string]$MapFile,
+ [switch]$MeasureGroups
 )
 $ErrorActionPreference='Stop'
 $report=@{status='failed';renderer='Microsoft PowerPoint COM';started=[DateTimeOffset]::Now.ToString('o');textBounds=@();svgObjects=@();edits=@();artifacts=@()}
@@ -44,14 +45,29 @@ function Group-Anchor($shape,$op){
  }
  return $shape.GroupItems.Item([string]$op.anchorName)
 }
-function Measure-Text($shape,[int]$page,[string]$name,[bool]$cell=$false){
+function Measure-Text($shape,[int]$page,[string]$name,[bool]$cell=$false,[int[]]$parents=@()){
+ if($MeasureGroups -and $shape.Type -eq 6){
+  for($k=1;$k -le $shape.GroupItems.Count;$k++){
+   $child=$shape.GroupItems.Item($k)
+   try { Measure-Text $child $page ($name+'/'+$child.Name) $false ($parents+@([int]$shape.Id)) }
+   finally { Release-Com $child }
+  }
+  return
+ }
  if($shape.HasTextFrame -eq -1 -and $shape.TextFrame.HasText -eq -1){
   $range=$shape.TextFrame.TextRange
-  $report.textBounds+=@{slide=$page;name=$name;wordWrap=[int]$shape.TextFrame.WordWrap;coordinateSpace=$(if($cell){'cell-local-size-only'}else{'slide'});text=[string]$range.Text;fontSize=[double]$range.Font.Size;
+  $row=@{slide=$page;name=$name;wordWrap=[int]$shape.TextFrame.WordWrap;coordinateSpace=$(if($cell){'cell-local-size-only'}else{'slide'});text=[string]$range.Text;fontSize=[double]$range.Font.Size;
    frame=@([double]$shape.Left,[double]$shape.Top,[double]$shape.Width,[double]$shape.Height);
    bound=@([double]$range.BoundLeft,[double]$range.BoundTop,[double]$range.BoundWidth,[double]$range.BoundHeight);
    margins=@([double]$shape.TextFrame.MarginLeft,[double]$shape.TextFrame.MarginTop,[double]$shape.TextFrame.MarginRight,[double]$shape.TextFrame.MarginBottom);
    lineCount=[int]$range.Lines().Count}
+  if($MeasureGroups){
+   $row.shapeId=[int]$shape.Id
+   $row.groupPath=$parents
+   $row.fontName=[string]$range.Font.Name
+   $row.eastAsianFont=[string]$range.Font.NameFarEast
+  }
+  $report.textBounds+=$row
   Release-Com $range
  }
 }
@@ -92,6 +108,7 @@ try{
  $report.version=[string]$app.Version;$report.build=[string]$app.Build
  $pres=$app.Presentations.Open($source,$true,$false,$false)
  $report.slideCount=[int]$pres.Slides.Count
+ if($MeasureGroups){$report.groupTextMeasured=$true}
  if($MapFile){
   $map=Get-Content -LiteralPath $MapFile -Raw -Encoding utf8|ConvertFrom-Json
   for($page=1;$page -le $map.slides.Count;$page++){
