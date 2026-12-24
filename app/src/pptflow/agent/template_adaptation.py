@@ -818,6 +818,26 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
             if edit.get('name') and not text_widths_only:shape.find('p:nvSpPr/p:cNvPr',NS).set('name',edit['name'])
         entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
     if overlay:graft_content(entries,overlay,overlay_pages,{i for i,p in enumerate(pages,1) if p.get('pageMode')=='svg-native'},{i for i,p in enumerate(pages,1) if p.get('preserveTemplateBackground')},hybrid_pages={i for i,p in enumerate(pages,1) if p.get('hybridBackground')},local_layer=local_layer,bindings=bindings)
+    # Work only after grafting, while original native group identities are still present.
+    artwork={}
+    for index,page in enumerate(pages,1):
+        selected=page.get('layoutSelection') or {}
+        if not selected.get('nativeArtwork'):continue
+        from .native_art import inventory,choices,apply,AssetPlan
+        spec=inventory(pack,selected)
+        if spec!=selected['nativeArtwork'] or page['sourceSlide']!=spec['sourceSlide']:
+            raise ValueError('组件清单与冻结原件不一致')
+        actions=choices(AssetPlan.model_validate(page['assetPlan']),spec)
+        part=f'ppt/slides/slide{index}.xml'
+        root=E.fromstring(entries[part])
+        artwork[page['slideId']]=apply(root,spec,actions)
+        if selected.get('decisionTextFit')==1:
+            from .native_art import fit_decision_text
+            fit_decision_text(root,spec,actions)
+        entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
+    if artwork:
+        from ..runtime import write_json
+        write_json(folder/'native-artwork.json',artwork)
     # Notes are actual OOXML notes, not just project metadata. Keep every source
     # design part byte-for-byte; take only note-related changes from python-pptx.
     photo_profiles = {profile['sourceSlide'] for profile in pack['adaptation']['pages'] if profile.get('pictureSlots')}

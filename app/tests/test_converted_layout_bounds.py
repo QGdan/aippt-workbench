@@ -16,12 +16,12 @@ from pptflow.workbench import ModelSession,Workbench,start_project
 
 class ReachedImport(Exception):pass
 
-def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbatim"):
+def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbatim",slide_id=None):
     project=base/'project';start_project(project);m=ROOT/'workflow/fixtures/appointments-demo'
     ingest_project(project,m/'青岚试点方案.txt','brief','明确标注的合成业务案例')
     case=read_json(m/'case.json');outline=case['outline'].copy()
     if budget:ingest_project(project,m/'预算计划.csv','budget','拟议预算')
-    pg=next(p for p in outline['pages'] if p['sourceIds']==(['budget','brief'] if budget else ['brief']))
+    pg=next(p for p in outline['pages'] if p['slideId']==slide_id) if slide_id else next(p for p in outline['pages'] if p['sourceIds']==(['budget','brief'] if budget else ['brief']))
     outline['pages']=[pg];sid=pg['slideId']
     write_json(project/'outlines/current.json',dict(revision=1,sourceFingerprint=source_fingerprint(read_json(project/'project.json')),outline=outline,updatedAt=datetime.now(timezone.utc).isoformat(),runId='offline',skills=['ppt-content-plan@2']))
     cfg=read_json(APP/'config/runtime.example.json');cfg.update(agentStateDir=str(base/'state'),python=sys.executable,node=shutil.which('node'),powershell=shutil.which('pwsh') or 'pwsh',fontFiles=['msyh.ttc'])
@@ -155,6 +155,32 @@ class NativeHierarchyTests(unittest.TestCase):
             self.assertGreater(len(heights),1)
 
 class ConvertedFreeLayoutTests(unittest.TestCase):
+    def test_native_text_fit_is_frozen_separately(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),35,budget=True,title_policy='semantic',slide_id='P08')
+            self.assertEqual(tools.ctx.metadata['layoutSelections'][sid]['decisionTextFit'],1)
+
+    def test_native_artwork_preserves_groups_and_rejects_unlisted_keys(self):
+        from pptflow.agent.native_art import apply,choices,AssetPlan
+        from pptflow.agent.native_template import NS
+        import base64,io,zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),34,budget=True,title_policy='semantic',slide_id='P08')
+            self.assertNotIn('decisionTextFit',tools.ctx.metadata['layoutSelections'][sid])
+            spec=tools.ctx.metadata['layoutSelections'][sid]['nativeArtwork']
+            plan=AssetPlan(mainSource='native',purpose='保留原生组合',optionalArtwork=[
+                dict(key='bulbs',action='hide',reason='避免引起误读'),
+                dict(key='accents',action='keep',reason='统一栏底')])
+            with zipfile.ZipFile(io.BytesIO(base64.b64decode(tools.pack['nativePptxData']))) as z:
+                root=E.fromstring(z.read('ppt/slides/slide6.xml'))
+            before=E.tostring(root.find('p:timing',NS))
+            result=apply(root,spec,choices(plan,spec))
+            self.assertEqual(len(result),12)
+            self.assertEqual([e.get('id') for e in root.xpath('//p:cNvPr[@hidden="1"]',namespaces=NS)],['17','28','57'])
+            self.assertEqual(E.tostring(root.find('p:timing',NS)),before)
+            plan.optionalArtwork[0].key='cards'
+            with self.assertRaisesRegex(ValueError,'optionalArtwork'):choices(plan,spec)
+
     def test_editorial_permission_and_original_notes(self):
         from types import SimpleNamespace
         from pptflow.agent.foreground import EditorialDirection

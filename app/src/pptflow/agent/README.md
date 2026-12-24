@@ -31,6 +31,7 @@
 | [memory.py](memory.py) | Source-linked semantic memory; complete conversation records remain available. |
 | [models.py](models.py) | Versioned task contracts shared by direct workbench actions and the goal agent. |
 | [mutation.py](mutation.py) | Cross-process project serialization and recoverable multi-file publication. |
+| [native_art.py](native_art.py) | Bound graphic sets inside authenticated native groups. Changes are reversible. |
 | [native_line_style.py](native_line_style.py) | Style only new, typed multi-series lines; preserve editable values and the template frame. |
 | [native_template.py](native_template.py) | Fill existing PPTX objects; the original package remains the design authority. |
 | [native_workspace.py](native_workspace.py) | Resolve real template contracts and materialize typed native object requests. |

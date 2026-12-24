@@ -1,5 +1,11 @@
 # 模板资源、自由构图与原版适配
 
+## 原生组合选择性保留
+
+[原生组件工具](../src/pptflow/agent/native_art.py)按蓝金原件 SHA-256、页号、父组与子对象编号限定可见性操作。须已有 narrativeBinding。第 6 页组 2、21、38 的灯泡与短线可分别整套选择。第 23 页声明了五枚阶段箭头，本轮未对该页做业务验收。原生组合、底板及有依赖的对象不开放删除。隐藏只写 p:cNvPr 的 hidden 属性，保留编辑性。其他原件不能仅靠同号对象取得权限。
+
+设计蓝图 assetPlan 指定 mainSource、purpose 和 optionalArtwork。制作从蓝图读取选择，核对冻结的 nativeArtwork 清单，按父组定位后执行，任务内保存对象指纹与可见性。@34 冻结初始行为。@35 的 decisionTextFit=1 仅作用于该三栏页已核准的文字框，保留原字号和图形变换。使用方法见[工作台](workbench.md#保留原生组合)。
+
 ## 蓝金原生背景与自由前景
 
 新建选择「原生背景 + SVG 前景（蓝金）」时，固定使用蓝金扬帆第 9 页。无需选逐页版式。只保留经原件哈希核对的母版、版式和背景，清除样例对象与计时。标题在顶部 86 px 深蓝带内，其余区域为浅蓝底。透明 SVG 和原生数据表随前景导出。其他模板未核验，不自动启用。
@@ -14,9 +20,9 @@ API 指定 `route=hybrid`、`templateId=blue-gold-sail`。蓝图为 `svg-native`
 
 需要做原页严格局部对照时，可在创建参数中传 `strictRegionSlides: ["P01"]`；原件有可用插入区但未声明区外可改角色时也按严格区域执行，模型得到区外缺少权限的具体说明。旧任务未包含新策略的冻结记录保持原有局部范围，不回写原始模板包、已冻结选择或旧稿。
 
-当前版本：1.22.14（未打包） · 默认工作流 `presentation@33` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-14)
+当前版本：1.22.15（未打包） · 默认工作流 `presentation@35` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-15)
 
-新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@19`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
+新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@20`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
 
 ## 现行默认与资源角色
 
