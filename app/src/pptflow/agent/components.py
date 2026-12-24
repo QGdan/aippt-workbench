@@ -40,7 +40,7 @@ class CandidateDirection(AssetDirection):
     pages:list[CandidatePage]
 
 
-def freeze(metadata,outline):
+def freeze(metadata,outline,*,adaptive=False):
     """Join by source family, semantic relation and slot count before reading any page payload."""
     targets={sid:s for sid,s in metadata.get('layoutSelections',{}).items()
              if s.get('decisionTextFit')==1 and (s.get('narrativeBinding') or {}).get('sourceSha256')==BLUE_GOLD}
@@ -74,7 +74,12 @@ def freeze(metadata,outline):
         options=[dict(componentId=key,family=FAMILY,sourceSlide=c['page'],groupIds=c['groups'],layout=c['layout'],
                       longestItem=max(lengths,default=0),previewSha256=library[key]['sha256'])
                  for key,c in CATALOG.items() if key in library and len(c['groups'])==demand['primaryCount']]
-        if options:selection['componentCandidates']=sorted(options,key=lambda o:o['componentId']!=preferred)
+        if options and adaptive:
+            from .component_fit import preflight
+            preflight(options,[page['bullets'][i] for i in demand['primaryBullets']])
+            selection['componentCandidates']=options
+            selection['componentFitVersion']=1
+        elif options:selection['componentCandidates']=sorted(options,key=lambda o:o['componentId']!=preferred)
     if library:metadata['componentLibrary']=library
 
 
@@ -153,6 +158,10 @@ def transplant(root,page,xml):
     original=E.fromstring(raw,E.XMLParser(resolve_entities=False,no_network=True))
     tree=root.find('p:cSld/p:spTree',NS)
     next_id=max(int(n.get('id')) for n in root.iter(P+'cNvPr'))+1
+    plan=None
+    if selection.get('componentFitVersion')==1:
+        from .component_fit import prepare,position
+        plan=prepare(tree,page)
     records=[]
     for index,(gid,group) in enumerate(zip(spec['groups'],selection['narrativeBinding']['groups'],strict=True)):
         target=group['groupId']
@@ -174,7 +183,7 @@ def transplant(root,page,xml):
             frame(body,220,0,545,108)
             textbox(circle,hosts[0],21,'FFE6A3','ctr',True)
             textbox(head,hosts[1],21,'0A548C','l',True)
-            textbox(body,hosts[2],16,'123A62','l')
+            textbox(body,hosts[2],plan['bodyPt'] if plan else 16,'123A62','l')
         else:
             plate,icon=clone.findall(P+'sp')
             number=deepcopy(hosts[0])
@@ -190,7 +199,10 @@ def transplant(root,page,xml):
             accent='FFE6A3' if index==1 else '0A548C'
             textbox(number,hosts[0],27,accent,'ctr',True)
             textbox(head,hosts[1],19,accent,'ctr',True)
-            textbox(body,hosts[2],14,ink,'ctr')
+            textbox(body,hosts[2],plan['bodyPt'] if plan else 14,ink,'ctr')
+        if plan:
+            position(plan,index,clone,inner,head,body,circle if key=='green-rows' else number,
+                     None if key=='green-rows' else plate)
         for color in clone.iter(A+'srgbClr'):
             v=color.get('val')
             color.set('val',{'4A7874':'1268A6','426F63':'073D71','EFEFEF':'F8FBFF'}.get(v,v))
@@ -205,4 +217,4 @@ def transplant(root,page,xml):
         tree.replace(old,clone)
         records.append(dict(sourceGroup=gid,targetGroup=target,idMap=id_map))
     return dict(componentId=key,sourceFamily=FAMILY,sourceSha256=SOURCE,sourceSlide=spec['page'],
-                groups=records,previewSha256=next(o['previewSha256'] for o in selection['componentCandidates'] if o['componentId']==key))
+                groups=records,**({'fit':plan} if plan else {}),previewSha256=next(o['previewSha256'] for o in selection['componentCandidates'] if o['componentId']==key))

@@ -1,0 +1,190 @@
+"""Measure native component candidates in slide points, then fit the final copy."""
+import re
+from copy import deepcopy
+from functools import lru_cache
+
+from PIL import ImageFont
+from lxml import etree as E
+
+from .foreground import font_file
+from .native_template import NS
+
+HEAD = '阿里巴巴普惠体 B'
+BODY = '思源黑体 CN Regular'
+A = '{' + NS['a'] + '}'
+P = '{' + NS['p'] + '}'
+
+
+@lru_cache(maxsize=4)
+def font(face):
+    path = font_file(face, face == HEAD)
+    return ImageFont.truetype(str(path), 128) if path and path.is_file() else None
+
+
+def width(text, face, size):
+    face_font = font(face)
+    if face_font:
+        return face_font.getlength(text) * size / 128
+    return sum(.65 if c.isascii() else 1 for c in text) * size
+
+
+def wrap(text, face, size, limit):
+    """Prefer clause boundaries and balanced lines. Never discard a character."""
+    lines = []
+    for paragraph in text.split('\n'):
+        rest = paragraph
+        while width(rest, face, size) > limit and len(rest) > 1:
+            candidates = []
+            # Keep dates, quantities, actor suffixes and field names intact.
+            spans = re.finditer(r'\d+(?:年\d+月\d+日|(?:至\d+)?周|万元|%)?|负责人|主管|字段|试点|授权|扩点|复核', rest)
+            protected = {pos for match in spans for pos in range(match.start()+1, match.end())}
+            total = width(rest, face, size)
+            target = min(limit, total / 2)
+            for i in range(1, len(rest)):
+                w = width(rest[:i], face, size)
+                if w > limit:
+                    break
+                left, right = rest[i-1], rest[i]
+                cost = abs(w - target)
+                if left in '。；！？':
+                    cost -= limit * .55
+                elif left in '，、：':
+                    cost -= limit * .25
+                if i in protected or right in '。，；：、！？）%万元年月日周' or (left.isascii() and right.isascii() and not left.isspace()):
+                    cost += limit * 3
+                if total - w > limit and target < limit:
+                    cost += limit
+                candidates.append((cost, i))
+            cut = min(candidates, default=(0, 1))[1]
+            lines.append(rest[:cut])
+            rest = rest[cut:]
+        lines.append(rest)
+    return lines
+
+
+def fit(key, pairs, bottom=401):
+    rows = key == 'green-rows'
+    hs, bs = (21, 17) if rows else (19, 15)
+    hw = min(240, max(156, round(max(width(h, HEAD, hs) for h, _ in pairs)) + 10)) if rows else 252
+    bw = 765 - hw - 18 if rows else 252
+    items = []
+    for h, b in pairs:
+        labels = wrap(h, HEAD, hs, hw * .96)
+        lines = wrap(b, BODY, bs, bw * .96)
+        hh, bh = len(labels) * hs * 1.65, len(lines) * bs * 1.65
+        need = max(64, hh, bh + 20*(len(lines)-1)) if rows else 82 + hh + bh
+        items.append(dict(labels=labels, lines=lines, needPt=round(need, 1),
+                          maxLinePt=round(max(width(x, BODY, bs) for x in lines), 1)))
+    available = bottom - 82
+    extra = available - (sum(i['needPt'] for i in items) if rows else max(i['needPt'] for i in items))
+    y = 82
+    for item in items:
+        h = item['needPt'] + extra / len(items) if rows else available
+        item.update(topPt=round(y, 2), heightPt=round(h, 2))
+        if rows:
+            y += h
+    return dict(items=items, sparePt=round(extra, 1), headingWidthPt=hw, bodyWidthPt=bw,
+                headingPt=hs, bodyPt=bs, measured=all(font(face) for face in (HEAD, BODY)))
+
+
+def preflight(options, bullets):
+    pairs = []
+    for bullet in bullets:
+        label, sep, body = bullet.partition('：')
+        pairs.append((label if sep else '', body if sep else bullet))
+    for option in options:
+        option['preflight'] = fit(option['componentId'], pairs)
+    options.sort(key=lambda x: (x['preflight']['sparePt'] < 0,
+                                max(len(i['lines']) for i in x['preflight']['items']),
+                                -x['preflight']['sparePt']))
+
+
+def content(shape):
+    return ''.join(shape.xpath('.//a:t/text()', namespaces=NS))
+
+
+def write_lines(shape, lines, face):
+    """Keep paragraph formatting and replace only the uniform component text runs."""
+    body = shape.find(P+'txBody')
+    first = body.find(A+'p')
+    run = first.find(A+'r')
+    if run is None:
+        return
+    for p in body.findall(A+'p'):
+        body.remove(p)
+    p = E.SubElement(body, A+'p')
+    p.append(deepcopy(first.find(A+'pPr')))
+    for i, line in enumerate(lines):
+        if i:
+            E.SubElement(p, A+'br')
+        r = deepcopy(run)
+        for tag in ('latin', 'ea'):
+            r.find('a:rPr/a:'+tag, NS).set('typeface', face)
+        r.find(A+'t').text = line
+        p.append(r)
+
+
+def boundary(tree, page):
+    from .components import frame, textbox
+    ids = {name for zone in page['compositionPlan']['flow'] if zone['priority']=='qualification'
+           for name in zone['newIds']}
+    groups = [g for g in tree.findall(P+'grpSp') if g.find('p:nvGrpSpPr/p:cNvPr', NS).get('name') in ids]
+    if len(groups) != 1:
+        return 451, []
+    group = groups[0]
+    shapes = group.findall(P+'sp')
+    if not shapes or len(shapes) > 3 or len(group) != len(shapes)+2 or not all(content(s) for s in shapes):
+        return 451, []
+    plan = []
+    for i, shape in enumerate(shapes):
+        size = 18 if not i else 16
+        lines = wrap(content(shape), BODY, size, 832)
+        plan.append(dict(lines=lines, sizePt=size, heightPt=27*len(lines)+3))
+    height = sum(i['heightPt'] for i in plan)
+    top = 516 - height
+    if top < 367:
+        raise ValueError('审批边界文字过长，请保留触发条件与处置，详细依据放入讲稿')
+    frame(group, 52, top, 856, height)
+    y = 0
+    for i, (shape, item) in enumerate(zip(shapes, plan)):
+        frame(shape, 0, y, 856, item['heightPt'])
+        textbox(shape, deepcopy(shape), item['sizePt'], '074D84' if not i else '123A62', 'l', not i)
+        write_lines(shape, item['lines'], BODY)
+        y += item['heightPt']
+    return top - 14, plan
+
+
+def prepare(tree, page):
+    bottom, note = boundary(tree, page)
+    pairs = []
+    for group in page['layoutSelection']['narrativeBinding']['groups']:
+        values = [content(tree.xpath('.//p:sp[p:nvSpPr/p:cNvPr/@id=$id]', namespaces=NS, id=str(i))[0])
+                  for i in group['textIds'][1:]]
+        pairs.append(values)
+    plan = fit(page['assetPlan']['componentId'], pairs, bottom)
+    if plan['sparePt'] < 0:
+        raise ValueError('当前组件文字容纳不下，请压缩重复表述或改选组件')
+    return dict(plan, boundary=note)
+
+
+def position(plan, index, clone, inner, head, body, number, plate=None):
+    from .components import frame
+    item = plan['items'][index]
+    y, h = item['topPt'], item['heightPt']
+    hw, bw = plan['headingWidthPt'], plan['bodyWidthPt']
+    if plate is None:
+        frame(clone, 52, y, 850, h)
+        frame(number, 0, (h-64)/2, 64, 64)
+        frame(inner, 85, 0, 765, h)
+        frame(head, 0, 0, hw, h)
+        frame(body, hw+18, 0, bw, h)
+    else:
+        frame(clone, 46+index*296, y+8, 276, h-16)
+        frame(plate, 0, 0, 276, h-16)
+        frame(number, 40, 6, 196, 50)
+        frame(inner, 12, 56, 252, h-74)
+        hh = max(32*len(item['labels']), min(80, h-74-26*len(item['lines'])))
+        frame(head, 0, 0, hw, hh)
+        frame(body, 0, hh, bw, h-74-hh)
+    write_lines(head, item['labels'], HEAD)
+    write_lines(body, item['lines'], BODY)

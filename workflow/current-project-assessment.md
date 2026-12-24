@@ -1,8 +1,8 @@
 # 当前项目评估与后续计划
 
-2026-12-25 · 当前平台 1.22.16（未打包） · 正式工作流 `presentation@36` · [本版验收](audit-resolution-1.22.md#acceptance-1-22-16)
+2026-12-25 · 当前平台 1.22.17（未打包） · 正式工作流 `presentation@37` · [本版验收](audit-resolution-1.22.md#acceptance-1-22-17)
 
-当前 @36 增加了从绿金原件检索和移植组件至蓝金三项决策页的能力。青岚 P08 首发成功，独立审核要求改善底部授权边界和第三行断词。设计 @21，制作 @18，见[原生组件与素材决策](template-library-design.md)。
+@37 在 @36 跨套移植基础上增加字体试排、按内容分配行高及审批边界提升。P08 首发未越界，独立审核仍建议前置待批状态并收紧标签间距。设计 @22，制作 @18，见[原生组件与素材决策](template-library-design.md)。
 
 历史 @31 在蓝金原第 9 页保留同排对齐并使用 17 pt 职责标题。设计先说待决动作和数字范围，注明时间起点与依据缺口。独立读图仅使用当前发布实图，保留生产者自查、独立判断和工程证据。范围见本版验收。
 
@@ -172,7 +172,7 @@
 
 ## 一页是怎样做出来的
 
-[网页大纲](../app/web/outline.js)提交已保存的版本。[任务调度](../app/src/pptflow/agent/workbench.py)冻结资料、大纲、工作流、模板与执行路线。[Codex 驱动](../app/src/pptflow/agent/codex_driver.py)通过工作台内存中的模型连接工作，调用 `ppt_context` 和 `ppt_invoke_skill`。设计 `ppt-art-director@21` 保存主题、配色和逐页蓝图，制作 `ppt-upstream-author@18` 读取对应修订，按页写入 SVG 或适配原件。[制作工具](../app/src/pptflow/agent/codex_tools.py)连接编译、PowerPoint 导出、页图和检查。后续可针对指定对象修改，或导入桌面编辑结果。
+[网页大纲](../app/web/outline.js)提交已保存的版本。[任务调度](../app/src/pptflow/agent/workbench.py)冻结资料、大纲、工作流、模板与执行路线。[Codex 驱动](../app/src/pptflow/agent/codex_driver.py)通过工作台内存中的模型连接工作，调用 `ppt_context` 和 `ppt_invoke_skill`。设计 `ppt-art-director@22` 保存主题、配色和逐页蓝图，制作 `ppt-upstream-author@18` 读取对应修订，按页写入 SVG 或适配原件。[制作工具](../app/src/pptflow/agent/codex_tools.py)连接编译、PowerPoint 导出、页图和检查。后续可针对指定对象修改，或导入桌面编辑结果。
 
 定位问题时，先看冻结大纲能否支持页面主张，再看蓝图和写页输入是否一致，最后对照实际 Office 页图、可编辑对象和任务下载的构建。历史任务沿用各自冻结方法。
 

@@ -1,5 +1,16 @@
 # 1.22 原版选页与模板图库验收
 
+<a id="acceptance-1-22-17"></a>
+## 1.22.17 · 2026-12-25
+
+默认 `presentation@37`，设计 @22，制作 @18，交付 @8。
+
+[青岚 P08 工作台](http://127.0.0.1:8080/p/32ff2c123f4a410bae031ff0a8f4878f/) · 任务 `9ba0e9ff50a34a2d9f9fd6fa370e5d5e` · 首次发布 `20261224T173546-95c6e700`。与 @36 共用相同任务要求、素材、单页大纲、蓝金模板和 semantic 标题权限。要求移植但未指定哪套，模型查看蓝金 06、绿金 04 和 12，引用两套预排数据后选 green-rows。第一次保存缺 dominantVisual，补齐后保存成功。仅发布一次，未返修或重发。
+
+- 20 项布局及转换测试通过。PowerPoint 同文案重放两套候选均无越界。正式首稿 13 项无溢出，时间树与 @36 一致，12 个动画目标引用，未实测放映。主工作台 8080 身份、源码、注册、已有证据读取及 Edge 设置页核对通过。
+- 独立上下文只读取首稿，PNG SHA-256 `772cd8ab3599edb327af3e08efd4284905c0d23f004e74139fa62ac51c9bd65d`。制作和审核使用同一配置模型。审核仍为 `needs_revision`。[指标、限制与改进建议](first-draft-quality-plan.md#p08-fit)。本机交互对照 `experiments/qinglan-p08-fit37-20261225/P08-fit.html`，不随源码提交。
+- 离线预览命令（需运行 8080，不传 --run）为 `python -B -X utf8 workflow/check-codex-ppt-live.py --fixture appointments-demo --slide P08 --template blue-gold-sail --title-policy semantic --directory experiments/p08-preview`。本次指定了额外的 --goal-file，要求比对双方实际预览、三项关系与责任主体长度，选一套跨套组件，保留未批状态、暂停及扩展边界与讲稿。
+
 <a id="acceptance-1-22-16"></a>
 ## 1.22.16 · 2026-12-25
 

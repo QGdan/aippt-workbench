@@ -155,6 +155,27 @@ class NativeHierarchyTests(unittest.TestCase):
             self.assertGreater(len(heights),1)
 
 class ConvertedFreeLayoutTests(unittest.TestCase):
+    def test_adaptive_preflight_and_final_copy(self):
+        from pptflow.agent.component_fit import fit
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),37,budget=True,title_policy='semantic',slide_id='P08')
+            sel=tools.ctx.metadata['layoutSelections'][sid]
+            if not sel.get('componentCandidates'):self.skipTest('Private donor not installed')
+            self.assertEqual(sel['componentFitVersion'],1)
+            for option in sel['componentCandidates']:
+                self.assertEqual(len(option['preflight']['items']),3)
+        body='拟于2027年3月1日启动；第1至2周由运营主管与信息化负责人统一字段、交接责任并完成培训'
+        pairs=[('范围','两站试点'),('预算','总额上限'),('启动准备职责',body)]
+        for key in ('green-rows','green-cards'):
+            result=fit(key,pairs)
+            first,_,last=result['items']
+            self.assertEqual(''.join(last['lines']),body)
+            self.assertTrue(all(any(term in line for line in last['lines']) for term in ('负责人','字段')))
+            self.assertLessEqual(last['maxLinePt'],result['bodyWidthPt'])
+            if key=='green-rows':
+                self.assertGreater(last['heightPt'],first['heightPt'])
+                self.assertTrue(last['lines'][0].endswith('；'))
+
     def test_component_preview_and_native_transfer(self):
         import base64,io,zipfile
         from pptflow.agent.components import CandidatePlan,validate_choice,transplant,preview
