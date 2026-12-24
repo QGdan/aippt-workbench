@@ -68,7 +68,7 @@ def exercise_space(base,revision,escaped,*,stop_at_import=True):
 
 class NativeHierarchyTests(unittest.TestCase):
     def prepare_budget(self,temp):
-        project,folder,tools,sid,invoke=offline_page(Path(temp),30,budget=True)
+        project,folder,tools,sid,invoke=offline_page(Path(temp),31,budget=True)
         sel=tools.ctx.metadata['layoutSelections'][sid]
         frame=sel['nativeContentBinding']
         self.assertEqual(sel['hierarchyVersion'],1)
@@ -76,7 +76,7 @@ class NativeHierarchyTests(unittest.TestCase):
               dict(role='分配',priority='support',sourceIds=[frame['shapeId']]),
               dict(role='范围',priority='qualification',sourceIds=[85,86])]
         copy=[('中心负责人','批准预算上限'),('信息化负责人','负责系统适配'),
-              ('运营与信息化负责人','前两周统一字段和交接责任，\n共同组织培训')]
+              ('运营主管与信息化负责人','试点第1至2周统一字段、\n明确交接责任并完成培训')]
         from pptflow.agent.layout_plan import text_pairs
         pairs=text_pairs(sel)
         self.assertEqual(len(pairs),len(copy))
@@ -84,7 +84,7 @@ class NativeHierarchyTests(unittest.TestCase):
             ids=[pair['heading'],pair['detail']]
             flow.append(dict(role=who,priority='support',sourceIds=ids,arrange='auto',
                              wording=[dict(shapeId=i,text=t) for i,t in zip(ids,(who,what))]))
-        bp=dict(readerQuestion='需要批准什么，谁来落实？',takeaway='拟议预算上限36万元',dominantVisual='预算决策',
+        bp=dict(readerQuestion='需要批准什么，谁来落实？',takeaway='提请批准试点预算上限36万元',dominantVisual='预算决策',
                 evidencePlacement='预算计划',adjacentContrast='单页',pageMode='template',layoutRef=sel['sourceSlide'],
                 layoutPlan=dict(flow=flow,compositionReason='用原生表核对分配，按责任主体查找动作。'))
         design=dict(rationale='按决定、分配与责任组织。',visualStyle='business',
@@ -96,9 +96,11 @@ class NativeHierarchyTests(unittest.TestCase):
         for role,dest in zip(flow[-3:],pairs[1:]+pairs[:1]):
             role['destinationGroup']=dest['groupId']
         pairs=pairs[1:]+pairs[:1]
-        flow[0]['wording']=[dict(shapeId=7,text='拟议预算上限36万元')]
-        flow[2]['wording']=[dict(shapeId=85,text='非报价或实际支出'),dict(shapeId=86,text='待批准计划')]
-        estimate=invoke('ppt-art-director@17','ppt_save_design',design,1)
+        flow[0]['wording']=[dict(shapeId=7,text='提请批准试点预算上限36万元')]
+        flow[2]['wording']=[dict(shapeId=85,text='非报价或实际支出\n材料未提供分项测算依据'),dict(shapeId=86,text='拟议分配')]
+        flow[2]['sourceIds'].append(84)
+        flow[2]['wording'].append(dict(shapeId=84,text=''))
+        estimate=invoke('ppt-art-director@18','ppt_save_design',design,1)
         self.assertEqual(len(estimate['fontEstimates'][sid]),len(copy))
         saved,rev=tools.blueprint(sid)
         moves=saved['blueprint']['layoutPlan']['moves']
@@ -109,13 +111,14 @@ class NativeHierarchyTests(unittest.TestCase):
                                      texts=[dict(shapeId=pairs[0]['heading'],text='改回泛化标题')])
         with self.assertRaisesRegex(ValueError,'与设计定稿不符'):
             merge_wording(saved['blueprint']['layoutPlan'],sel,conflict)
-        author='ppt-upstream-author@17'
-        data=invoke(author,'ppt_map_data',dict(datasets=[dict(sourceId='budget',firstDataRow=2,lastDataRow=5,categoryColumn=1,valueColumns=[2])]),2)
+        author='ppt-upstream-author@18'
+        data=invoke(author,'ppt_map_data',dict(datasets=[dict(sourceId='budget',unit='预算万元',firstDataRow=2,lastDataRow=5,categoryColumn=1,valueColumns=[2])]),2)
+        self.assertEqual(data['datasets'][0]['unit'],'万元')
         x,y,w,h=frame['frameBox']
         table=dict(id='budgetTable',kind='table',box=dict(x=x,y=y,w=w,h=h),dataRef=data['datasets'][0]['datasetId'],
                    tableHeaders=['预算项目','拟议金额（万元）'],tableTotal=True,fill='#0B5CA2')
         svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" lang="zh-CN" font-family="Microsoft YaHei"><g data-workbench-object="budgetTable" data-pptx-bounds="{x} {y} {w} {h}"/></svg>'
-        labels={7:'拟议预算上限36万元',85:'非报价或实际支出',86:'待批准计划'}
+        labels={7:'提请批准试点预算上限36万元',85:'非报价或实际支出\n材料未提供分项测算依据',86:'拟议分配'}
         texts=[dict(shapeId=r['shapeId'],text=labels.get(r['shapeId'],'')) for r in sel['foregroundText'] if r['role'] not in ('support-heading','support-copy')]
         args=dict(slideId=sid,blueprintRevision=rev,sourceSlide=sel['sourceSlide'],texts=texts,explanation='按责任人分组',nativeObjects=[table],svg=svg)
         invoke(author,'ppt_fill_template_page',args,3)
@@ -140,6 +143,7 @@ class NativeHierarchyTests(unittest.TestCase):
                 head,detail=shapes[pair['heading']],shapes[pair['detail']]
                 self.assertEqual((head.text,detail.text),(who,what))
                 self.assertEqual(head.width,detail.width)
+                self.assertEqual(head.text_frame.paragraphs[0].runs[0].font.size.pt,17)
                 starts.add((head.top,detail.top))
                 heights.add(detail.height)
                 self.assertEqual(detail.text_frame.vertical_anchor,MSO_ANCHOR.TOP)

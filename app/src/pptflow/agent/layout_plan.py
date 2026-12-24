@@ -83,6 +83,21 @@ def compose(plan,selection):
             plan.moves.append(Move(shapeId=ident,box=_xywh((x,offset,w,height))))
         role.stack=False  # saved plans contain resolved geometry, including when reused in a scoped edit
 
+def omit_empty_samples(plan,selection):
+    """A clear instruction is not a visible role. Leave required or ambiguous fills to validation."""
+    if not plan:return
+    optional={r['shapeId'] for r in selection.get('foregroundText',())
+              if r['action'] in ('clear','rewrite-or-clear')}
+    counts=Counter(i for role in plan.flow for i in role.sourceIds)
+    fills=Counter(v.shapeId for role in plan.flow for v in role.wording)
+    for role in plan.flow:
+        clear={v.shapeId for v in role.wording if v.text=='' and v.shapeId in optional
+               and v.shapeId in role.sourceIds and counts[v.shapeId]==fills[v.shapeId]==1}
+        if clear:
+            role.sourceIds=[i for i in role.sourceIds if i not in clear]
+            role.wording=[v for v in role.wording if v.shapeId not in clear]
+
+
 def planned_text(plan,selection):
     permitted={r['shapeId'] for r in selection.get('foregroundText',()) if r['action']!='clear'}
     result={}

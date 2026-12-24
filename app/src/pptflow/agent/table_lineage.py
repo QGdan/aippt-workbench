@@ -8,7 +8,7 @@ from unicodedata import normalize
 from ..contracts import contained
 from ..ingest.tabular import read_tables
 from ..runtime import sha256
-from .data_mapping import CellMap, resolve_map
+from .data_mapping import CellMap, resolve_map, header_unit as _unit
 
 
 def fail(sid, reason):
@@ -84,20 +84,6 @@ def _dataset(root, spec, ref, allowed, demand):
     if resolved != Dataset.model_validate(data).model_dump(mode='json'):
         raise ValueError('重新读取的元数据、类别、系列、顺序或值与登记数据集不符')
     return resolved, src
-
-
-def _unit(header):
-    value = normalize('NFKC',header).strip()
-    suffix = re.search(r'\(([^()]+)\)$',value)
-    if suffix: return suffix.group(1).strip()
-    known = ('人民币万元','亿元','万元','千元','元','百分点','%','万人次','人次','万人','人','万份','千份','份','万件','件')
-    for unit in known:
-        if value == unit: return unit
-        if value.endswith(unit):
-            prefix = value[:-len(unit)]
-            if prefix.endswith(('金额','预算','费用','成本','额度','支出','收入','数量','人数','计数','/',' ')):
-                return unit
-    return ''
 
 
 def _verify(root,spec,slide,promise,sid):

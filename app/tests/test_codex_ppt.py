@@ -8,6 +8,42 @@ from pptflow.agent.codex_tools import PptTools,PatchInput,validate_asset_links,i
 from pptflow.agent.goal import GoalRequest
 
 
+class StreamTransport(unittest.TestCase):
+    def test_heartbeat_only_is_unknown_but_delayed_split_event_is_data(self):
+        from pptflow.agent.codex_driver import StreamProgress,stream_idle_ms
+        self.assertEqual(stream_idle_ms({}),600000)
+        progress=StreamProgress()
+        progress.feed(b': PING\r\n\r\n'*32+b'da',324)
+        self.assertIn('结果未知',progress.failure())
+        progress.feed(b'ta: {"choices":[]}\n\n',325.1)
+        self.assertFalse(progress.failure())
+        self.assertEqual(progress.summary(),dict(commentLines=32,dataLines=1,firstDataSeconds=325.1))
+
+
+    def test_comment_only_eof_is_not_success_or_retried(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import MagicMock
+        from pptflow.agent import codex_driver
+        config=dict(model='test',protocol='chat-completions',endpoint='https://fixture.invalid/v1')
+        with TemporaryDirectory() as temp, patch.object(codex_driver.http,'build_opener') as opener:
+            broker=Broker.__new__(Broker)
+            broker.ctx=MagicMock(folder=Path(temp),metadata={'model':config})
+            broker.ctx.bench.model.credentials.return_value=(config,'test-secret')
+            broker.requests=0
+            broker.tools=MagicMock()
+            response=opener.return_value.open.return_value.__enter__.return_value
+            response.read1.side_effect=[b': PING\n\n',b'']
+            handler=MagicMock(wfile=io.BytesIO())
+            with self.assertRaisesRegex(ConnectionError,'结果未知'):
+                broker.proxy(handler,dict(stream=True,messages=[]))
+            opener.return_value.open.assert_called_once()
+            self.assertEqual(handler.wfile.getvalue(),b': PING\n\n')
+            stats=json.loads((Path(temp)/'provider/0001/usage.json').read_text())
+            self.assertEqual(stats['stream']['dataLines'],0)
+            self.assertIsNone(stats['usage'])
+
+
 class FrozenSvgContext(unittest.TestCase):
     def setUp(self):
         import tempfile

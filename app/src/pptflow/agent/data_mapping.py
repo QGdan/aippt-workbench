@@ -3,6 +3,7 @@ from copy import deepcopy
 from hashlib import sha256 as hash_bytes
 import json,re,math
 from pathlib import Path
+from unicodedata import normalize
 from pydantic import Field
 from ..contracts import Model,Id,Dataset,load_project,contained
 from ..runtime import write_json,read_json,sha256
@@ -27,7 +28,21 @@ class Mappings(Model):
     datasets:list[CellMap]=Field(default_factory=list,max_length=20)
 
 
-def resolve_map(selection,source,tables,index,*,strict=True):
+def header_unit(header):
+    value = normalize('NFKC',header).strip()
+    suffix = re.search(r'\(([^()]+)\)$',value)
+    if suffix: return suffix.group(1).strip()
+    known = ('人民币万元','亿元','万元','千元','元','百分点','%','万人次','人次','万人','人','万份','千份','份','万件','件')
+    for unit in known:
+        if value == unit: return unit
+        if value.endswith(unit):
+            prefix = value[:-len(unit)]
+            if prefix.endswith(('金额','预算','费用','成本','额度','支出','收入','数量','人数','计数','/',' ')):
+                return unit
+    return ''
+
+
+def resolve_map(selection,source,tables,index,*,strict=True,normalize_label=False):
     from openpyxl.utils.cell import get_column_letter
     table=next((t for t in tables if t['sheet']==selection.sheet),None)
     if table is None:raise ValueError('数据映射引用了不存在的工作表')
@@ -39,11 +54,19 @@ def resolve_map(selection,source,tables,index,*,strict=True):
     categories=[str(row[selection.categoryColumn-1] or '') for row in selected]
     if len(set(categories))!=len(categories) or any(not v.strip() for v in categories):raise ValueError('分类缺失或重复，需要明确的聚合口径')
     if strict:
-        # Only a complete parenthesized unit or an entire unit cell is evidence.
+        # Use the same complete suffix as native-table verification. A whole
+        # header supplied as unit is a label, not a reason to rescale values.
+        labels=[str(headers[c-1] or '').strip() for c in selection.valueColumns]
+        if normalize_label and selection.unit and not selection.targetUnit and all(label==selection.unit for label in labels):
+            unit=header_unit(selection.unit)
+            if unit:selection=selection.model_copy(update={'unit':unit})
         def header_units(header):
             value=str(header or '').strip().replace('（','(').replace('）',')')
             parts=[x.strip() for x in re.findall(r'\(([^()]*)\)',value)]
-            return set(parts)|({value} if value else set())
+            accepted=set(parts)|({value} if value else set())
+            # Existing conversions rewrite parenthesized or standalone units only.
+            if not selection.targetUnit and (suffix:=header_unit(value)):accepted.add(suffix)
+            return accepted
         if selection.unit and any(selection.unit not in header_units(headers[c-1]) for c in selection.valueColumns):
             raise ValueError('单位必须与实际数值列的完整单位完全一致；不得将万元当成元、百分比当成百分点或千份当成份')
         if selection.targetUnit and not selection.unit:raise ValueError('显式换算需要先提供来源列完整单位')

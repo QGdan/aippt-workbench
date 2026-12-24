@@ -136,7 +136,7 @@ def font_file(face,bold):
     return None
 
 
-def metrics(shape,text,sx,sy,fonts):
+def metrics(shape,text,sx,sy,fonts,size_pt=None):
     frame=shape.text_frame
     props=shape._element.find('p:txBody/a:p/a:r/a:rPr',NS)
     if props is None or not props.get('sz'):return None
@@ -150,7 +150,7 @@ def metrics(shape,text,sx,sy,fonts):
         if not path or not path.is_file():return None
         fonts[key]=ImageFont.truetype(str(path),256)
     font=fonts[key]
-    size=int(props.get('sz'))/100
+    size=size_pt or int(props.get('sz'))/100
     spacing=int(props.get('spc','0'))/100
     pct=shape._element.find('p:txBody/a:p/a:pPr/a:lnSpc/a:spcPct',NS)
     line_factor=int(pct.get('val'))/100000 if pct is not None else 1
@@ -208,22 +208,30 @@ def allocate(zone,mode,items):
     return axis,boxes
 
 
-def row_policy(pairs):
-    return dict(groups=[p['groupId'] for p in pairs],statusHeading=86,
+def row_policy(pairs,decision=False):
+    policy=dict(groups=[p['groupId'] for p in pairs],statusHeading=86,
                 detailInk='293F55',instruction='同排整对文字自动对齐。用 wording 定稿标题及可见的限定信息，状态优先放在醒目的标签。')
+    if decision:
+        policy.update(supportHeadingPt=17,instruction='决策页标题前置待决动作与对象。侧栏交代范围和资料限制。并列职责标题用完整主体，说明写有依据的时间起点与动作。')
+    return policy
 
 
 def apply_row_style(root,selection,profile,plan):
     # Called only after expand_title verified the original source digest and slide.
     pairs=text_pairs(selection)
     policy=selection['alignedRow']
-    if policy!=row_policy(pairs):raise ValueError('同排样式与原版授权不符')
+    if policy!=row_policy(pairs,decision='supportHeadingPt' in policy):raise ValueError('同排样式与原版授权不符')
     moved={m['shapeId'] for m in (plan or {}).get('moves',[])}
     details={p['detail'] for p in pairs if {p['heading'],p['detail']}<=moved}
+    headings={r['shapeId'] for r in profile['foregroundText']
+              if r['role']=='support-heading' and r['action']!='clear'}
     allowed={r['shapeId'] for r in profile['foregroundText']
              if r['role'] in ('support-copy','metric-description') and r['action']!='clear'}
     for shape in root.findall('.//p:sp',NS):
         ident=int(shape.find('p:nvSpPr/p:cNvPr',NS).get('id'))
+        if ident in headings and policy.get('supportHeadingPt'):
+            for run in shape.findall('p:txBody/a:p/a:r/a:rPr',NS):
+                run.set('sz',str(policy['supportHeadingPt']*100))
         if ident in allowed:
             # Center anchoring offsets the first line when Office lays out multiple lines.
             if len(details)>1 and ident in details:
@@ -253,7 +261,8 @@ def aligned_moves(plan,selection,zones,slide,sx,sy,fonts,results):
         group=next(g for g in slide.shapes if g.shape_id==pair['groupId'])
         shapes={s.shape_id:s for s in group.shapes}
         box=next(z['box'] for z in zones if z['groupId']==pair['groupId'])
-        items=[metrics(shapes[i],words[i],sx,sy,fonts) for i in ids]
+        heading_pt=selection['alignedRow'].get('supportHeadingPt')
+        items=[metrics(shapes[i],words[i],sx,sy,fonts,heading_pt if i==pair['heading'] else None) for i in ids]
         if None in items:raise ValueError(f'无法核实同排字体 {ids}')
         heights=[measure(box[2]) for _,measure in items]
         if '\n' in words[ids[0]] or heights[0]>items[0][1](math.inf):
@@ -298,7 +307,9 @@ def reflow(plan,selection,pack):
             raise ValueError('arrange 需包含同一授权组的全部保留文字及 wording，不能与 stack、手工移动或新增对象混用')
         group=next(s for s in slide.shapes if s.shape_id==zone['groupId'])
         shapes={s.shape_id:s for s in group.shapes}
-        items=[metrics(shapes[i],words[i],sx,sy,fonts) for i in role.sourceIds]
+        heading_pt=selection.get('alignedRow',{}).get('supportHeadingPt')
+        heads={p['heading'] for p in selection.get('regionPairs',())}
+        items=[metrics(shapes[i],words[i],sx,sy,fonts,heading_pt if i in heads else None) for i in role.sourceIds]
         if None in items:
             missing=[i for i,v in zip(role.sourceIds,items) if v is None]
             raise ValueError(f'无法确认文字框 {missing} 的原字体或字号，请保留原框或按授权手工布局')
