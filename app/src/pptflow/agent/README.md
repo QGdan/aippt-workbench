@@ -19,6 +19,7 @@
 | [codex_reviews.py](codex_reviews.py) | Stage/round self-review receipts; observations are distinct from host checks. |
 | [codex_tools.py](codex_tools.py) | PPT MCP operations reuse existing deterministic services, not the agent loop. |
 | [collaboration.py](collaboration.py) | Identify manual changes by object identity and protect them during continuation. |
+| [components.py](components.py) | Frozen cross-family native groups. Donor previews inform selection, never appear on the slide. |
 | [content_frame.py](content_frame.py) | Source-verified content frames, empty areas and real native table output. No drawing of a slide. |
 | [conversation.py](conversation.py) | Frozen user requirements and public results carried into a linked follow-up run. |
 | [data_mapping.py](data_mapping.py) | Let the model select source cells; read every actual value deterministically. |

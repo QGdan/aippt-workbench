@@ -721,7 +721,7 @@ def _sync_bound_pages(entries,saved,slide_count):
         entries['[Content_Types].xml']=E.tostring(types,xml_declaration=True,encoding='utf-8')
 
 
-def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_geometry=False,picture_assets=None):
+def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_geometry=False,picture_assets=None,component_library=None):
     # Recheck new frozen permissions at the final package boundary, not only at the model tool.
     # Old receipts retain their historical contract. A no-overlay fill also keeps source animations.
     profiles={p['sourceSlide']:p for p in pack['adaptation']['pages']}
@@ -827,13 +827,23 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
         spec=inventory(pack,selected)
         if spec!=selected['nativeArtwork'] or page['sourceSlide']!=spec['sourceSlide']:
             raise ValueError('组件清单与冻结原件不一致')
-        actions=choices(AssetPlan.model_validate(page['assetPlan']),spec)
+        key=page['assetPlan'].get('componentId')
+        if key:
+            from .components import transplant
+            if (key not in (component_library or {}) or page['assetPlan']['mainSource']!='native'
+                    or page['assetPlan'].get('optionalArtwork')):
+                raise ValueError('跨套组件绑定与冻结清单不符')
+            actions={item['key']:'keep' for item in spec['optional']}
+        else:
+            actions=choices(AssetPlan.model_validate(page['assetPlan']),spec)
         part=f'ppt/slides/slide{index}.xml'
         root=E.fromstring(entries[part])
         artwork[page['slideId']]=apply(root,spec,actions)
         if selected.get('decisionTextFit')==1:
             from .native_art import fit_decision_text
             fit_decision_text(root,spec,actions)
+        if key:
+            artwork[page['slideId']]=transplant(root,page,component_library[key]['xml'])
         entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
     if artwork:
         from ..runtime import write_json

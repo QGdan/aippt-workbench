@@ -40,6 +40,7 @@
 | [presentation-v33.json](presentation-v33.json) | 标题权限与证据布局 |
 | [presentation-v34.json](presentation-v34.json) | 保留原生组件与选择素材 |
 | [presentation-v35.json](presentation-v35.json) | 原生组件保留与三栏文字适配 |
+| [presentation-v36.json](presentation-v36.json) | 跨套原生组件选用与移植 |
 | [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |

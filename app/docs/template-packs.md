@@ -1,5 +1,18 @@
 # 模板资源、自由构图与原版适配
 
+## 跨套原生组件 · @36
+
+[组件库与移植实现](../src/pptflow/agent/components.py)只使用已适配原件。蓝金扬帆第 6 页的目标组 2、21、38 保留组编号，按所选候选导入绿金原生子树。每个候选只有明确声明的三组图形和文字参与，不导入整张幻灯片或整套母版。
+
+| 供体与候选 | 视觉顺序中的原组 | 迁移规则 |
+| --- | --- | --- |
+| 绿金第 4 页 green-cards | 44、43、42 | 保留圆角面板、渐变与嵌套文本组。中栏强强调，电脑图标换成目标序号 |
+| 绿金第 12 页 green-rows | 19、20、25 | 保留渐变圆形与嵌套文本组，重写序号，释放原照片占用的横向空间 |
+
+`componentCandidates` 按目标叙事角色、并列项数、供体关系和最长项目字数检索排序。已有长短排序只是容量提示。模型用 `ppt_template_view(sourceSlide=6)` 看目标，加 `componentId` 看供体。目标组上的原生动画引用继续指向原编号，子对象从目标最大 ID 之后重新编号。正文使用目标页文字和字体，绿色映射至蓝色。只接受指定原始 XML 哈希、无外部关系的供体组。不支持任意跨套图表、媒体或幻灯片级动画的迁移。
+
+候选存在时，设计蓝图可以指定 `assetPlan.mainSource=native`、`componentId` 和空的 `optionalArtwork`，避免旧卡片装饰误作用于新组。没有移植则保持 @35 原生图形分组与三栏文字适配。原生移植执行结果以导出 XML、实际预览和收据为准。
+
 ## 原生组合选择性保留
 
 [原生组件工具](../src/pptflow/agent/native_art.py)按蓝金原件 SHA-256、页号、父组与子对象编号限定可见性操作。须已有 narrativeBinding。第 6 页组 2、21、38 的灯泡与短线可分别整套选择。第 23 页声明了五枚阶段箭头，本轮未对该页做业务验收。原生组合、底板及有依赖的对象不开放删除。隐藏只写 p:cNvPr 的 hidden 属性，保留编辑性。其他原件不能仅靠同号对象取得权限。
@@ -20,9 +33,9 @@ API 指定 `route=hybrid`、`templateId=blue-gold-sail`。蓝图为 `svg-native`
 
 需要做原页严格局部对照时，可在创建参数中传 `strictRegionSlides: ["P01"]`；原件有可用插入区但未声明区外可改角色时也按严格区域执行，模型得到区外缺少权限的具体说明。旧任务未包含新策略的冻结记录保持原有局部范围，不回写原始模板包、已冻结选择或旧稿。
 
-当前版本：1.22.15（未打包） · 默认工作流 `presentation@35` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-15)
+当前版本：1.22.16（未打包） · 默认工作流 `presentation@36` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-16)
 
-新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@20`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
+新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@21`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
 
 ## 现行默认与资源角色
 

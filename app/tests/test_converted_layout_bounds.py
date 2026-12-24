@@ -155,6 +155,34 @@ class NativeHierarchyTests(unittest.TestCase):
             self.assertGreater(len(heights),1)
 
 class ConvertedFreeLayoutTests(unittest.TestCase):
+    def test_component_preview_and_native_transfer(self):
+        import base64,io,zipfile
+        from pptflow.agent.components import CandidatePlan,validate_choice,transplant,preview
+        from pptflow.agent.native_template import NS
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),36,budget=True,title_policy='semantic',slide_id='P08')
+            selected=tools.ctx.metadata['layoutSelections'][sid]
+            lib=tools.ctx.metadata.get('componentLibrary',{})
+            if not lib:self.skipTest('Private green-gold source not installed')
+            self.assertEqual([x['sourceSlide'] for x in selected['componentCandidates']],[12,4])
+            with zipfile.ZipFile(io.BytesIO(base64.b64decode(tools.pack['nativePptxData']))) as z:
+                xml=z.read('ppt/slides/slide6.xml')
+            for key,source in lib.items():
+                plan=CandidatePlan(componentId=key,mainSource='native',purpose='三项并列')
+                with self.assertRaisesRegex(ValueError,'预览'):validate_choice(plan,selected,tools.folder)
+                preview(tools.folder,lib,key)
+                validate_choice(plan,selected,tools.folder)
+                page=dict(sourceSlide=6,layoutSelection=selected,assetPlan=plan.model_dump())
+                root=E.fromstring(xml)
+                timing=E.tostring(root.find('p:timing',NS))
+                with self.assertRaisesRegex(ValueError,'来源'):transplant(root,page,'AA==')
+                record=transplant(root,page,source['xml'])
+                self.assertEqual([g['targetGroup'] for g in record['groups']],[2,21,38])
+                ids=root.xpath('//p:cNvPr/@id',namespaces=NS)
+                self.assertEqual(len(set(ids)),len(ids))
+                self.assertEqual(E.tostring(root.find('p:timing',NS)),timing)
+                self.assertEqual(len(root.xpath('//p:grpSp/p:grpSp',namespaces=NS)),3)
+
     def test_native_text_fit_is_frozen_separately(self):
         with tempfile.TemporaryDirectory() as tmp:
             _,_,tools,sid,_=offline_page(Path(tmp),35,budget=True,title_policy='semantic',slide_id='P08')
