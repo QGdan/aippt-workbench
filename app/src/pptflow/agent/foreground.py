@@ -208,8 +208,77 @@ def allocate(zone,mode,items):
     return axis,boxes
 
 
+def row_policy(pairs):
+    return dict(groups=[p['groupId'] for p in pairs],statusHeading=86,
+                detailInk='293F55',instruction='同排整对文字自动对齐。用 wording 定稿标题及可见的限定信息，状态优先放在醒目的标签。')
+
+
+def apply_row_style(root,selection,profile,plan):
+    # Called only after expand_title verified the original source digest and slide.
+    pairs=text_pairs(selection)
+    policy=selection['alignedRow']
+    if policy!=row_policy(pairs):raise ValueError('同排样式与原版授权不符')
+    moved={m['shapeId'] for m in (plan or {}).get('moves',[])}
+    details={p['detail'] for p in pairs if {p['heading'],p['detail']}<=moved}
+    allowed={r['shapeId'] for r in profile['foregroundText']
+             if r['role'] in ('support-copy','metric-description') and r['action']!='clear'}
+    for shape in root.findall('.//p:sp',NS):
+        ident=int(shape.find('p:nvSpPr/p:cNvPr',NS).get('id'))
+        if ident in allowed:
+            # Center anchoring offsets the first line when Office lays out multiple lines.
+            if len(details)>1 and ident in details:
+                shape.find('p:txBody/a:bodyPr',NS).set('anchor','t')
+            for ink in shape.findall('p:txBody/a:p/a:r/a:rPr/a:solidFill/a:srgbClr',NS):
+                ink.set('val',policy['detailInk'])
+
+
+def aligned_moves(plan,selection,zones,slide,sx,sy,fonts,results):
+    from .layout_plan import planned_text
+    # Validate settled copy before compose expands any remaining stack requests.
+    roles=[r.model_copy(update={'stack':False}) for r in plan.flow]
+    words=planned_text(plan.model_copy(update={'flow':roles}),selection)
+    visible={i for r in plan.flow for i in r.sourceIds}
+    frozen={r['shapeId'] for r in selection['foregroundText']
+            if r['role'] in ('title','metric-label','metric-description','metric-value')}
+    missing=(visible & frozen)-words.keys()
+    if missing:raise ValueError(f'请在设计 wording 定稿标题和可见限定信息 {sorted(missing)}')
+    pairs=[p for p in text_pairs(selection) if {p['heading'],p['detail']}<=visible]
+    if len(pairs)<2:return
+    row=[]
+    for pair in pairs:
+        ids=[pair['heading'],pair['detail']]
+        role=next((r for r in plan.flow if set(r.sourceIds)==set(ids) and not r.newIds),None)
+        if not role or any(m.shapeId in ids for m in plan.moves):
+            raise ValueError(f'同排主句与说明 {ids} 请放入同一个 flow，不手工移动')
+        group=next(g for g in slide.shapes if g.shape_id==pair['groupId'])
+        shapes={s.shape_id:s for s in group.shapes}
+        box=next(z['box'] for z in zones if z['groupId']==pair['groupId'])
+        items=[metrics(shapes[i],words[i],sx,sy,fonts) for i in ids]
+        if None in items:raise ValueError(f'无法核实同排字体 {ids}')
+        heights=[measure(box[2]) for _,measure in items]
+        if '\n' in words[ids[0]] or heights[0]>items[0][1](math.inf):
+            raise ValueError(f'请精简同排标题 #{ids[0]} 至一行')
+        row.append((role,pair,box,items,heights))
+    # Center the tallest column in the intersection of the permitted vertical spans.
+    top=max(b[1] for _,_,b,_,_ in row)
+    bottom=min(b[1]+b[3] for _,_,b,_,_ in row)
+    head=max(h[0] for *_,h in row)
+    detail=max(h[1] for *_,h in row)
+    gap=(bottom-top)*.045
+    spare=bottom-top-head-gap-detail
+    if spare<0:raise ValueError('同排空间不足，请压缩最长说明，保留主语和限定条件')
+    y=top+spare/2
+    for role,pair,(x,_,w,_),items,heights in row:
+        role.arrange=None
+        role.stack=False
+        for key,start,height in [('heading',y,head),('detail',y+head+gap,heights[1])]:
+            plan.moves.append(Move(shapeId=pair[key],box=_xywh((x,start,w,height))))
+        results.append(dict(groupId=pair['groupId'],arrangement='aligned-column',
+                            estimates=[item[0] for item in items]))
+
+
 def reflow(plan,selection,pack):
-    if not plan or not any(r.arrange for r in plan.flow):return []
+    if not plan or not (selection.get('alignedRow') or any(r.arrange for r in plan.flow)):return []
     zones=selection.get('reflowZones',[])
     if not zones or not pack:raise ValueError('此页没有授权文字重排组')
     deck=Presentation(BytesIO(base64.b64decode(pack['nativePptxData'])))
@@ -218,6 +287,8 @@ def reflow(plan,selection,pack):
     sx,sy=cw/deck.slide_width.pt,ch/deck.slide_height.pt
     visible={i for r in plan.flow for i in r.sourceIds}
     fonts,results={},[]
+    if selection.get('alignedRow'):
+        aligned_moves(plan,selection,zones,slide,sx,sy,fonts,results)
     for role in plan.flow:
         if not role.arrange:continue
         ids=set(role.sourceIds)

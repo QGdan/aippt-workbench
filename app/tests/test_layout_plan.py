@@ -20,11 +20,12 @@ class LayoutPlanTests(unittest.TestCase):
         old={'skillBundle':production_bundle('presentation@25'),'executionRoute':{'id':'template-fill'}}
         new={'skillBundle':production_bundle(DEFAULT_WORKFLOW),'executionRoute':{'id':'template-fill'}}
         oldbody,oldr=frozen_methods(old);body,rs=frozen_methods(new)
-        self.assertEqual(DEFAULT_WORKFLOW,'presentation@29')
+        self.assertEqual(DEFAULT_WORKFLOW,'presentation@30')
+        regional,regional_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@29')))
         measured,measured_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@28')))
         last,last_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@27')))
         prior,prior_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@26')))
-        for rev,records,txt in ((12,oldr,oldbody),(13,prior_records,prior),(14,last_records,last),(15,measured_records,measured),(16,rs,body)):
+        for rev,records,txt in ((12,oldr,oldbody),(13,prior_records,prior),(14,last_records,last),(15,measured_records,measured),(16,regional_records,regional),(17,rs,body)):
             for name in ('ppt-art-director','ppt-upstream-author'):
                 ref=f'{name}@{rev}';digest=next(r['sha256'] for r in records if r['ref']==ref)
                 self.assertIn(ref+' (sha256 '+digest+')',txt)

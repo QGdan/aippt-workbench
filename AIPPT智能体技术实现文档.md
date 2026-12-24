@@ -1,6 +1,6 @@
 # AIPPT 工作台技术流程与运行边界
 
-当前版本：1.22.10（未打包） · 默认工作流 `presentation@29` · [版本来源](app/pyproject.toml) · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-10)
+当前版本：1.22.11（未打包） · 默认工作流 `presentation@30` · [版本来源](app/pyproject.toml) · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-11)
 
 新建任务默认优先复用原版。已保存大纲支持制作前同套逐页换版与单页自由构图。成稿任意跨套换页和全库标注尚未实现。1.22.2 已验证单张真实预览标注，尚未验证新版整套制作流程。
 

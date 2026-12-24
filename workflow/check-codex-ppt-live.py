@@ -91,7 +91,7 @@ def main():
     if args.phase == 'create':
         request_body = create_request(args, workflow)
         request_body['brief'] = content['brief']
-        if workflow in ('presentation@25','presentation@26','presentation@27','presentation@28','presentation@29') and not args.goal_file:
+        if workflow in ('presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30') and not args.goal_file:
             request_body['goal'] = request_body['goal'].replace('自动模式按内容配色与自由构图','自动模式按大纲优先复用原版，保留事实含义，可按版式提炼短标题')
     else:
         request_body = dict(goal=Path(args.goal_file).read_text(encoding='utf-8'), driver='codex',
@@ -210,7 +210,7 @@ def main():
             outline = OutlineSnapshot(revision=1,
                 sourceFingerprint=source_fingerprint(read_json(project / 'project.json')),
                 outline=content, updatedAt=datetime.now(timezone.utc).isoformat(),
-                runId='reused-business-input', skills=['ppt-content-plan@2' if workflow in ('presentation@24','presentation@25','presentation@26','presentation@27','presentation@28','presentation@29') else 'ppt-content-plan@1']).model_dump(mode='json')
+                runId='reused-business-input', skills=['ppt-content-plan@2' if workflow in ('presentation@24','presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30') else 'ppt-content-plan@1']).model_dump(mode='json')
             write_json(project / 'outlines/current.json', outline)
             write_json(folder / 'outline.json', outline)
             journal.update(outlineSeeded=True)

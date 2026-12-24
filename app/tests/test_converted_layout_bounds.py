@@ -68,7 +68,7 @@ def exercise_space(base,revision,escaped,*,stop_at_import=True):
 
 class NativeHierarchyTests(unittest.TestCase):
     def prepare_budget(self,temp):
-        project,folder,tools,sid,invoke=offline_page(Path(temp),29,budget=True)
+        project,folder,tools,sid,invoke=offline_page(Path(temp),30,budget=True)
         sel=tools.ctx.metadata['layoutSelections'][sid]
         frame=sel['nativeContentBinding']
         self.assertEqual(sel['hierarchyVersion'],1)
@@ -76,7 +76,7 @@ class NativeHierarchyTests(unittest.TestCase):
               dict(role='分配',priority='support',sourceIds=[frame['shapeId']]),
               dict(role='范围',priority='qualification',sourceIds=[85,86])]
         copy=[('中心负责人','批准预算上限'),('信息化负责人','负责系统适配'),
-              ('运营与信息化负责人','前两周统一字段、交接责任并培训')]
+              ('运营与信息化负责人','前两周统一字段和交接责任，\n共同组织培训')]
         from pptflow.agent.layout_plan import text_pairs
         pairs=text_pairs(sel)
         self.assertEqual(len(pairs),len(copy))
@@ -96,7 +96,9 @@ class NativeHierarchyTests(unittest.TestCase):
         for role,dest in zip(flow[-3:],pairs[1:]+pairs[:1]):
             role['destinationGroup']=dest['groupId']
         pairs=pairs[1:]+pairs[:1]
-        estimate=invoke('ppt-art-director@16','ppt_save_design',design,1)
+        flow[0]['wording']=[dict(shapeId=7,text='拟议预算上限36万元')]
+        flow[2]['wording']=[dict(shapeId=85,text='非报价或实际支出'),dict(shapeId=86,text='待批准计划')]
+        estimate=invoke('ppt-art-director@17','ppt_save_design',design,1)
         self.assertEqual(len(estimate['fontEstimates'][sid]),len(copy))
         saved,rev=tools.blueprint(sid)
         moves=saved['blueprint']['layoutPlan']['moves']
@@ -107,7 +109,7 @@ class NativeHierarchyTests(unittest.TestCase):
                                      texts=[dict(shapeId=pairs[0]['heading'],text='改回泛化标题')])
         with self.assertRaisesRegex(ValueError,'与设计定稿不符'):
             merge_wording(saved['blueprint']['layoutPlan'],sel,conflict)
-        author='ppt-upstream-author@16'
+        author='ppt-upstream-author@17'
         data=invoke(author,'ppt_map_data',dict(datasets=[dict(sourceId='budget',firstDataRow=2,lastDataRow=5,categoryColumn=1,valueColumns=[2])]),2)
         x,y,w,h=frame['frameBox']
         table=dict(id='budgetTable',kind='table',box=dict(x=x,y=y,w=w,h=h),dataRef=data['datasets'][0]['datasetId'],
@@ -121,6 +123,7 @@ class NativeHierarchyTests(unittest.TestCase):
 
     def test_budget_handoff_and_native_layout(self):
         from pptx import Presentation
+        from pptx.enum.text import MSO_ANCHOR
         with tempfile.TemporaryDirectory(dir=ROOT/'tmp') as temp:
             tools,invoke,pairs,copy=self.prepare_budget(Path(temp))
             with patch.object(tools,'import_authored_output',side_effect=ReachedImport):
@@ -129,14 +132,23 @@ class NativeHierarchyTests(unittest.TestCase):
             title=next(s for g in slide.shapes if g.shape_id==10 for s in g.shapes if s.shape_id==7)
             self.assertAlmostEqual(title.height.pt,60,places=2)
             self.assertEqual(len([s for s in slide.shapes if s.has_table]),1)
+            starts=set()
+            heights=set()
             for pair,(who,what) in zip(pairs,copy):
                 group=next(s for s in slide.shapes if s.shape_id==pair['groupId'])
                 shapes={s.shape_id:s for s in group.shapes}
                 head,detail=shapes[pair['heading']],shapes[pair['detail']]
                 self.assertEqual((head.text,detail.text),(who,what))
                 self.assertEqual(head.width,detail.width)
+                starts.add((head.top,detail.top))
+                heights.add(detail.height)
+                self.assertEqual(detail.text_frame.vertical_anchor,MSO_ANCHOR.TOP)
+                self.assertEqual(str(detail.text_frame.paragraphs[0].runs[0].font.color.rgb),'293F55')
                 self.assertLess(head.top+head.height,detail.top)
                 self.assertLess(detail.top-head.top-head.height,head.height)
+
+            self.assertEqual(len(starts),1)
+            self.assertGreater(len(heights),1)
 
 class ConvertedFreeLayoutTests(unittest.TestCase):
     def run_case(self,rev,out):

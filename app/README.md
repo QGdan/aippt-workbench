@@ -1,6 +1,6 @@
 # 产品源码
 
-当前版本：1.22.10（未打包） · 默认工作流 `presentation@29` · [当前验收](../workflow/audit-resolution-1.22.md#acceptance-1-22-10)
+当前版本：1.22.11（未打包） · 默认工作流 `presentation@30` · [当前验收](../workflow/audit-resolution-1.22.md#acceptance-1-22-11)
 
 版本以 [pyproject.toml](pyproject.toml) 为准。首次在项目根目录运行 `setup-aippt.ps1`，日常使用 `start-aippt.ps1`。
 

@@ -1,8 +1,8 @@
 # 当前项目评估与后续计划
 
-2026-12-24 · 当前平台 1.22.10（未打包） · 正式工作流 `presentation@29` · [本版验收](audit-resolution-1.22.md#acceptance-1-22-10)
+2026-12-24 · 当前平台 1.22.11（未打包） · 正式工作流 `presentation@30` · [本版验收](audit-resolution-1.22.md#acceptance-1-22-11)
 
-当前 @29 在蓝金原第 9 页调整标题带，允许授权组间按角色换位。独立读图仅使用当前发布实图，保留生产者自查、独立判断和工程证据。范围见本版验收。
+当前 @30 在蓝金原第 9 页对齐并列组，强化说明文字和状态标签，保留授权换位能力。独立读图仅使用当前发布实图，保留生产者自查、独立判断和工程证据。范围见本版验收。
 
 **仅暂缓超过 50 MB、快闪、轮播和明确标注动态的模板。** 2026 年 12 月 17 日启用第 4 版筛选时，6,501 份原件中已有 378 份发布。按文件大小暂缓 699 份，另按明确标记暂缓 545 份，10 份原件格式异常，进入队列 4,869 份。此前因内容检查被暂缓的 106 份均重回队列。见[运行说明](README.md#如何读进度)。[8080 图库](http://127.0.0.1:8080/#settings/quark) 保留全部文稿和已发布结果。
 
@@ -170,7 +170,7 @@
 
 ## 一页是怎样做出来的
 
-[网页大纲](../app/web/outline.js)提交已保存的版本。[任务调度](../app/src/pptflow/agent/workbench.py)冻结资料、大纲、工作流、模板与执行路线。[Codex 驱动](../app/src/pptflow/agent/codex_driver.py)通过工作台内存中的模型连接工作，调用 `ppt_context` 和 `ppt_invoke_skill`。设计 `ppt-art-director@16` 保存主题、配色和逐页蓝图，制作 `ppt-upstream-author@16` 读取对应修订，按页写入 SVG 或适配原件。[制作工具](../app/src/pptflow/agent/codex_tools.py)连接编译、PowerPoint 导出、页图和检查。后续可针对指定对象修改，或导入桌面编辑结果。
+[网页大纲](../app/web/outline.js)提交已保存的版本。[任务调度](../app/src/pptflow/agent/workbench.py)冻结资料、大纲、工作流、模板与执行路线。[Codex 驱动](../app/src/pptflow/agent/codex_driver.py)通过工作台内存中的模型连接工作，调用 `ppt_context` 和 `ppt_invoke_skill`。设计 `ppt-art-director@17` 保存主题、配色和逐页蓝图，制作 `ppt-upstream-author@17` 读取对应修订，按页写入 SVG 或适配原件。[制作工具](../app/src/pptflow/agent/codex_tools.py)连接编译、PowerPoint 导出、页图和检查。后续可针对指定对象修改，或导入桌面编辑结果。
 
 定位问题时，先看冻结大纲能否支持页面主张，再看蓝图和写页输入是否一致，最后对照实际 Office 页图、可编辑对象和任务下载的构建。历史任务沿用各自冻结方法。
 

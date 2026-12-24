@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-24",
   "kind": "delivery-state",
-  "version": "1.22.10",
-  "defaultWorkflow": "presentation@29",
+  "version": "1.22.11",
+  "defaultWorkflow": "presentation@30",
   "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
   "routeDocuments": {
     "templateFill": "路线一_原生模板填充技术实现文档.md",
     "imageSlide": "路线二_整页图像生成与可编辑化技术实现文档.md",
-    "status": "1.22.10 candidate, presentation@29. Bind the page reading flow to executable foreground layout; retain native backgrounds and frozen page choices."
+    "status": "1.22.11 candidate, presentation@30. Bind the page reading flow to executable foreground layout; retain native backgrounds and frozen page choices."
   },
-  "productState": "1.22.10 未打包，默认 presentation@29，设计与制作 @16、交付 @8，支持标题框修正、授权区换位及独立视觉审核。总览按原件登记，图库区分本机导出和网盘已同步，已替换项清理旧配图标注。夸克按需原生包已通过真实模型单页制作及导出，自动推荐另行核对，见 workflow/native-template-adaptation.md。",
+  "productState": "1.22.11 未打包，默认 presentation@30，设计与制作 @17、交付 @8，支持同排对齐、限定信息定稿和独立视觉审核。总览按原件登记，图库区分本机导出和网盘已同步，已替换项清理旧配图标注。夸克按需原生包已通过真实模型单页制作及导出，自动推荐另行核对，见 workflow/native-template-adaptation.md。",
   "tasks": [
     {
       "id": "codex-mcp-ppt-and-scoped-edit",
@@ -115,7 +115,7 @@
     "隔离发行检查复用本机依赖，不等于全新Windows安装验收"
   ],
   "handover": "技术交接报告.md",
-  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-10",
+  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-11",
   "firstDraftPlan": "workflow/first-draft-quality-plan.md",
   "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json",
   "developmentRoles": {
@@ -136,9 +136,9 @@
     "check": "python -B -X utf8 workflow/check-main-workbench.py",
     "previewIsDelivery": false,
     "runtimeStatus": "passed",
-    "businessStatus": "single_page_engineering_passed_visual_revision_requested",
-    "scope": "青岚 P06 单页。离线验证三组跨区轮换，实模原组首稿发布一次，21 项实测未越界。独立读图建议修改，未自动返修。",
-    "businessEvidenceVersion": "1.22.10",
+    "businessStatus": "single_page_request_timeout",
+    "scope": "青岚 P06 离线验证换位、长短说明齐顶与加深正文。真实首请求超时，结果未知，未重发或送审。",
+    "businessEvidenceVersion": "1.22.11",
     "historicalBusinessValidation": {
       "version": "1.21.5",
       "runId": "8ddeff774aad401993f17a47183bfb5d",
@@ -202,20 +202,61 @@
       "evidence": "workflow/audit-resolution-1.21.md#stop-boundary-1-21-6"
     },
     "runtimeValidation": {
-      "version": "1.22.10",
+      "version": "1.22.11",
       "status": "passed",
-      "workflowRef": "presentation@29",
-      "processId": 70508,
-      "sourceFiles": 717,
-      "fingerprint": "cadead76405d221430b40faefabcd14df755c708a2e809ea0d2025ea114152c1"
+      "workflowRef": "presentation@30",
+      "processId": 41820,
+      "sourceFiles": 724,
+      "fingerprint": "35de74e7936831e1f9e1e30a6da105f7084a70bbb5b2fae7b0c25ce2b5d873fc"
     },
     "browserValidation": {
-      "version": "1.22.10",
+      "version": "1.22.11",
       "status": "passed",
-      "scope": "8080 展开 @29 两个 @16 与交付 @8 方法，任务记录组件显示实测独立意见。"
+      "scope": "8080 展开 @30 的设计和制作 @17 与交付 @8。"
     },
     "browserStatus": "passed",
     "historicalVersionValidations": {
+      "1.22.10": {
+        "scope": "青岚 P06 单页。离线验证三组跨区轮换，实模原组首稿发布一次，21 项实测未越界。独立读图建议修改，未自动返修。",
+        "businessStatus": "single_page_engineering_passed_visual_revision_requested",
+        "businessEvidenceVersion": "1.22.10",
+        "runtimeValidation": {
+          "version": "1.22.10",
+          "status": "passed",
+          "workflowRef": "presentation@29",
+          "processId": 70508,
+          "sourceFiles": 717,
+          "fingerprint": "cadead76405d221430b40faefabcd14df755c708a2e809ea0d2025ea114152c1"
+        },
+        "browserValidation": {
+          "version": "1.22.10",
+          "status": "passed",
+          "scope": "8080 展开 @29 两个 @16 与交付 @8 方法，任务记录组件显示实测独立意见。"
+        },
+        "latestSinglePage": {
+          "version": "1.22.10",
+          "date": "2026-12-24",
+          "workflow": "presentation@29",
+          "runId": "88ca8d1221874657b315e2d20e6b32cf",
+          "projectUrl": "/p/aa767f3524ff49a48970853ea4f0c70e/",
+          "slideId": "P06",
+          "status": "completed",
+          "firstDraftOnly": true,
+          "publishCount": 1,
+          "buildId": "20261224T122133-bd111b5f",
+          "pptxSha256": "d47c8bf84ed30f66787ab3390ac805e5d573c373a5706a0d370a1cad6f50a660",
+          "requests": 35,
+          "usage": {
+            "total_tokens": 1686999
+          },
+          "independentReview": {
+            "requests": 1,
+            "total_tokens": 2895,
+            "verdict": "needs_revision"
+          }
+        },
+        "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-10"
+      },
       "1.22.9": {
         "scope": "本地手写蓝图验证一页原生重排、PowerPoint 文字测量和视觉自查证据，标题上沿越界 5.93 pt。未测试真实模型。",
         "runtimeValidation": {
@@ -691,7 +732,7 @@
       "source": "user_acceptance_feedback",
       "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
     },
-    "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-10",
+    "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-11",
     "lastSuccessfulModelPage": {
       "version": "1.22.10",
       "date": "2026-12-24",
@@ -715,26 +756,17 @@
       }
     },
     "latestSinglePage": {
-      "version": "1.22.10",
+      "version": "1.22.11",
       "date": "2026-12-24",
-      "workflow": "presentation@29",
-      "runId": "88ca8d1221874657b315e2d20e6b32cf",
-      "projectUrl": "/p/aa767f3524ff49a48970853ea4f0c70e/",
+      "workflow": "presentation@30",
+      "runId": "f555f60aca9e4491ad074a5a37edd924",
+      "projectUrl": "/p/658ee45603004eb4ba41f9a4e1f07192/",
       "slideId": "P06",
-      "status": "completed",
-      "firstDraftOnly": true,
-      "publishCount": 1,
-      "buildId": "20261224T122133-bd111b5f",
-      "pptxSha256": "d47c8bf84ed30f66787ab3390ac805e5d573c373a5706a0d370a1cad6f50a660",
-      "requests": 35,
-      "usage": {
-        "total_tokens": 1686999
-      },
-      "independentReview": {
-        "requests": 1,
-        "total_tokens": 2895,
-        "verdict": "needs_revision"
-      }
+      "status": "failed",
+      "cause": "idle timeout waiting for SSE",
+      "publishCount": 0,
+      "requests": 1,
+      "unknownRequests": 1
     },
     "audienceDelivery": {
       "url": "/p/432bee1570ef49918ec21098d2beb949/",

@@ -282,7 +282,7 @@ def match_outline(root, outline, template_id='auto', route='auto', *, forced_fam
 def freeze_layouts(root, outline, request):
     template_id = request.templateId
     strict=set(getattr(request,'strictRegionSlides',()))
-    plan = match_outline(root,outline,template_id,request.route,forced_family=request.layoutFamily,strict_slides=strict,structured_narratives=getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29'))
+    plan = match_outline(root,outline,template_id,request.route,forced_family=request.layoutFamily,strict_slides=strict,structured_narratives=getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29','presentation@30'))
     # Recommendation is read-only. Only a creation request may fetch one selected deck.
     if plan.get('pendingQuarkCode'):
         from .quark_runtime import create_runtime_pack
@@ -322,9 +322,9 @@ def freeze_layouts(root, outline, request):
             raise ValueError(f"{sid}：{page['reason']} 不会自动用整页 SVG 替换原版。")
         if sid in strict and chosen is None:
             raise ValueError(f'{sid}：严格局部模式须选择实际原页。')
-        if getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29') and sid not in strict:
+        if getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29','presentation@30') and sid not in strict:
             selection['layoutPlanVersion']=1
-            if request.workflowRef in ('presentation@27','presentation@28','presentation@29'):selection['hierarchyVersion']=1
+            if request.workflowRef in ('presentation@27','presentation@28','presentation@29','presentation@30'):selection['hierarchyVersion']=1
         selections[sid]=selection
     selected_numbers = {s['sourceSlide'] for s in selections.values() if s['sourceSlide'] is not None}
     if not selected_numbers:
@@ -379,11 +379,15 @@ def freeze_layouts(root, outline, request):
         if item.get('layoutPlanVersion') and item.get('sourceTextPolicy')=='declared-foreground' and profile.get('reflowTextGroups'):
             from .agent.layout_plan import verified_zones
             item['reflowZones']=verified_zones(pack,profile)
-        if getattr(request,'workflowRef',None)=='presentation@29' and item.get('sourceTextPolicy')=='declared-foreground':
+        if getattr(request,'workflowRef',None) in ('presentation@29','presentation@30') and item.get('sourceTextPolicy')=='declared-foreground':
             from .agent.foreground import title_frame,text_pairs
             if rule:=title_frame(pack,profile):item['titleFrame']=rule
             pairs=text_pairs(item)
-            if len(pairs)>1:item['regionPairs']=pairs
+            if len(pairs)>1:
+                item['regionPairs']=pairs
+                if request.workflowRef=='presentation@30' and item.get('titleFrame'):
+                    from .agent.foreground import row_policy
+                    item['alignedRow']=row_policy(pairs)
     return [pack], selections
 
 

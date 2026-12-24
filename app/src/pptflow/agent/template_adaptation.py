@@ -773,6 +773,9 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
         if selection.get('titleFrame'):
             from .foreground import expand_title
             expand_title(root,selection,pack,profile)
+            if selection.get('alignedRow'):
+                from .foreground import apply_row_style
+                apply_row_style(root,selection,profile,plan)
             entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
         if _keeps_source_geometry(page) and not text_widths_only:continue
         authorized_text={x['shapeId'] for x in profile.get('foregroundText',[])}
