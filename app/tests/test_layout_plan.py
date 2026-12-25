@@ -20,7 +20,7 @@ class LayoutPlanTests(unittest.TestCase):
         old={'skillBundle':production_bundle('presentation@25'),'executionRoute':{'id':'template-fill'}}
         new={'skillBundle':production_bundle(DEFAULT_WORKFLOW),'executionRoute':{'id':'template-fill'}}
         oldbody,oldr=frozen_methods(old);body,rs=frozen_methods(new)
-        self.assertEqual(DEFAULT_WORKFLOW,'presentation@41')
+        self.assertEqual(DEFAULT_WORKFLOW,'presentation@42')
         aligned,aligned_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@30')))
         regional,regional_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@29')))
         measured,measured_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@28')))
@@ -28,7 +28,7 @@ class LayoutPlanTests(unittest.TestCase):
         prior,prior_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@26')))
         editorial,editorial_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@33')))
         hybrid,hybrid_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@32')))
-        for rev,records,txt in ((12,oldr,oldbody),(13,prior_records,prior),(14,last_records,last),(15,measured_records,measured),(16,regional_records,regional),(17,aligned_records,aligned),(18,hybrid_records,hybrid),(19,editorial_records,editorial),(26,rs,body)):
+        for rev,records,txt in ((12,oldr,oldbody),(13,prior_records,prior),(14,last_records,last),(15,measured_records,measured),(16,regional_records,regional),(17,aligned_records,aligned),(18,hybrid_records,hybrid),(19,editorial_records,editorial),(27,rs,body)):
             for name in ('ppt-art-director','ppt-upstream-author'):
                 revision=18 if name=='ppt-upstream-author' and rev>=19 else rev
                 ref=f'{name}@{revision}';digest=next(r['sha256'] for r in records if r['ref']==ref)

@@ -191,7 +191,8 @@ def boundary(tree, page, upgraded=False):
         if (page['layoutSelection'].get('componentFitVersion')==4 and page['assetPlan'].get('reviseFrom')
                 and page['assetPlan'].get('layout','classic')=='classic'):
             from .proof_review import emphasize
-            item['emphasis']=emphasize(shape, 'conditions' if page['layoutSelection'].get('decisionFocus') else None)
+            item['emphasis']=emphasize(shape, 'conditions' if page['layoutSelection'].get('decisionFocus') else None,
+                                           hierarchy=page['layoutSelection'].get('densityAware',False))
         y += item['heightPt']
     return top - 14, plan
 

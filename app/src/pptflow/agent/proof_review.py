@@ -1,5 +1,6 @@
 """Link a visual finding to its revised native proof and preserve editable emphasis."""
 import re
+from typing import Literal
 from copy import deepcopy
 from hashlib import sha256
 
@@ -16,6 +17,11 @@ from .native_template import NS
 class ReviewView(CompositionView):
     reviseFrom: str | None = Field(default=None, description='proofId of the image you inspected. Reuse draft if omitted.')
     issue: str | None = Field(default=None, description='Visible problem and intended change.')
+
+
+class CompareView(ReviewView):
+    compare: Literal['gallery','layouts'] | None = Field(default=None, description=(
+        'gallery: target + donors. layouts: green-rows rail + bands with one draft. Omit on revision.'))
 
 
 class ReviewPlan(CompositionPlan):
@@ -93,7 +99,7 @@ KEY = re.compile(r'第?\d+(?:至|—|-)\d+周|严重隐私事件|暂停(?:试点
                  r'(?:年\d+月\d+日|万元|小时|%|％|周)')
 
 
-def emphasize(shape, focus=None):
+def emphasize(shape, focus=None, *, hierarchy=False):
     marks=[]
     for run in list(shape.findall('p:txBody/a:p/a:r',NS)):
         value=run.findtext(A+'t','')
@@ -102,6 +108,9 @@ def emphasize(shape, focus=None):
             # Scope duration, total ceiling, or threshold. Never emphasize every date.
             allowed={0:('周',),1:('万元',),2:(), 'conditions':('严重隐私事件','%','％','小时')}
             matches=[m for m in matches if m.group().endswith(allowed[focus])]
+        if hierarchy and focus != 'conditions':
+            # Money follows meaning even if the three requests were reordered.
+            matches=[m for m in KEY.finditer(value) if m.group().endswith('万元')][:1]
         if not matches:
             continue
         start=0
@@ -113,10 +122,11 @@ def emphasize(shape, focus=None):
             key=deepcopy(run)
             key.find(A+'t').text=m.group()
             props=key.find(A+'rPr')
-            props.set('b','1')
+            secondary=hierarchy and focus=='conditions'
+            props.set('b','0' if secondary else '1')
             color=props.find('a:solidFill/a:srgbClr',NS)
             if color.get('val')!='FFFFFF':
-                color.set('val','004F88')
+                color.set('val','12658A' if secondary else '004F88')
             run.addprevious(key)
             start=m.end()
             marks.append(m.group())

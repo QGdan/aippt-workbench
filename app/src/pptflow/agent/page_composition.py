@@ -43,6 +43,27 @@ def paint(shape, item, box):
     title.find('a:solidFill/a:srgbClr', NS).set('val','055E99')
 
 
+def balanced_bands(shapes, focus):
+    """Minimize row count, then unequal fill and stranded short endings."""
+    def candidate(w):
+        spans=(w,836-w)
+        items=[condition(s,span,focus) for s,span in zip(shapes,spans,strict=True)]
+        counts=[]
+        fill=[]
+        penalty=0
+        for item,span in zip(items,spans):
+            lines=item['lines'][1:]
+            lengths=[width(line,BODY,16)/(span-38) for line in lines]
+            counts.append(len(lines))
+            fill.append(sum(lengths))
+            penalty+=sum(max(0,.32-x) for x in lengths)
+        cost=(max(counts),sum(counts),abs(counts[0]-counts[1]),
+              round(abs(fill[0]-fill[1])+penalty,3),abs(w-418))
+        return cost,w,items
+    _,w,items=min(candidate(w) for w in range(322,515,12))
+    return w,items
+
+
 def arrange(tree, page, pairs, top, spacing, layout):
     key = page['assetPlan']['componentId']
     fine = page['layoutSelection'].get('componentFitVersion')==4
@@ -53,9 +74,12 @@ def arrange(tree, page, pairs, top, spacing, layout):
     shapes = group.findall(P+'sp')
     if layout == 'bands':
         # Give the longer condition more width, maintaining a shared baseline.
-        a,b = [width(content(s),BODY,16) for s in shapes]
-        w = min(468,max(370,round(836*a/(a+b))))
-        items = [condition(s,span,focus) for s,span in zip(shapes,(w,836-w))]
+        if page['layoutSelection'].get('densityAware'):
+            w,items=balanced_bands(shapes,focus)
+        else:
+            a,b = [width(content(s),BODY,16) for s in shapes]
+            w = min(468,max(370,round(836*a/(a+b))))
+            items = [condition(s,span,focus) for s,span in zip(shapes,(w,836-w))]
         height = max(i['heightPt'] for i in items)
         plan = fit(key,pairs,502-height,spacing=spacing,top=top)
         if plan['sparePt'] < 0:
@@ -65,7 +89,8 @@ def arrange(tree, page, pairs, top, spacing, layout):
     elif layout == 'rail' and key == 'green-rows':
         # Estimate both columns, reserve enough room for the densest row.
         choices = []
-        for rail in (302,326,350):
+        widths = range(282,391,18) if page['layoutSelection'].get('densityAware') else (302,326,350)
+        for rail in widths:
             items = [condition(s,rail,focus) for s in shapes]
             room = 514-top
             available = room-14-sum(i['heightPt'] for i in items)
@@ -107,7 +132,8 @@ def arrange(tree, page, pairs, top, spacing, layout):
             props.attrib.update(dict(anchor='t',tIns=str(round(inset*12700))))
         if focus:
             from .proof_review import emphasize
-            item['emphasis']=emphasize(shape, 'conditions' if page['layoutSelection'].get('decisionFocus') else None)
+            item['emphasis']=emphasize(shape, 'conditions' if page['layoutSelection'].get('decisionFocus') else None,
+                                           hierarchy=page['layoutSelection'].get('densityAware',False))
         item['boxPt']=list(box)
     return dict(plan,layout=layout),items
 

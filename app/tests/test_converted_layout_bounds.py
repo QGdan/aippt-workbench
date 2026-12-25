@@ -168,6 +168,38 @@ class ConvertedFreeLayoutTests(unittest.TestCase):
                 self.assertEqual(x,tools.context(ContextInput(sourceId=x['sourceId'])))
             self.assertFalse(tools.context(ContextInput(method='savedDesign'))['savedDesign'])
 
+    def test_density_and_batch_views(self):
+        import zipfile
+        from pptflow.agent.component_preview import sample
+        from pptflow.agent.proof_review import CompareView
+        from pptflow.agent.native_template import NS
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),42,budget=True,title_policy='semantic',slide_id='P08')
+            lib=tools.ctx.metadata.get('componentLibrary')
+            if not lib:self.skipTest('Private donor not installed')
+            sel=tools.ctx.metadata['layoutSelections'][sid]
+            view=CompareView(slideId=sid,sourceSlide=6,compare='gallery')
+            gallery=tools.template_view(view)['views']
+            self.assertEqual(len(gallery),1+len(sel['componentCandidates']))
+            draft=dict(headline='提请批准两站试点',status='尚未批准',labels=['预算','范围','启动'],
+                       bodies=['总额不超过36万元','两站试行12周','拟于2027年3月1日启动'],
+                       risk='暂停：严重隐私事件暂停',
+                       evaluation='评估：第11至12周形成报告；拟议目标为预约履约率≥90%、处理时长中位数≤24小时，再决定调整、扩展或停止。')
+            args=dict(sourceSlide=6,slideId=sid,componentId='green-rows',draft=draft)
+            with patch('pptflow.agent.component_preview.render',side_effect=lambda t,v:dict(layout=v.layout)):
+                views=tools.template_view(CompareView(**args,compare='layouts'))['views']
+                self.assertEqual([v['layout'] for v in views],['rail','bands'])
+            path=Path(tmp)/'density.pptx'
+            revised=CompareView(**args,layout='bands',reviseFrom='0123456789ab',issue='拉开主次')
+            plan=sample(tools.pack,sel,lib,revised,path)
+            left,right=plan['boundary'][1:]
+            self.assertGreater(right['boxPt'][2],left['boxPt'][2])
+            self.assertEqual(''.join(right['lines']),draft['evaluation'])
+            with zipfile.ZipFile(path) as z:
+                doc=E.fromstring(z.read('ppt/slides/slide6.xml'))
+            for key,bold in [('不超过36万元','1'),('≥90%','0')]:
+                self.assertEqual(doc.xpath('//a:r[a:t=$key]/a:rPr/@b',key=key,namespaces=NS),[bold])
+
     def test_review_link_and_revised_native_runs(self):
         import zipfile
         from hashlib import sha256

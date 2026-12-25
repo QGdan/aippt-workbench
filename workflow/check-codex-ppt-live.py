@@ -35,7 +35,7 @@ def create_goal(args):
 def create_request(args, workflow):
     goal=create_goal(args)
     policy=getattr(args,'title_policy','verbatim')
-    if workflow in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41') and not args.goal_file:
+    if workflow in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42') and not args.goal_file:
         goal=goal.replace('保留标题、事实限定和讲稿。',('允许按原意提炼标题，保留事实限定和讲稿。' if policy=='semantic' else '逐字保留原标题、事实限定和讲稿。'))
     return dict(goal=goal, **({'titlePolicy':policy} if policy!='verbatim' else {}), driver='codex', route=getattr(args,'route',None) or ('template-fill' if args.template != 'auto' else 'auto'), mode='create', automatic=True,
         firstDraftOnly=True, workflowRef=workflow, templateId=args.template, outlineRevision=1, output='pptx')
@@ -100,7 +100,7 @@ def main():
     if args.phase == 'create':
         request_body = create_request(args, workflow)
         request_body['brief'] = content['brief']
-        if workflow in ('presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41') and not args.goal_file and workflow not in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41'):
+        if workflow in ('presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42') and not args.goal_file and workflow not in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42'):
             request_body['goal'] = request_body['goal'].replace('自动模式按内容配色与自由构图','自动模式按大纲优先复用原版，保留事实含义，可按版式提炼短标题')
     else:
         request_body = dict(goal=Path(args.goal_file).read_text(encoding='utf-8'), driver='codex',
@@ -219,7 +219,7 @@ def main():
             outline = OutlineSnapshot(revision=1,
                 sourceFingerprint=source_fingerprint(read_json(project / 'project.json')),
                 outline=content, updatedAt=datetime.now(timezone.utc).isoformat(),
-                runId='reused-business-input', skills=['ppt-content-plan@2' if workflow in ('presentation@24','presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41') else 'ppt-content-plan@1']).model_dump(mode='json')
+                runId='reused-business-input', skills=['ppt-content-plan@2' if workflow in ('presentation@24','presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42') else 'ppt-content-plan@1']).model_dump(mode='json')
             write_json(project / 'outlines/current.json', outline)
             write_json(folder / 'outline.json', outline)
             journal.update(outlineSeeded=True)
