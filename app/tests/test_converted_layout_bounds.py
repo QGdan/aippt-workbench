@@ -155,6 +155,33 @@ class NativeHierarchyTests(unittest.TestCase):
             self.assertGreater(len(heights),1)
 
 class ConvertedFreeLayoutTests(unittest.TestCase):
+    def test_whole_page_proofs_share_copy_and_keep_thresholds(self):
+        from pptflow.agent.codex_tools import ContextInput
+        from pptflow.agent.component_preview import sample, CompositionView, receipt
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),39,budget=True,title_policy='semantic',slide_id='P08')
+            lib=tools.ctx.metadata.get('componentLibrary')
+            if not lib:self.skipTest('Private donor not installed')
+            sel=tools.ctx.metadata['layoutSelections'][sid]
+            self.assertEqual(sel['componentFitVersion'],3)
+            self.assertNotIn('ruleSources',tools.context(ContextInput())['executionRoute'])
+            self.assertIn('layoutSelection',tools.context(ContextInput(slideId=sid,includeNotes=True)))
+            draft=dict(headline='提请批准两站试点及合计预算上限',labels=['范围','预算','启动'],
+                       bodies=['仅两站','总额不超过36万元','拟于2027年3月1日启动'],status='尚未批准',
+                       risk='暂停：出现严重隐私事件即暂停并人工复核',
+                       evaluation='评估：第11—12周核对履约率≥90%、处理时长中位数≤24小时的拟议目标')
+            results=[]
+            for layout in ('rail','bands'):
+                view=CompositionView(sourceSlide=6,slideId=sid,componentId='green-rows',layout=layout,draft=draft)
+                plan=sample(tools.pack,sel,lib,view,Path(tmp)/(layout+'.pptx'))
+                lines=plan['boundary'][2]['lines']
+                self.assertIn('中位数≤24小时','|'.join(lines))
+                self.assertEqual(''.join(lines),draft['evaluation'])
+                results.append(plan['bodyWidthPt'])
+            self.assertLess(*results)
+            self.assertNotEqual(receipt(Path(tmp),sid,'green-rows','balanced','bands'),
+                                receipt(Path(tmp),sid,'green-rows','balanced','rail'))
+
     def test_component_proof_uses_actual_title_and_promotes_status(self):
         import zipfile
         from pptflow.agent.component_preview import sample, ProofView

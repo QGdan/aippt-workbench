@@ -201,11 +201,11 @@ def frozen_svg_template(packs,path):
                 templateContract=template_contract(path,svg),svg=svg)
     raise ValueError('Unknown frozen SVG templatePath; read ppt_context(method=templates) for exact allowed paths')
 
-def context_part(kind,value,offset=0):
+def context_part(kind,value,offset=0,*,limit=CONTEXT_BYTES):
     raw=json.dumps(value,ensure_ascii=False,separators=(',',':')).encode('utf-8')
     if not 0<=offset<=len(raw):raise ValueError('Context offset is outside the saved content')
     try:raw[:offset].decode('utf-8')
     except UnicodeDecodeError:raise ValueError('Use the exact nextOffset returned by the previous context part')
-    if not offset and len(raw)<=CONTEXT_BYTES:return value
-    text=raw[offset:offset+CONTEXT_BYTES].decode('utf-8',errors='ignore');end=offset+len(text.encode('utf-8'))
+    if not offset and len(raw)<=limit:return value
+    text=raw[offset:offset+limit].decode('utf-8',errors='ignore');end=offset+len(text.encode('utf-8'))
     return dict(kind=kind,format='json-fragment',offset=offset,totalBytes=len(raw),nextOffset=end if end<len(raw) else None,text=text)

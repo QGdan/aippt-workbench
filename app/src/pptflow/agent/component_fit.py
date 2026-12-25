@@ -28,7 +28,7 @@ def width(text, face, size):
     return sum(.65 if c.isascii() else 1 for c in text) * size
 
 
-def wrap(text, face, size, limit):
+def wrap(text, face, size, limit, *, indicators=False):
     """Prefer clause boundaries and balanced lines. Never discard a character."""
     lines = []
     for paragraph in text.split('\n'):
@@ -38,6 +38,9 @@ def wrap(text, face, size, limit):
             # Keep dates, quantities, actor suffixes and field names intact.
             spans = re.finditer(r'\d+(?:年\d+月\d+日|(?:至\d+)?周|万元|%)?|负责人|主管|字段|试点|授权|扩点|复核', rest)
             protected = {pos for match in spans for pos in range(match.start()+1, match.end())}
+            if indicators:
+                for token in re.finditer(r'(?:处理时长中位数|预约履约率|履约率|中位数)?[≥≤<>]?\d+(?:\.\d+)?(?:小时|%|％)|第?\d+[—至-]\d+周|中位数|履约率|处理时长|信息化负责人|运营主管',rest):
+                    protected.update(range(token.start()+1,token.end()))
             total = width(rest, face, size)
             target = min(limit, total / 2)
             for i in range(1, len(rest)):
@@ -190,7 +193,8 @@ def boundary(tree, page, upgraded=False):
 
 
 def prepare(tree, page):
-    upgraded = page['layoutSelection'].get('componentFitVersion') == 2
+    version = page['layoutSelection'].get('componentFitVersion')
+    upgraded = version in (2,3)
     bottom, note = boundary(tree, page, upgraded)
     pairs = []
     for group in page['layoutSelection']['narrativeBinding']['groups']:
@@ -198,6 +202,11 @@ def prepare(tree, page):
                   for i in group['textIds'][1:]]
         pairs.append(values)
     spacing = page['assetPlan'].get('spacing','balanced') if upgraded else None
+    layout = page['assetPlan'].get('layout','classic')
+    if version==3 and layout!='classic':
+        from .page_composition import arrange
+        plan,items = arrange(tree,page,pairs,93+note[0]['heightPt'],spacing,layout)
+        return dict(plan,boundary=[note[0],*items])
     plan = fit(page['assetPlan']['componentId'], pairs, bottom, spacing=spacing,
                top=93+note[0]['heightPt'] if upgraded else 82)
     if plan['sparePt'] < 0:
@@ -210,7 +219,10 @@ def position(plan, index, clone, inner, head, body, number, plate=None):
     item = plan['items'][index]
     y, h = item['topPt'], item['heightPt']
     hw, bw = plan['headingWidthPt'], plan['bodyWidthPt']
-    if plate is None and 'numberPt' in plan:
+    if plan.get('layout')=='rail':
+        from .page_composition import stack
+        stack(plan,item,clone,inner,head,body,number)
+    elif plate is None and 'numberPt' in plan:
         diameter, inset = plan['numberPt'], plan['labelOffsetPt']
         frame(clone, 52, y, 856, h)
         frame(number, 0, (h-diameter)/2, diameter, diameter)

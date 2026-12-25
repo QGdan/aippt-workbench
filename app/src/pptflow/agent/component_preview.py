@@ -53,16 +53,41 @@ class ProofDirection(CandidateDirection):
     pages: list[ProofPage]
 
 
+Layout = Literal['rail','bands','classic']
+
+
+class CompositionView(ProofView):
+    layout: Layout = 'classic'
+
+
+class CompositionPlan(ProofPlan):
+    layout: Layout | None = Field(default=None,exclude_if=lambda x:x is None)
+    visualCheck: str | None = Field(default=None,exclude_if=lambda x:x is None,
+        description='Compare actual whole-slide proofs: reading order, ambiguity, fit and remaining risk.')
+
+
+class CompositionBlueprint(ProofBlueprint):
+    assetPlan: CompositionPlan
+
+
+class CompositionPage(ProofPage):
+    blueprint: CompositionBlueprint
+
+
+class CompositionDirection(ProofDirection):
+    pages: list[CompositionPage]
+
+
 def sample(pack, selection, library, view, path):
     draft = view.draft
-    if (not draft or selection.get('componentFitVersion') != 2 or view.sourceSlide != 6
+    if (not draft or selection.get('componentFitVersion') not in (2,3) or view.sourceSlide != 6
             or view.componentId not in {x['componentId'] for x in selection['componentCandidates']}):
         raise ValueError('请提供本页可用的组件与试排文案')
     texts = {7: draft.headline, 8: ''}
     for i, group in enumerate(selection['narrativeBinding']['groups']):
         texts.update(zip(group['textIds'], (f'{i+1:02d}', draft.labels[i], draft.bodies[i]), strict=True))
     page = dict(sourceSlide=6, texts=[dict(shapeId=k, text=v) for k,v in texts.items()],
-                layoutSelection=selection, assetPlan=dict(componentId=view.componentId, spacing=view.spacing),
+                layoutSelection=selection, assetPlan=dict(componentId=view.componentId, spacing=view.spacing, layout=getattr(view,'layout','classic')),
                 compositionPlan=dict(flow=[dict(priority='qualification', newIds=['conditions'])]))
     source = compose_pptx(base64.b64decode(pack['nativePptxData']), [page])
     deck = Presentation()
@@ -93,16 +118,25 @@ def sample(pack, selection, library, view, path):
     return record['fit']
 
 
-def receipt(folder, slide_id, key, spacing):
+def receipt(folder, slide_id, key, spacing, layout=None):
     # Use a digest rather than the caller's slide ID as a path component.
     from hashlib import sha256 as digest
-    token = digest(json.dumps([slide_id,key,spacing]).encode()).hexdigest()
+    token = digest(json.dumps([slide_id,key,spacing]+([layout] if layout else [])).encode()).hexdigest()
     return folder/'component-proofs'/(token+'.json')
 
 
 def render(tools, view):
     ctx = tools.ctx
     selection = ctx.metadata['layoutSelections'].get(view.slideId, {})
+    layout = getattr(view,'layout',None)
+    index = receipt(tools.folder,view.slideId,view.componentId,view.spacing,layout)
+    if layout and index.is_file():
+        from ..runtime import read_json
+        from ..contracts import contained
+        saved = read_json(index)
+        image = contained(ctx.root,saved['imageFile'])
+        if image.is_file() and sha256(image)==saved['sha256'] and read_json(image.parents[1]/'proof.json')['draft']==view.draft.model_dump():
+            return saved
     folder = tools.folder/'component-proofs'/uuid4().hex
     folder.mkdir(parents=True)
     path = folder/'candidate.pptx'
@@ -120,6 +154,7 @@ def render(tools, view):
     report = dict(componentId=view.componentId, slideId=view.slideId, spacing=view.spacing,
                   sourceSlide=view.sourceSlide, fit=fit, mime='image/png',
                   imageFile=str(image.relative_to(ctx.root)), sha256=sha256(image))
+    if layout:report['layout']=layout
     write_json(folder/'proof.json', dict(report, draft=view.draft.model_dump()))
-    write_json(receipt(tools.folder,view.slideId,view.componentId,view.spacing), report)
+    write_json(index, report)
     return report

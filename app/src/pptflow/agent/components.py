@@ -40,7 +40,7 @@ class CandidateDirection(AssetDirection):
     pages:list[CandidatePage]
 
 
-def freeze(metadata,outline,*,adaptive=False,live_preview=False):
+def freeze(metadata,outline,*,adaptive=False,live_preview=False,whole=False):
     """Join by source family, semantic relation and slot count before reading any page payload."""
     targets={sid:s for sid,s in metadata.get('layoutSelections',{}).items()
              if s.get('decisionTextFit')==1 and (s.get('narrativeBinding') or {}).get('sourceSha256')==BLUE_GOLD}
@@ -78,7 +78,7 @@ def freeze(metadata,outline,*,adaptive=False,live_preview=False):
             from .component_fit import preflight
             preflight(options,[page['bullets'][i] for i in demand['primaryBullets']],live_preview)
             selection['componentCandidates']=options
-            selection['componentFitVersion']=2 if live_preview else 1
+            selection['componentFitVersion']=3 if whole else 2 if live_preview else 1
         elif options:selection['componentCandidates']=sorted(options,key=lambda o:o['componentId']!=preferred)
     if library:metadata['componentLibrary']=library
 
@@ -159,7 +159,7 @@ def transplant(root,page,xml):
     tree=root.find('p:cSld/p:spTree',NS)
     next_id=max(int(n.get('id')) for n in root.iter(P+'cNvPr'))+1
     plan=None
-    if selection.get('componentFitVersion') in (1,2):
+    if selection.get('componentFitVersion') in (1,2,3):
         from .component_fit import prepare,position
         plan=prepare(tree,page)
     records=[]

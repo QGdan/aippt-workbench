@@ -1,6 +1,18 @@
 # 模板资源、自由构图与原版适配
 
-## 跨套原生组件 · @38
+## 跨套原生组件 · @39
+
+新任务冻结 `componentFitVersion=3`。设计工具沿用真实文案 draft，增加 layout。详见[整页排版](../src/pptflow/agent/page_composition.py)。下表只适用于已核验的蓝金第 6 页和下述绿金组合。
+
+| layout | 可用组件 | 空间分配 |
+| --- | --- | --- |
+| rail | green-rows | 左侧编号旁上下放置标签和说明，按字宽与剩余高度试算 302、326、350 pt 三档右栏，放置两项条件 |
+| bands | green-rows、green-cards | 下方两栏按文字量分配宽度并共享高度，正文按剩余空间排版 |
+| classic | 两者 | 保留 @38 通栏条件布局 |
+
+风险与评估在新构图中使用简短引导语和中文冒号。指标和单位使用短语保护，容量不足时需精简或另选布局。用同一份文案比较实际读序、条件权重、误读和留白。移植时在 assetPlan 保存真实预览过的 layout、spacing 及 visualCheck。收据按页、组件、布局和间距隔离。当前任务内同一组合最近一次文案与图片哈希相符时复用样张。收据验证选项，不能证明模型的判断正确，也不锁定最终文字。
+
+总览仅返回相关模板页，省略已冻结的规则清单。单页样张路径的上下文分片从 4000 增至 16000 字节，保留 nextOffset。设计收据给出 blueprintRevisions，制作可复用。完整试排数据仍保存在 proof.json。未改历史任务的冻结方法。
 
 [组件库与移植实现](../src/pptflow/agent/components.py)只使用已适配原件。蓝金扬帆第 6 页的目标组 2、21、38 保留组编号，按所选候选导入绿金原生子树。每个候选只有明确声明的三组图形和文字参与，不导入整张幻灯片或整套母版。
 
@@ -41,9 +53,9 @@ API 指定 `route=hybrid`、`templateId=blue-gold-sail`。蓝图为 `svg-native`
 
 需要做原页严格局部对照时，可在创建参数中传 `strictRegionSlides: ["P01"]`；原件有可用插入区但未声明区外可改角色时也按严格区域执行，模型得到区外缺少权限的具体说明。旧任务未包含新策略的冻结记录保持原有局部范围，不回写原始模板包、已冻结选择或旧稿。
 
-当前版本：1.22.18（未打包） · 默认工作流 `presentation@38` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-18)
+当前版本：1.22.19（未打包） · 默认工作流 `presentation@39` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-19)
 
-新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@23`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
+新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@24`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
 
 ## 现行默认与资源角色
 
