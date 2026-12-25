@@ -155,6 +155,60 @@ class NativeHierarchyTests(unittest.TestCase):
             self.assertGreater(len(heights),1)
 
 class ConvertedFreeLayoutTests(unittest.TestCase):
+    def test_single_page_briefing_preserves_source_blocks(self):
+        from pptflow.agent.codex_tools import ContextInput
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),41,budget=True,title_policy='semantic',slide_id='P08')
+            if not tools.ctx.metadata.get('componentLibrary'):self.skipTest('Private donor not installed')
+            brief=tools.context(ContextInput(method='briefing'))
+            self.assertEqual(brief['deferred'],[])
+            self.assertEqual(brief['page'],tools.context(ContextInput(slideId=sid,includeNotes=True)))
+            self.assertEqual({x['sourceId'] for x in brief['sources']},{'brief','budget'})
+            for x in brief['sources']:
+                self.assertEqual(x,tools.context(ContextInput(sourceId=x['sourceId'])))
+            self.assertFalse(tools.context(ContextInput(method='savedDesign'))['savedDesign'])
+
+    def test_review_link_and_revised_native_runs(self):
+        import zipfile
+        from hashlib import sha256
+        from pptflow.agent.proof_review import ReviewView, revision, selected, KEY
+        from pptflow.agent.component_preview import sample
+        from pptflow.agent.native_template import NS
+        self.assertEqual(KEY.search('第1至2周').group(),'第1至2周')
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),40,budget=True,title_policy='semantic',slide_id='P08')
+            lib=tools.ctx.metadata.get('componentLibrary')
+            if not lib:self.skipTest('Private donor not installed')
+            sel=tools.ctx.metadata['layoutSelections'][sid]
+            self.assertEqual(sel['componentFitVersion'],4)
+            choices=next(x for x in tools.catalog() if x['name']=='ppt_invoke_skill')['inputSchema']['oneOf']
+            pairs={(skill,c['properties']['tool']['const']) for c in choices for skill in c['properties']['skillRef']['enum']}
+            expected={(f"{s['skillId']}@{s['revision']}",t) for s in tools.ctx.metadata['skillBundle']['skills']
+                      for t in s['mcpTools'] if t in tools.calls and t!='ppt_invoke_skill'}
+            self.assertEqual(pairs,expected)
+            draft=dict(headline='提请批准两站试点及合计预算上限',labels=['范围','预算','启动'],
+                       bodies=['仅两站','总额不超过36万元','拟于2027年3月1日启动'],status='尚未批准',
+                       risk='暂停：严重隐私事件暂停并人工复核',
+                       evaluation='评估：第11至12周核对履约率≥90%、处理时长中位数≤24小时')
+            key='0123456789ab'
+            path=tools.folder/'component-proofs'/key
+            (path/'render').mkdir(parents=True)
+            (path/'render/slide-001.png').write_bytes(b'stub')
+            args=dict(sourceSlide=6,slideId=sid,componentId='green-rows',layout='bands',spacing='balanced')
+            write_json(path/'proof.json',dict(**args,draft=draft,proofId=key,sha256=sha256(b'stub').hexdigest()))
+            view=ReviewView(**args,reviseFrom=key,issue='突出评估数字')
+            revised,prior=revision(tools.folder,view)
+            self.assertEqual(revised.draft.model_dump(),draft)
+            with self.assertRaises(ValueError):
+                selected(tools.folder,sid,dict(args,proofId=key,layout='rail'))
+            plan=sample(tools.pack,sel,lib,revised,path/'check.pptx')
+            self.assertIn('≤24小时',plan['boundary'][2]['emphasis'])
+            with zipfile.ZipFile(path/'check.pptx') as z:
+                doc=E.fromstring(z.read('ppt/slides/slide6.xml'))
+            self.assertEqual(doc.xpath('//a:r[a:t="≥90%"]/a:rPr/@b',namespaces=NS),['1'])
+            (path/'render/slide-001.png').write_bytes(b'changed')
+            with self.assertRaises(ValueError):revision(tools.folder,view)
+
     def test_whole_page_proofs_share_copy_and_keep_thresholds(self):
         from pptflow.agent.codex_tools import ContextInput
         from pptflow.agent.component_preview import sample, CompositionView, receipt

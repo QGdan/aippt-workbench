@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 25,
+  "title": "依据样张调整语义层级并复看",
+  "description": "将视觉问题关联到原样张，调整重点、行距与文案后复看。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design"
+  ]
+}

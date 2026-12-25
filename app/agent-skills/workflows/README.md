@@ -45,6 +45,8 @@
 | [presentation-v38.json](presentation-v38.json) | 真实文案候选预览与信息层级 |
 | [presentation-v39.json](presentation-v39.json) | 整页构图对照与设计自检 |
 | [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |
+| [presentation-v40.json](presentation-v40.json) | 发布前调整与样张复看 |
+| [presentation-v41.json](presentation-v41.json) | 单页资料合并与重点取舍 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |

@@ -1,8 +1,18 @@
 # 模板资源、自由构图与原版适配
 
-## 跨套原生组件 · @39
+## 跨套原生组件 · @41
 
-新任务冻结 `componentFitVersion=3`。设计工具沿用真实文案 draft，增加 layout。详见[整页排版](../src/pptflow/agent/page_composition.py)。下表只适用于已核验的蓝金第 6 页和下述绿金组合。
+在 @40 的复看流程上增加 decisionFocus。强调首项周期、预算金额、风险触发和评估阈值，日期与重复时段保持普通字重。仅单页跨套任务可用 ppt_context(method=briefing) 合并读取页面、大纲讲稿、绑定来源和设计保存状态。超出合并容量的内容通过 deferred 给出单独读取参数，原有选择器仍可用。
+
+### 发布前复看 · @40 起
+
+`componentFitVersion=4` 仍只服务蓝金三项审批与已适配绿金供体。在 [样张与复看实现](../src/pptflow/agent/proof_review.py) 中，初次样张返回任务内 proofId。调用 ppt_template_view 时使用同一 slideId，传目标 sourceSlide、componentId、layout、spacing、reviseFrom 与 issue。省略 draft 可沿用原文，也可以提交完整修改稿。复看会调用 PowerPoint，改动后图像未变化时提示沿用旧样张或实际调整。复看记录保留原图标识和变更说明，读取时校验页号和图像摘要。
+
+下方双栏使用统一的上内边距，复看版按语义分行并给可编辑文字分段加粗，保留比较符、金额单位和时间区间。匹配规则服务于当前中文审批样例，不推断无依据的指标。交付前核对选中样张的页、组件、整页布局、间距及上屏文字，避免制作时再次改写。首次发布后的独立看图不参与改稿。
+
+## 历史整页构图 · @39
+
+@39 冻结 `componentFitVersion=3`。设计工具沿用真实文案 draft，增加 layout。详见[整页排版](../src/pptflow/agent/page_composition.py)。下表只适用于已核验的蓝金第 6 页和下述绿金组合。
 
 | layout | 可用组件 | 空间分配 |
 | --- | --- | --- |
@@ -53,9 +63,9 @@ API 指定 `route=hybrid`、`templateId=blue-gold-sail`。蓝图为 `svg-native`
 
 需要做原页严格局部对照时，可在创建参数中传 `strictRegionSlides: ["P01"]`；原件有可用插入区但未声明区外可改角色时也按严格区域执行，模型得到区外缺少权限的具体说明。旧任务未包含新策略的冻结记录保持原有局部范围，不回写原始模板包、已冻结选择或旧稿。
 
-当前版本：1.22.19（未打包） · 默认工作流 `presentation@39` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-19)
+当前版本：1.22.21（未打包） · 默认工作流 `presentation@41` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-21)
 
-新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@24`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
+新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@26`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
 
 ## 现行默认与资源角色
 

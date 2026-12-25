@@ -40,7 +40,7 @@ class CandidateDirection(AssetDirection):
     pages:list[CandidatePage]
 
 
-def freeze(metadata,outline,*,adaptive=False,live_preview=False,whole=False):
+def freeze(metadata,outline,*,adaptive=False,live_preview=False,whole=False,refine=False,priority=False):
     """Join by source family, semantic relation and slot count before reading any page payload."""
     targets={sid:s for sid,s in metadata.get('layoutSelections',{}).items()
              if s.get('decisionTextFit')==1 and (s.get('narrativeBinding') or {}).get('sourceSha256')==BLUE_GOLD}
@@ -78,7 +78,8 @@ def freeze(metadata,outline,*,adaptive=False,live_preview=False,whole=False):
             from .component_fit import preflight
             preflight(options,[page['bullets'][i] for i in demand['primaryBullets']],live_preview)
             selection['componentCandidates']=options
-            selection['componentFitVersion']=3 if whole else 2 if live_preview else 1
+            if priority:selection['decisionFocus']=True
+            selection['componentFitVersion']=4 if refine else 3 if whole else 2 if live_preview else 1
         elif options:selection['componentCandidates']=sorted(options,key=lambda o:o['componentId']!=preferred)
     if library:metadata['componentLibrary']=library
 
@@ -159,7 +160,10 @@ def transplant(root,page,xml):
     tree=root.find('p:cSld/p:spTree',NS)
     next_id=max(int(n.get('id')) for n in root.iter(P+'cNvPr'))+1
     plan=None
-    if selection.get('componentFitVersion') in (1,2,3):
+    if selection.get('componentFitVersion')==4 and page.get('reviewedCopy'):
+        from .proof_review import check_copy
+        check_copy(root,page,page['reviewedCopy'])
+    if selection.get('componentFitVersion') in (1,2,3,4):
         from .component_fit import prepare,position
         plan=prepare(tree,page)
     records=[]
@@ -203,6 +207,9 @@ def transplant(root,page,xml):
         if plan:
             position(plan,index,clone,inner,head,body,circle if key=='green-rows' else number,
                      None if key=='green-rows' else plate)
+        if page['assetPlan'].get('reviseFrom') and selection.get('componentFitVersion')==4:
+            from .proof_review import emphasize
+            plan['items'][index]['emphasis']=emphasize(body, index if selection.get('decisionFocus') else None)
         for color in clone.iter(A+'srgbClr'):
             v=color.get('val')
             color.set('val',{'4A7874':'1268A6','426F63':'073D71','EFEFEF':'F8FBFF'}.get(v,v))

@@ -80,7 +80,7 @@ class CompositionDirection(ProofDirection):
 
 def sample(pack, selection, library, view, path):
     draft = view.draft
-    if (not draft or selection.get('componentFitVersion') not in (2,3) or view.sourceSlide != 6
+    if (not draft or selection.get('componentFitVersion') not in (2,3,4) or view.sourceSlide != 6
             or view.componentId not in {x['componentId'] for x in selection['componentCandidates']}):
         raise ValueError('请提供本页可用的组件与试排文案')
     texts = {7: draft.headline, 8: ''}
@@ -89,6 +89,8 @@ def sample(pack, selection, library, view, path):
     page = dict(sourceSlide=6, texts=[dict(shapeId=k, text=v) for k,v in texts.items()],
                 layoutSelection=selection, assetPlan=dict(componentId=view.componentId, spacing=view.spacing, layout=getattr(view,'layout','classic')),
                 compositionPlan=dict(flow=[dict(priority='qualification', newIds=['conditions'])]))
+    if selection.get('componentFitVersion')==4:
+        page['assetPlan']['reviseFrom']=getattr(view,'reviseFrom',None)
     source = compose_pptx(base64.b64decode(pack['nativePptxData']), [page])
     deck = Presentation()
     slide = deck.slides.add_slide(deck.slide_layouts[6])
@@ -129,15 +131,23 @@ def render(tools, view):
     ctx = tools.ctx
     selection = ctx.metadata['layoutSelections'].get(view.slideId, {})
     layout = getattr(view,'layout',None)
+    parent = None
+    refined = selection.get('componentFitVersion')==4
+    if refined:
+        from .proof_review import revision
+        view,parent = revision(tools.folder,view)
     index = receipt(tools.folder,view.slideId,view.componentId,view.spacing,layout)
     if layout and index.is_file():
         from ..runtime import read_json
         from ..contracts import contained
         saved = read_json(index)
         image = contained(ctx.root,saved['imageFile'])
-        if image.is_file() and sha256(image)==saved['sha256'] and read_json(image.parents[1]/'proof.json')['draft']==view.draft.model_dump():
+        if (image.is_file() and sha256(image)==saved['sha256']
+                and saved.get('reviseFrom')==getattr(view,'reviseFrom',None)
+                and saved.get('issue')==getattr(view,'issue',None)
+                and read_json(image.parents[1]/'proof.json')['draft']==view.draft.model_dump()):
             return saved
-    folder = tools.folder/'component-proofs'/uuid4().hex
+    folder = tools.folder/'component-proofs'/(uuid4().hex[:12] if refined else uuid4().hex)
     folder.mkdir(parents=True)
     path = folder/'candidate.pptx'
     fit = sample(tools.pack, selection, ctx.metadata['componentLibrary'], view, path)
@@ -155,6 +165,12 @@ def render(tools, view):
                   sourceSlide=view.sourceSlide, fit=fit, mime='image/png',
                   imageFile=str(image.relative_to(ctx.root)), sha256=sha256(image))
     if layout:report['layout']=layout
+    if refined:
+        report.update(proofId=folder.name,reviseFrom=view.reviseFrom,issue=view.issue)
+        if parent:
+            report['changed']=report['sha256']!=parent['sha256']
+            if not report['changed']:
+                raise ValueError('调整后图像没有变化，请沿用原样张或改变实际排版或文字')
     write_json(folder/'proof.json', dict(report, draft=view.draft.model_dump()))
     write_json(index, report)
     return report

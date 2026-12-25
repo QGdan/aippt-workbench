@@ -188,13 +188,17 @@ def boundary(tree, page, upgraded=False):
                 text.text = prefix + sep
                 run.find(A+'rPr').set('b','1')
                 run.addnext(detail)
+        if (page['layoutSelection'].get('componentFitVersion')==4 and page['assetPlan'].get('reviseFrom')
+                and page['assetPlan'].get('layout','classic')=='classic'):
+            from .proof_review import emphasize
+            item['emphasis']=emphasize(shape, 'conditions' if page['layoutSelection'].get('decisionFocus') else None)
         y += item['heightPt']
     return top - 14, plan
 
 
 def prepare(tree, page):
     version = page['layoutSelection'].get('componentFitVersion')
-    upgraded = version in (2,3)
+    upgraded = version in (2,3,4)
     bottom, note = boundary(tree, page, upgraded)
     pairs = []
     for group in page['layoutSelection']['narrativeBinding']['groups']:
@@ -203,7 +207,7 @@ def prepare(tree, page):
         pairs.append(values)
     spacing = page['assetPlan'].get('spacing','balanced') if upgraded else None
     layout = page['assetPlan'].get('layout','classic')
-    if version==3 and layout!='classic':
+    if version in (3,4) and layout!='classic':
         from .page_composition import arrange
         plan,items = arrange(tree,page,pairs,93+note[0]['heightPt'],spacing,layout)
         return dict(plan,boundary=[note[0],*items])

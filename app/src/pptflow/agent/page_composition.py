@@ -1,4 +1,4 @@
-"""Whole-slide decision layouts for version 3 native transfers, in points."""
+"""Whole-slide decision layouts for native transfers from version 3, in points."""
 from copy import deepcopy
 
 from lxml import etree as E
@@ -8,11 +8,15 @@ from .components import frame, textbox
 from .native_template import NS
 
 
-def condition(shape, span):
+def condition(shape, span, focus=False):
     text = content(shape)
     label, sep, value = text.partition('：')
     if not sep or not value or len(label) > 10:
         raise ValueError('风险、评估条目需以简短小标题和中文冒号开头')
+    if focus:
+        import re
+        # Start the target block on its own line, leaving all delimiters in the text.
+        value=re.sub(r'(?<=[。，、])(?=拟议目标|目标为|履约率|处理时长|未达目标|再决定)', '\n', value)
     # Prefer complete clauses. Avoid breaking numeric thresholds at the comparison sign.
     lines = []
     for clause in value.replace('；','；\n').splitlines():
@@ -41,6 +45,8 @@ def paint(shape, item, box):
 
 def arrange(tree, page, pairs, top, spacing, layout):
     key = page['assetPlan']['componentId']
+    fine = page['layoutSelection'].get('componentFitVersion')==4
+    focus = fine and bool(page['assetPlan'].get('reviseFrom'))
     ids = {name for zone in page['compositionPlan']['flow'] if zone['priority']=='qualification'
            for name in zone['newIds']}
     group, = [g for g in tree.findall(P+'grpSp') if g.find('p:nvGrpSpPr/p:cNvPr',NS).get('name') in ids]
@@ -49,7 +55,7 @@ def arrange(tree, page, pairs, top, spacing, layout):
         # Give the longer condition more width, maintaining a shared baseline.
         a,b = [width(content(s),BODY,16) for s in shapes]
         w = min(468,max(370,round(836*a/(a+b))))
-        items = [condition(s,span) for s,span in zip(shapes,(w,836-w))]
+        items = [condition(s,span,focus) for s,span in zip(shapes,(w,836-w))]
         height = max(i['heightPt'] for i in items)
         plan = fit(key,pairs,502-height,spacing=spacing,top=top)
         if plan['sparePt'] < 0:
@@ -60,7 +66,7 @@ def arrange(tree, page, pairs, top, spacing, layout):
         # Estimate both columns, reserve enough room for the densest row.
         choices = []
         for rail in (302,326,350):
-            items = [condition(s,rail) for s in shapes]
+            items = [condition(s,rail,focus) for s in shapes]
             room = 514-top
             available = room-14-sum(i['heightPt'] for i in items)
             span = 856-rail-28
@@ -94,6 +100,14 @@ def arrange(tree, page, pairs, top, spacing, layout):
         raise ValueError('右侧布局仅支持编号行')
     for shape,item,box in zip(shapes,items,boxes,strict=True):
         paint(shape,item,box)
+        if fine:
+            props=shape.find('p:txBody/a:bodyPr',NS)
+            # Both bands share the same top baseline regardless of line count.
+            inset = 12 if layout=='bands' else max(12,(box[3]-item['heightPt'])/2+10)
+            props.attrib.update(dict(anchor='t',tIns=str(round(inset*12700))))
+        if focus:
+            from .proof_review import emphasize
+            item['emphasis']=emphasize(shape, 'conditions' if page['layoutSelection'].get('decisionFocus') else None)
         item['boxPt']=list(box)
     return dict(plan,layout=layout),items
 
