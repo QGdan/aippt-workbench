@@ -42,6 +42,7 @@
 | [presentation-v35.json](presentation-v35.json) | 原生组件保留与三栏文字适配 |
 | [presentation-v36.json](presentation-v36.json) | 跨套原生组件选用与移植 |
 | [presentation-v37.json](presentation-v37.json) | 候选组件预排版与自适应布局 |
+| [presentation-v38.json](presentation-v38.json) | 真实文案候选预览与信息层级 |
 | [presentation-v4.json](presentation-v4.json) | 演示文稿制作与完善 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |

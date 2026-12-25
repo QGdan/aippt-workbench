@@ -721,6 +721,16 @@ def _sync_bound_pages(entries,saved,slide_count):
         entries['[Content_Types].xml']=E.tostring(types,xml_declaration=True,encoding='utf-8')
 
 
+def apply_text_overrides(root,profile,removed,text_widths_only):
+    authorized_text={x['shapeId'] for x in profile.get('foregroundText',[])}
+    for edit in profile.get('textBoxOverrides',[]):
+        if edit['shapeId'] in removed or (text_widths_only and edit['shapeId'] not in authorized_text):continue
+        shape=next(s for s in root.findall('.//p:sp',NS) if s.find('p:nvSpPr/p:cNvPr',NS).get('id')==str(edit['shapeId']))
+        transform=shape.find('p:spPr/a:xfrm',NS)
+        if 'widthPt' in edit:transform.find('a:ext',NS).set('cx',str(round(edit['widthPt']*12700)))
+        if edit.get('name') and not text_widths_only:shape.find('p:nvSpPr/p:cNvPr',NS).set('name',edit['name'])
+
+
 def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_geometry=False,picture_assets=None,component_library=None):
     # Recheck new frozen permissions at the final package boundary, not only at the model tool.
     # Old receipts retain their historical contract. A no-overlay fill also keeps source animations.
@@ -809,13 +819,7 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
                 apply_row_style(root,selection,profile,plan)
             entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
         if _keeps_source_geometry(page) and not text_widths_only:continue
-        authorized_text={x['shapeId'] for x in profile.get('foregroundText',[])}
-        for edit in profile.get('textBoxOverrides',[]):
-            if edit['shapeId'] in removed or (text_widths_only and edit['shapeId'] not in authorized_text):continue
-            shape=next(s for s in root.findall('.//p:sp',NS) if s.find('p:nvSpPr/p:cNvPr',NS).get('id')==str(edit['shapeId']))
-            transform=shape.find('p:spPr/a:xfrm',NS)
-            if 'widthPt' in edit:transform.find('a:ext',NS).set('cx',str(round(edit['widthPt']*12700)))
-            if edit.get('name') and not text_widths_only:shape.find('p:nvSpPr/p:cNvPr',NS).set('name',edit['name'])
+        apply_text_overrides(root,profile,removed,text_widths_only)
         entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
     if overlay:graft_content(entries,overlay,overlay_pages,{i for i,p in enumerate(pages,1) if p.get('pageMode')=='svg-native'},{i for i,p in enumerate(pages,1) if p.get('preserveTemplateBackground')},hybrid_pages={i for i,p in enumerate(pages,1) if p.get('hybridBackground')},local_layer=local_layer,bindings=bindings)
     # Work only after grafting, while original native group identities are still present.

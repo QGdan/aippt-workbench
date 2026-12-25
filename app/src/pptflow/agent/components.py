@@ -40,7 +40,7 @@ class CandidateDirection(AssetDirection):
     pages:list[CandidatePage]
 
 
-def freeze(metadata,outline,*,adaptive=False):
+def freeze(metadata,outline,*,adaptive=False,live_preview=False):
     """Join by source family, semantic relation and slot count before reading any page payload."""
     targets={sid:s for sid,s in metadata.get('layoutSelections',{}).items()
              if s.get('decisionTextFit')==1 and (s.get('narrativeBinding') or {}).get('sourceSha256')==BLUE_GOLD}
@@ -76,9 +76,9 @@ def freeze(metadata,outline,*,adaptive=False):
                  for key,c in CATALOG.items() if key in library and len(c['groups'])==demand['primaryCount']]
         if options and adaptive:
             from .component_fit import preflight
-            preflight(options,[page['bullets'][i] for i in demand['primaryBullets']])
+            preflight(options,[page['bullets'][i] for i in demand['primaryBullets']],live_preview)
             selection['componentCandidates']=options
-            selection['componentFitVersion']=1
+            selection['componentFitVersion']=2 if live_preview else 1
         elif options:selection['componentCandidates']=sorted(options,key=lambda o:o['componentId']!=preferred)
     if library:metadata['componentLibrary']=library
 
@@ -159,7 +159,7 @@ def transplant(root,page,xml):
     tree=root.find('p:cSld/p:spTree',NS)
     next_id=max(int(n.get('id')) for n in root.iter(P+'cNvPr'))+1
     plan=None
-    if selection.get('componentFitVersion')==1:
+    if selection.get('componentFitVersion') in (1,2):
         from .component_fit import prepare,position
         plan=prepare(tree,page)
     records=[]
@@ -181,7 +181,7 @@ def transplant(root,page,xml):
             frame(inner,85,0,765,108)
             frame(head,0,0,210,108)
             frame(body,220,0,545,108)
-            textbox(circle,hosts[0],21,'FFE6A3','ctr',True)
+            textbox(circle,hosts[0],16 if plan and plan.get('spacing') else 21,'FFE6A3','ctr',True)
             textbox(head,hosts[1],21,'0A548C','l',True)
             textbox(body,hosts[2],plan['bodyPt'] if plan else 16,'123A62','l')
         else:
@@ -197,7 +197,7 @@ def transplant(root,page,xml):
             frame(body,0,57,252,124)
             ink='FFFFFF' if index==1 else '123A62'
             accent='FFE6A3' if index==1 else '0A548C'
-            textbox(number,hosts[0],27,accent,'ctr',True)
+            textbox(number,hosts[0],21 if plan and plan.get('spacing') else 27,accent,'ctr',True)
             textbox(head,hosts[1],19,accent,'ctr',True)
             textbox(body,hosts[2],plan['bodyPt'] if plan else 14,ink,'ctr')
         if plan:

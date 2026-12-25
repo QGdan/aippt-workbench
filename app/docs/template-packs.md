@@ -1,6 +1,6 @@
 # 模板资源、自由构图与原版适配
 
-## 跨套原生组件 · @37
+## 跨套原生组件 · @38
 
 [组件库与移植实现](../src/pptflow/agent/components.py)只使用已适配原件。蓝金扬帆第 6 页的目标组 2、21、38 保留组编号，按所选候选导入绿金原生子树。每个候选只有明确声明的三组图形和文字参与，不导入整张幻灯片或整套母版。
 
@@ -11,7 +11,11 @@
 
 `componentCandidates` 按目标叙事角色、并列项数和供体关系检索。@36 仅用字数排序。@37 的[组件试排](../src/pptflow/agent/component_fit.py)将大纲按首个中文冒号拆为题文，用阿里巴巴普惠体 B 和思源黑体 CN Regular 计算字宽。先排可容纳的方案，再比较最长项目行数与余量。缺字体时 `measured=false`，宽度是估算。高度含行距预留，不能等同于 Office 实测。
 
-仅移植且有 `componentFitVersion=1` 时重排。编号行由最长标题确定公共标题轴，按正文行数加高。三卡片保持等宽等高。日期、数量及常见责任人称谓有断行保护，不能覆盖任意中文词组。条件区仍按原框提交，导出时将单个纯文本组合中的 1–3 个文字框重排为 18 pt 状态和 16 pt 条件，按行数从下向上分配空间。其他结构保留原位置，过长时提示精简。未移植及历史任务不使用这套坐标。
+@38 冻结 `componentFitVersion=2`。原页、供体预览仍可查询。在 `ppt_template_view` 中传入目标页 sourceSlide、slideId、componentId、spacing 和 draft，调用[原生样张工具](../src/pptflow/agent/component_preview.py)返回 PowerPoint PNG。draft 由 headline、三项 labels、三项 bodies、status、risk、evaluation 组成。设计比较同文案样张，保存移植时验证当前页、组件和间距的样张收据。草稿可以改写，收据不保证终稿与样张逐字相同。此路径依赖本机 PowerPoint，渲染失败不会把供体原图当作效果图。
+
+样张和发布共用已声明的标题宽度、原生移植及排版函数。编号行按实际标签确定标题宽度和 39–49 pt 圆径。compact 或 balanced 调节标签间距、编号和卡片的序号区。条件区提交一个包含三段独立文字的组合，状态移至标题下，后两段保留在下方，短引导语按中文冒号拆分加粗。只改变选中组件的原生对象，不改变主工作台的混合制作路线。
+
+历史 @37 移植使用 `componentFitVersion=1`。编号行由最长标题确定公共标题轴，按正文行数加高。三卡片保持等宽等高。日期、数量及常见责任人称谓有断行保护，不能覆盖任意中文词组。条件区仍按原框提交，导出时将单个纯文本组合中的 1–3 个文字框重排为 18 pt 状态和 16 pt 条件，按行数从下向上分配空间。其他结构保留原位置，过长时提示精简。未移植及历史任务不使用这套坐标。
 
 模型用 `ppt_template_view(sourceSlide=6)` 看目标，加 `componentId` 看供体。目标组上的原生动画引用继续指向原编号，子对象从目标最大 ID 之后重新编号。正文使用目标页文字和字体，绿色映射至蓝色。只接受指定原始 XML 哈希、无外部关系的供体组。不支持任意跨套图表、媒体或幻灯片级动画的迁移。
 
@@ -37,9 +41,9 @@ API 指定 `route=hybrid`、`templateId=blue-gold-sail`。蓝图为 `svg-native`
 
 需要做原页严格局部对照时，可在创建参数中传 `strictRegionSlides: ["P01"]`；原件有可用插入区但未声明区外可改角色时也按严格区域执行，模型得到区外缺少权限的具体说明。旧任务未包含新策略的冻结记录保持原有局部范围，不回写原始模板包、已冻结选择或旧稿。
 
-当前版本：1.22.17（未打包） · 默认工作流 `presentation@37` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-17)
+当前版本：1.22.18（未打包） · 默认工作流 `presentation@38` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-18)
 
-新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@22`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
+新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@23`，制作使用 `ppt-upstream-author@18`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
 
 ## 现行默认与资源角色
 

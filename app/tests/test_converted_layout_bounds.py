@@ -155,6 +155,32 @@ class NativeHierarchyTests(unittest.TestCase):
             self.assertGreater(len(heights),1)
 
 class ConvertedFreeLayoutTests(unittest.TestCase):
+    def test_component_proof_uses_actual_title_and_promotes_status(self):
+        import zipfile
+        from pptflow.agent.component_preview import sample, ProofView
+        from pptflow.agent.native_template import NS
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),38,budget=True,title_policy='semantic',slide_id='P08')
+            sel=tools.ctx.metadata['layoutSelections'][sid]
+            lib=tools.ctx.metadata.get('componentLibrary')
+            if not lib:self.skipTest('Private donor not installed')
+            self.assertEqual(sel['componentFitVersion'],2)
+            draft=dict(headline='提请批准两站试点、36万元上限及启动安排',labels=['范围','预算','启动'],
+                       bodies=['仅两站','不超过36万元','拟于2027年3月1日启动'],status='尚未批准',
+                       risk='暂停：人工复核',evaluation='评估：另行决定')
+            path=Path(tmp)/'proof.pptx'
+            view=ProofView(sourceSlide=6,slideId=sid,componentId='green-rows',spacing='compact',draft=draft)
+            plan=sample(tools.pack,sel,lib,view,path)
+            self.assertLess(plan['numberPt'],64)
+            self.assertLess(plan['headingWidthPt'],156)
+            with zipfile.ZipFile(path) as z:
+                root=E.fromstring(z.read('ppt/slides/slide6.xml'))
+            title=root.xpath('//p:sp[p:nvSpPr/p:cNvPr/@id="7"]/p:spPr/a:xfrm/a:ext',namespaces=NS)[0]
+            self.assertEqual(int(title.get('cx')),760*12700)
+            status=root.xpath('//p:spTree/p:sp[.//a:t="尚未批准"]/p:spPr/a:xfrm/a:off',namespaces=NS)[0]
+            self.assertLess(int(status.get('y')),plan['items'][0]['topPt']*12700)
+            self.assertEqual(len(root.xpath('//a:t[text()="暂停："]',namespaces=NS)),1)
+
     def test_adaptive_preflight_and_final_copy(self):
         from pptflow.agent.component_fit import fit
         with tempfile.TemporaryDirectory() as tmp:

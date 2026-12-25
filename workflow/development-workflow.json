@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-25",
   "kind": "delivery-state",
-  "version": "1.22.17",
-  "defaultWorkflow": "presentation@37",
+  "version": "1.22.18",
+  "defaultWorkflow": "presentation@38",
   "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
   "routeDocuments": {
     "templateFill": "路线一_原生模板填充技术实现文档.md",
     "imageSlide": "路线二_整页图像生成与可编辑化技术实现文档.md",
-    "status": "1.22.17 candidate, presentation@37. Bind the page reading flow to executable foreground layout; retain native backgrounds and frozen page choices."
+    "status": "1.22.18 candidate, presentation@38. Bind the page reading flow to executable foreground layout; retain native backgrounds and frozen page choices."
   },
-  "productState": "1.22.17 未打包，默认 presentation@37，设计 @22、制作 @18、交付 @8，支持候选字体试排、组件自适应布局、跨套候选检索、原生组合移植和选择性保留、素材规划、标题权限和证据布局、原生背景混合制作、SVG 文字锚点校正及独立视觉审核。总览按原件登记，图库区分本机导出和网盘已同步，已替换项清理旧配图标注。夸克按需原生包已通过真实模型单页制作及导出，自动推荐另行核对，见 workflow/native-template-adaptation.md。",
+  "productState": "1.22.18 未打包，默认 presentation@38，设计 @23、制作 @18、交付 @8，支持真实文案样张、审批状态前置、候选字体试排、组件自适应布局、跨套候选检索、原生组合移植和选择性保留、素材规划、标题权限和证据布局、原生背景混合制作、SVG 文字锚点校正及独立视觉审核。总览按原件登记，图库区分本机导出和网盘已同步，已替换项清理旧配图标注。夸克按需原生包已通过真实模型单页制作及导出，自动推荐另行核对，见 workflow/native-template-adaptation.md。",
   "tasks": [
     {
       "id": "codex-mcp-ppt-and-scoped-edit",
@@ -115,7 +115,7 @@
     "隔离发行检查复用本机依赖，不等于全新Windows安装验收"
   ],
   "handover": "技术交接报告.md",
-  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-17",
+  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-18",
   "firstDraftPlan": "workflow/first-draft-quality-plan.md",
   "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json",
   "developmentRoles": {
