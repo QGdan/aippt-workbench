@@ -4,6 +4,8 @@
 
 当前使用 [1.22.28 验收记录](audit-resolution-1.22.md#acceptance-1-22-28)、[项目评估](current-project-assessment.md)与[模板库双范式方案](template-library-design.md)。历史实验仅按其冻结方法回读。
 
+[专业设计研究与 Skill 重构提案](presentation-design-research.md)汇总专业依据、案例、开源实现、当前能力缺口及迁移设计，供后续开发参考。运行版本及交付状态仍以现行验收记录为准。
+
 本次全库发布完成、去重追加归档、8080 数量核验和本机清理记录见[收尾审计](post-run-audit-20261220.md)。
 
 `catalog-quark-templates.py` 和 `organize-quark-templates.py` 依次建立本地原件快照及预览关联，`quark-catalog.html` 为离线目录的页面模板。使用方式见[本地整理入口](template-library-design.md#本地整理入口)。
@@ -187,6 +189,7 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [post-run-audit-20261220.md](post-run-audit-20261220.md) | 夸克模板全库发布收尾审计 |
 | [prepare-native-preview.py](prepare-native-preview.py) | 登记已关联制作包或指定图库编号的本机原件，提取内置图和所选页对象。--render 额外用 PowerPoint 导出该页。 |
 | [prepare-template-index.py](prepare-template-index.py) | Prepare a streaming template/preview manifest on a workstation or cloud processing node. |
+| [presentation-design-research.md](presentation-design-research.md) | PPT 专业设计体系研究与 Skill 重构提案 |
 | [process-template-index.py](process-template-index.py) | Import a streamed manifest or label pending previews through the workbench's configured model. |
 | [publish-original-template.py](publish-original-template.py) | Publish an already rendered private original PPTX, without rebuilding its design. |
 | [publish-quark-previews.py](publish-quark-previews.py) | 批量发布模板总览，仅按 50 MB 上限及快闪、轮播、动态标记筛选。默认只读本机。 |
