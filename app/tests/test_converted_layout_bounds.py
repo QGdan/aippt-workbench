@@ -168,6 +168,42 @@ class ConvertedFreeLayoutTests(unittest.TestCase):
                 self.assertEqual(x,tools.context(ContextInput(sourceId=x['sourceId'])))
             self.assertFalse(tools.context(ContextInput(method='savedDesign'))['savedDesign'])
 
+    def test_regroup_decision_proofs(self):
+        from pptflow.agent.component_preview import sample
+        from pptflow.agent.proof_review import DirectionView, FlexiblePlan
+        from pptflow.agent.native_template import NS
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),44,budget=True,title_policy='semantic',slide_id='P08')
+            lib=tools.ctx.metadata.get('componentLibrary')
+            if not lib:self.skipTest('Private donor not installed')
+            sel=tools.ctx.metadata['layoutSelections'][sid]
+            draft=dict(headline='请批准试点',status='尚未批准',labels=['范围','预算','启动'],
+                       bodies=['仅两站试行12周','总额不超过36万元','拟于2027年3月1日启动；由运营主管与信息化负责人共同准备'],
+                       risk='暂停：严重隐私事件暂停并人工复核；未达目标不直接扩点',
+                       evaluation='期末评估：9月履约率约87%，拟议目标≥90%；处理时长中位数≤24小时')
+            view=DirectionView(sourceSlide=6,slideId=sid,componentId='green-rows',draft=draft,compare='layouts')
+            def actual(t,v):
+                path=Path(tmp)/(v.layout+'.pptx')
+                plan=sample(t.pack,sel,lib,v,path)
+                with zipfile.ZipFile(path) as z:
+                    doc=E.fromstring(z.read('ppt/slides/slide6.xml'))
+                text=''.join(doc.xpath('//a:t/text()',namespaces=NS))
+                self.assertIn(draft['evaluation'],text)
+                return dict(layout=v.layout,plan=plan)
+            with patch('pptflow.agent.component_preview.render',side_effect=actual):
+                result=tools.template_view(view)
+            self.assertEqual(result['failures'],[])
+            self.assertEqual([v['layout'] for v in result['views']],['bands','focus','evidence'])
+            _,focus,evidence=[v['plan'] for v in result['views']]
+            a,b,c=focus['items']
+            self.assertEqual(a['alignPt'],b['alignPt'])
+            self.assertLess(a['xPt']+a['spanPt'],b['xPt'])
+            self.assertTrue(c['inline'])
+            x,_,w,_=evidence['conditionFramePt']
+            self.assertTrue(all(i['xPt']>x+w for i in evidence['items']))
+            self.assertIn('focus',str(FlexiblePlan.model_json_schema()))
+
     def test_first_proof_budget_and_incremental_brief(self):
         from pptflow.agent.component_preview import sample
         from pptflow.agent.proof_review import CompareView

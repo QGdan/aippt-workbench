@@ -225,6 +225,12 @@ def position(plan, index, clone, inner, head, body, number, plate=None):
     from .components import frame
     item = plan['items'][index]
     y, h = item['topPt'], item['heightPt']
+    if plan.get('layout') in ('focus','evidence'):
+        from .page_composition import position_group
+        position_group(plan,item,clone,inner,head,body,number)
+        write_lines(head,item['labels'],HEAD)
+        write_lines(body,item['lines'],BODY)
+        return
     hw, bw = plan['headingWidthPt'], plan['bodyWidthPt']
     if plan.get('layout')=='rail':
         from .page_composition import stack

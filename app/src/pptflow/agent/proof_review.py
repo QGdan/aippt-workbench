@@ -40,6 +40,31 @@ class ReviewDirection(CompositionDirection):
     pages: list[ReviewPage]
 
 
+FlexibleLayout = Literal['bands','focus','evidence','rail','classic']
+
+
+class DirectionView(CompareView):
+    layout: FlexibleLayout = 'classic'
+    compare: Literal['gallery','layouts'] | None = Field(default=None,description=(
+        'gallery: target + donors. layouts: bands, focus and evidence with one green-rows draft. Omit on revision.'))
+
+
+class FlexiblePlan(ReviewPlan):
+    layout: FlexibleLayout | None = Field(default=None,exclude_if=lambda x:x is None)
+
+
+class FlexibleBlueprint(ReviewBlueprint):
+    assetPlan: FlexiblePlan
+
+
+class FlexiblePage(ReviewPage):
+    blueprint: FlexibleBlueprint
+
+
+class FlexibleDirection(ReviewDirection):
+    pages: list[FlexiblePage]
+
+
 def lookup(folder, slide, token):
     if not token or not re.fullmatch('[a-f0-9]{12}',token):
         raise ValueError('请使用实际整页样张返回的 proofId')

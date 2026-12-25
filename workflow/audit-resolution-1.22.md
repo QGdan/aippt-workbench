@@ -1,5 +1,14 @@
 # 1.22 原版选页与模板图库验收
 
+<a id="acceptance-1-22-24"></a>
+## 1.22.24 · 2026-12-25
+
+默认 `presentation@44`，设计 @29，制作 @18，交付 @8。[青岚 P08](http://127.0.0.1:8080/p/8f3da9d9f3bd4d38bd808a77e75ae092/) 任务 `6d2170813ba54c6f9b95dbc7c8b82b22`，唯一发布 `20261225T105532-501df1a5`。
+
+- gpt-6.1-sol 真实模型单页首稿，三种样稿各 13 项文字无越界。选中样稿、正式 PNG、独立读图 SHA-256 均为 `0c7e7b464ad6efcf59de0879a9cd76a0b8f38b1e77d59869cd60fee21283f8c5`。正式页条件标题上沿均为 377.8 pt，13 项文字无越界。时间树与 @43 相同，12 个动画目标引用。未验证放映或编辑回存。
+- 27 项零模型测试、项目一致性和 8080 运行核验通过。Edge 核对当前单页项目及本机 `experiments/qinglan-p08-directions44-20261225/P08-directions.html` 全部 16 张图。复用 appointments-demo、@40 的 goal.txt 和同一主模型，独立上下文仅读一次正式页图，结论 needs_revision。
+- [三方案比较、成本和证据限制](first-draft-quality-plan.md#p08-directions)。固定旧文案回放与历史截图未另调用模型。
+
 <a id="acceptance-1-22-23"></a>
 ## 1.22.23 · 2026-12-25
 

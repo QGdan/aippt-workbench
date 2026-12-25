@@ -40,7 +40,7 @@ class CandidateDirection(AssetDirection):
     pages:list[CandidatePage]
 
 
-def freeze(metadata,outline,*,adaptive=False,live_preview=False,whole=False,refine=False,priority=False,density=False,budget=False):
+def freeze(metadata,outline,*,adaptive=False,live_preview=False,whole=False,refine=False,priority=False,density=False,budget=False,regroup=False):
     """Join by source family, semantic relation and slot count before reading any page payload."""
     targets={sid:s for sid,s in metadata.get('layoutSelections',{}).items()
              if s.get('decisionTextFit')==1 and (s.get('narrativeBinding') or {}).get('sourceSha256')==BLUE_GOLD}
@@ -81,6 +81,7 @@ def freeze(metadata,outline,*,adaptive=False,live_preview=False,whole=False,refi
             if priority:selection['decisionFocus']=True
             if density:selection['densityAware']=True
             if budget:selection['spaceBudget']=True
+            if regroup:selection['regroup']=True
             selection['componentFitVersion']=4 if refine else 3 if whole else 2 if live_preview else 1
         elif options:selection['componentCandidates']=sorted(options,key=lambda o:o['componentId']!=preferred)
     if library:metadata['componentLibrary']=library
