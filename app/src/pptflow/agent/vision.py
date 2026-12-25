@@ -49,19 +49,34 @@ def independent_review(bench,model,request):
     from .store import now
     root=bench.root
     metadata,_=bench.store.request(root,request.runId)
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46):
-        raise ValueError('此审核入口用于 presentation@29 至 @46 的已发布页')
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47):
+        raise ValueError('此审核入口用于 presentation@29 至 @47 的已发布页')
     folder=root/'ai-runs'/request.runId/'codex'
-    if not (folder/'published.json').is_file():raise ValueError('此任务没有发布收据')
-    receipt=read_json(folder/'published.json')
-    if (receipt.get('buildId')!=request.buildId or
-            publication_current(root,folder,metadata,receipt=receipt).get('current') is not True):
-        raise ValueError('首稿或 Office 页图已变化，请刷新任务记录')
-    selected=next((r for r in review_pages(root,folder,receipt) if r[0]['slideId']==request.slideId),None)
-    if not selected or selected[0]['imageSha256']!=request.imageSha256:
-        raise ValueError('所选页图与发布记录不符')
-    page,image,directory=selected
-    if page['reading'] is not None:return page['reading']
+    preview=request.buildId=='cover-preview' and metadata['skillBundle']['workflow']['revision']==47
+    if preview:
+        covers=folder/'authoring/covers'
+        selection=metadata.get('layoutSelections',{}).get(request.slideId,{})
+        choice=read_json(covers/'choice.json')
+        latest=read_json(covers/'latest.json')
+        if ((folder/'published.json').exists() or not (selection.get('hybridBackground') or {}).get('layeredCover')
+                or choice['sha256']!=request.imageSha256 or not any(
+                    all(choice.get(k)==view[k] for k in ('imageFile','sha256','coverChoice')) for view in latest['views'])):
+            raise ValueError('只可审核未发布任务中已选定的封面样张')
+        image=contained(root,choice['imageFile'])
+        directory=covers/'blind'/request.imageSha256[:24]
+        receipt=dict(officeReport=str((image.parent/'office-result.json').relative_to(folder)))
+        if (directory/'reading.json').exists():return read_json(directory/'reading.json')
+    else:
+        if not (folder/'published.json').is_file():raise ValueError('此任务没有发布收据')
+        receipt=read_json(folder/'published.json')
+        if (receipt.get('buildId')!=request.buildId or
+                publication_current(root,folder,metadata,receipt=receipt).get('current') is not True):
+            raise ValueError('首稿或 Office 页图已变化，请刷新任务记录')
+        selected=next((r for r in review_pages(root,folder,receipt) if r[0]['slideId']==request.slideId),None)
+        if not selected or selected[0]['imageSha256']!=request.imageSha256:
+            raise ValueError('所选页图与发布记录不符')
+        page,image,directory=selected
+        if page['reading'] is not None:return page['reading']
     data=image.read_bytes()
     from hashlib import sha256 as digest
     if digest(data).hexdigest()!=request.imageSha256 or len(data)>10*1024*1024:
@@ -71,7 +86,7 @@ def independent_review(bench,model,request):
     try:directory.mkdir(parents=True,exist_ok=False)
     except FileExistsError:raise ValueError('该页已有审核请求，未重复发送')
     record=dict(**request.model_dump(),officeReport=receipt['officeReport'],model=config['model'],
-                startedAt=now(),status='pending',scope='image-only')
+                startedAt=now(),status='pending',scope='cover-preview' if preview else 'image-only')
     path=directory/'reading.json'
     write_json(path,record)
     try:
@@ -90,7 +105,7 @@ def independent_review(bench,model,request):
         sent_possible=(directory/'provider/request.json').exists()
         record.update(status=('failed' if getattr(exc,'http_status',None) else 'unknown') if sent_possible else 'not_sent',
                       errorType=type(exc).__name__,httpStatus=getattr(exc,'http_status',None))
-    if metadata['skillBundle']['workflow']['revision']==46:
+    if not preview and metadata['skillBundle']['workflow']['revision'] in (46,47):
         from ..compiler import find_build
         from .visual_layers import measured_review
         try:

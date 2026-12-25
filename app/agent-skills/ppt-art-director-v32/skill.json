@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 32,
+  "title": "场景整合、底色与整页实图比较",
+  "description": "判断接触关系，结合底图对比度、真实场景和整页预览选择构图。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image"
+  ]
+}

@@ -15,6 +15,28 @@ from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
 class VisualLayerTests(unittest.TestCase):
+    def test_rule_stroke_at_region_boundary(self):
+        from pptflow.agent.cover_preview import inset_rules
+        svg='<svg><g data-pptx-bounds="76 94 690 116"><path d="M0 100 H88" stroke-width="4"/></g></svg>'
+        fixed=inset_rules(svg)
+        self.assertIn('M2 100 H88',fixed)
+        self.assertEqual(fixed,inset_rules(fixed))
+
+    def test_cover_brief_and_shared_anchor(self):
+        from pptflow.agent.cover_preview import quieter,white_contrast
+        from PIL import Image
+        self.assertGreater(white_contrast(Image.new('RGB',(80,40),'navy')),4.5)
+        self.assertLess(white_contrast(Image.new('RGB',(80,40),'ivory')),2)
+        pair='<svg><g><image x="0" y="0" width="100" height="100"/><image x="25" y="50" width="50" height="50"/></g></svg>'
+        hero,detail=E.fromstring(quieter(pair).encode())[0]
+        self.assertEqual(float(hero.get('width')),80)
+        self.assertEqual(*[float(node.get('y'))+float(node.get('height')) for node in (hero,detail)])
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,_,_=offline_page(Path(tmp),47,hybrid=True,slide_id='P01')
+            self.assertTrue(tools.cover)
+            self.assertNotIn('ppt_fill_template_page',tools.calls)
+            self.assertIn('coverChoice',json.dumps(tools.catalog()))
+
     def test_cutout_and_cover(self):
         from PIL import Image,ImageDraw
         from pptflow.agent.visual_layers import isolate
@@ -43,7 +65,7 @@ def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbati
     cfg=read_json(APP/'config/runtime.example.json');cfg.update(agentStateDir=str(base/'state'),python=sys.executable,node=shutil.which('node'),powershell=shutil.which('pwsh') or 'pwsh',fontFiles=['msyh.ttc'])
     no_model=ModelSession(dict(model='never-called',protocol='chat-completions',endpoint='https://fixture.invalid/v1/chat/completions',apiKeyEnv=''))
     bench=Workbench(project,cfg,None,no_model)
-    req=GoalRequest(titlePolicy=title_policy,goal='展示待批预算和责任分工。' if budget else '将已冻结资料表达为一页可编辑的独立自由画布。',mode='create',route='hybrid' if hybrid else 'template-fill' if budget else 'svg-native',driver='codex',workflowRef='presentation@'+str(revision),outlineRevision=1,templateId='blue-gold-sail' if budget else 'auto',firstDraftOnly=True)
+    req=GoalRequest(titlePolicy=title_policy,goal='制作封面' if hybrid and slide_id=='P01' else '展示待批预算和责任分工。' if budget else '将已冻结资料表达为一页可编辑的独立自由画布。',mode='create',route='hybrid' if hybrid else 'template-fill' if budget else 'svg-native',driver='codex',workflowRef='presentation@'+str(revision),outlineRevision=1,templateId='blue-gold-sail' if budget else 'auto',firstDraftOnly=True)
     with patch.object(bench,'_launch',side_effect=lambda job,lease:lease.close()):
         job=bench.submit('agent',sha256(project/'project.json'),req.model_dump_json().encode(),'','','','offline-region-test')
     meta,raw=bench.store.request(project,job['id']);folder=project/'ai-runs'/job['id']/'codex';spec=read_json(project/'project.json')
