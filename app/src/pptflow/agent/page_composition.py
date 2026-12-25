@@ -64,10 +64,24 @@ def balanced_bands(shapes, focus):
     return w,items
 
 
+def budget_bands(key, pairs, top, spacing, height, plan):
+    # Only spend measured surplus. Preserve minimum content heights and outer margins.
+    spare=max(0,int(plan['sparePt']))
+    fraction=.65 if spacing=='balanced' else .40
+    reserve=min(round(spare*fraction),round(height*.32))
+    if reserve:
+        plan=fit(key,pairs,502-height-reserve,spacing=spacing,top=top)
+    plan['spaceBudget']=dict(topPt=top,bodyPt=502-height-reserve-top,
+                             gapPt=14,conditionsPt=height+reserve,extraPt=reserve)
+    return plan,height+reserve
+
+
 def arrange(tree, page, pairs, top, spacing, layout):
     key = page['assetPlan']['componentId']
     fine = page['layoutSelection'].get('componentFitVersion')==4
-    focus = fine and bool(page['assetPlan'].get('reviseFrom'))
+    budget = page['layoutSelection'].get('spaceBudget',False)
+    focus = fine and (budget or bool(page['assetPlan'].get('reviseFrom')))
+    split_clauses = focus and not budget
     ids = {name for zone in page['compositionPlan']['flow'] if zone['priority']=='qualification'
            for name in zone['newIds']}
     group, = [g for g in tree.findall(P+'grpSp') if g.find('p:nvGrpSpPr/p:cNvPr',NS).get('name') in ids]
@@ -75,7 +89,7 @@ def arrange(tree, page, pairs, top, spacing, layout):
     if layout == 'bands':
         # Give the longer condition more width, maintaining a shared baseline.
         if page['layoutSelection'].get('densityAware'):
-            w,items=balanced_bands(shapes,focus)
+            w,items=balanced_bands(shapes,split_clauses)
         else:
             a,b = [width(content(s),BODY,16) for s in shapes]
             w = min(468,max(370,round(836*a/(a+b))))
@@ -84,6 +98,8 @@ def arrange(tree, page, pairs, top, spacing, layout):
         plan = fit(key,pairs,502-height,spacing=spacing,top=top)
         if plan['sparePt'] < 0:
             raise ValueError('下方双栏与主体过密，请精简条件或试右侧布局')
+        if budget:
+            plan,height=budget_bands(key,pairs,top,spacing,height,plan)
         frame(group,52,516-height,856,height)
         boxes = [(0,0,w,height),(w+20,0,836-w,height)]
     elif layout == 'rail' and key == 'green-rows':
@@ -91,7 +107,7 @@ def arrange(tree, page, pairs, top, spacing, layout):
         choices = []
         widths = range(282,391,18) if page['layoutSelection'].get('densityAware') else (302,326,350)
         for rail in widths:
-            items = [condition(s,rail,focus) for s in shapes]
+            items = [condition(s,rail,split_clauses) for s in shapes]
             room = 514-top
             available = room-14-sum(i['heightPt'] for i in items)
             span = 856-rail-28
@@ -129,11 +145,18 @@ def arrange(tree, page, pairs, top, spacing, layout):
             props=shape.find('p:txBody/a:bodyPr',NS)
             # Both bands share the same top baseline regardless of line count.
             inset = 12 if layout=='bands' else max(12,(box[3]-item['heightPt'])/2+10)
+            if budget:
+                # Keep both headings on one baseline and share extra height with line spacing.
+                extra=(plan['spaceBudget']['extraPt'] if layout=='bands' else available/2)
+                lines=max(len(i['lines']) for i in items)
+                boost=min(25,int(extra*2/lines))
+                inset=12+min(14,extra*.22)
+                shape.find('p:txBody/a:p/a:pPr/a:lnSpc/a:spcPct',NS).set('val',str(110000+boost*1000))
             props.attrib.update(dict(anchor='t',tIns=str(round(inset*12700))))
         if focus:
             from .proof_review import emphasize
             item['emphasis']=emphasize(shape, 'conditions' if page['layoutSelection'].get('decisionFocus') else None,
-                                           hierarchy=page['layoutSelection'].get('densityAware',False))
+                                           hierarchy=page['layoutSelection'].get('densityAware',False), semantic=budget)
         item['boxPt']=list(box)
     return dict(plan,layout=layout),items
 

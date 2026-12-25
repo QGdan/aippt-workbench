@@ -48,6 +48,7 @@
 | [presentation-v40.json](presentation-v40.json) | 发布前调整与样张复看 |
 | [presentation-v41.json](presentation-v41.json) | 单页资料合并与重点取舍 |
 | [presentation-v42.json](presentation-v42.json) | 批量比较构图与自适应分栏 |
+| [presentation-v43.json](presentation-v43.json) | 分配整页空间与首样语义强调 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |

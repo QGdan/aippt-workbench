@@ -99,7 +99,11 @@ KEY = re.compile(r'第?\d+(?:至|—|-)\d+周|严重隐私事件|暂停(?:试点
                  r'(?:年\d+月\d+日|万元|小时|%|％|周)')
 
 
-def emphasize(shape, focus=None, *, hierarchy=False):
+ACTION = re.compile(r'立即暂停|暂停(?:试点)?|不直接扩点|另行(?:报批|审批)|复测|'
+                    r'(?:不超过|至少|不低于|不高于|[≤≥<>])?\s*\d+(?:\.\d+)?(?:小时|%|％)')
+
+
+def emphasize(shape, focus=None, *, hierarchy=False, semantic=False, headline=''):
     marks=[]
     for run in list(shape.findall('p:txBody/a:p/a:r',NS)):
         value=run.findtext(A+'t','')
@@ -111,6 +115,15 @@ def emphasize(shape, focus=None, *, hierarchy=False):
         if hierarchy and focus != 'conditions':
             # Money follows meaning even if the three requests were reordered.
             matches=[m for m in KEY.finditer(value) if m.group().endswith('万元')][:1]
+        if semantic:
+            if focus=='conditions':
+                # Leave section headings intact. Distinguish actions from supporting metrics.
+                if run.find(A+'rPr').get('b')=='1':
+                    continue
+                matches=list(ACTION.finditer(value))
+            else:
+                amounts=set(re.findall(r'\d+(?:\.\d+)?万元',headline))
+                matches=[m for m in matches if re.search(r'\d+(?:\.\d+)?万元',m.group())[0] not in amounts]
         if not matches:
             continue
         start=0
@@ -123,10 +136,11 @@ def emphasize(shape, focus=None, *, hierarchy=False):
             key.find(A+'t').text=m.group()
             props=key.find(A+'rPr')
             secondary=hierarchy and focus=='conditions'
-            props.set('b','0' if secondary else '1')
+            action=semantic and secondary and ('暂停' in m.group() or '扩点' in m.group())
+            props.set('b','1' if action or not secondary else '0')
             color=props.find('a:solidFill/a:srgbClr',NS)
             if color.get('val')!='FFFFFF':
-                color.set('val','12658A' if secondary else '004F88')
+                color.set('val',('006970' if semantic else '12658A') if secondary else '004F88')
             run.addprevious(key)
             start=m.end()
             marks.append(m.group())

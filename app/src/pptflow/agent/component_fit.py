@@ -188,11 +188,13 @@ def boundary(tree, page, upgraded=False):
                 text.text = prefix + sep
                 run.find(A+'rPr').set('b','1')
                 run.addnext(detail)
-        if (page['layoutSelection'].get('componentFitVersion')==4 and page['assetPlan'].get('reviseFrom')
+        if (page['layoutSelection'].get('componentFitVersion')==4
+                and (page['assetPlan'].get('reviseFrom') or page['layoutSelection'].get('spaceBudget'))
                 and page['assetPlan'].get('layout','classic')=='classic'):
             from .proof_review import emphasize
             item['emphasis']=emphasize(shape, 'conditions' if page['layoutSelection'].get('decisionFocus') else None,
-                                           hierarchy=page['layoutSelection'].get('densityAware',False))
+                                           hierarchy=page['layoutSelection'].get('densityAware',False),
+                                       semantic=page['layoutSelection'].get('spaceBudget',False))
         y += item['heightPt']
     return top - 14, plan
 

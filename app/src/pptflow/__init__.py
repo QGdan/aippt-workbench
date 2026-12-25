@@ -1,2 +1,2 @@
 """Editable PowerPoint production tools."""
-__version__ = "1.22.22"
+__version__ = "1.22.23"

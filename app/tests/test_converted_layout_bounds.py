@@ -168,6 +168,43 @@ class ConvertedFreeLayoutTests(unittest.TestCase):
                 self.assertEqual(x,tools.context(ContextInput(sourceId=x['sourceId'])))
             self.assertFalse(tools.context(ContextInput(method='savedDesign'))['savedDesign'])
 
+    def test_first_proof_budget_and_incremental_brief(self):
+        from pptflow.agent.component_preview import sample
+        from pptflow.agent.proof_review import CompareView
+        from pptflow.agent.codex_tools import IncrementalContext
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),43,budget=True,title_policy='semantic',slide_id='P08')
+            lib=tools.ctx.metadata.get('componentLibrary')
+            if not lib:self.skipTest('Private donor not installed')
+            sel=tools.ctx.metadata['layoutSelections'][sid]
+            self.assertTrue(sel['spaceBudget'])
+            initial=IncrementalContext(method='briefing',slideId=sid)
+            import json
+            response=tools.call('ppt_context',initial.model_dump(exclude_defaults=True),'brief')
+            self.assertEqual(sum(e['type']=='image' for e in response['content']),1+len(sel['componentCandidates']))
+            brief=json.loads(response['content'][0]['text'])
+            page=brief['page']
+            query=IncrementalContext(slideId=sid)
+            self.assertEqual(tools.context_delta(query,page)['delta'],{})
+            new=dict(page,blueprintRevision='changed')
+            self.assertEqual(tools.context_delta(query,new)['delta'],{'blueprintRevision':'changed'})
+            self.assertEqual(tools.context_delta(query,page)['removed'],['blueprintRevision'])
+            self.assertEqual(tools.context_delta(IncrementalContext(slideId=sid,full=True),page),page)
+            draft=dict(headline='提请批准两站试点',status='尚未批准',labels=['范围','预算','启动'],
+                       bodies=['仅两站','总额不超过36万元','拟于2027年3月1日启动'],
+                       risk='风险：严重隐私事件立即暂停并人工复核；不直接扩点',
+                       evaluation='评估：拟议履约率≥90%；处理时长中位数≤24小时')
+            def proof():
+                view=CompareView(slideId=sid,sourceSlide=6,layout='bands',componentId='green-rows',draft=draft)
+                return sample(tools.pack,sel,lib,view,Path(tmp)/'initial.pptx')
+            plan=proof()
+            self.assertGreater(plan['spaceBudget']['extraPt'],0)
+            self.assertEqual(plan['items'][1]['emphasis'],['不超过36万元'])
+            self.assertIn('立即暂停',plan['boundary'][1]['emphasis'])
+            self.assertIn('≥90%',plan['boundary'][2]['emphasis'])
+            draft['headline']='两站合计上限36万元'
+            self.assertEqual(proof()['items'][1]['emphasis'],[])
+
     def test_density_and_batch_views(self):
         import zipfile
         from pptflow.agent.component_preview import sample
