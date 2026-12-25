@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 46,
+  "title": "主视觉分层与实测复核",
+  "guidance": "按职责、信息量与实际预览选择兼容组件，保留目标母版与动画。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "比较候选试排和实际预览，按语义断行并分配审批边界空间。",
+      "skills": [
+        "ppt-art-director@31"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "让表格、限定信息和职责起点与来源一致。",
+      "skills": [
+        "ppt-upstream-author@18"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "据发布原图和 Office 边界记录生产者自查，独立读图由用户另行触发。",
+      "skills": [
+        "ppt-deliver@8"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

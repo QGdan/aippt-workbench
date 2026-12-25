@@ -36,12 +36,15 @@ class TemplateView(Model):
     sourceSlide:int=Field(ge=1)
 
 
-def hybrid_background(pack):
+def hybrid_background(pack,cover=False):
     # Slide 9 inherits the title band from layout 3. No sample object belongs to the background.
     digest='aff4331efa9039e1e18de1d643c141848aa02cd678b8d46d87d63bce6dbad982'
-    if (pack.get('id')!='blue-gold-sail' or pack['adaptation']['sourceSha256']!=digest
+    if (pack.get('id')!='blue-gold-sail' or pack['adaptation'].get('sourceSha256',digest if cover else None)!=digest
             or sha256(base64.b64decode(pack['nativePptxData'])).hexdigest()!=digest):
         raise ValueError('混合背景与已核验原版不一致')
+    if cover:
+        return dict(sourceSlide=1,canvas=[1280,720],layeredCover=True,
+                    guide='蓝金原生封面，无标题带。深蓝区放浅色标题，避开下方亮色波纹。不要重画背景。')
     return dict(sourceSlide=9,canvas=[1280,720],titleBand=[0,0,1280,86],
                 guide='原生深蓝标题带 y=0..86，使用浅色标题。下方浅蓝底，SVG 透明，不重画背景。')
 
@@ -741,7 +744,7 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
         if selected.get('narrativeBinding') and (not overlay or list(overlay_pages).count(output_index)!=1):
             raise ValueError('叙事约束区缺少已转换的实际可编辑文字。')
         if row.get('hybridBackground'):
-            spec=hybrid_background(pack)
+            spec=hybrid_background(pack,cover=row['hybridBackground'].get('layeredCover',False))
             if (row['hybridBackground']!=spec or row['sourceSlide']!=spec['sourceSlide']
                     or row.get('pageMode')!='svg-native' or not row.get('preserveTemplateBackground')
                     or not overlay or list(overlay_pages).count(output_index)!=1):
@@ -884,6 +887,18 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
         # Apply picture relationship/media sync after importing the note-related package parts.
         if apply_photo_style:
             _sync_bound_pages(entries,saved,len(pages))
+    # A cover may carry background music and sample pictures even after all
+    # foreground shapes have gone. Keep layout, notes and referenced artwork.
+    for index,page in enumerate(pages,1):
+        if not (page.get('hybridBackground') or {}).get('layeredCover'):continue
+        part=f'ppt/slides/slide{index}.xml'
+        root=E.fromstring(entries[part])
+        used={v for node in root.iter() for k,v in node.attrib.items() if k.startswith('{'+NS['r']+'}')}
+        rels=E.fromstring(entries[_rels(part)])
+        for rel in list(rels):
+            if rel.get('Type','').split('/')[-1] in ('image','audio','media','video') and rel.get('Id') not in used:
+                rels.remove(rel)
+        entries[_rels(part)]=E.tostring(rels,xml_declaration=True,encoding='utf-8')
     # Drop dependencies of replaced sample charts; never leave sample workbooks
     # masquerading as the final editable business data.
     reachable=set()

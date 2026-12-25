@@ -62,6 +62,7 @@
 | [upstream_studio.py](upstream_studio.py) | Full upstream authoring resources and native export, with workbench checkpoints. |
 | [usage.py](usage.py) | Durable admission of actual provider attempts, including nested tool calls. |
 | [vision.py](vision.py) | Optional review of an actual Office-rendered page using the main model. |
+| [visual_layers.py](visual_layers.py) | Layer isolation, previews and independent Office evidence for generated artwork. |
 | [workbench.py](workbench.py) | Durable execution of the workbench's existing actions. |
 
 修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。

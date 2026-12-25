@@ -268,6 +268,15 @@ function renderRecordDetail(trace,target){
           row.append(node('p',({clear:'阅读清楚',needs_revision:'建议修改',uncertain:'暂不能判断'})[opinion.verdict]+' · '+review.model),
             node('p','第一眼看到 '+opinion.firstImpression),node('p','读者理解 '+opinion.readerAnswer),node('p',opinion.hierarchy));
           for(const issue of opinion.issues)row.append(node('p',issue));
+          const m=review.measurements;
+          if(m){
+            const verdict={clear:'阅读清楚',needs_revision:'建议修改',uncertain:'暂不能判断'};
+            row.append(node('p','综合判断 · '+verdict[review.combinedVerdict]),
+              node('p','Office 实测 '+m.textCount+' 个文字框，越界 '+m.overflowIds.length+' 个。'+
+                (m.overflowIds.length?'对象 '+m.overflowIds.join('、')+'。':'')+
+                (m.pictures.length?'图片 '+m.pictures.length+' 张，匹配生成图层 '+m.matchedLayers+' 张。':'')+
+                (m.segmentPercent?'分段占比 '+m.segmentPercent.join('% / ')+'%。':'')));
+          }else if(review.measurementError)row.append(node('p','实测未完成，以上仅为独立读图意见。'));
           row.append(node('small','仅供视觉判断，未经人工签收。'));
         }else if(review){
           row.append(node('p',review.status==='pending'?'审核已提交，可刷新查看。':

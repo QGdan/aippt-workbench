@@ -30,12 +30,17 @@ def create_goal(args):
                           '保留蓝金原生背景，使用透明 SVG 自由排版前景' if args.route=='hybrid' else '使用独立 SVG 自由构图')
     if args.goal_file:
         goal = Path(args.goal_file).read_text(encoding='utf-8')
-    return goal + ' 本次仅验证一页，不扩为整稿、不额外生图；首稿发布后停止修改，不做定向修复、重新发布或自动重试；不得重发未知结果的付费请求，无法完成时报告原因。'
+    art='、不额外生图'
+    if getattr(args,'layered_cover',False):
+        if (args.slide,args.fixture,args.route,args.template)!=('P01','appointments-demo','hybrid','blue-gold-sail'):
+            raise ValueError('分层封面实验只适用于青岚 P01 蓝金混合路线')
+        art='。设计封面，自主选择符合大纲的主视觉与前景细节，授权分别生成 hero 和 accent 两个独立图层。根据实图组合，保留原生底图与可编辑文字'
+    return goal + ' 本次仅验证一页，不扩为整稿'+art+'；首稿发布后停止修改，不做定向修复、重新发布或自动重试；不得重发未知结果的付费请求，无法完成时报告原因。'
 
 def create_request(args, workflow):
     goal=create_goal(args)
     policy=getattr(args,'title_policy','verbatim')
-    if workflow in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45') and not args.goal_file:
+    if workflow in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46') and not args.goal_file:
         goal=goal.replace('保留标题、事实限定和讲稿。',('允许按原意提炼标题，保留事实限定和讲稿。' if policy=='semantic' else '逐字保留原标题、事实限定和讲稿。'))
     return dict(goal=goal, **({'titlePolicy':policy} if policy!='verbatim' else {}), driver='codex', route=getattr(args,'route',None) or ('template-fill' if args.template != 'auto' else 'auto'), mode='create', automatic=True,
         firstDraftOnly=True, workflowRef=workflow, templateId=args.template, outlineRevision=1, output='pptx')
@@ -52,6 +57,7 @@ def main():
     p.add_argument('--phase', choices=('create', 'refine'), default='create')
     p.add_argument('--resume', action='store_true', help='Deprecated; saved runs are inspected but never resumed')
     p.add_argument('--directory', default='experiments/single-page')
+    p.add_argument('--layered-cover',action='store_true')
     p.add_argument('--slide', default='P03')
     p.add_argument('--readback', action='store_true', help='Only inspect an existing matching task, without submitting')
     p.add_argument('--run', action='store_true', help='Start an authorized paid-model single-page validation; omitted means preview only')
@@ -100,7 +106,7 @@ def main():
     if args.phase == 'create':
         request_body = create_request(args, workflow)
         request_body['brief'] = content['brief']
-        if workflow in ('presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45') and not args.goal_file and workflow not in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45'):
+        if workflow in ('presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46') and not args.goal_file and workflow not in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46'):
             request_body['goal'] = request_body['goal'].replace('自动模式按内容配色与自由构图','自动模式按大纲优先复用原版，保留事实含义，可按版式提炼短标题')
     else:
         request_body = dict(goal=Path(args.goal_file).read_text(encoding='utf-8'), driver='codex',
@@ -219,7 +225,7 @@ def main():
             outline = OutlineSnapshot(revision=1,
                 sourceFingerprint=source_fingerprint(read_json(project / 'project.json')),
                 outline=content, updatedAt=datetime.now(timezone.utc).isoformat(),
-                runId='reused-business-input', skills=['ppt-content-plan@2' if workflow in ('presentation@24','presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45') else 'ppt-content-plan@1']).model_dump(mode='json')
+                runId='reused-business-input', skills=['ppt-content-plan@2' if workflow in ('presentation@24','presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46') else 'ppt-content-plan@1']).model_dump(mode='json')
             write_json(project / 'outlines/current.json', outline)
             write_json(folder / 'outline.json', outline)
             journal.update(outlineSeeded=True)

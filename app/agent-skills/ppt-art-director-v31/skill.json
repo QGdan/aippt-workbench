@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 31,
+  "title": "视觉素材选型、分层与实图复核",
+  "description": "辨别素材用途，独立生成和排布透明主体与前景，保留原生文字与数据。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image"
+  ]
+}

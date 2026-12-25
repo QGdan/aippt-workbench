@@ -14,6 +14,22 @@ from pptflow.planning.draft import source_fingerprint
 from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
+class VisualLayerTests(unittest.TestCase):
+    def test_cutout_and_cover(self):
+        from PIL import Image,ImageDraw
+        from pptflow.agent.visual_layers import isolate
+        from pptflow.agent.template_adaptation import hybrid_background
+        from pptflow.template_library import snapshot
+        pack=snapshot('blue-gold-sail',selected_numbers={1})[0]
+        self.assertEqual(hybrid_background(pack,cover=True)['sourceSlide'],1)
+        image=Image.new('RGB',(128,128),'#00ff00')
+        ImageDraw.Draw(image).rectangle([20,20,90,90],fill='gold')
+        layer,method=isolate(image)
+        self.assertEqual((method,layer.size,layer.getpixel((0,0))[3]),('green-key',(79,79),0))
+        self.assertEqual(isolate(layer)[1],'native-alpha')
+        self.assertEqual(isolate(Image.new('RGB',(80,80),'white'))[1],'opaque-review')
+
+
 class ReachedImport(Exception):pass
 
 def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbatim",slide_id=None):

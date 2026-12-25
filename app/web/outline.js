@@ -197,7 +197,7 @@ el('compose-outline').addEventListener('click',async()=>{
     await getTemplateCatalog().catch(error=>{el('template-status').textContent=error.message;});
     await saveOutlineEdits();
     const body={goal:'严格按照当前保存的大纲和所选路线制作PPT。保留顺序、标题含义、事实和原讲稿。按原版空间提炼短标题时将完整标题保留在讲稿。出处、署名、提示、警告及免责声明只写入对应页讲稿。自动模式优先复用原版，尊重逐页版式选择。原版页按冻结适配规则处理对象，自由构图页使用 SVG。交付实际PPTX和页图；发现问题明确记录，不自动再次生成、重试或扩展范围，不重新规划内容。',mode:'create',route:el('creation-route').value,automatic:true,firstDraftOnly:true,workflowRef:state.workflowRef,brief:outlineDraft.outline.brief,outlineRevision:outlineDraft.revision};
-    if(['presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45'].includes(body.workflowRef)){
+    if(['presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46'].includes(body.workflowRef)){
       body.titlePolicy=titlePolicyPicker.value;
       body.goal=body.goal.replace('按原版空间提炼短标题时将完整标题保留在讲稿。',body.titlePolicy==='semantic'?'允许按原意提炼上屏标题，原题留在讲稿。':'逐字保留原标题。');
     }

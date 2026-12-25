@@ -49,8 +49,8 @@ def independent_review(bench,model,request):
     from .store import now
     root=bench.root
     metadata,_=bench.store.request(root,request.runId)
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45):
-        raise ValueError('此审核入口用于 presentation@29 至 @45 的已发布页')
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46):
+        raise ValueError('此审核入口用于 presentation@29 至 @46 的已发布页')
     folder=root/'ai-runs'/request.runId/'codex'
     if not (folder/'published.json').is_file():raise ValueError('此任务没有发布收据')
     receipt=read_json(folder/'published.json')
@@ -90,6 +90,18 @@ def independent_review(bench,model,request):
         sent_possible=(directory/'provider/request.json').exists()
         record.update(status=('failed' if getattr(exc,'http_status',None) else 'unknown') if sent_possible else 'not_sent',
                       errorType=type(exc).__name__,httpStatus=getattr(exc,'http_status',None))
+    if metadata['skillBundle']['workflow']['revision']==46:
+        from ..compiler import find_build
+        from .visual_layers import measured_review
+        try:
+            build=find_build(root,receipt['buildId'])
+            index=int(image.stem.split('-')[-1])
+            evidence=measured_review(build,contained(build,receipt['officeReport']),folder,index)
+            record['measurements']=evidence
+            record['combinedVerdict']=('needs_revision' if evidence['overflowIds'] else
+                                       record.get('opinion',{}).get('verdict','uncertain'))
+        except Exception as exc:
+            record.update(measurementError=type(exc).__name__,combinedVerdict='uncertain')
     record['finishedAt']=now()
     write_json(path,record)
     return record

@@ -1,5 +1,15 @@
 # 1.22 原版选页与模板图库验收
 
+<a id="acceptance-1-22-26"></a>
+## 1.22.26 · 2026-12-25
+
+默认 `presentation@46`，设计 @31，制作 @18，交付 @8。[青岚 P01](http://127.0.0.1:8080/p/100b2ae46a344944ae195dda7c6d7a39/) 任务 `de1d5376dfe44854a8324937534a1426`，唯一发布 `20261225T122048-6d968ed9`。
+
+- 8080 实验脚本 `python -B -X utf8 workflow/check-codex-ppt-live.py --slide P01 --fixture appointments-demo --route hybrid --template blue-gold-sail --layered-cover --directory experiments/qinglan-p01-layers46-20261225`。默认预览，已执行的任务不要重复提交。
+- 制作 21 次 gpt-6.1-sol 请求、2 次 gpt-image-2.6 生图，未知请求为 0，活跃 194.3 秒。主模型和图片用量单位不同，不折算费用。另有一次只发正式 PNG 的独立审核。首发成功，无返修，无重新发布。
+- 7 个文字框无越界，两张 PNG 按文件哈希和实际引用匹配。服务台裁剪后 928×625，人物 523×894。自查和盲审均建议修改，综合判断 `needs_revision`。[分层对照与后续计划](first-draft-quality-plan.md#p01-layers)。
+- 首发包保留了无播放对象的模板音频关系。修正导出后使用相同冻结输入本地重封装，`clean/adapted.pptx` 不含 MP3，页面 XML、讲稿 XML 和重导 PNG 字节一致。原始记录未改，页图 SHA-256 为 `1e06141f803137b3dec1ba869c08052c561d5a1fc3100a1561a860e53b449c6d`。
+
 <a id="acceptance-1-22-25"></a>
 ## 1.22.25 · 2026-12-25
 
