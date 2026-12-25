@@ -113,7 +113,7 @@ def sample(pack, selection, library, view, path):
     profile = next(p for p in pack['adaptation']['pages'] if p['sourceSlide']==6)
     apply_text_overrides(root, profile, set(), profile.get('applyDeclaredTextWidths') is True)
     fit_decision_text(root, selection['nativeArtwork'], {'bulbs':'keep'})
-    record = transplant(root, page, library[view.componentId]['xml'])
+    record = transplant(root, page, library[view.componentId]['xml'],library)
     with zipfile.ZipFile(buffer) as z, zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as out:
         for name in z.namelist():
             out.writestr(name, E.tostring(root,encoding='utf-8') if name==part else z.read(name))

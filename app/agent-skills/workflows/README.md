@@ -50,6 +50,7 @@
 | [presentation-v42.json](presentation-v42.json) | 批量比较构图与自适应分栏 |
 | [presentation-v43.json](presentation-v43.json) | 分配整页空间与首样语义强调 |
 | [presentation-v44.json](presentation-v44.json) | 决策信息筛选与跨区组合 |
+| [presentation-v45.json](presentation-v45.json) | 多来源原生组件与证据图比较 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |

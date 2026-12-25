@@ -166,7 +166,12 @@ def arrange(tree, page, pairs, top, spacing, layout):
            for name in zone['newIds']}
     group, = [g for g in tree.findall(P+'grpSp') if g.find('p:nvGrpSpPr/p:cNvPr',NS).get('name') in ids]
     shapes = group.findall(P+'sp')
-    if layout in ('focus','evidence'):
+    if layout in ('ledger','ribbon'):
+        from .evidence_panel import arrange_panel
+        if key!='green-rows':raise ValueError('预算组合需选择编号组')
+        plan,items,boxes=arrange_panel(pairs,shapes,top,spacing,layout,page['layoutSelection'].get('budgetPanel'))
+        frame(group,*plan['conditionFramePt'])
+    elif layout in ('focus','evidence'):
         if key!='green-rows' or not page['layoutSelection'].get('regroup'):
             raise ValueError('此构图仅适用于支持跨区重排的编号行')
         plan,items,boxes=regroup(pairs,shapes,top,spacing,layout)
@@ -233,7 +238,7 @@ def arrange(tree, page, pairs, top, spacing, layout):
             if budget:
                 # Keep both headings on one baseline and share extra height with line spacing.
                 extra=(min(b[3]-i['heightPt'] for i,b in zip(items,boxes))
-                       if layout=='focus' else box[3]-item['heightPt'] if layout=='evidence'
+                       if layout in ('focus','ledger','ribbon') else box[3]-item['heightPt'] if layout=='evidence'
                        else plan['spaceBudget']['extraPt'] if layout=='bands' else available/2)
                 lines=max(len(i['lines']) for i in items)
                 boost=min(25,int(extra*2/lines))

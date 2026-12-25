@@ -847,7 +847,7 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
             from .native_art import fit_decision_text
             fit_decision_text(root,spec,actions)
         if key:
-            artwork[page['slideId']]=transplant(root,page,component_library[key]['xml'])
+            artwork[page['slideId']]=transplant(root,page,component_library[key]['xml'],component_library)
         entries[part]=E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
     if artwork:
         from ..runtime import write_json

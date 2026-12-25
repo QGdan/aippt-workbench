@@ -168,6 +168,48 @@ class ConvertedFreeLayoutTests(unittest.TestCase):
                 self.assertEqual(x,tools.context(ContextInput(sourceId=x['sourceId'])))
             self.assertFalse(tools.context(ContextInput(method='savedDesign'))['savedDesign'])
 
+    def test_mixed_donors_and_budget_evidence(self):
+        import zipfile
+        from pptflow.agent.component_preview import sample
+        from pptflow.agent.proof_review import PanelView
+        from pptflow.agent.native_template import NS
+        from pptflow.agent.evidence_panel import allocation
+        self.assertIsNone(allocation(dict(rows=[['项目','预算万元'],['甲','2'],['乙','3'],['丙','1'],['合计','6']])))
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),45,budget=True,title_policy='semantic',slide_id='P08')
+            lib=tools.ctx.metadata.get('componentLibrary')
+            if not lib:self.skipTest('Private donor not installed')
+            sel=tools.ctx.metadata['layoutSelections'][sid]
+            panel=sel['budgetPanel']
+            self.assertEqual((panel['sourceId'],panel['total']),('budget','36'))
+            draft=dict(headline='申请试点',status='尚待批准',labels=['范围','总额','启动'],
+                       bodies=['仅两站','总计36万元','拟于3月1日启动'],risk='风险：严重隐私事件暂停',
+                       evaluation='评估：拟议目标≥90%；第11至12周出具报告')
+            view=PanelView(sourceSlide=6,slideId=sid,componentId='green-rows',draft=draft,compare='layouts')
+            def actual(t,v):
+                path=Path(tmp)/(v.layout+'.pptx')
+                plan=sample(t.pack,sel,lib,v,path)
+                with zipfile.ZipFile(path) as z:
+                    doc=E.fromstring(z.read('ppt/slides/slide6.xml'))
+                if v.layout!='bands':
+                    self.assertEqual(plan['evidence'],panel)
+                    self.assertEqual(plan['plateSource']['slide'],4)
+                    text=''.join(doc.xpath('//a:t/text()',namespaces=NS))
+                    for item in panel['items']:
+                        self.assertIn(item['label'],text)
+                        self.assertIn(item['amount'],text)
+                    ids=doc.xpath('//p:cNvPr/@id',namespaces=NS)
+                    self.assertEqual(len(set(ids)),len(ids))
+                return dict(layout=v.layout)
+            with patch('pptflow.agent.component_preview.render',side_effect=actual):
+                result=tools.template_view(view)
+                self.assertEqual(result['failures'],[])
+                self.assertEqual([v['layout'] for v in result['views']],['ledger','ribbon','bands'])
+                view.draft.bodies[1]='总计35万元'
+                result=tools.template_view(view)
+                self.assertEqual(result['views'],[dict(layout='bands')])
+                self.assertEqual(len(result['failures']),2)
+
     def test_regroup_decision_proofs(self):
         from pptflow.agent.component_preview import sample
         from pptflow.agent.proof_review import DirectionView, FlexiblePlan

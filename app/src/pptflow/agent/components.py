@@ -150,7 +150,7 @@ def textbox(shape,host,size,color,align,bold=False):
             E.SubElement(r,A+'t').text=child.findtext(A+'t','')
 
 
-def transplant(root,page,xml):
+def transplant(root,page,xml,library=None):
     key=page['assetPlan']['componentId']
     selection=page['layoutSelection']
     spec=CATALOG[key]
@@ -189,7 +189,7 @@ def transplant(root,page,xml):
             frame(head,0,0,210,108)
             frame(body,220,0,545,108)
             textbox(circle,hosts[0],16 if plan and plan.get('spacing') else 21,'FFE6A3','ctr',True)
-            textbox(head,hosts[1],21,'0A548C','l',True)
+            textbox(head,hosts[1],plan['headingPt'] if plan and plan.get('panelBoxPt') else 21,'0A548C','l',True)
             textbox(body,hosts[2],plan['bodyPt'] if plan else 16,'123A62','l')
         else:
             plate,icon=clone.findall(P+'sp')
@@ -230,5 +230,8 @@ def transplant(root,page,xml):
             id_map[old_id]=new_id
         tree.replace(old,clone)
         records.append(dict(sourceGroup=gid,targetGroup=target,idMap=id_map))
+    if plan and plan.get('panelBoxPt'):
+        from .evidence_panel import add_panel
+        add_panel(tree,plan,library,next_id)
     return dict(componentId=key,sourceFamily=FAMILY,sourceSha256=SOURCE,sourceSlide=spec['page'],
                 groups=records,**({'fit':plan} if plan else {}),previewSha256=next(o['previewSha256'] for o in selection['componentCandidates'] if o['componentId']==key))

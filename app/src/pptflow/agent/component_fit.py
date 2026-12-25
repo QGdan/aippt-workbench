@@ -237,9 +237,10 @@ def position(plan, index, clone, inner, head, body, number, plate=None):
         stack(plan,item,clone,inner,head,body,number)
     elif plate is None and 'numberPt' in plan:
         diameter, inset = plan['numberPt'], plan['labelOffsetPt']
-        frame(clone, 52, y, 856, h)
+        span=plan.get('spanPt',856)
+        frame(clone, 52, y, span, h)
         frame(number, 0, (h-diameter)/2, diameter, diameter)
-        frame(inner, inset, 0, 856-inset, h)
+        frame(inner, inset, 0, span-inset, h)
         frame(head, 0, 0, hw, h)
         frame(body, hw+plan['gapPt'], 0, bw, h)
     elif plate is None:

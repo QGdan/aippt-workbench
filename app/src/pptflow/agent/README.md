@@ -26,6 +26,7 @@
 | [conversation.py](conversation.py) | Frozen user requirements and public results carried into a linked follow-up run. |
 | [data_mapping.py](data_mapping.py) | Let the model select source cells; read every actual value deterministically. |
 | [delivery.py](delivery.py) | Build delivery claims only from saved run and artifact receipts. |
+| [evidence_panel.py](evidence_panel.py) | Arrange editable decision rows, donor plates and a source-bound allocation chart. |
 | [foreground.py](foreground.py) | Font advances for native foreground layout. PowerPoint owns the final line bounds. |
 | [goal.py](goal.py) | Active request and historical decision data contracts. |
 | [images.py](images.py) | Generate one illustration and publish its asset and scoped page patch together. |

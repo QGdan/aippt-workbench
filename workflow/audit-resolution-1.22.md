@@ -1,5 +1,14 @@
 # 1.22 原版选页与模板图库验收
 
+<a id="acceptance-1-22-25"></a>
+## 1.22.25 · 2026-12-25
+
+默认 `presentation@45`，设计 @30，制作 @18，交付 @8。[青岚 P08](http://127.0.0.1:8080/p/bdd38d9b95584c8f9650f3611ef24b0d/) 任务 `fe188a85bec34be480d1a282549479be`，唯一发布 `20261225T120115-93b9179c`。
+
+- 工作台 gpt-6.1-sol 单页真实首稿，选中样张、正式 PNG 和独立读图 SHA-256 均为 `2932bd9a331113edcc087a64d23ac392c79b7d5b7005d65ace1f2abcee4409a1`。19 项文字无越界。条件标题均为 394.2 pt。时间树与 @44 相同，12 个动画目标引用。未验证放映或编辑回存。
+- 28 项本地测试、项目一致性和 8080 验收通过。Edge 验证当前项目和本地 `experiments/qinglan-p08-composite45-20261225/P08-composite.html` 17 张图。复用 appointments-demo 及 @40 的 goal.txt。独立上下文仅读一次正式首稿，needs_revision。详见[意见与比例复核](first-draft-quality-plan.md#p08-composite)。
+- 清理 experiments 内 20 个已有渲染记录的候选与固定文案中间 PPTX，共 177,128,328 字节。保留历史工作台交付、来源、冻结方法、页图和真实审计记录。旧方法供冻结任务使用，新任务只默认注册 @45 为入口。
+
 <a id="acceptance-1-22-24"></a>
 ## 1.22.24 · 2026-12-25
 

@@ -65,6 +65,32 @@ class FlexibleDirection(ReviewDirection):
     pages: list[FlexiblePage]
 
 
+PanelLayout = Literal['ledger','ribbon','bands','focus','evidence','rail','classic']
+
+
+class PanelView(DirectionView):
+    layout: PanelLayout = 'classic'
+    compare: Literal['gallery','layouts'] | None = Field(default=None, description=(
+        'layouts compares ledger, ribbon and bands for budgetPanel, otherwise bands, focus and evidence.'))
+    directions: list[PanelLayout] | None = Field(default=None,description='Optional ordered layouts for compare=layouts.')
+
+
+class PanelPlan(FlexiblePlan):
+    layout: PanelLayout | None = Field(default=None,exclude_if=lambda x:x is None)
+
+
+class PanelBlueprint(FlexibleBlueprint):
+    assetPlan: PanelPlan
+
+
+class PanelPage(FlexiblePage):
+    blueprint: PanelBlueprint
+
+
+class PanelDirection(FlexibleDirection):
+    pages: list[PanelPage]
+
+
 def lookup(folder, slide, token):
     if not token or not re.fullmatch('[a-f0-9]{12}',token):
         raise ValueError('请使用实际整页样张返回的 proofId')
