@@ -27,6 +27,8 @@
 | [cover_preview.py](cover_preview.py) | Compare a cover and a quieter composition using the actual PowerPoint export. |
 | [data_mapping.py](data_mapping.py) | Let the model select source cells; read every actual value deterministically. |
 | [delivery.py](delivery.py) | Build delivery claims only from saved run and artifact receipts. |
+| [design_decision.py](design_decision.py) | Select page-specific design references and record the author's layout judgment. |
+| [design_knowledge.py](design_knowledge.py) | Versioned editorial references. Freeze with the job, send only the selected entries. |
 | [evidence_panel.py](evidence_panel.py) | Arrange editable decision rows, donor plates and a source-bound allocation chart. |
 | [foreground.py](foreground.py) | Font advances for native foreground layout. PowerPoint owns the final line bounds. |
 | [goal.py](goal.py) | Active request and historical decision data contracts. |
@@ -60,6 +62,7 @@
 | [tools.py](tools.py) | Registered presentation tools shared by direct and skill-driven agents. |
 | [trace_flow.py](trace_flow.py) | Read-only execution views from saved task, provider and Office receipts. |
 | [trace_stages.py](trace_stages.py) | Stage views from actual receipts; configured methods are not skill invocations. |
+| [type_scale.py](type_scale.py) | Measure Chinese type at slide scale and diagnose editable SVG text before delivery. |
 | [upstream_studio.py](upstream_studio.py) | Full upstream authoring resources and native export, with workbench checkpoints. |
 | [usage.py](usage.py) | Durable admission of actual provider attempts, including nested tool calls. |
 | [vision.py](vision.py) | Optional review of an actual Office-rendered page using the main model. |

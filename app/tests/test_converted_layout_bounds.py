@@ -14,6 +14,34 @@ from pptflow.planning.draft import source_fingerprint
 from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
+class DesignGuideTests(unittest.TestCase):
+    def test_frozen_design_context(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),48,hybrid=True,slide_id='P01')
+            from pptflow.agent.codex_tools import ContextInput
+            page=tools.context(ContextInput(slideId=sid))
+            self.assertEqual(page['designGuide']['relation'],'cover')
+            self.assertNotIn('cases',page['designGuide'])
+            tools.knowledge['cases']['9']='frozen example'
+            guide=tools.context(ContextInput(method='designGuide',slideId=sid,role='decision'))
+            self.assertEqual(guide['cases']['9'],'frozen example')
+            self.assertEqual({o['layout'] for o in guide['options']},{'columns','agenda'})
+            self.assertIn('designChoice',json.dumps(tools.catalog()))
+
+    def test_native_limits_and_wording(self):
+        from pptflow.agent.design_decision import guide
+        from pptflow.agent.design_knowledge import snapshot
+        from pptflow.agent.type_scale import inspect_svg
+        report=guide(snapshot(),dict(title='年度资金预算分配'),{'sourceSlide':6},detail=True)
+        self.assertEqual(report['relation'],'allocation')
+        self.assertFalse(any('zonesPercent' in r or 'fit' in r for r in report['options']))
+        plan={'flow':[dict(newIds=['agenda'],box=[0,0,100,50])]}
+        svg='<svg><g id="agenda"><text font-size="20" font-family="Microsoft YaHei">与启动安排</text></g></svg>'
+        warnings=inspect_svg(svg,plan)[0]
+        self.assertEqual(warnings['pt'],15)
+        self.assertIn('短续行，按语义重组',warnings['risks'])
+
+
 class VisualLayerTests(unittest.TestCase):
     def test_rule_stroke_at_region_boundary(self):
         from pptflow.agent.cover_preview import inset_rules

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 33,
+  "title": "内容关系、版式选择与字级设计",
+  "description": "按页面任务检索专业案例，以实际字宽和可用空间比较构图，保留事实限定。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image"
+  ]
+}

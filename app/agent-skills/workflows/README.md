@@ -53,6 +53,7 @@
 | [presentation-v45.json](presentation-v45.json) | 多来源原生组件与证据图比较 |
 | [presentation-v46.json](presentation-v46.json) | 主视觉分层与实测复核 |
 | [presentation-v47.json](presentation-v47.json) | 场景整合与封面实图比较 |
+| [presentation-v48.json](presentation-v48.json) | 专业案例与内容关系驱动的布局 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |
