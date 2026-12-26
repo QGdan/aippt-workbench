@@ -75,6 +75,7 @@
 | [vision.py](vision.py) | Optional review of an actual Office-rendered page using the main model. |
 | [visual_comparison.py](visual_comparison.py) | Report visible tradeoffs from a rendered page, never an automatic beauty score. |
 | [visual_layers.py](visual_layers.py) | Layer isolation, previews and independent Office evidence for generated artwork. |
+| [visual_rhythm.py](visual_rhythm.py) | Deck reading cues and placement of local evidence. No template matching or image generation. |
 | [workbench.py](workbench.py) | Durable execution of the workbench's existing actions. |
 
 修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。

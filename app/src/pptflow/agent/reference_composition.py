@@ -82,6 +82,15 @@ class BandedCompose(GuidedCompose):
     contrast: BandedRecipe | None = None
 
 
+class IntegratedRecipe(BandedRecipe):
+    imageLinks: dict[str,str] = Field(default_factory=dict,description='Map a grid band item bN to one registered source photo assetId')
+
+
+class IntegratedCompose(BandedCompose):
+    concept: IntegratedRecipe | None = None
+    contrast: IntegratedRecipe | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -161,6 +170,9 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     if not hybrid and not bp.get('backgroundRef'):
         E.SubElement(canvas,'rect',width='1280',height='720',fill=palette['background'])
     flow, objects, needs = [], [], []
+    if isinstance(recipe,IntegratedRecipe):
+        from .visual_rhythm import linked_images
+        linked_images(recipe,assets,needs,book)
     def group(key, box, role, ids, priority):
         flow.append(dict(role=role,newIds=[key],box=box,priority=priority,contentIds=ids))
         return E.SubElement(canvas,'g',id=key,transform=f'translate({box[0]} {box[1]})')
@@ -306,6 +318,7 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
         from .reader_tasks import intent
         relation = intent(book,page,tools.ctx.metadata.get('layoutSelections',{}).get(sid,{}),None)['primary']
     images = [assets[p.ref] for p in recipe.parts if p.kind=='image']
+    images.extend(assets[k] for k in getattr(recipe,'imageLinks',{}).values())
     source = ('generated' if any(not image.get('registered') for image in images)
               else 'registered' if images else 'editable')
     return Alternative(svg=E.tostring(canvas,encoding='unicode'),nativeObjects=objects,
@@ -325,6 +338,8 @@ def adjust_recipe(book, recipe, fix, page):
         return recipe.model_copy(update={'harmonize':True})
     if isinstance(recipe,ArtRecipe) and fix=='simplify':
         return recipe.model_copy(update={'clusters':{},'badge':None,'plate':None,'harmonize':False})
+    if getattr(recipe,'imageLinks',{}) and fix in ('structure','space'):
+        raise ValueError('请用完整 concept 调整证据分组及图片归属')
     if isinstance(recipe,StudioRecipe) and (fix=='structure' or (fix=='space' and not recipe.parts)):
         updates = {'structure':'grid' if recipe.structure=='stack' else 'stack'}
         if isinstance(recipe,GuidedRecipe):
@@ -365,7 +380,7 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
-    schema = BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
+    schema = IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
     remove = set(getattr(value,'removeClusters',[]))
     if value.reviseFrom:
@@ -396,6 +411,12 @@ def compose(tools, value):
         plans = [main]
         if value.contrast:
             plans.append(value.contrast)
+        elif getattr(main,'imageLinks',{}):
+            # Keep the same evidence and reading order while comparing local and shared framing.
+            photos = [Part(kind='image',ref=main.imageLinks[k]) for group in main.bands
+                      for k in group if k in main.imageLinks]
+            if len(main.parts)+len(photos)<=6:
+                plans.append(main.model_copy(update=dict(imageLinks={},parts=main.parts+photos)))
         elif issubclass(schema,StudioRecipe) and len(page.get('bullets',[]))>1:
             other = ('stack' if main.structure in ('asymmetric','orbit','grid') else
                      'asymmetric' if main.emphasis else 'grid')
@@ -444,6 +465,8 @@ def compose(tools, value):
                             typography=feedback.get('typeFeedback',[]))
                 if resolved and 'bandPlan' in resolved[0]:
                     shot['bandPlan'] = resolved[0]['bandPlan']
+                if resolved and resolved[0].get('imagePairs'):
+                    shot['imagePairs'] = resolved[0]['imagePairs']
                 views.append(shot)
         except ValueError as exc:
             failures.append(dict(caseId=recipe.caseId,error=str(exc)[:450]))

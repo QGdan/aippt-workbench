@@ -73,10 +73,10 @@ def collect(pack, library, expected=None, clusters=None, guided=False):
                         shape=shape.find('p:nvSpPr/p:cNvPr',NS).get('id')))
 
 
-def enrich(metadata, *, art=False, guided=False, bands=False):
+def enrich(metadata, *, art=False, guided=False, bands=False, rhythm=False):
     from .components import snapshot, FAMILY, CATALOG, SOURCE
     book = metadata['designKnowledge']
-    version = 40 if bands else 39 if guided else 38 if art else 37
+    version = 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37
     book['styles'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/styles.json')
     clusters = None
     if art:
@@ -168,7 +168,7 @@ def paint(node, item, key, box, color):
     return readable(color,[v for _,v in stops])
 
 
-def band_layout(base, rows, recipe, split, fit, reserve, role, gap):
+def band_layout(base, rows, recipe, split, fit, reserve, role, gap, images=None):
     """Share column boundaries across peer rows. Never infer semantic pairs from text length."""
     from functools import lru_cache
     from itertools import combinations
@@ -193,8 +193,17 @@ def band_layout(base, rows, recipe, split, fit, reserve, role, gap):
             blocks = {}
             for i,group in peers:
                 metrics = []
+                photo_min = 0
                 for row,cell in zip(group,cells):
                     w = cell[2]-32-reserve(row)
+                    if images and row['id'] in images:
+                        from .visual_rhythm import image_width
+                        ratio = images[row['id']][1]
+                        rail = image_width(cell[2],ratio,gap)
+                        if rail-gap<max(40,40*ratio):
+                            break
+                        photo_min = max(photo_min,math.ceil(max(40,40/ratio))+16)
+                        w -= rail
                     if w<=12:
                         break
                     m = cached_fit(row['text'],role(row),w)
@@ -205,7 +214,7 @@ def band_layout(base, rows, recipe, split, fit, reserve, role, gap):
                     break
                 lines = [len(m['lines']) for m in metrics]
                 tallest = max(m['height'] for m in metrics)
-                height = max(math.ceil(tallest)+16,70 if recipe.badge else 56 if any(reserve(r) for r in group) else 0)
+                height = max(photo_min,math.ceil(tallest)+16,70 if recipe.badge else 56 if any(reserve(r) for r in group) else 0)
                 blocks[i] = dict(height=height,lines=lines,widths=[c[2] for c in cells],
                                  ids=[r['id'] for r in group],metrics=metrics)
             if len(blocks)!=len(peers):
@@ -278,7 +287,7 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
     _,_,w,h = base
     offsets = {}
     if getattr(recipe,'bands',None):
-        slots,offsets,book['bandPlan'] = band_layout(base,rows,recipe,split,fit,reserve,role,gap)
+        slots,offsets,book['bandPlan'] = band_layout(base,rows,recipe,split,fit,reserve,role,gap,book.get('localImages'))
     elif mode=='grid':
         # Share a baseline within each row and reserve height for its longest phrase.
         bands = [rows[i:i+2] for i in range(0,len(rows),2)]
@@ -371,6 +380,10 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
         elif row['id']==focus:
             E.SubElement(node,'rect',x=str(x),y=str(y),width=str(bw),height=str(bh),fill=accent)
             color = readable('#FFFFFF',[accent])
+        if row['id'] in book.get('localImages',{}):
+            from .visual_rhythm import place
+            inset = place(node,row['id'],book,x,y,bw,bh,gap)
+            x,bw = x+inset,bw-inset
         if recipe.badge:
             badge = [x+8,y+(bh-64)//2,64,64]
             if bh<70:

@@ -85,10 +85,10 @@ def record_review(ctx,value):
     if not set(value.reviewedSlides)<=ids or any(f.slideId and f.slideId not in ids for f in value.findings):raise ValueError('Review contains unknown slideId')
     published=read_json(ctx.folder/'published.json') if (ctx.folder/'published.json').is_file() else {}
     token=sha256(ctx.root/'project.json');build_current=bool(published and published.get('projectToken')==token);images={}
-    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55):
+    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56):
         from .codex_tools import publication_current
         build_current=publication_current(ctx.root,ctx.folder,ctx.metadata).get('current') is True
-    measured=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55)
+    measured=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56)
     if measured and build_current:
         from ..compiler import find_build
         build=find_build(ctx.root,published['buildId'])
@@ -112,7 +112,7 @@ def record_review(ctx,value):
         reviewer='production-agent',model=ctx.metadata['model']['model'],createdAt=now(),projectToken=token,
         buildId=published.get('buildId'),buildCurrent=build_current,pageImagesRead=images,designSha256=sha256(design) if design.is_file() else None,
         note='智能体审核声明；pageImagesRead只证明工具读取了对应页图，不等同于独立视觉验收。')
-    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55):
+    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56):
         visual=bool(value.reviewedSlides) and set(value.reviewedSlides)<=set(images)
         record['visualStatus']='observed' if visual else 'not_checked'
         if record['status']=='passed' and not visual:record['status']='needs_attention'
