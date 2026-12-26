@@ -1,0 +1,327 @@
+"""Compile frozen case references and actual content into editable PowerPoint candidates."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Literal
+from lxml import etree as E
+from PIL import Image
+from pydantic import Field
+from ..contracts import Model
+from ..runtime import read_json, write_json, sha256
+from .design_space import content, comparable, measure
+from .native_workspace import NativeObject
+from .page_gallery import Alternative, alternate, snapshot, relationship
+from .upstream_studio import assets_context
+
+
+class Part(Model):
+    kind: Literal['image','icon','preset','chart','table']
+    ref: str = Field(min_length=1, max_length=160, description='Registered assetId, catalog icon/preset name or dataset ID')
+    weight: int = Field(default=1, ge=1, le=8)
+    chartType: Literal['column','line'] = 'column'
+
+
+class Recipe(Model):
+    caseId: str = Field(pattern=r'^(?:[1-9]|10|11)$')
+    parts: list[Part] = Field(default_factory=list, max_length=6)
+    arrangement: Literal['auto','across','down'] = 'auto'
+    emphasis: str | None = Field(default=None, description='One existing bN to emphasize')
+    share: int | None = Field(default=None, ge=28, le=70, description='Percent of available space for visual components')
+    order: list[str] = Field(default_factory=list, description='Optional complete permutation of bN IDs')
+
+
+class Compose(Model):
+    concept: Recipe | None = None
+    contrast: Recipe | None = None
+    reviseFrom: str | None = Field(default=None,pattern='^[a-f0-9]{16}$')
+    issue: str | None = Field(default=None,min_length=1,max_length=400)
+    adjust: Literal['space','hierarchy','visual','structure'] | None = None
+
+
+def references(book, page, guide):
+    cases = book['rules'][guide['relation']][1].split()
+    matches = [n for n in cases if book['cases'][n]==guide['reference']]
+    available = comparable(content(page))
+    ranked = {}
+    for n in matches + cases + list(book['patterns']):
+        layout, _, lesson = book['patterns'][n]
+        if layout=='matrix' and not available:
+            continue
+        if layout=='columns' and len(page.get('bullets',[]))<2:
+            continue
+        ranked.setdefault(layout,dict(caseId=n,layout=layout,lesson=lesson))
+    return list(ranked.values())
+
+
+def split(box, weights, across, gap=20):
+    x,y,w,h = box
+    length = (w if across else h) - (len(weights)-1)*gap
+    if length <= 0:
+        raise ValueError('槽位不足，减少同排组件或改变结构')
+    cursor = 0
+    for i,weight in enumerate(weights):
+        start = round(cursor*length/sum(weights))
+        cursor += weight
+        size = round(cursor*length/sum(weights))-start
+        offset = start+i*gap
+        yield [x+offset,y,size,h] if across else [x,y+offset,w,size]
+
+
+def compile_page(tools, recipe, design, assets):
+    page = tools.pages[0]
+    bp = design['pages'][0]['blueprint']
+    book = tools.knowledge
+    mode,default,lesson = book['patterns'][recipe.caseId]
+    rows = content(page)
+    if not rows and not recipe.parts:
+        raise ValueError('无正文，请选择主视觉素材或手写封面')
+    if any(p.kind in ('icon','preset') for p in recipe.parts):
+        from .native_workspace import object_catalog
+        catalog = object_catalog()
+        for part in recipe.parts:
+            if part.kind in ('icon','preset') and part.ref not in catalog[part.kind+'s']:
+                raise ValueError('请选用组件目录中的名称 '+part.ref)
+    by_id = {r['id']:r for r in rows}
+    if recipe.order:
+        if sorted(recipe.order)!=sorted(by_id):
+            raise ValueError('order 必须完整保留每个要点一次')
+        rows = [by_id[k] for k in recipe.order]
+    if recipe.emphasis and recipe.emphasis not in by_id:
+        raise ValueError('强调对象必须来自当前大纲')
+    if mode=='matrix' and not comparable(rows):
+        raise ValueError('按维度核对需要同名字段，不能补造缺失值')
+    sid = page['slideId']
+    hybrid = tools.ctx.metadata.get('layoutSelections',{}).get(sid,{}).get('hybridBackground')
+    palette = design['palette']
+    ink = palette['body']
+    accent = palette['accent']
+    canvas = E.Element('svg', xmlns='http://www.w3.org/2000/svg',width='1280',height='720',viewBox='0 0 1280 720')
+    if not hybrid and not bp.get('backgroundRef'):
+        E.SubElement(canvas,'rect',width='1280',height='720',fill=palette['background'])
+    flow, objects, needs = [], [], []
+    def group(key, box, role, ids, priority):
+        flow.append(dict(role=role,newIds=[key],box=box,priority=priority,contentIds=ids))
+        return E.SubElement(canvas,'g',id=key,transform=f'translate({box[0]} {box[1]})')
+
+    def fit_text(text, role, width):
+        # PPTX text frames include extra horizontal room beyond ink advance.
+        return measure(book,text,role,(width-12)/1.12)
+
+    def draw(node, text, role, box, color):
+        x,y,w,h = box
+        fit = fit_text(text,role,w)
+        if fit['status']!='measured' or fit['minWidth']>w-12 or fit['height']>h-6:
+            raise ValueError('当前框无法按实测字级容纳 '+text[:30]+'，调整 share、组件或参考案例')
+        px = fit['pt']*4/3
+        step = px*book['spacing']['leading']
+        top = y+(h-fit['height'])/2
+        for i,line in enumerate(fit['lines']):
+            label = E.SubElement(node,'text',x=str(x+6),y=f'{top+i*step+px:.1f}',fill=color)
+            label.attrib.update({'font-family':book['family'],'font-size':f'{px:.2f}',
+                                 'font-weight':'normal' if role=='body' else 'bold'})
+            label.text=line
+
+    share = recipe.share or default
+    space = [64,48,1152,624]
+    visuals = None
+    if recipe.parts and mode=='feature':
+        space,visuals = split(space,[100-share,share],True,40)
+    title_role = 'cover' if (hybrid or {}).get('layeredCover') else 'title'
+    title_h = fit_text(bp['headline'],title_role,space[2])
+    if title_h['status']!='measured':
+        raise ValueError('缺少试排字体')
+    height = max(88,round(title_h['height'])+20)
+    title = [space[0],space[1],space[2],height]
+    area = [space[0],space[1]+height+24,space[2],space[3]-height-24]
+    if area[3]<50:
+        raise ValueError('标题区不足，请更换参考结构')
+    if recipe.parts and not visuals:
+        if not rows:
+            visuals = area
+        elif mode=='rows':
+            area,visuals = split(area,[100-share,share],True,36)
+        else:
+            area,visuals = split(area,[100-share,share],False,24)
+    node = group('subject',title,'标题',['title'],'primary')
+    draw(node,bp['headline'],title_role,[0,0,*title[2:]],ink)
+    if rows:
+        node = group('evidence',area,'要点与限定',[r['id'] for r in rows],'support')
+        base = [0,0,*area[2:]]
+        if mode=='matrix':
+            keys = list(rows[0]['fields'])
+            for j,line in enumerate(split(base,[1]*(len(keys)+1),False,8)):
+                for i,box in enumerate(split(line,[1]*(len(rows)+1),True,12)):
+                    if not i and not j:
+                        continue
+                    row = rows[i-1]
+                    value = (keys[j-1] if not i else row['label'] if not j else row['fields'][keys[j-1]])
+                    draw(node,value,'heading' if not j else 'body',box,
+                         accent if not i or row['id']==recipe.emphasis else ink)
+        else:
+            across = mode=='columns'
+            weights = [1.25 if r['id']==recipe.emphasis else 1 for r in rows]
+            if not across:
+                for i,r in enumerate(rows):
+                    role = 'heading' if r['id']==recipe.emphasis else 'body'
+                    weights[i] = fit_text(r['text'],role,base[2]-16)['height']+12
+            for row,box in zip(rows,split(base,weights,across,18)):
+                strong = row['id']==recipe.emphasis
+                x,y,w,h = box
+                E.SubElement(node,'rect',x=str(x),y=str(y+4),width='4',height=str(max(1,h-8)),fill=accent)
+                draw(node,row['text'],'heading' if strong else 'body',[x+16,y,w-16,h],accent if strong else ink)
+
+    if visuals:
+        across = (visuals[2]>=visuals[3] if recipe.arrangement=='auto' else recipe.arrangement=='across')
+        boxes = split(visuals,[p.weight for p in recipe.parts],across)
+        for i,(part,box) in enumerate(zip(recipe.parts,boxes)):
+            key = f'visual{i+1}'
+            x,y,w,h = box
+            if min(w,h)<40:
+                raise ValueError('图框过小，请减少组件或增大 share')
+            needs.append(f'{part.kind} {part.ref}')
+            if part.kind=='image':
+                if part.ref not in assets:
+                    raise ValueError('只能使用已登记图片 '+part.ref)
+                with Image.open(assets[part.ref]['path']) as im:
+                    scale = min(w/im.width,h/im.height)
+                    iw,ih = round(im.width*scale),round(im.height*scale)
+                node = group(key,box,'图像 '+part.ref[:80],[],'support')
+                E.SubElement(node,'image',href='asset:'+part.ref,x=str((w-iw)//2),y=str((h-ih)//2),
+                             width=str(iw),height=str(ih))
+            else:
+                if part.kind=='icon':
+                    side=min(w,h)
+                    x,y,w,h=x+(w-side)//2,y+(h-side)//2,side,side
+                field = part.kind if part.kind in ('preset','icon') else 'dataRef'
+                objects.append(NativeObject(id=key,kind=part.kind,box=dict(x=x,y=y,w=w,h=h),
+                    fill=accent,chartType=part.chartType,**{field:part.ref}))
+                flow.append(dict(role=part.kind,newIds=[key],box=box,priority='support'))
+                E.SubElement(canvas,'g',{'data-workbench-object':key})
+    reason = '参考案例 '+recipe.caseId+' · '+lesson
+    plan = dict(flow=flow,compositionReason=reason)
+    relation = (bp.get('designChoice') or {}).get('relation')
+    if not relation:
+        from .reader_tasks import intent
+        relation = intent(book,page,tools.ctx.metadata.get('layoutSelections',{}).get(sid,{}),None)['primary']
+    images = [assets[p.ref] for p in recipe.parts if p.kind=='image']
+    source = ('generated' if any(not image.get('registered') for image in images)
+              else 'registered' if images else 'editable')
+    return Alternative(svg=E.tostring(canvas,encoding='unicode'),nativeObjects=objects,
+                       designExplanation=reason,visualBlueprint=reason,layoutPlan=plan,
+                       assetPlan=dict(mainSource=source,purpose=reason),assetNeeds=needs,
+                       designChoice=dict(relation=relation,layout='custom',reason=reason))
+
+
+def adjust_recipe(book, recipe, fix, page):
+    mode,share,_ = book['patterns'][recipe.caseId]
+    share = recipe.share or share
+    if fix=='structure':
+        return recipe.model_copy(update={'caseId':'9' if mode=='columns' else '3'})
+    if fix=='hierarchy':
+        if not page.get('bullets'):
+            raise ValueError('无正文时请指定新的构图')
+        return recipe.model_copy(update={'emphasis':(recipe.order or ['b1'])[0]})
+    if fix=='space' and (not recipe.parts or mode=='columns'):
+        return recipe.model_copy(update={'caseId':'9','share':max(28,share-12)})
+    if not recipe.parts:
+        raise ValueError('当前无图像组件，请先指定新方案')
+    return recipe.model_copy(update={'share':min(70,share+12) if fix=='visual' else max(28,share-12)})
+
+
+def saved_flow(branch):
+    return read_json(branch.folder/'design.json')['pages'][0]['blueprint']['layoutPlan']['flow']
+
+
+def compose(tools, value):
+    from .codex_tools import stable_hash
+    from .design_decision import guide
+    page = tools.pages[0]
+    sid = page['slideId']
+    tools.blueprint(sid)
+    design = read_json(tools.folder/'design.json')
+    root = tools.folder/'gallery'
+    root.mkdir(exist_ok=True)
+    assets = {a['assetId']:dict(a,registered=True) for a in assets_context(tools.ctx)}
+    for path in (tools.folder/'images').glob('*/asset.json'):
+        asset = read_json(path)
+        assets[asset['assetId']] = asset
+    base = None
+    if value.reviseFrom:
+        if not (value.issue or '').strip() or value.contrast or not (value.adjust or value.concept):
+            raise ValueError('请说明原图可见问题并传 adjust 或替换 concept，保留原图作对照')
+        if not (root/'latest.json').is_file():
+            raise ValueError('请先查看本轮样张')
+        base = next((v for v in read_json(root/'latest.json') if v['proofId']==value.reviseFrom),None)
+        if not base or not base.get('recipe') or sha256(root/value.reviseFrom/'page.png')!=base['sha256']:
+            raise ValueError('只能调整最近一次案例构图样张')
+        recipe = value.concept or Recipe.model_validate(base['recipe'])
+        plans = [adjust_recipe(tools.knowledge,recipe,value.adjust,page) if value.adjust else recipe]
+    else:
+        if value.adjust or value.issue:
+            raise ValueError('调整必须引用原图 reviseFrom')
+        selection = tools.ctx.metadata.get('layoutSelections',{}).get(sid,{})
+        hint = guide(tools.knowledge,page,selection)
+        refs = references(tools.knowledge,page,hint)
+        main = value.concept or Recipe(caseId=refs[0]['caseId'])
+        plans = [main]
+        if value.contrast:
+            plans.append(value.contrast)
+        else:
+            mode = tools.knowledge['patterns'][main.caseId][0]
+            # With no images, the three text-and-scene patterns collapse to the same reading order.
+            for ref in refs:
+                if ref['layout']==mode:
+                    continue
+                if not main.parts and not {ref['layout'],mode}.intersection({'matrix','columns'}):
+                    continue
+                plans.append(main.model_copy(update={'caseId':ref['caseId']}))
+                break
+
+    views, signatures, failures = [], [], []
+    # Compare bound input phrases separately from their Office line fragments.
+    binding = stable_hash([design['pages'][0]['blueprint']['headline'],page.get('bullets',[])])
+    for recipe in plans:
+        try:
+            art = compile_page(tools,recipe,design,assets)
+            with TemporaryDirectory(dir=root) as tmp:
+                branch, feedback = alternate(tools,art,tmp)
+                shot = snapshot(branch,root)
+                if base and shot['sha256']==base['sha256']:
+                    raise ValueError('修改没有改变实际画面，请换结构、素材或强调对象')
+                if any(v['sha256']==shot['sha256'] for v in views):
+                    continue
+                signatures.append(dict(shot))
+                shot.pop('text')
+                shot.pop('axes')
+                frames = {r['newIds'][0]:r['box'] for r in saved_flow(branch)}
+                shot.update(recipe=recipe.model_dump(),boundCopy=binding,frames=frames,
+                            imageFit=feedback.get('imageFit',[]),
+                            typography=feedback.get('typeFeedback',[]))
+                views.append(shot)
+        except ValueError as exc:
+            failures.append(dict(caseId=recipe.caseId,error=str(exc)[:450]))
+    if not views:
+        raise ValueError('未生成有效新图，保留上次样张 '+str(failures))
+    if base:
+        original = read_json(root/value.reviseFrom/'source.json')
+        signatures.append(original['item'])
+        views.append(base)
+        views[0]['revision'] = dict(parent=value.reviseFrom,issue=value.issue,
+            action=value.adjust or 'replace',beforeOverflow=base['overflow'],afterOverflow=views[0]['overflow'],
+            beforePt=base['minPt'],afterPt=views[0]['minPt'])
+    comparison = (relationship(*signatures) if len(signatures)==2 else '单张有效样张')
+    if len(views)==2 and views[0]['boundCopy']==views[1].get('boundCopy'):
+        if signatures[0]['text']!=signatures[1]['text']:
+            comparison='绑定文案相同，实图断行、分组或图表文字不同，核对显示完整性'
+        if base:
+            views[0]['revision']['newOverflow'] = sorted(set(views[0]['overflow'])-set(base['overflow']))
+    # Promote only a successfully rendered editable draft; the verdict may select either one.
+    saved = read_json(root/views[0]['proofId']/'source.json')
+    if stable_hash([saved[k] for k in ('design','authored','item')])[:16]!=views[0]['proofId']:
+        raise ValueError('候选源校验失败')
+    tools.design(tools.calls['ppt_save_design'][0].model_validate(saved['design']))
+    payload = {k:v for k,v in saved['authored'].items() if k not in ('assetRefs','dependencyHash')}
+    tools.write_page(tools.calls['ppt_write_page'][0].model_validate(payload),preview=False)
+    if sha256(tools.folder/'svg_output/001.svg')!=views[0]['svgHash']:
+        raise ValueError('预览期间素材或可编辑源有变化，请重新试排')
+    write_json(root/'latest.json',views)
+    return dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)

@@ -183,7 +183,8 @@ def alternate(tools, alt, tmp):
             page['blueprint'][field] = alt.model_dump(mode='json')[field]
     branch.design(tools.calls['ppt_save_design'][0].model_validate(design))
     sid = page['slideId']
-    draft = read_json(tools.folder/'pages'/sid/'authored.json')
+    previous = tools.folder/'pages'/sid/'authored.json'
+    draft = read_json(previous) if previous.is_file() else {}
     data = alt.model_dump(mode='json',exclude={'layoutPlan','designChoice','visualBlueprint','assetPlan','assetNeeds'})
     data.update(slideId=sid,blueprintRevision=branch.blueprint(sid)[1],
                 speakerNotesAppend=draft.get('speakerNotesAppend',''))
@@ -248,6 +249,7 @@ def choose(tools, verdict):
         tools.write_page(tools.calls['ppt_write_page'][0].model_validate(payload),preview=False)
     if sha256(tools.folder/'svg_output/001.svg') != item['svgHash'] or tools.blueprint(sid)[1]!=item['blueprintRevision']:
         raise ValueError('重放结果与已选样张源不一致，请重新预览')
-    write_json(root/'choice.json',dict(**verdict.model_dump(),imageSha256=item['sha256'],
+    trace = {k:selected[k] for k in ('recipe','revision') if k in selected}
+    write_json(root/'choice.json',dict(**verdict.model_dump(),**trace,imageSha256=item['sha256'],
                                      svgHash=item['svgHash'],blueprintRevision=item['blueprintRevision'],
                                      candidates=[v['proofId'] for v in views]))

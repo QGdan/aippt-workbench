@@ -282,10 +282,10 @@ def match_outline(root, outline, template_id='auto', route='auto', *, forced_fam
 def freeze_layouts(root, outline, request):
     template_id = request.templateId
     if request.route=='hybrid':
-        if request.workflowRef not in ('presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50') or template_id not in ('auto','blue-gold-sail'):
+        if request.workflowRef not in ('presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51') or template_id not in ('auto','blue-gold-sail'):
             raise ValueError('当前混合路线只支持已核验的蓝金扬帆版式')
         from .agent.template_adaptation import hybrid_background
-        cover=request.workflowRef in ('presentation@46','presentation@47','presentation@48','presentation@49','presentation@50') and len(outline['pages'])==1 and '封面' in request.goal
+        cover=request.workflowRef in ('presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51') and len(outline['pages'])==1 and '封面' in request.goal
         pack=snapshot('blue-gold-sail',selected_numbers={1 if cover else 9})[0]
         background=hybrid_background(pack,cover=cover)
         return [pack],{p['slideId']:dict(sourceSlide=None,locked=True,layoutPlanVersion=1,
@@ -293,7 +293,7 @@ def freeze_layouts(root, outline, request):
             notes='pageMode=svg-native，省略 layoutRef 和 backgroundRef，标题与正文按 hybridBackground 排布。')
             for p in outline['pages']}
     strict=set(getattr(request,'strictRegionSlides',()))
-    plan = match_outline(root,outline,template_id,request.route,forced_family=request.layoutFamily,strict_slides=strict,structured_narratives=getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50'))
+    plan = match_outline(root,outline,template_id,request.route,forced_family=request.layoutFamily,strict_slides=strict,structured_narratives=getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51'))
     # Recommendation is read-only. Only a creation request may fetch one selected deck.
     if plan.get('pendingQuarkCode'):
         from .quark_runtime import create_runtime_pack
@@ -333,9 +333,9 @@ def freeze_layouts(root, outline, request):
             raise ValueError(f"{sid}：{page['reason']} 不会自动用整页 SVG 替换原版。")
         if sid in strict and chosen is None:
             raise ValueError(f'{sid}：严格局部模式须选择实际原页。')
-        if getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50') and sid not in strict:
+        if getattr(request,'workflowRef',None) in ('presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51') and sid not in strict:
             selection['layoutPlanVersion']=1
-            if request.workflowRef in ('presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50'):selection['hierarchyVersion']=1
+            if request.workflowRef in ('presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51'):selection['hierarchyVersion']=1
         selections[sid]=selection
     selected_numbers = {s['sourceSlide'] for s in selections.values() if s['sourceSlide'] is not None}
     if not selected_numbers:
@@ -390,20 +390,20 @@ def freeze_layouts(root, outline, request):
         if item.get('layoutPlanVersion') and item.get('sourceTextPolicy')=='declared-foreground' and profile.get('reflowTextGroups'):
             from .agent.layout_plan import verified_zones
             item['reflowZones']=verified_zones(pack,profile)
-        if getattr(request,'workflowRef',None) in ('presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50') and item.get('sourceTextPolicy')=='declared-foreground':
+        if getattr(request,'workflowRef',None) in ('presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51') and item.get('sourceTextPolicy')=='declared-foreground':
             from .agent.foreground import title_frame,text_pairs
             if rule:=title_frame(pack,profile):item['titleFrame']=rule
             pairs=text_pairs(item)
             if len(pairs)>1:
                 item['regionPairs']=pairs
-                if request.workflowRef in ('presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50') and item.get('titleFrame'):
+                if request.workflowRef in ('presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51') and item.get('titleFrame'):
                     from .agent.foreground import row_policy
-                    item['alignedRow']=row_policy(pairs,decision=request.workflowRef in ('presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50'))
-        if request.workflowRef in ('presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50') and item.get('narrativeBinding'):
+                    item['alignedRow']=row_policy(pairs,decision=request.workflowRef in ('presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51'))
+        if request.workflowRef in ('presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51') and item.get('narrativeBinding'):
             from .agent.native_art import inventory
             if art:=inventory(pack,item):
                 item['nativeArtwork']=art
-                if request.workflowRef in ('presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50') and art['sourceSlide']==6:
+                if request.workflowRef in ('presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51') and art['sourceSlide']==6:
                     item['decisionTextFit']=1
     return [pack], selections
 

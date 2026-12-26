@@ -1,6 +1,18 @@
 # 首稿质量与制作路线
 
-当前使用 1.22.30 的 `presentation@50`，设计 @35，制作 @19，交付 @9。[本版验收](audit-resolution-1.22.md#acceptance-1-22-30)。
+当前使用 1.22.31 的 `presentation@51`，设计 @36，制作 @19，交付 @9。[本版验收](audit-resolution-1.22.md#acceptance-1-22-31)。
+
+<a id="design-51"></a>
+## @51 · 案例驱动的单页构图、组合与复看
+
+本节是新建单页的当前方法。保留手写 SVG 和固定原生模板适配入口，历史任务继续按原快照读取。以下能力限工具目录提供 ppt_compose 的单页，包括自由画布和允许重做前景的混合背景。
+
+1. 用 designGuide.examples 查看与当前关系和材料相符的案例和阅读路径。11 组案例提炼成五类布局（主体分置、上题下景、分栏、逐行、矩阵），案例只提供组织方式和起始比例。矩阵要求各对象字段齐全且一致，字段含义和统计单位仍由作者核对。缺少对应图片时部分架构会重合，不承诺每页都有两个不同结果。
+2. 用 ppt_save_design 保存标题、观点、风格与初始蓝图。设计 Skill 调 ppt_compose，空参数按参考顺序尝试，或明确传 concept、contrast。按大纲保留全部 bN，order 只改变顺序。emphasis 突出指定项，share 控制视觉区占比。由工具实测字宽，生成可编辑对象、坐标与布局计划，执行原有转换、模板权限和实图检查。
+3. parts 可组合已有来源图、已获授权的生成图、图标、预设形状、图表和表格。ref 分别对应 assetId、目录名或已映射 dataset ID。用 arrangement 设横排或纵排，weight 分配占地。图像等比容纳，编译阶段不联网、不生图。其他套系的任意原生组仍按原授权清单与原生比较工具处理。需要自由叠放、复杂装饰或特殊字形时由制作 Skill 写 SVG。
+4. 首轮示例为 `{"concept":{"caseId":"6","share":47,"parts":[{"kind":"icon","ref":"tabler-outline/chart-bar"}]},"contrast":{"caseId":"3"}}`。返回实际 Office 图、文字溢出、最小字号、frames 和文案绑定摘要。绑定相同不保证图上每一行都完整。备选失败应看 failures，若仅一图不能声称完成对比。
+5. 发现图像挤压长句时可传 `{"reviseFrom":"最近的案例样张标识","issue":"长句折行过多","adjust":"space"}`。也可用 hierarchy、visual、structure 或指定完整替换 concept。复看返回修改图、原图与变化记录。未改变画面时沿用上次结果，调整退步仍可选回原图。发布沿用 16 位 proofId 和五项视觉判断，选择记录包含案例参数和所选修改依据。审美判断由看图者负责。
+6. 离线复验在 app/tests 设置 `$env:PPTFLOW_OFFICE_CASES='1'`，运行 `python -B -X utf8 -m unittest test_converted_layout_bounds.DesignGuideTests.test_reference_revision`。使用本机 PowerPoint、一个临时项目和本地测试图。模型启动被隔离。
 
 <a id="design-50"></a>
 ## @50 · 同内容实图比较

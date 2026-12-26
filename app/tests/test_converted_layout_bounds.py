@@ -67,6 +67,42 @@ class DesignGuideTests(unittest.TestCase):
             self.assertTrue(published['visualSelection']['matchesPreview'])
             self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
 
+    @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
+    def test_reference_revision(self):
+        with tempfile.TemporaryDirectory() as td:
+            project,folder,t,sid,invoke=offline_page(Path(td),51,slide_id='P06')
+            from pptflow.agent.page_gallery import choose,Verdict
+            from pptflow.agent.codex_tools import ContextInput
+            self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
+            title=t.pages[0]['title']
+            one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
+            bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
+            design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
+            invoke('ppt-art-director@36','ppt_save_design',design,1)
+            from PIL import Image
+            from pptflow.runtime import write_json,read_json
+            image=t.folder/'images'/'local-demo'/'demo.png'
+            image.parent.mkdir(parents=True,exist_ok=True)
+            Image.new('RGB',(180,100),'#226890').save(image)
+            write_json(image.parent/'asset.json',dict(assetId='local-demo',path=str(image),mime='image/png'))
+            parts=[dict(kind='image',ref='local-demo',weight=2),dict(kind='icon',ref='tabler-outline/chart-bar')]
+            def show(args,i):
+             response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@36',tool='ppt_compose',arguments=args),str(i))
+             self.assertEqual(sum(x['type']=='image' for x in response['content']),2)
+             return [json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
+            first=show(dict(concept=dict(caseId='6',parts=parts),contrast=dict(caseId='3',parts=parts,share=30)),2)
+            self.assertEqual(len(first),2)
+            self.assertEqual(first[0]['boundCopy'],first[1]['boundCopy'])
+            self.assertEqual(first[0]['assets'],['local-demo'])
+            self.assertNotEqual(first[0]['frames'],first[1]['frames'])
+            next_views=show(dict(reviseFrom=first[0]['proofId'],issue='插图占地偏多，给长责任句让空间',adjust='space'),3)
+            self.assertEqual(next_views[1]['proofId'],first[0]['proofId'])
+            self.assertGreater(next_views[0]['frames']['evidence'][2],first[0]['frames']['evidence'][2])
+            self.assertFalse(next_views[0]['revision']['newOverflow'])
+            verdict=Verdict(proofId=next_views[0]['proofId'],firstRead=title,hierarchy='标题先读',materialFit='对照插图占地',tradeoff='给原文让出空间',residualRisk='离线验证')
+            published=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),4)
+            self.assertTrue(published['visualSelection']['matchesPreview'])
+
     def test_reader_contract(self):
         from pptflow.agent.codex_tools import ContextInput
         with tempfile.TemporaryDirectory() as tmp:

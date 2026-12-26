@@ -98,6 +98,9 @@ def reader_guide(book, page, selection, requested, detail):
         result.update(content=rows, cases={n:book['cases'][n] for n in cases.split()},
                       sources={k:book['sources'][k] for k in refs}, basis=book['basis'],
                       relations={k:r[0] for k,r in book['rules'].items()})
+    if book.get('patterns') and not locked:
+        from .reference_composition import references
+        result['examples'] = references(book,page,result)
     return result
 
 
