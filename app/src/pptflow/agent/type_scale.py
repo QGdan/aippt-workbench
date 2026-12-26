@@ -67,6 +67,42 @@ def fit(page,scale,grid,cover):
                 bodyHeight=needed,bodyRoom=round(area[3]*7.2),risks=risks)
 
 
+QUANTITY = re.compile(
+    r'(?:约|不超过|不低于|上限|合计|总计|预计|至少|最多|[¥￥$])?'
+    r'[-+]?\d+(?:[.,–—-]\d+)*(?:亿元|万元|元|万|亿|%|％|人次|人|件|天|周|月|年|小时|项|家|次|倍)?[以上下+]*')
+
+
+def plain_quantities(svg, body_pt):
+    """Keep authored values editable and at most body-sized before measuring both candidates."""
+    tree=E.fromstring(svg.encode(),parser=E.XMLParser(resolve_entities=False,no_network=True))
+    changed=False
+    for text in tree.xpath('//*[local-name()="text"]'):
+        isolated=QUANTITY.fullmatch(''.join(''.join(text.itertext()).split()))
+        for run in [text,*text.xpath('.//*[local-name()="tspan"]')]:
+            if not isolated and (run is text or not QUANTITY.fullmatch(''.join(''.join(run.itertext()).split()))):
+                continue
+            # An inline numeral in a fixed title follows its surrounding type.
+            if not isolated:
+                for key in ('font-size','font-weight','fill'):
+                    if key in run.attrib:
+                        del run.attrib[key]
+                        changed=True
+                continue
+            raw=next((n.get('font-size') for n in [run,*run.iterancestors()] if n.get('font-size')),None)
+            if raw and re.fullmatch(r'\d+(?:\.\d+)?(?:pt|px)?',raw):
+                pt=float(raw[:-2]) if raw.endswith('pt') else float(raw.removesuffix('px'))*.75
+                if pt>body_pt:
+                    run.set('font-size',f'{body_pt/0.75:.3f}')
+                    changed=True
+            if run.get('font-weight')!='normal':
+                run.set('font-weight','normal')
+                changed=True
+            if run.get('fill') and any(n.get('fill','').startswith('#') for n in run.iterancestors()):
+                del run.attrib['fill']
+                changed=True
+    return E.tostring(tree,encoding='unicode') if changed else svg
+
+
 def inspect_svg(svg,plan,book=None):
     """Only advise on direct text in translated semantic groups. Office remains authoritative."""
     tree=E.fromstring(svg.encode(),parser=E.XMLParser(resolve_entities=False))
@@ -78,9 +114,14 @@ def inspect_svg(svg,plan,book=None):
         if key not in zones:continue
         width=zones[key]['box'][2]
         for node in group.xpath('./*[local-name()="text"]'):
-            attrs=node.attrib
-            for part in node.xpath('./*[local-name()="tspan"]') or [node]:
+            plain=(book or {}).get('plainData')
+            attrs={**{k:v for k,v in group.attrib.items() if k.startswith('font-')},**node.attrib} if plain else node.attrib
+            parts=node.xpath('./*[local-name()="tspan"]') or [node]
+            if plain and node not in parts and (node.text or '').strip():
+                parts=[node,*parts]
+            for part in parts:
                 text=''.join(part.itertext()).strip()
+                if plain and part is node and len(parts)>1:text=node.text.strip()
                 if not text:continue
                 style={**attrs,**part.attrib}
                 try:
@@ -96,7 +137,7 @@ def inspect_svg(svg,plan,book=None):
                     floor = book['typePt'][role] if book['mode']=='reading' else 18
                     if pt < floor:
                         risks.append(f'低于当前阅读场景参考 {floor} pt')
-                    if role == 'number' and pt <= book['typePt']['body']:
+                    if not plain and role == 'number' and pt <= book['typePt']['body']:
                         risks.append('关键数字未形成字号层级，核对字重和位置')
                 elif pt<18:risks.append('投影小字')
                 if text[0] in '，。；、：！？）】》」』”’' or text[-1] in '（【《「『“‘':

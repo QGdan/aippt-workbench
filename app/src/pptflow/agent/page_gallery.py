@@ -93,6 +93,44 @@ def reading_focus(rows):
                 check='只计页级字框。复核同值是否重复强调、最近限制语是否适用、密集组能否拆成角色与动作。')
 
 
+def editorial_review(rows, body_pt):
+    """Compare reading groups in slide coordinates; never mix cell-local offsets into distances."""
+    from .type_scale import QUANTITY
+    focus=reading_focus(rows)
+    groups={}
+    risks={}
+    for r in rows:
+        if r.get('coordinateSpace')!='slide' or not r.get('bound') or not r.get('text','').strip():
+            continue
+        key=tuple(r.get('groupPath') or [r.get('shapeId')])
+        groups.setdefault(key,[]).append(r)
+        if QUANTITY.fullmatch(''.join(r['text'].split())):
+            risks['detached']='独立数值请并回语句或表内，收回留白'
+    values=focus.get('values',[])
+    if any(v['mentions']>1 for v in values):
+        risks['repeat']='同值重复出现，核对口径与锁定标题，避免复述合计'
+    if any(v.get('gapPt',0)>3*body_pt for v in values):
+        risks['scope']='复核条件是否远离所限定的主张，按适用范围靠近'
+    for lines in groups.values():
+        ordered=sorted(lines,key=lambda r:r['bound'][1])
+        if len(ordered)>=5:
+            risks['density']='长组按任务拆分角色、时间和动作，核对断句与其他区域疏密'
+        for a,b in zip(ordered,ordered[1:]):
+            x,y,w,h=a['bound']
+            u,v,s,t=b['bound']
+            if min(x+w,u+s)>max(x,u) and v-y-h>1.6*body_pt:
+                risks['gap']='同组上下空档较大，检查标题与正文间距，重排缩小后的空区'
+    focus.update(issues=risks,check='复核主张与证据、条件归属、分组和对齐。单元格只供查数，不按页坐标评估。')
+    return focus
+
+
+def shared_issues(views):
+    if len(views)<2:
+        return []
+    issues=[v.get('readingFocus',{}).get('issues',{}) for v in views]
+    return [msg for key,msg in issues[0].items() if all(key in other for other in issues[1:])]
+
+
 def inspect(path):
     report = read_json(path/'render/office-result.json')
     rows = report['textBounds']
@@ -175,7 +213,7 @@ def render_page(tools, path, contour=None):
     (path/'svg_output').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(tools.folder/'svg_output/001.svg',path/'svg_output/001.svg')
     deck = export_native(path,tools.ctx.metadata['config'],native=True,anchor_text=True,
-                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in (58,59,60,61,62,63),layout_regions=regions,
+                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in (58,59,60,61,62,63,64),layout_regions=regions,
                          clusters=(tools.knowledge or {}).get('clusters'),languages=(tools.knowledge or {}).get('languages'))
     if tools.native_template:
         from .template_adaptation import compose
@@ -208,10 +246,12 @@ def snapshot(tools, root, contour=None):
         item = dict(**inspect(path), sha256=sha256(image), blueprintRevision=revision,
                     svgHash=digest, assets=sorted(set(re.findall(r'asset:([\w.-]+)',authored['svg']))),
                     choice=design['pages'][0]['blueprint'].get('designChoice'))
-        if tools.revision() in (53,54,55,56,57,58,59,60,61,62,63):
+        if tools.revision() in (53,54,55,56,57,58,59,60,61,62,63,64):
             from .visual_comparison import evidence
-            item['visualEvidence'] = evidence(path,image,tools.revision() in (54,55,56,57,58,59,60,61,62,63))
-        if tools.revision()==63:
+            item['visualEvidence'] = evidence(path,image,tools.revision() in (54,55,56,57,58,59,60,61,62,63,64))
+        if tools.revision()==64:
+            item['readingFocus']=editorial_review(read_json(path/'render/office-result.json')['textBounds'],tools.knowledge['typePt']['body'])
+        elif tools.revision()==63:
             item['readingFocus'] = reading_focus(read_json(path/'render/office-result.json')['textBounds'])
         token = stable_hash([design,authored,item])[:16]
         target = root/token
@@ -271,6 +311,7 @@ def compare(tools, alt, materials):
         view.pop('text')
         view.pop('axes')
     write_json(root/'latest.json',views)
+    if tools.revision()==64:result['sharedIssues']=shared_issues(views)
     return dict(views=views,**result)
 
 
@@ -306,7 +347,7 @@ def choose(tools, verdict):
     if sha256(tools.folder/'svg_output/001.svg') != item['svgHash'] or tools.blueprint(sid)[1]!=item['blueprintRevision']:
         raise ValueError('重放结果与已选样张源不一致，请重新预览')
     trace = {k:selected[k] for k in ('recipe','revision','visualEvidence','layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','readingFocus','composition','jointPlan','contourPlan','balance','sceneReview') if k in selected}
-    if tools.revision() in (53,54,55,56,57,58,59,60,61,62,63):
+    if tools.revision() in (53,54,55,56,57,58,59,60,61,62,63,64):
         trace['alternatives'] = [dict(proofId=v['proofId'],recipe=v.get('recipe'),evidence=v.get('visualEvidence'),
                                       **({k:v[k] for k in ('layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','readingFocus','composition','jointPlan','contourPlan','balance','sceneReview') if k in v}))
                                  for v in views if v!=selected]

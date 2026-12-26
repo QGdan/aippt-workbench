@@ -85,6 +85,8 @@ def reader_guide(book, page, selection, requested, detail):
         adapters.append('components')
     if selection.get('budgetPanel'):
         adapters.append('budget')
+    if book.get('plainData'):
+        result['editorial']='数据用正文或原生图表陈述，避免大字复述。按读者问题组织主张、条件、证据与行动。两稿应有不同分组，复查共同问题。'
     result['adapterKeys'] = adapters
     if detail:
         result['adapters'] = {k:book['adapters'][k] for k in adapters}

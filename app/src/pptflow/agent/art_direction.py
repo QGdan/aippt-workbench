@@ -78,7 +78,7 @@ def review(book,views,page):
         if recipe['structure']=='grid' and signal['longestWrap']>1:
             advice.append('核对换行后的对比基线。长短差异大时比较纵排，避免逐格折返')
         if recipe.get('focusPhrase'):
-            advice.append('检查放大后的短语与范围、审批条件能否一眼连读')
+            advice.append('检查陈述、范围和条件是否连贯' if 'issues' in v.get('readingFocus',{}) else '检查放大后的短语与范围、审批条件能否一眼连读')
         if recipe['parts']:
             advice.append('遮住图片后若不损失证据且文字拥挤，先缩小图片再比较')
         if len(views)>1:
@@ -98,7 +98,7 @@ def spotlight(node,row,phrase,box,book,fit,draw,ink,accent):
     # A line break replaces only the separator between the two clauses.
     tail = text[end:].lstrip('，,；; ')
     parts = [(text[:start],'heading'),(phrase,'number'),(tail,'body')]
-    parts = [(t,r) for t,r in parts if t]
+    parts = [(text,'body')] if book.get('plainData') else [(t,r) for t,r in parts if t]
     gap = max(8,book['spacing']['group']//2)
     heights = []
     for t,r in parts:

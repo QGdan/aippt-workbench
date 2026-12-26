@@ -71,6 +71,7 @@
 | [presentation-v61.json](presentation-v61.json) | 主视觉与数据证据协同构图 |
 | [presentation-v62.json](presentation-v62.json) | 多组件构图与数据表达 |
 | [presentation-v63.json](presentation-v63.json) | 决策焦点与证据编排 |
+| [presentation-v64.json](presentation-v64.json) | 陈述数据与组织行动 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |
 | [presentation-v8.json](presentation-v8.json) | 内容策划、AI制作与桌面精修 |
 | [presentation-v9.json](presentation-v9.json) | 分阶段方法与逐页可恢复制作 |

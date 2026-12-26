@@ -62,7 +62,7 @@ def encoding(data,requested,book):
                 unit=data.get('unit'),categories=n,series=len(series),reason=reason)
 
 
-def search(area,blocks,measure,gutter,gap,tracks,links,variant,shared=False):
+def search(area,blocks,measure,gutter,gap,tracks,links,variant,shared=False,balance=False):
     """Build feasible vertical stacks, then choose disjoint stacks covering every block."""
     x,y,w,h = area
     ids = tuple(blocks)
@@ -131,6 +131,27 @@ def search(area,blocks,measure,gutter,gap,tracks,links,variant,shared=False):
                 if any(s is None for s in stacks):
                     continue
                 cost = sum(s[0] for s in stacks)/(w*h)+.065*distance
+                if balance:
+                    aligned={}
+                    # Evaluate baselines after equal-scale charts have returned
+                    # their excess height to the next item in each track.
+                    shared_h=min((stacks[positions[k][0]][1][positions[k][1]] for k in charts),default=0)
+                    for col,width,(_,heights) in zip(columns,sizes,stacks):
+                        top=spare=0
+                        for key,height in zip(col,heights):
+                            if key in charts:
+                                spare+=height-shared_h
+                                height=shared_h
+                            else:
+                                height+=spare
+                                spare=0
+                            if blocks[key]['kind']=='cluster':
+                                aligned.setdefault(top,[]).append((height,measure(key,width)))
+                            top+=height+gap
+                    for band in aligned.values():
+                        # A shared row can only shrink to the tallest measured minimum.
+                        if min(v[0] for v in band)<max(v[1] for v in band):
+                            cost+=1
                 if len(charts)>1:
                     # Prefer parallel comparison with a shared baseline and equal width.
                     heights,starts,extents = [],[],[]
@@ -181,7 +202,7 @@ def compose(recipe,area,rows,assets,datasets,book,group,fit,draw,split,ink,accen
         raise ValueError('plotByRef 仅覆盖所选 chart 的数据集')
     blocks,links = {},[]
     for k in recipe.metrics:
-        blocks[k] = dict(kind='metric',weight=2)
+        blocks[k] = dict(kind='metric',weight=1 if book.get('plainData') else 2)
     for key,p in parts.items():
         if p.kind=='image':
             if p.ref not in assets:
@@ -243,7 +264,7 @@ def compose(recipe,area,rows,assets,datasets,book,group,fit,draw,split,ink,accen
             if not below:
                 available[1] += reserved+gap
         plan = search(available,remaining,measure,book['spacing']['gutter'],gap,recipe.tracks,
-                      [(a,b) for a,b in links if span not in (a,b)],alternate,recipe.sharedScale)
+                      [(a,b) for a,b in links if span not in (a,b)],alternate,recipe.sharedScale,book.get("plainData",False))
         if span:
             plan['span'] = span
             top = area[1]+area[3]-reserved if below else area[1]

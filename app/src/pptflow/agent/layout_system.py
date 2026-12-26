@@ -73,10 +73,10 @@ def collect(pack, library, expected=None, clusters=None, guided=False):
                         shape=shape.find('p:nvSpPr/p:cNvPr',NS).get('id')))
 
 
-def enrich(metadata, *, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False, modular=False, focus_review=False):
+def enrich(metadata, *, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False, modular=False, focus_review=False, plain_data=False):
     from .components import snapshot, FAMILY, CATALOG, SOURCE
     book = metadata['designKnowledge']
-    version = 48 if focus_review else 47 if modular else 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37
+    version = 49 if plain_data else 48 if focus_review else 47 if modular else 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37
     book['styles'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/styles.json')
     clusters = None
     if art:
@@ -130,7 +130,9 @@ def style_for(book, recipe, palette, protected):
             palette[role] = readable(palette[role],[palette['background']])
     styled = dict(book,spacing=dict(book['spacing'],**theme['spacing']),
                   typePt=dict(book['typePt'],**theme['typePt']))
-    if getattr(recipe,'focusPhrase',None) or getattr(recipe,'metrics',{}):
+    if book.get('plainData'):
+        styled['typePt']['number'] = styled['typePt']['body']
+    elif getattr(recipe,'focusPhrase',None) or getattr(recipe,'metrics',{}):
         styled['typePt']['number'] = max(40,styled['typePt']['number'])
     return styled,palette,theme['rule']
 

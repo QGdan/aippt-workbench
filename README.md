@@ -1,6 +1,6 @@
 # AIPPT 智能体工作台
 
-当前版本：1.22.43（未打包） · 默认工作流 `presentation@63` · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-43)
+当前版本：1.22.44（未打包） · 默认工作流 `presentation@64` · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-44)
 
 在本机网页整理资料和逐页大纲，制作可编辑 PPT，查看 PowerPoint 实际页图，也可导入桌面修改稿。新任务默认由本地 Codex 驱动，原生 Agent 驱动已[冻结](frozen/native-agent-1.16.0/README.md)。
 

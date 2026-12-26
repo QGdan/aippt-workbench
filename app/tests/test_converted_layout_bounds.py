@@ -15,6 +15,28 @@ from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
 class DesignGuideTests(unittest.TestCase):
+    def test_statement_evidence(self):
+        from pptflow.agent.type_scale import plain_quantities, inspect_svg
+        from pptflow.agent.page_gallery import editorial_review, shared_issues
+        svg='<svg><g id="facts" fill="#123A62"><text font-size="58" fill="#0B5CA2" font-weight="bold">80<tspan font-size="30"> 万元</tspan></text></g></svg>'
+        fixed=plain_quantities(svg,18)
+        self.assertEqual(fixed,plain_quantities(fixed,18))
+        self.assertNotIn('bold',fixed)
+        self.assertEqual(fixed.count('font-size="24.000"'),2)
+        self.assertIn('80<tspan',fixed)
+        plan=dict(flow=[dict(newIds=['facts'],box=[0,0,240,90],typeRole='number')])
+        warnings=inspect_svg(fixed,plan,dict(plainData=True,revision=2,typePt=dict(body=18),mode='projection'))
+        self.assertIn('80',[r['text'] for r in warnings])
+        self.assertNotIn('未形成字号层级',str(warnings))
+        def item(i,text):
+            return dict(text=text,shapeId=i,groupPath=[1],coordinateSpace='slide',bound=[0,25*i,120,20],fontSize=18)
+        rows=[item(i,t) for i,t in enumerate(['待批准','80万元','负责人','准备','培训'])]
+        first=dict(readingFocus=editorial_review(rows,18))
+        second=dict(readingFocus=editorial_review(rows[1:],18))
+        self.assertEqual(set(first['readingFocus']['issues']),{'density','detached'})
+        self.assertEqual(shared_issues([first,second]),[first['readingFocus']['issues']['detached']])
+        self.assertFalse(shared_issues([first,dict(readingFocus=editorial_review(rows[2:],18))]))
+
     def test_reading_focus(self):
         from pptflow.agent.page_gallery import reading_focus
         def line(n,s,y,pt=18):
@@ -157,7 +179,7 @@ class DesignGuideTests(unittest.TestCase):
             self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
 
     def curated_page(self,td,revision):
-        project,folder,t,sid,invoke=offline_page(Path(td),revision,slide_id='P06',picture=True,source_budget=revision in (61,62,63))
+        project,folder,t,sid,invoke=offline_page(Path(td),revision,slide_id='P06',picture=True,source_budget=revision in (61,62,63,64))
         from pptflow.agent.codex_tools import ContextInput
         self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
         title=t.pages[0]['title']
@@ -206,7 +228,7 @@ class DesignGuideTests(unittest.TestCase):
         from zipfile import ZipFile
         from pptflow.agent.page_gallery import Verdict
         with tempfile.TemporaryDirectory() as td:
-            t,sid,invoke,show,keys,title=self.curated_page(td,63)
+            t,sid,invoke,show,keys,title=self.curated_page(td,64)
             mapped=invoke('ppt-upstream-author@19','ppt_map_data',dict(datasets=[
                 dict(sourceId='budget',unit='预算万元',firstDataRow=i,lastDataRow=i+1,
                      categoryColumn=1,valueColumns=[2]) for i in (2,4)]),70)

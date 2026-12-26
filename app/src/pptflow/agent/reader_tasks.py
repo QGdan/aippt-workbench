@@ -19,9 +19,9 @@ METHODS = {
 }
 
 
-def freeze(brief, goal='', *, gallery=False, references=False, studio=False, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False, modular=False, focus_review=False):
+def freeze(brief, goal='', *, gallery=False, references=False, studio=False, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False, modular=False, focus_review=False, plain_data=False):
     book = snapshot()
-    version = 48 if focus_review else 47 if modular else 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37 if studio else 36 if references else 35 if gallery else 34
+    version = 49 if plain_data else 48 if focus_review else 47 if modular else 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37 if studio else 36 if references else 35 if gallery else 34
     if references:
         book['patterns'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/patterns.json')
     book['adapters'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/references.json')
@@ -49,6 +49,17 @@ def freeze(brief, goal='', *, gallery=False, references=False, studio=False, art
         book['typePt'].update(body=17, qualification=15, heading=21, title=29)
     if mode == 'meeting':
         book['typePt'].update(qualification=19, number=32)
+    if plain_data:
+        book["plainData"]=True
+        label,cases,sources,_=book['rules']['allocation']
+        book['rules']['allocation']=(label,cases,sources,[
+            ('evidence','原生表内核对明细和合计，适用条件就近，职责另组'),
+            ('stack','先交代范围与状态，再查分配，按任务组织行动')])
+        name,cue,*rest=book['methods']['decision']
+        book['methods']['decision']=(name,cue+'|待批[准复]|尚未获批|待审批',*rest)
+        book['cases']['2']='政务｜标题与正文层次清楚，边缘装饰避开证据。'
+
+        book["typePt"]["number"]=book["typePt"]["body"]
     return book
 
 
