@@ -41,7 +41,7 @@ def surface(shape):
     return dict(kind=kind,angle=angle,radius=radius,stops=[[pos,'#'+v] for pos,v in stops])
 
 
-def collect(pack, library, expected=None, clusters=None):
+def collect(pack, library, expected=None, clusters=None, guided=False):
     if not pack.get('nativePptxData') or not pack.get('adaptation'):
         return
     raw = base64.b64decode(pack['nativePptxData'])
@@ -60,8 +60,10 @@ def collect(pack, library, expected=None, clusters=None):
                 if not any(pair and set(map(str,pair))<=ids for pair in pairs):
                     continue
                 if clusters is not None:
-                    from .native_clusters import extract
-                    extract(group,digest,number,clusters)
+                    from .native_clusters import extract, flatten
+                    candidate = flatten(group) if guided else group
+                    if candidate is not None:
+                        extract(candidate,digest,number,clusters)
                 for shape in group.findall('p:sp',NS):
                     item = surface(shape)
                     if not item:
@@ -71,24 +73,30 @@ def collect(pack, library, expected=None, clusters=None):
                         shape=shape.find('p:nvSpPr/p:cNvPr',NS).get('id')))
 
 
-def enrich(metadata, *, art=False):
+def enrich(metadata, *, art=False, guided=False):
     from .components import snapshot, FAMILY, CATALOG, SOURCE
     book = metadata['designKnowledge']
-    version = 38 if art else 37
+    version = 39 if guided else 38 if art else 37
     book['styles'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/styles.json')
     clusters = None
     if art:
-        book['languages'] = read_json(APP/'agent-skills/ppt-art-director-v38/languages.json')
+        book['languages'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/languages.json')
         clusters = book['clusters'] = {}
+    if guided:
+        root = APP/'agent-skills/ppt-art-director-v39'
+        book['motifs'] = read_json(root/'motifs.json')
     library = book['surfaces'] = {}
     for pack in metadata.get('templatePackages',[]):
-        collect(pack,library,clusters=clusters)
+        collect(pack,library,clusters=clusters,guided=guided)
     try:
         packs = snapshot(FAMILY,selected_numbers={c['page'] for c in CATALOG.values()})
     except (FileNotFoundError,ValueError):
-        return
+        packs = []
     for pack in packs:
-        collect(pack,library,SOURCE,clusters)
+        collect(pack,library,SOURCE,clusters,guided=guided)
+    if guided:
+        from .art_direction import describe
+        describe(book)
 
 
 def readable(preferred, colors):
@@ -120,8 +128,11 @@ def style_for(book, recipe, palette, protected):
         palette.update(theme.get('palette',{}))
         for role in ('body','accent'):
             palette[role] = readable(palette[role],[palette['background']])
-    return dict(book,spacing=dict(book['spacing'],**theme['spacing']),
-                typePt=dict(book['typePt'],**theme['typePt'])),palette,theme['rule']
+    styled = dict(book,spacing=dict(book['spacing'],**theme['spacing']),
+                  typePt=dict(book['typePt'],**theme['typePt']))
+    if getattr(recipe,'focusPhrase',None):
+        styled['typePt']['number'] = max(40,styled['typePt']['number'])
+    return styled,palette,theme['rule']
 
 
 def headline(node, box, book, accent, rule):
@@ -225,13 +236,45 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
                 edge = center[0] if not x else center[0]+center[2]
                 line(edge,h//2,x or bw,y+bh//2)
         else:
-            center,side = split(base,[36,64],True,gap)
-            slots = list(stack(side,rest))
+            if 'motifs' in book:
+                # Prefer the lower worst-case vertical demand, preserving grouping and type.
+                from .art_direction import spotlight
+                options = []
+                for ratio in range(30,51):
+                    center,side = split(base,[ratio,100-ratio],True,gap)
+                    try:
+                        if recipe.focusPhrase:
+                            lead_h = spotlight(None,lead,recipe.focusPhrase,[0,0,center[2]-24,h],
+                                               book,fit,None,ink,accent)+8
+                        else:
+                            lead_h = fit(lead['text'],'heading',center[2]-32-reserve(lead))['height']+16
+                        slots = list(stack(side,rest))
+                    except ValueError:
+                        continue
+                    if lead_h>h:
+                        continue
+                    rest_h = sum(max(70 if recipe.badge else 0,
+                        math.ceil(fit(r['text'],role(r),side[2]-32-reserve(r))['height'])+16)
+                        for r in rest)+gap*(len(rest)-1)
+                    priority = abs(ratio-recipe.focusWidth) if recipe.focusWidth else 0
+                    options.append(((priority,max(lead_h,rest_h),lead_h+rest_h,-ratio),center,slots))
+                if not options:
+                    raise ValueError('重点和分支不能同时容纳，请换结构或缩短强调范围')
+                _,center,slots = min(options,key=lambda option:option[0])
+            else:
+                center,side = split(base,[36,64],True,gap)
+                slots = list(stack(side,rest))
         slots.insert(0,(lead,center))
     else:
         slots = list(stack(base,rows))
     for row,box in slots:
         x,y,bw,bh = box
+        if row['id']==focus and getattr(recipe,'focusPhrase',None):
+            from .art_direction import spotlight
+            if recipe.badge or recipe.plate or focus in cluster:
+                raise ValueError('请为重点短语保留独立净区')
+            spotlight(node,row,recipe.focusPhrase,[x+8,y+4,bw-24,bh-8],book,fit,draw,ink,accent)
+            continue
         color = accent if row['id']==focus else ink
         if row['id'] in cluster:
             key = cluster[row['id']]

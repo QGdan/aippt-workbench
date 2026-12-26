@@ -19,6 +19,44 @@ def bounds(props):
     return tuple(int(n.get(k)) for n,k in ((off,'x'),(off,'y'),(ext,'cx'),(ext,'cy')))
 
 
+def flatten(group):
+    """Normalize axis-aligned decorative subgroups without changing paint order."""
+    from copy import deepcopy
+    result = E.Element(P+'grpSp')
+    result.append(deepcopy(group.find(P+'nvGrpSpPr')))
+
+    def walk(parent,dx=0,dy=0,sx=1,sy=1):
+        for child in parent:
+            if child.tag==P+'grpSp':
+                xf = child.find('p:grpSpPr/a:xfrm',NS)
+                if xf is None or any(xf.get(k,'0') not in ('0','false') for k in ('rot','flipH','flipV')):
+                    return False
+                off,ext,origin,size = [xf.find(A+k) for k in ('off','ext','chOff','chExt')]
+                if any(n is None for n in (off,ext,origin,size)):
+                    return False
+                w,h = int(size.get('cx')),int(size.get('cy'))
+                if min(w,h)<=0:
+                    return False
+                rx,ry = sx*int(ext.get('cx'))/w,sy*int(ext.get('cy'))/h
+                if not walk(child,dx+sx*int(off.get('x'))-rx*int(origin.get('x')),
+                            dy+sy*int(off.get('y'))-ry*int(origin.get('y')),rx,ry):
+                    return False
+            elif child.tag==P+'sp' and not child.xpath('.//a:t/text()',namespaces=NS):
+                layer = deepcopy(child)
+                props = layer.find(P+'spPr')
+                if props is None or not bounds(props):
+                    return False
+                x,y,w,h = bounds(props)
+                props.find('a:xfrm/a:off',NS).attrib.update(dict(x=str(round(dx+sx*x)),y=str(round(dy+sy*y))))
+                props.find('a:xfrm/a:ext',NS).attrib.update(dict(cx=str(round(sx*w)),cy=str(round(sy*h))))
+                result.append(layer)
+            elif child.tag not in (P+'nvGrpSpPr',P+'grpSpPr',P+'sp',P+'extLst'):
+                return False
+        return True
+
+    return result if walk(group) else None
+
+
 def extract(group, digest, number, library):
     from .layout_system import surface
     # Only siblings share the same child coordinate system. Text subgroups are rebound separately.

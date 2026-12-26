@@ -62,6 +62,16 @@ class ArtCompose(StudioCompose):
     contrast: ArtRecipe | None = None
 
 
+class GuidedRecipe(ArtRecipe):
+    focusPhrase: str | None = Field(default=None,min_length=1,max_length=60)
+    focusWidth: int | None = Field(default=None,ge=30,le=50)
+
+
+class GuidedCompose(ArtCompose):
+    concept: GuidedRecipe | None = None
+    contrast: GuidedRecipe | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -167,12 +177,19 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
 
     language = book.get('language')
     share = recipe.share or (language['share'] if language else default)
+    guided = isinstance(recipe,GuidedRecipe)
+    if getattr(recipe,'focusPhrase',None) and (recipe.structure!='asymmetric' or not recipe.emphasis):
+        raise ValueError('重点短语要求 asymmetric 和 emphasis')
     space = [64,48,1152,624]
     if studio:
         margin = book['spacing']['margin']
         space = [margin,margin,1280-2*margin,720-2*margin]
     visuals = None
-    if recipe.parts and mode=='feature':
+    side_title = guided and recipe.parts and not rows and mode=='rows'
+    if side_title:
+        gutter = book['spacing']['gutter']
+        space,visuals = split(space,[100-share,share],True,gutter)
+    elif recipe.parts and mode=='feature':
         space,visuals = split(space,[100-share,share],True,40)
     title_role = 'cover' if (hybrid or {}).get('layeredCover') else 'title'
     title_h = fit_text(bp['headline'],title_role,space[2]-(38 if language and language['mark']!='rule' else 0))
@@ -185,16 +202,19 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     if language and language['mark']=='rule':
         height += 2*rule
     title = [space[0],space[1],space[2],height]
-    area = [space[0],space[1]+height+24,space[2],space[3]-height-24]
+    if side_title:
+        title[1] += (space[3]-height)//2
+    gutter = book['spacing']['gutter'] if guided else 24
+    area = [space[0],space[1]+height+gutter,space[2],space[3]-height-gutter]
     if area[3]<50:
         raise ValueError('标题区不足，请更换参考结构')
     if recipe.parts and not visuals:
         if not rows:
             visuals = area
         elif mode=='rows':
-            area,visuals = split(area,[100-share,share],True,36)
+            area,visuals = split(area,[100-share,share],True,gutter if guided else 36)
         else:
-            area,visuals = split(area,[100-share,share],False,24)
+            area,visuals = split(area,[100-share,share],False,gutter)
     node = group('subject',title,'标题',['title'],'primary')
     title_box = [0,0,*title[2:]]
     if language:
@@ -289,10 +309,15 @@ def adjust_recipe(book, recipe, fix, page):
     if isinstance(recipe,ArtRecipe) and fix=='simplify':
         return recipe.model_copy(update={'clusters':{},'badge':None,'plate':None,'harmonize':False})
     if isinstance(recipe,StudioRecipe) and (fix=='structure' or (fix=='space' and not recipe.parts)):
-        return recipe.model_copy(update={'structure':'grid' if recipe.structure=='stack' else 'stack'})
+        updates = {'structure':'grid' if recipe.structure=='stack' else 'stack'}
+        if isinstance(recipe,GuidedRecipe):
+            updates['focusPhrase'] = None
+        return recipe.model_copy(update=updates)
     if fix=='structure':
         return recipe.model_copy(update={'caseId':'9' if mode=='columns' else '3'})
     if fix=='hierarchy':
+        if getattr(recipe,'focusPhrase',None):
+            raise ValueError('请用完整 concept 指定新的重点及对应原文')
         if not page.get('bullets'):
             raise ValueError('无正文时请指定新的构图')
         return recipe.model_copy(update={'emphasis':(recipe.order or ['b1'])[0]})
@@ -320,7 +345,7 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
-    schema = ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
+    schema = GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
     remove = set(getattr(value,'removeClusters',[]))
     if value.reviseFrom:
@@ -354,7 +379,10 @@ def compose(tools, value):
         elif issubclass(schema,StudioRecipe) and len(page.get('bullets',[]))>1:
             other = ('stack' if main.structure in ('asymmetric','orbit','grid') else
                      'asymmetric' if main.emphasis else 'grid')
-            plans.append(main.model_copy(update={'structure':other}))
+            updates = {'structure':other}
+            if isinstance(main,GuidedRecipe):
+                updates['focusPhrase'] = None
+            plans.append(main.model_copy(update=updates))
         else:
             mode = tools.knowledge['patterns'][main.caseId][0]
             # With no images, the three text-and-scene patterns collapse to the same reading order.
@@ -421,9 +449,12 @@ def compose(tools, value):
     tools.write_page(tools.calls['ppt_write_page'][0].model_validate(payload),preview=False)
     if sha256(tools.folder/'svg_output/001.svg')!=views[0]['svgHash']:
         raise ValueError('预览期间素材或可编辑源有变化，请重新试排')
+    if schema is GuidedRecipe:
+        from .art_direction import review
+        review(tools.knowledge,views,page)
     write_json(root/'latest.json',views)
     result = dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)
-    if schema is ArtRecipe:
+    if issubclass(schema,ArtRecipe):
         from .visual_comparison import critique
         result['review'] = critique(views,tools.knowledge)
     return result

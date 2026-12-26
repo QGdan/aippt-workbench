@@ -68,6 +68,59 @@ class DesignGuideTests(unittest.TestCase):
             self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
 
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
+    def test_curated_direction(self):
+        with tempfile.TemporaryDirectory() as td:
+            project,folder,t,sid,invoke=offline_page(Path(td),54,slide_id='P06')
+            from pptflow.agent.page_gallery import choose,Verdict
+            from pptflow.agent.codex_tools import ContextInput
+            self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
+            title=t.pages[0]['title']
+            one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
+            bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
+            design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
+            invoke('ppt-art-director@39','ppt_save_design',design,1)
+            from zipfile import ZipFile
+            from pptflow.runtime import read_json
+            library=t.knowledge['clusters']
+            keys=list(library)
+            if len(keys)<2:
+                self.skipTest('Optional donor pack unavailable')
+            def show(args,i):
+                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@39',tool='ppt_compose',arguments=args),str(i))
+                self.assertEqual(sum(x['type']=='image' for x in response['content']),2,response['content'][0].get('text'))
+                views=[json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
+                self.assertEqual(views[0]['boundCopy'],views[1]['boundCopy'])
+                self.assertFalse([v['overflow'] for v in views if v['overflow']])
+                self.assertEqual(len(views[0]['visualEvidence']['edgeSharePct']),9)
+                return views
+            guide=t.context(ContextInput(slideId=sid))['designGuide']
+            self.assertIn('b1',guide['componentFit'][0]['fit'])
+            self.assertTrue(guide['organization']['fullAndHalfLines'])
+            first=dict(caseId='9',structure='asymmetric',language='8',emphasis='b3',
+                       harmonize=True,clusters={'b1':keys[0]})
+            views=show(dict(concept=first,contrast=dict(caseId='9',structure='grid',language='8')),2)
+            self.assertTrue(views[0]['artDirection'])
+            self.assertIn('quiet',views[0]['layoutDelta'])
+            edited,prior=show(dict(reviseFrom=views[0]['proofId'],issue='突出总额并保留审批限定',
+                                   concept=dict(first,focusPhrase='36万元')),3)
+            self.assertIn(40,edited['visualEvidence']['typePt'])
+            self.assertEqual(prior['proofId'],views[0]['proofId'])
+            self.assertEqual(edited['recipe']['clusters'],{'b1':keys[0]})
+            verdict=Verdict(proofId=edited['proofId'],firstRead=title,hierarchy='标题到上限再到明细',
+                materialFit='电脑对应系统适配',tradeoff='总额从长句中独立',residualRisk='离线验证')
+            published=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),4)
+            self.assertTrue(published['visualSelection']['matchesPreview'])
+            choice=read_json(t.folder/'gallery/choice.json')
+            self.assertEqual(choice['alternatives'][0]['proofId'],prior['proofId'])
+            with ZipFile(next(Path(td).rglob('deck.pptx'))) as z:
+                xml=z.read('ppt/slides/slide1.xml')
+                self.assertIn(b'<a:custGeom',xml)
+                self.assertIn(keys[0].encode(),xml)
+                self.assertIn('36万元'.encode(),xml)
+                self.assertNotIn('，预算上限'.encode(),xml)
+                self.assertNotIn('输入标题'.encode(),xml)
+
+    @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
     def test_art_transfer(self):
         with tempfile.TemporaryDirectory() as td:
             project,folder,t,sid,invoke=offline_page(Path(td),53,slide_id='P06')

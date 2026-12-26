@@ -11,6 +11,7 @@
 | 文件 / 目录 | 作用 |
 | --- | --- |
 | [__init__.py](__init__.py) | Persistent execution shared by the workbench and command-line services. |
+| [art_direction.py](art_direction.py) | Reason about evidence, grouping and readable space without a reference target. |
 | [capabilities.py](capabilities.py) | Explicit, configuration-specific capability experiments; no startup probes. |
 | [chart_binding.py](chart_binding.py) | Verified, single-frame bindings for a native chart already present in an original slide. |
 | [client.py](client.py) | CLI client for the one running workbench, sharing its connections and executor. |

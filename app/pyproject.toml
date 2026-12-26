@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pptflow"
-version = "1.22.33"
+version = "1.22.34"
 description = "Specification-driven editable PowerPoint workflow"
 requires-python = ">=3.12"
 dependencies = ["pydantic==2.12.5", "lxml==6.0.2", "Pillow==11.3.0", "openpyxl==3.1.5", "python-pptx==1.0.2"]

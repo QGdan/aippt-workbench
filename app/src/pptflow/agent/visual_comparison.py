@@ -3,7 +3,7 @@ from PIL import Image, ImageChops, ImageFilter
 from ..runtime import read_json
 
 
-def evidence(path, image):
+def evidence(path, image, guided=False):
     rows = read_json(path/'render/office-result.json')['textBounds']
     sizes = sorted({round(r['fontSize'],1) for r in rows if r.get('fontSize',0)>0})
     with Image.open(image) as source:
@@ -16,7 +16,16 @@ def evidence(path, image):
             values.append(sum(tile.histogram()[14:]))
     mass = sum(values)
     shares = [round(100*v/mass) if mass else 0 for v in values]
-    return dict(edgeSharePct=shares, typePt=sizes,
+    extra = {}
+    if guided:
+        gray = gray.resize((384,216))
+        mask = ImageChops.difference(gray,gray.filter(ImageFilter.GaussianBlur(2))).point(lambda x:255 if x>=14 else 0)
+        grid = list(mask.resize((16,9),Image.Resampling.BOX).getdata())
+        total = sum(grid) or 1
+        extra = dict(quiet=round(100*sum(v<5 for v in grid)/len(grid)),
+                     center=[round(100*sum((i%16+.5)*v for i,v in enumerate(grid))/total/16),
+                             round(100*sum((i//16+.5)*v for i,v in enumerate(grid))/total/9)])
+    return dict(**extra,edgeSharePct=shares, typePt=sizes,
                 longestWrap=max((r.get('lineCount') or 0 for r in rows),default=0))
 
 

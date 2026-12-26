@@ -103,6 +103,10 @@ def reader_guide(book, page, selection, requested, detail):
         result['examples'] = references(book,page,result)
         if 'styles' in book:
             result['styles'] = {k:v['use'] for k,v in book['styles'].items()}
+            if 'motifs' in book:
+                from .art_direction import reasoning, matches
+                result['organization'] = reasoning(book,page,result['relation'])
+                result['componentFit'] = matches(book,page)
             if 'languages' in book:
                 result['languages'] = {k:v['name'] for k,v in book['languages'].items()}
                 result['clusters'] = {k:dict(slide=v['slide'],group=v['group'],motif=v['motif'],paths=v['paths'],

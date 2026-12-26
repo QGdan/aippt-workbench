@@ -160,9 +160,9 @@ def snapshot(tools, root):
         item = dict(**inspect(path), sha256=sha256(image), blueprintRevision=revision,
                     svgHash=digest, assets=sorted(set(re.findall(r'asset:([\w.-]+)',authored['svg']))),
                     choice=design['pages'][0]['blueprint'].get('designChoice'))
-        if tools.revision()==53:
+        if tools.revision() in (53,54):
             from .visual_comparison import evidence
-            item['visualEvidence'] = evidence(path,image)
+            item['visualEvidence'] = evidence(path,image,tools.revision()==54)
         token = stable_hash([design,authored,item])[:16]
         target = root/token
         target.mkdir(exist_ok=True)
@@ -255,9 +255,10 @@ def choose(tools, verdict):
         tools.write_page(tools.calls['ppt_write_page'][0].model_validate(payload),preview=False)
     if sha256(tools.folder/'svg_output/001.svg') != item['svgHash'] or tools.blueprint(sid)[1]!=item['blueprintRevision']:
         raise ValueError('重放结果与已选样张源不一致，请重新预览')
-    trace = {k:selected[k] for k in ('recipe','revision','visualEvidence') if k in selected}
-    if tools.revision()==53:
-        trace['alternatives'] = [dict(proofId=v['proofId'],recipe=v.get('recipe'),evidence=v.get('visualEvidence'))
+    trace = {k:selected[k] for k in ('recipe','revision','visualEvidence','layoutDelta','artDirection') if k in selected}
+    if tools.revision() in (53,54):
+        trace['alternatives'] = [dict(proofId=v['proofId'],recipe=v.get('recipe'),evidence=v.get('visualEvidence'),
+                                      **({k:v[k] for k in ('layoutDelta','artDirection') if k in v}))
                                  for v in views if v!=selected]
     write_json(root/'choice.json',dict(**verdict.model_dump(),**trace,imageSha256=item['sha256'],
                                      svgHash=item['svgHash'],blueprintRevision=item['blueprintRevision'],
