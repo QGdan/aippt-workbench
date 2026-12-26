@@ -123,7 +123,22 @@ def element(parent,name,**attributes):
     return E.SubElement(parent,tag(name),{k.replace('_','-'):str(v) for k,v in attributes.items()})
 
 
-def data_object(item,data,theme=None):
+def common_axis(items):
+    """Derive bounds from the union of the plotted values, never from user-entered extrema."""
+    from math import ceil, floor, log10
+    signatures = {(d.get('unit'),tuple(s['name'] for s in d['series'])) for d in items}
+    if len(items)<2 or len(signatures)!=1 or not items[0].get('unit'):
+        raise ValueError('共同刻度需要至少两张同单位、同系列口径的图表')
+    values = [float(v) for d in items for s in d['series'] for v in s['values']]
+    low,high = min(0,min(values)),max(0,max(values))
+    raw = (high-low)/5 or 1
+    decade = 10**floor(log10(raw))
+    step = next(f*decade for f in (1,2,2.5,5,10) if f*decade>=raw)
+    return dict(minimum=floor(low*1.08/step)*step,maximum=ceil(high*1.08/step)*step or (step if not low else 0),
+                major_unit=step)
+
+
+def data_object(item,data,theme=None,shared=None):
     b=item.box;x,y,w,h=b.x,b.y,b.w,b.h
     if min(w,h)<80:raise ValueError('数据对象的显示区域过小')
     root=E.Element(tag('g'),id=item.id,nsmap={None:SVG});root.set('data-pptx-bounds',f'{x} {y} {w} {h}');root.set('data-pptx-replace-with',item.kind)
@@ -177,7 +192,11 @@ def data_object(item,data,theme=None):
             if min(values)>=0:scale['minimum']=0
             elif max(values)<=0:scale['maximum']=0
         if item.axisTitle:metadata['axis_titles']=dict(value=item.axisTitle)
-        minimum=min(0,min(values));maximum=max(max(values),1);left=x+44;top=y+30;plotw=w-64;ploth=h-100;count=len(data['categories']);series_count=len(data['series']);baseline=top+ploth-(0-minimum)/(maximum-minimum)*ploth
+        minimum=min(0,min(values));maximum=max(max(values),1)
+        if shared:
+            metadata['axes'] = dict(value=shared)
+            minimum,maximum = shared['minimum'],shared['maximum']
+        left=x+44;top=y+30;plotw=w-64;ploth=h-100;count=len(data['categories']);series_count=len(data['series']);baseline=top+ploth-(0-minimum)/(maximum-minimum)*ploth
         element(root,'line',x1=left,y1=baseline,x2=left+plotw,y2=baseline,stroke=colors['muted'])
         for series_index,series in enumerate(data['series']):
             color=series_colors[series_index%len(series_colors)];points=[]
@@ -195,9 +214,16 @@ def data_object(item,data,theme=None):
     return root
 
 
-def materialize_objects(svg,requests,datasets,folder,config,theme=None):
+def materialize_objects(svg,requests,datasets,folder,config,theme=None,*,allow_shared=False):
     root=xml(svg);known={d['datasetId']:d for d in datasets};receipts=[]
     if len({item.id for item in requests})!=len(requests):raise ValueError('原生对象请求ID应唯一')
+    ids = set(root.xpath('//*[@data-workbench-scale="shared"]/@data-workbench-object')) if allow_shared else set()
+    common = None
+    if ids:
+        linked = [item for item in requests if item.id in ids]
+        if any(i.kind!='chart' or i.dataRef not in known for i in linked) or len({i.chartType for i in linked})!=1:
+            raise ValueError('共同刻度只能用于同类型的已登记图表')
+        common = common_axis([known[i.dataRef] for i in linked])
     for item in requests:
         markers=root.xpath('//*[@data-workbench-object=$id]',id=item.id)
         if len(markers)!=1:raise ValueError('原生对象须有一个实际位置标记：'+item.id)
@@ -218,7 +244,7 @@ def materialize_objects(svg,requests,datasets,folder,config,theme=None):
                     if v=='currentColor':e.set(k,item.fill)
         else:
             if item.dataRef not in known:raise ValueError('图表或表格必须引用已有数据集：'+item.dataRef)
-            node=data_object(item,known[item.dataRef],theme)
+            node=data_object(item,known[item.dataRef],theme,common if item.id in ids else None)
         if marker.get('data-pptx-carrier'):node.set('data-pptx-carrier','true')
         marker.getparent().replace(marker,node);receipts.append(dict(id=item.id,kind=item.kind,dataRef=item.dataRef or None,resource=item.preset or item.icon or None))
     if root.xpath('//*[@data-workbench-object]'):raise ValueError('存在未实现的原生对象标记')

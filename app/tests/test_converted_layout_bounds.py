@@ -140,14 +140,14 @@ class DesignGuideTests(unittest.TestCase):
             self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
 
     def curated_page(self,td,revision):
-        project,folder,t,sid,invoke=offline_page(Path(td),revision,slide_id='P06',picture=True,source_budget=revision==61)
+        project,folder,t,sid,invoke=offline_page(Path(td),revision,slide_id='P06',picture=True,source_budget=revision in (61,62))
         from pptflow.agent.codex_tools import ContextInput
         self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
         title=t.pages[0]['title']
         one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
         bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
         design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
-        director='ppt-art-director@46' if revision==61 else 'ppt-art-director@45'
+        director='ppt-art-director@'+str(revision-15)
         saved=invoke(director,'ppt_save_design',design,1)
         self.assertEqual(saved['designFeedback'][sid]['continuity']['origin'],[64,48])
         library=t.knowledge['clusters']
@@ -163,6 +163,75 @@ class DesignGuideTests(unittest.TestCase):
             self.assertEqual(len(views[0]['visualEvidence']['edgeSharePct']),9)
             return views
         return t,sid,invoke,show,keys,title
+
+    def test_data_encoding(self):
+        from pptflow.agent.modular_layout import encoding
+        book=dict(family='Microsoft YaHei')
+        data=dict(categories=['2026-11','2026-12','2027-01'],series=[dict(name='金额',values=[3,4,1])])
+        self.assertEqual(encoding(data,None,book)['kind'],'line')
+        data['categories'][-1]='2027-03'
+        self.assertEqual(encoding(data,None,book)['kind'],'column')
+        with self.assertRaises(ValueError):
+            encoding(data,'line',book)
+        data['categories']=['分类说明'*8+str(i) for i in range(3)]
+        self.assertEqual(encoding(data,None,book)['kind'],'table')
+        from pptflow.agent.native_workspace import common_axis
+        first=dict(data,unit='万元')
+        second=dict(first,series=[dict(name='金额',values=[-6,3,5])])
+        axes=common_axis([first,second])
+        self.assertLessEqual(axes['minimum'],-6)
+        self.assertGreaterEqual(axes['maximum'],5)
+        with self.assertRaises(ValueError):
+            common_axis([first,dict(second,unit='元')])
+
+    @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to modular composition export')
+    def test_modular_direction(self):
+        from zipfile import ZipFile
+        from pptflow.agent.page_gallery import Verdict
+        with tempfile.TemporaryDirectory() as td:
+            t,sid,invoke,show,keys,title=self.curated_page(td,62)
+            mapped=invoke('ppt-upstream-author@19','ppt_map_data',dict(datasets=[
+                dict(sourceId='budget',unit='预算万元',firstDataRow=i,lastDataRow=i+1,
+                     categoryColumn=1,valueColumns=[2]) for i in (2,4)]),70)
+            parts=[dict(kind='image',ref=k+'-image') for k in ('fixture','cutout')]
+            parts.extend(dict(kind='chart',ref=d['datasetId']) for d in mapped['datasets'])
+            recipe=dict(caseId='9',modular=True,sharedScale=True,structure='stack',language='8',metrics={'b3':'36万元'},
+                        clusters={'b1':keys[0],'b2':keys[1]},harmonize=True,parts=parts,
+                        sceneAnchor='auto',middleImage='middle-image',photoFinish='both',contact=True)
+            a,b=show(dict(concept=recipe),71)
+            self.assertNotEqual(a['composition']['tracks'],b['composition']['tracks'])
+            self.assertEqual(b['composition']['span'],'b5')
+            for view in (a,b):
+                plan=view['composition']
+                if plan['boxes']['b1'][1]==plan['boxes']['b2'][1]:
+                    self.assertEqual(plan['boxes']['b1'][3],plan['boxes']['b2'][3])
+                self.assertEqual(set(plan['plots']),{'p3','p4'})
+                self.assertEqual(plan['boxes']['p3'][3],plan['boxes']['p4'][3])
+                self.assertEqual(set(plan['boxes']),{'b1','b2','b3','b4','b5','p1','p3','p4'})
+                boxes=list(plan['boxes'].values())
+                for i,(x,y,w,h) in enumerate(boxes):
+                    for u,v,r,d in boxes[i+1:]:
+                        self.assertTrue(x+w<=u or u+r<=x or y+h<=v or v+d<=y)
+            verdict=Verdict(proofId=b['proofId'],firstRead=title,hierarchy='总额与两组分项',
+                materialFit='占位图仅用于检查空间',tradeoff='复核第二种分组',residualRisk='离线验证')
+            result=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),72)
+            self.assertTrue(result['visualSelection']['matchesPreview'])
+            self.assertEqual(read_json(t.folder/'gallery/choice.json')['composition']['tracks'],b['composition']['tracks'])
+            with ZipFile(next(Path(td).rglob('deck.pptx'))) as z:
+                xml=z.read('ppt/slides/slide1.xml')
+                for key in keys[:2]:
+                    self.assertIn(key.encode(),xml)
+                self.assertIn('36万元'.encode(),xml)
+                self.assertEqual(xml.count(b'<p:pic>'),3)
+                charts=[z.read(n) for n in z.namelist() if n.startswith('ppt/charts/chart') and n.endswith('.xml')]
+                self.assertEqual(len(charts),2)
+                scales=[E.fromstring(c).find('.//{*}valAx/{*}scaling') for c in charts]
+                for scale in scales:
+                    self.assertEqual(float(scale.find('{*}min').get('val')),0)
+                    self.assertEqual(float(scale.find('{*}max').get('val')),a['composition']['commonAxis']['maximum'])
+                self.assertGreaterEqual(a['composition']['commonAxis']['maximum'],12)
+                for label in ('系统适配','人员培训','试点运营','评估与复盘'):
+                    self.assertIn(label.encode(),b''.join(charts))
 
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
     def test_joint_direction(self):

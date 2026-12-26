@@ -1,5 +1,14 @@
 # 1.22 原版选页与模板图库验收
 
+<a id="acceptance-1-22-42"></a>
+## 1.22.42 · 多组件构图与数据表达
+
+presentation@62，设计 @47，制作 @19，交付 @9。[设计方法和边界](first-draft-quality-plan.md#design-62)。
+
+青岚 P06 单页 PowerPoint 离线验证。将同一份预算 CSV 的四个分类按原文两组分别映射，保留 36 万元、两组原生组合图形、环境、中景、透明主体及完整说明。检查两张原生图表的共同刻度、四个分类、分区互斥、文字溢出、第二稿可编辑源回放和预览一致性。在 1280×720 画布上，常规稿有 167 种可行分组、1851 个分组与列宽组合，两张图表各 400×270。通栏稿将全页限定语置底，72 种可行分组、404 个组合，两张图表各 429×224。同排原生说明组件归一高度，不用拉伸填满剩余空间。分组数量指几何可行解，实际仅渲染两种候选，选第二稿用于验证回放。未使用真实模型或实际商业摄影。
+
+复验在 app/tests 下设置 PPTFLOW_OFFICE_CASES=1，运行 python -B -X utf8 -m unittest test_converted_layout_bounds.DesignGuideTests.test_modular_direction test_converted_layout_bounds.DesignGuideTests.test_data_encoding。临时文件随测试清理。
+
 <a id="acceptance-1-22-41"></a>
 ## 1.22.41 · 主视觉与数据证据协同构图
 

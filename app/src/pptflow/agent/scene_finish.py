@@ -49,7 +49,9 @@ def review(views):
             continue
         extra = plan.get('extension') or {}
         moves = []
-        if v.get('jointPlan'):
+        if v.get('composition'):
+            moves.append(['structure','复看另一种空间分组'])
+        elif v.get('jointPlan'):
             moves.append(['structure','切换数字与图表或场景的相邻关系'])
         elif extra.get('crossed'):
             moves.append(['confine','检查跨界轮廓是否挤压标题或导致正文折行'])

@@ -73,10 +73,10 @@ def collect(pack, library, expected=None, clusters=None, guided=False):
                         shape=shape.find('p:nvSpPr/p:cNvPr',NS).get('id')))
 
 
-def enrich(metadata, *, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False):
+def enrich(metadata, *, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False, modular=False):
     from .components import snapshot, FAMILY, CATALOG, SOURCE
     book = metadata['designKnowledge']
-    version = 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37
+    version = 47 if modular else 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37
     book['styles'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/styles.json')
     clusters = None
     if art:
@@ -130,7 +130,7 @@ def style_for(book, recipe, palette, protected):
             palette[role] = readable(palette[role],[palette['background']])
     styled = dict(book,spacing=dict(book['spacing'],**theme['spacing']),
                   typePt=dict(book['typePt'],**theme['typePt']))
-    if getattr(recipe,'focusPhrase',None):
+    if getattr(recipe,'focusPhrase',None) or getattr(recipe,'metrics',{}):
         styled['typePt']['number'] = max(40,styled['typePt']['number'])
     return styled,palette,theme['rule']
 
@@ -252,7 +252,7 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
     mode = recipe.structure
     gap = book['spacing']['group']
     focus = recipe.emphasis
-    if len(rows)<2 or (mode=='orbit' and (not focus or len(rows)<3)):
+    if (len(rows)<2 and not getattr(recipe,'modular',False)) or (mode=='orbit' and (not focus or len(rows)<3)):
         raise ValueError('需要多项内容，中心分支需指定中心 emphasis 和至少两项分支')
     library = book['surfaces']
     for role in ('plate','badge'):

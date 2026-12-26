@@ -1,8 +1,8 @@
 # 工作流、维护工具与当前证据
 
-产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@61`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
+产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@62`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
 
-当前使用 [1.22.41 验收记录](audit-resolution-1.22.md#acceptance-1-22-41)、[项目评估](current-project-assessment.md)与[模板库双范式方案](template-library-design.md)。历史实验仅按其冻结方法回读。
+当前使用 [1.22.42 验收记录](audit-resolution-1.22.md#acceptance-1-22-42)、[项目评估](current-project-assessment.md)与[模板库双范式方案](template-library-design.md)。历史实验仅按其冻结方法回读。
 
 [专业设计研究与 Skill 重构提案](presentation-design-research.md)汇总专业依据、案例、开源实现、当前能力缺口及迁移设计，供后续开发参考。运行版本及交付状态仍以现行验收记录为准。
 
@@ -131,7 +131,7 @@ python -B -X utf8 workflow/try-template-reuse.py --output experiments/green-gold
 
 新任务默认优先复用已适配原版，同套内逐页选择。没有合适原页时使用独立 SVG，也可手动选择整稿自由构图。图库可按需缓存单图。未启动批量模型标注、整稿压测或整页图片转换。
 
-1.22.41 默认 `presentation@61`。观众版排除提示、警告和出处，相关内容写入讲稿。历史修订随旧任务读取。
+1.22.42 默认 `presentation@62`。观众版排除提示、警告和出处，相关内容写入讲稿。历史修订随旧任务读取。
 
 ```powershell
 # 明确一页及本页原生对象；不调用模型。--render 复用 Office 导图和独立编辑探针。

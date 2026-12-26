@@ -150,6 +150,22 @@ class JointCompose(DirectedCompose):
     contrast: JointRecipe | None = None
 
 
+class ModularRecipe(JointRecipe):
+    modular: bool = False
+    metrics: dict[str,str] = Field(default_factory=dict,description='bN to exact highlighted phrase with units')
+    plotByRef: dict[str,Literal['line','column','table']] = Field(default_factory=dict)
+    tracks: list[list[str]] = Field(default_factory=list,description='Columns of bN and pN in reading order')
+    alternateLayout: bool = False
+    sharedScale: bool = False
+    spanKey: str | None = Field(default=None,description='Optional full-width item outside tracks')
+    spanBelow: bool = False
+
+
+class ModularCompose(JointCompose):
+    concept: ModularRecipe | None = None
+    contrast: ModularRecipe | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -208,14 +224,17 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     if recipe.emphasis and recipe.emphasis not in by_id:
         raise ValueError('强调对象必须来自当前大纲')
     studio = isinstance(recipe,StudioRecipe)
+    modular = getattr(recipe,'modular',False)
+    if isinstance(recipe,ModularRecipe) and not modular and (recipe.metrics or recipe.tracks or recipe.plotByRef or recipe.spanKey or recipe.sharedScale):
+        raise ValueError('metrics、tracks、plotByRef 需要 modular=true')
     custom = studio and (recipe.structure!='case' or recipe.plate or recipe.badge or getattr(recipe,'clusters',{}))
     if custom and not rows:
         raise ValueError('构图需要正文要点')
-    if custom and recipe.structure=='case':
+    if custom and recipe.structure=='case' and not modular:
         raise ValueError('使用部件时请显式指定 stack、grid 或关系构图')
     if custom and recipe.structure=='asymmetric' and not recipe.emphasis:
         raise ValueError('主次构图需要明确指定 emphasis')
-    if not custom and mode=='matrix' and not comparable(rows):
+    if not modular and not custom and mode=='matrix' and not comparable(rows):
         raise ValueError('按维度核对需要同名字段，不能补造缺失值')
     sid = page['slideId']
     hybrid = tools.ctx.metadata.get('layoutSelections',{}).get(sid,{}).get('hybridBackground')
@@ -278,7 +297,9 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     side = getattr(recipe,'sceneSide',None)
     visuals = None
     side_title = guided and recipe.parts and not rows and mode=='rows'
-    if side_title:
+    if modular:
+        side_title = False
+    elif side_title:
         gutter = book['spacing']['gutter']
         space,visuals = split(space,[100-share,share],True,gutter)
     elif recipe.parts and mode=='feature' and not side and not joint:
@@ -300,6 +321,9 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     area = [space[0],space[1]+height+gutter,space[2],space[3]-height-gutter]
     if area[3]<50:
         raise ValueError('标题区不足，请更换参考结构')
+    if modular:
+        if hybrid or bp.get('backgroundRef'):
+            raise ValueError('自由组合需新建画布，不覆盖保护背景')
     if joint:
         from .joint_layout import allocate
         if hybrid or bp.get('backgroundRef') or len(recipe.parts)!=2 or recipe.parts[0].ref not in assets:
@@ -322,7 +346,7 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
             raise ValueError('光向及落点需要场景')
         if recipe.lightFrom and recipe.photoFinish not in ('shadow','both'):
             raise ValueError('光向需要开启 shadow 或 both')
-    if recipe.parts and not visuals:
+    if recipe.parts and not visuals and not modular:
         if not rows:
             visuals = area
         elif mode=='rows':
@@ -345,7 +369,7 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
                  or recipe.badge or recipe.plate or recipe.imageLinks or hybrid or bp.get('backgroundRef')
                  or (not side and visuals[0]+(extension or {}).get('lane',0)<area[0]+area[2])):
         raise ValueError('轮廓排版需要新建页、纯文本 stack 和独立主体通道')
-    if early:
+    if early and not modular:
         from .scene_layers import scene
         book['scenePlan'] = scene(recipe,assets,visuals,group,needs,extension)
     node = group('subject',title,'标题',['title'],'primary')
@@ -354,6 +378,12 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
         from .layout_system import headline
         title_box = headline(node,title,book,accent,rule)
     draw(node,bp['headline'],title_role,title_box,ink)
+    if modular:
+        from .modular_layout import compose as compose_modules
+        datasets = {d['datasetId']:d for d in read_json(tools.ctx.root/'project.json')['datasets']}
+        compose_modules(recipe,area,rows,assets,datasets,book,group,fit_text,draw,split,ink,accent,rule,
+                        needs,objects,canvas,flow)
+        rows = []
     if joint:
         from .art_direction import spotlight
         metric = boxes['metric']
@@ -441,6 +471,8 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
         reason += ' · '+language['name']
     if isinstance(recipe,ArtRecipe) and recipe.harmonize:
         reason += ' · 图层调色'
+    if modular:
+        reason += ' · 自由组合 '+str(book['composition']['tracks'])
     if joint:
         reason += ' · '+('数字与图表相邻' if recipe.pairWith=='chart' else '数字与场景相邻，说明紧邻图表')
     plan = dict(flow=flow,compositionReason=reason)
@@ -465,6 +497,8 @@ def adjust_recipe(book, recipe, fix, page):
     if getattr(recipe,'language',None) in book.get('languages',{}):
         share = book['languages'][recipe.language]['share']
     share = recipe.share or share
+    if getattr(recipe,'modular',False) and fix=='structure':
+        return recipe.model_copy(update=dict(tracks=[],alternateLayout=not recipe.alternateLayout))
     if getattr(recipe,'evidenceRef',None) and fix=='structure':
         return recipe.model_copy(update={'pairWith':'scene' if recipe.pairWith=='chart' else 'chart'})
     if fix in ('wrap','straighten'):
@@ -527,7 +561,7 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
-    schema = JointRecipe if isinstance(value,JointCompose) else DirectedRecipe if isinstance(value,DirectedCompose) else ContourRecipe if isinstance(value,ContourCompose) else FreeRecipe if isinstance(value,FreeCompose) else SceneRecipe if isinstance(value,SceneCompose) else IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
+    schema = ModularRecipe if isinstance(value,ModularCompose) else JointRecipe if isinstance(value,JointCompose) else DirectedRecipe if isinstance(value,DirectedCompose) else ContourRecipe if isinstance(value,ContourCompose) else FreeRecipe if isinstance(value,FreeCompose) else SceneRecipe if isinstance(value,SceneCompose) else IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
     remove = set(getattr(value,'removeClusters',[]))
     if value.reviseFrom:
@@ -558,6 +592,8 @@ def compose(tools, value):
         plans = [main]
         if value.contrast:
             plans.append(value.contrast)
+        elif getattr(main,'modular',False):
+            plans.append(main.model_copy(update=dict(tracks=[],alternateLayout=not main.alternateLayout)))
         elif getattr(main,'evidenceRef',None):
             plans.append(main.model_copy(update={'pairWith':'scene' if main.pairWith=='chart' else 'chart'}))
         elif getattr(main,'sceneSide',None):
@@ -627,6 +663,10 @@ def compose(tools, value):
                 shot.update(recipe=recipe.model_dump(),boundCopy=binding,frames=frames,
                             imageFit=feedback.get('imageFit',[]),
                             typography=feedback.get('typeFeedback',[]))
+                if resolved and 'composition' in resolved[0]:
+                    shot['composition'] = resolved[0]['composition']
+                    from .modular_layout import inspect_composition
+                    inspect_composition(shot,root/shot['proofId']/'page.png')
                 if resolved and 'jointPlan' in resolved[0]:
                     shot['jointPlan'] = resolved[0]['jointPlan']
                 if resolved and 'contourPlan' in resolved[0]:
@@ -687,6 +727,9 @@ def compose(tools, value):
                     if issubclass(schema,DirectedRecipe):
                         from .scene_direction import compare
                         compare(views)
+                        if schema is ModularRecipe:
+                            from .modular_layout import review_composition
+                            review_composition(views)
     write_json(root/'latest.json',views)
     result = dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)
     if issubclass(schema,ArtRecipe):

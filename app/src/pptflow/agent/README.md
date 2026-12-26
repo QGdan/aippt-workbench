@@ -42,6 +42,7 @@
 | [layout_system.py](layout_system.py) | Adapt self-contained native surfaces to measured, content-driven layouts. |
 | [memory.py](memory.py) | Source-linked semantic memory; complete conversation records remain available. |
 | [models.py](models.py) | Versioned task contracts shared by direct workbench actions and the goal agent. |
+| [modular_layout.py](modular_layout.py) | Content-driven track search and editable assembly for mixed evidence pages. |
 | [mutation.py](mutation.py) | Cross-process project serialization and recoverable multi-file publication. |
 | [native_art.py](native_art.py) | Bound graphic sets inside authenticated native groups. Changes are reversible. |
 | [native_clusters.py](native_clusters.py) | Reflow native decoration layers around new copy without importing sample text. |
