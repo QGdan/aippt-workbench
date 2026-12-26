@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-upstream-author",
+  "revision": 19,
+  "title": "制作可重放整页方案",
+  "description": "在同一事实和授权范围内制作结构不同的整页，依据实际预览调整。",
+  "tools": [
+    "create_deck",
+    "generate_image",
+    "read_slide",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_map_data",
+    "ppt_write_page",
+    "ppt_fill_template_page",
+    "ppt_generate_image",
+    "ppt_context"
+  ]
+}

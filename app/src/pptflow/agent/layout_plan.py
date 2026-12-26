@@ -122,7 +122,7 @@ def planned_text(plan,selection):
 
 def merge_wording(plan,selection,page):
     """The author can omit settled text. Never silently override conflicting edits."""
-    wording=planned_text(RankedPlan.model_validate(plan),selection)
+    wording=planned_text(_ranked(plan),selection)
     supplied={f.shapeId:f.text for f in page.texts}
     for ident,text in wording.items():
         if ident in supplied and supplied[ident]!=text:
@@ -186,10 +186,18 @@ def verified_zones(pack,profile):
         result.append(dict(groupId=group_id,box=region,texts=items))
     return result
 
+def _ranked(plan):
+    # Serialized design bindings must survive the second check at write time.
+    if isinstance(plan,dict) and any('contentIds' in row or 'typeRole' in row for row in plan.get('flow',[])):
+        from .design_decision import ContentPlan
+        return ContentPlan.model_validate(plan)
+    return RankedPlan.model_validate(plan)
+
+
 def validate_plan(plan,selection,pack=None):
     if not plan:raise ValueError('请先保存按顺序关联实际对象的 layoutPlan；不能以一句视觉描述代替构图')
     sel=selection or {};seen=set();new=set()
-    p=(RankedPlan if sel.get('hierarchyVersion') else Plan).model_validate(plan)
+    p=_ranked(plan) if sel.get('hierarchyVersion') else Plan.model_validate(plan)
     if sel.get('hierarchyVersion'):planned_text(p,sel)
     canvas=(pack or {}).get('adaptation',{}).get('canvas',[1280,720]);pagebox=(0,0,*canvas)
     known={r['shapeId'] for r in sel.get('foregroundText',())}

@@ -56,6 +56,7 @@
 | [presentation-v48.json](presentation-v48.json) | 专业案例与内容关系驱动的布局 |
 | [presentation-v49.json](presentation-v49.json) | 读者任务、内容关系与空间排版 |
 | [presentation-v5.json](presentation-v5.json) | 演示文稿制作与完善 |
+| [presentation-v50.json](presentation-v50.json) | 整页实图构图比较与素材适配 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |
 | [presentation-v8.json](presentation-v8.json) | 内容策划、AI制作与桌面精修 |

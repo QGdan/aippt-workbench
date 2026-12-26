@@ -2,15 +2,15 @@
 
 <!-- current-workflow -->
 
-当前默认 [presentation@49](workflows/presentation-v49.json)。下表由工作流注册文件同步，历史方法保持原修订。
+当前默认 [presentation@50](workflows/presentation-v50.json)。下表由工作流注册文件同步，历史方法保持原修订。
 
 | 阶段 | 当前方法 |
 | --- | --- |
 | planning | `ppt-content-plan@2` |
-| design | `ppt-art-director@34` |
-| production | `ppt-upstream-author@18` |
+| design | `ppt-art-director@35` |
+| production | `ppt-upstream-author@19` |
 | refinement | `ppt-deck-editor@6` |
-| delivery | `ppt-deliver@8` |
+| delivery | `ppt-deliver@9` |
 
 <!-- /current-workflow -->
 
@@ -66,6 +66,7 @@ Skill 负责内容与设计取舍，路线工具负责具体格式与对象写�
 | [ppt-art-director-v32/](ppt-art-director-v32/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v33/](ppt-art-director-v33/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v34/](ppt-art-director-v34/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-art-director-v35/](ppt-art-director-v35/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v4/](ppt-art-director-v4/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v5/](ppt-art-director-v5/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v6/](ppt-art-director-v6/README.md) | 子目录职责、文件与调用说明见入口。 |
@@ -94,6 +95,7 @@ Skill 负责内容与设计取舍，路线工具负责具体格式与对象写�
 | [ppt-deliver-v6/](ppt-deliver-v6/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deliver-v7/](ppt-deliver-v7/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deliver-v8/](ppt-deliver-v8/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-deliver-v9/](ppt-deliver-v9/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-image-plan/](ppt-image-plan/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-image-plan-v2/](ppt-image-plan-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-image-plan-v3/](ppt-image-plan-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
@@ -148,6 +150,7 @@ Skill 负责内容与设计取舍，路线工具负责具体格式与对象写�
 | [ppt-upstream-author-v16/](ppt-upstream-author-v16/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v17/](ppt-upstream-author-v17/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v18/](ppt-upstream-author-v18/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-upstream-author-v19/](ppt-upstream-author-v19/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v2/](ppt-upstream-author-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v3/](ppt-upstream-author-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v4/](ppt-upstream-author-v4/README.md) | 子目录职责、文件与调用说明见入口。 |

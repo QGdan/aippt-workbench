@@ -1,5 +1,5 @@
 """Isolated single-page SVG and native template checks up to import. No model or live server."""
-import json,shutil,sys,tempfile,unittest
+import os,json,shutil,sys,tempfile,unittest
 from datetime import datetime,timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -15,6 +15,58 @@ from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
 class DesignGuideTests(unittest.TestCase):
+    def test_material_frame_and_scale(self):
+        from pptflow.agent.page_gallery import image_fit,signature,relationship,visual_options
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'source.png'
+            Image.new('RGB',(240,120)).save(path)
+            asset=dict(assetId='photo',kind='image',sourceId='s',path=str(path))
+            page=dict(sourceIds=['s'])
+            info=visual_options(page,{},[dict(asset,sourceId='other'),asset])
+            self.assertTrue(info['images'][0]['pageSource'])
+            fit=image_fit('<svg><image href="asset:photo" width="90" height="90"/></svg>',[asset])
+            self.assertEqual(fit[0]['contain'],[90,45])
+        def sample(distance):
+            rows=[dict(text=str(i),bound=[distance*i,50,100,40],coordinateSpace='slide') for i in (1,2)]
+            text,axes=signature(rows)
+            return dict(text=text,axes=axes,sha256=str(distance))
+        self.assertEqual(relationship(sample(80),sample(120)),'同一文字结构')
+
+    @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_GALLERY')=='1','Opt in to local PowerPoint export')
+    def test_gallery_replay(self):
+        with tempfile.TemporaryDirectory() as td:
+            project,folder,t,sid,invoke=offline_page(Path(td),50,slide_id='P06')
+            from pptflow.agent.page_gallery import Verdict
+            from pptflow.agent.codex_tools import ContextInput
+            self.assertIn('images',t.context(ContextInput(slideId=sid))['visualOptions'])
+            title=t.pages[0]['title']
+            texts=[title,*t.pages[0]['bullets'][:2]]
+            def option(vertical):
+                flow=[]
+                svg='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" lang="zh-CN"><rect width="1280" height="720" fill="#FFFFFF"/>'
+                boxes=[[70,55,1120,110],[70,250,545,130],[655,250,545,130]]
+                if vertical:boxes[1:]=[[70,220,1100,130],[70,420,1100,130]]
+                for i,(x,y,w,h) in enumerate(boxes):
+                    key=['headline','system','operation'][i]
+                    flow.append(dict(role='标题' if not i else '分项',newIds=[key],box=[x,y,w,h],priority='primary' if not i else 'support',contentIds=['title' if not i else f'b{i}']))
+                    svg+=f'<g id="{key}" transform="translate({x} {y})"><text x="12" y="65" font-family="Microsoft YaHei" font-size="{48 if not i else 27}" fill="#16354A">{texts[i]}</text></g>'
+                return dict(layoutPlan=dict(flow=flow,compositionReason='金额分组'),designChoice=dict(layout='custom',relation='allocation',reason='分项可读'),visualBlueprint='逐行核对' if vertical else '并列核对',designExplanation='分项核对',svg=svg+'</svg>')
+            one=option(False)
+            bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
+            design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
+            invoke('ppt-art-director@35','ppt_save_design',design,1)
+            draft=dict(slideId=sid,blueprintRevision=t.blueprint(sid)[1],designExplanation='分项核对',svg=one['svg'],alternative=option(True))
+            response=t.call('ppt_invoke_skill',dict(skillRef='ppt-upstream-author@19',tool='ppt_write_page',arguments=draft),'2')
+            self.assertEqual(sum(i['type']=='image' for i in response['content']),2)
+            out=json.loads(response['content'][0]['text'])
+            out['views']=[json.loads(i['text']) for i in response['content'][1:] if i['type']=='text']
+            self.assertEqual(out['comparison'],'文字空间关系变化')
+            verdict=Verdict(proofId=out['views'][1]['proofId'],firstRead=title,hierarchy='标题先读',materialFit='金额与用途成组',tradeoff='逐行留白更多',residualRisk='只测部分文案')
+            published=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),3)
+            self.assertTrue(published['visualSelection']['matchesPreview'])
+            self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
+
     def test_reader_contract(self):
         from pptflow.agent.codex_tools import ContextInput
         with tempfile.TemporaryDirectory() as tmp:

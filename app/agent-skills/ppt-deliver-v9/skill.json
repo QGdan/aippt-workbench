@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deliver",
+  "revision": 9,
+  "title": "按实图选择与验证",
+  "description": "选择本轮实图并说明具体视觉证据、取舍和残余风险。",
+  "tools": [
+    "build_preview",
+    "inspect_build",
+    "render_office",
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_publish",
+    "ppt_view",
+    "ppt_check",
+    "ppt_record_review"
+  ]
+}

@@ -1,6 +1,19 @@
 # 首稿质量与制作路线
 
-当前使用 1.22.29 的 `presentation@49`，设计 @34，制作 @18，交付 @8。[本版验收](audit-resolution-1.22.md#acceptance-1-22-29)。
+当前使用 1.22.30 的 `presentation@50`，设计 @35，制作 @19，交付 @9。[本版验收](audit-resolution-1.22.md#acceptance-1-22-30)。
+
+<a id="design-50"></a>
+## @50 · 同内容实图比较
+
+延续[任务、知识和排版](#design-49)及[研究路线](presentation-design-research.md#rollout)，仍由原有五阶段负责。旧封面等比缩放仅留在历史修订。新建单页任务先看工具契约，不把多页或旧稿修订当作双案试验。
+
+1. 设计读取页面的 visualOptions，优先核对与本页来源一致的图片。没有关联图片时不推断没有其他素材，按需查来源。原生候选来自已冻结清单。预排余量用于判断文案是否放得下，不能替代审美判断。
+2. 自由与混合单页若写页契约提供 alternative，可一次交主方案和完整备选 SVG、原生对象、布局计划与设计理由。备选沿用内容任务，可另传 assetPlan、assetNeeds。每案分别执行权限、蓝图和转换检查，经 PowerPoint 渲染。备选在隔离目录运行，失败返回原因，不能把单图视为完成比较。两案均由作者构思，程序不会自动造出第二案。
+3. 主、备整图依次配标签回传。imageFit 记录登记图片原始像素、图框、等比容纳尺寸和占框面积比例，不判断主体裁切是否合适。程序按实测文字中心两两方向提示横排与竖排差异。相同图像去重，文字或分组变化需人工或模型复核等价性。仅图像变化、字号变化不证明构图提高。
+4. 对实际图回答第一眼读到什么、视觉层级、素材适配、取舍及残余风险。若需调整，重新写页并复看。发布只能选最近批次的 16 位 proofId。gallery 内记录原始蓝图、可编辑源、素材依赖、实图摘要和 choice.json。发布校验后重放所选源，visualSelection.matchesPreview 只反映 PNG 字节是否一致。发布图另行审视，不把自评冒充独立审核。
+5. 原生路径不改用整页 SVG。适配了真实文案的密度感知页可以用 compare=donors 在 bands 下横比获授权供体，再对支持的编号组用 layouts，按需以 reviseFrom 调整。沿用原生 12 位 proofId 和 visualCheck 选稿，不授予其他移植权限。单个供体加其支持的原生证据组合仍受适配范围限制。
+
+本地复验在 app/tests 目录设置 `$env:PPTFLOW_OFFICE_GALLERY='1'`，运行 `python -B -X utf8 -m unittest test_converted_layout_bounds.DesignGuideTests`。需要本机 PowerPoint，临时项目退出后清理，不触发工作台模型。
 
 <a id="design-49"></a>
 ## @49 · 读者任务和空间试排

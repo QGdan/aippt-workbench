@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 35,
+  "title": "整页构图与素材取舍",
+  "description": "按读者任务和预览比较结构、证据、层级与留白。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image"
+  ]
+}

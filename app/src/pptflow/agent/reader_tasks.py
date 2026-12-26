@@ -19,9 +19,10 @@ METHODS = {
 }
 
 
-def freeze(brief, goal=''):
+def freeze(brief, goal='', *, gallery=False):
     book = snapshot()
-    book['adapters'] = read_json(APP/'agent-skills/ppt-art-director-v34/references.json')
+    version = 35 if gallery else 34
+    book['adapters'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/references.json')
     context = ' '.join((brief.get('purpose', ''), goal))
     mode = ('reading' if re.search('自读|会前阅读|阅读版|书面材料', context)
             else 'meeting' if re.search('决策会|评审会|审议|审批会', context) else 'projection')

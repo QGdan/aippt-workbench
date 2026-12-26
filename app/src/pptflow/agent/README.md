@@ -45,6 +45,7 @@
 | [native_workspace.py](native_workspace.py) | Resolve real template contracts and materialize typed native object requests. |
 | [office.py](office.py) | Current-build Office export through the shared task and desktop-session locks. |
 | [page_composition.py](page_composition.py) | Whole-slide decision layouts for native transfers from version 3, in points. |
+| [page_gallery.py](page_gallery.py) | PowerPoint candidate gallery, visual comparison and replay of the chosen editable source. |
 | [polish.py](polish.py) | Render → targeted visual edits → render again, with durable per-page receipts. |
 | [production.py](production.py) | Workflow-selected production behavior, independent of the web layout. |
 | [progress.py](progress.py) | Public execution facts derived from durable receipts and stream checkpoints. |

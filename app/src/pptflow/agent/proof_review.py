@@ -200,3 +200,8 @@ def emphasize(shape, focus=None, *, hierarchy=False, semantic=False, headline=''
         else:
             run.getparent().remove(run)
     return marks
+
+
+class DonorView(PanelView):
+    compare: Literal['gallery','layouts','donors'] | None = Field(default=None,
+        description='donors compares authorized components with the same draft in bands layout.')
