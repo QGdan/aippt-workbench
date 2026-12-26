@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 37,
+  "title": "关系构图与原生部件适配",
+  "description": "按关系组合主次、时间轴或中心分支，适配原生部件和风格，复看整页。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image",
+    "ppt_compose"
+  ]
+}

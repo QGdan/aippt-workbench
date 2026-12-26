@@ -1,23 +1,23 @@
 # 工作台操作
 
-当前版本：1.22.31（未打包） · 默认工作流 `presentation@51` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-31)
+当前版本：1.22.32（未打包） · 默认工作流 `presentation@52` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-32)
 
 ### 设计参考、版式与字级
 
-新建任务使用 `presentation@51` 和设计 @36。资料由主机在创建任务时冻结在 `designKnowledge`，不包含用户截图、字体文件或凭据。制作和交付方法继续沿用各自的修订。
+新建任务使用 `presentation@52` 和设计 @37。资料由主机在创建任务时冻结在 `designKnowledge`，不包含用户截图、字体文件或凭据。制作和交付方法继续沿用各自的修订。
 
 1. 正常读取页面或单页 briefing，查看 `designGuide` 的页面任务、可选结构、试排及相关原则。按需调用 `ppt_context(method="designGuide", slideId="P01")` 查看该页参考、依据、关系目录和自由页区域百分比。可加 `role="decision"` 查询另一类读序。reader 说明受众、主次关系和不确定性。adapterKeys 非空时从详情读取对应适配方法。大纲提供判断线索，页面编号不决定页型。
 2. 保存蓝图时，用 `blueprint.designChoice` 说明 relation、layout、reason。也可选 custom 并在 layoutPlan 中给出实际框。兼容旧输入，未选时记录“未指定”，不把系统建议冒充模型选择。模板只给读序，既有 reflowZones、内容框、实际组件样张与来源限制优先。
 3. `ppt_save_design` 返回 designFeedback，并保存在任务 `codex/authoring/design-feedback.json`。将 title、b1 等填入 layoutPlan.flow 各组的 contentIds，可指定 typeRole。检查 capacity 的绑定、未绑定项、题名实际可用宽度、组间距与候选风险。SVG 写页时 `typeFeedback` 返回直接文字的字宽、短续行、小字与主次问题。框相交不一定意味着可见内容重叠。先看实际页面再决定。
-4. `typePt` 采用 PowerPoint pt，试排使用 1280×720 逻辑画布。默认微软雅黑估算候选，实际文本按声明字体核验。字体缺失时记录未实测。试排不能代替 Office 渲染。详见[方法依据和适用边界](../../workflow/first-draft-quality-plan.md#design-51)。
+4. `typePt` 采用 PowerPoint pt，试排使用 1280×720 逻辑画布。默认微软雅黑估算候选，实际文本按声明字体核验。字体缺失时记录未实测。试排不能代替 Office 渲染。详见[方法依据和适用边界](../../workflow/first-draft-quality-plan.md#design-52)。
 
 ### 封面分层制作与审核
 
 蓝金扬帆的混合路线中，单页目标明确写“封面”时使用第 1 页原生底图，其余混合任务仍用第 9 页。生成素材需要授权。主模型和生图模型均在工作台连接，重启后需要恢复内存密钥。
 
-- 设计 @36 先取 `ppt_context(method=briefing)`，合并原版、页面、讲稿、来源与底图明暗分布。大材料按 deferred 续读。空母版经过 PowerPoint 渲染，包含原生翻转和渐变。估算每格较亮区域与白字的对比度，用于安排局部底衬，无法替代实际文字检查。
+- 设计 @37 先取 `ppt_context(method=briefing)`，合并原版、页面、讲稿、来源与底图明暗分布。大材料按 deferred 续读。空母版经过 PowerPoint 渲染，包含原生翻转和渐变。估算每格较亮区域与白字的对比度，用于安排局部底衬，无法替代实际文字检查。
 - 先考虑来源照片与原生对象。需要示意图时，在 `ppt_generate_image` 里用 `layerRole=hero` 同时生成站立人物、场所、接触面和投影。只给可独立摆放的点缀使用 accent。优先保留透明通道，绿幕识别失败时返回 opaque-review。SVG 用 `asset:ID` 放置独立位图，正文仍可编辑。
-- 单页有 ppt_compose 时，设计 @36 先看 designGuide.examples 和 visualOptions，保存蓝图后按案例排版并获取真实页图。按 reviseFrom、issue 和调整方向复看并选择。若采用手写 SVG 则使用下列备选契约。
+- 单页有 ppt_compose 时，设计 @37 先看 designGuide 的 examples、structures、surfaces、styles 和上下文 visualOptions，保存蓝图后按案例排版并获取真实页图。按 reviseFrom、issue 和调整方向复看并选择。若采用手写 SVG 则使用下列备选契约。
 - 新建单页写页契约提供 alternative 时，传同事实不同布局的完整备选，查看 PowerPoint 实图及 imageFit，按最新 16 位 proofId 和五项视觉说明选择。若只有单案，明确未比较。发布后核对 visualSelection.matchesPreview。原生供体用 compare=donors 和同一份 draft 横比，继续在 assetPlan 中选 12 位组件 proofId。
 - 独立审核只发送发布页图。再从同一构建提取文字越界、图片引用和图层哈希，记录在 measurements。越界时综合结果建议修改。没有越界不能推翻审美问题，也不能证明内容正确。
 
@@ -33,7 +33,7 @@ ledger 与 ribbon 使用蓝金原生母版、绿金第 12 页编号组、第 4 �
 
 首张原生样稿即对暂停和扩点限制、拟议阈值分级强调。标题已有相同金额时正文不重复加粗。下方双栏按字体实测比较 17 种宽度，先满足主体最小高度，再将余量的一部分留给条件区的行距和内边距。balanced 比 compact 更偏向条件区。可从 fit.spaceBudget 核对主体、间隔、条件区和新增高度（pt）。
 
-在 8080 选择蓝金扬帆与原生模板内容适配。若三项审批命中已核验的跨套组件，设计 @36 在实际页图上比较构图。发现问题时，可用原样张的 proofId 发起调整，改文案、布局或间距，重新渲染重点与条件区。采用复看图时将其 proofId 写入 assetPlan，visualCheck 记录效果和残留风险。原生三栏及混合路线不使用这项能力。
+在 8080 选择蓝金扬帆与原生模板内容适配。若三项审批命中已核验的跨套组件，设计 @37 在实际页图上比较构图。发现问题时，可用原样张的 proofId 发起调整，改文案、布局或间距，重新渲染重点与条件区。采用复看图时将其 proofId 写入 assetPlan，visualCheck 记录效果和残留风险。原生三栏及混合路线不使用这项能力。
 
 `codex/authoring/component-proofs/<proofId>/proof.json` 包含实际文案、布局、图片摘要、原图标识 reviseFrom 和问题 issue。可沿标识查看前后两张 render/slide-001.png。样张不会发布。模型仍需复查首次发布的实际页图，独立审核另用上下文。
 
@@ -51,7 +51,7 @@ ledger 与 ribbon 使用蓝金原生母版、绿金第 12 页编号组、第 4 �
 
 ### 候选预排版和自适应布局
 
-在支持跨套的三项审批页中，设计 @36 先比较实际来源图与大纲试排。任务的 `layoutSelections` 中可查看每个候选的 `preflight`。它展示预计分行、文字宽度和可用余量。选择移植后，导出端用实际标题和正文重新计算。新任务的 `native-artwork.json` 中，`fit.items` 记录最终分行与位置，`fit.boundary` 记录提升后的条件区。最终以 PowerPoint 页图和实测为准。
+在支持跨套的三项审批页中，设计 @37 先比较实际来源图与大纲试排。任务的 `layoutSelections` 中可查看每个候选的 `preflight`。它展示预计分行、文字宽度和可用余量。选择移植后，导出端用实际标题和正文重新计算。新任务的 `native-artwork.json` 中，`fit.items` 记录最终分行与位置，`fit.boundary` 记录提升后的条件区。最终以 PowerPoint 页图和实测为准。
 
 ### 跨套原生组件
 
@@ -69,7 +69,7 @@ ledger 与 ribbon 使用蓝金原生母版、绿金第 12 页编号组、第 4 �
 
 ### 组内排版和视觉审核
 
-在设置的“阶段 Skill”查看设计 @36、制作 @19 和交付 @9。新任务可在已验证的纯文字组内保留对象并改变前景排列。设计时读取字体文件估算，交付时由 PowerPoint 实测。任务记录的“阶段 / 轮次审核”可展开逐页阅读判断及关联的文字越界方向与幅度。未读当前导出页图、读者问题未回答或证据已过期时，不把该记录作为视觉确认。此处是制作方自查，打开 @31 当前任务的“页图与交付”，选择“独立审核此页”。该操作将单张已发布页图发给设置中的主模型，产生独立请求，不传制作对话或讲稿，不自动修改成稿。历史结果与页图绑定，失败或结果未知不自动重发。
+在设置的“阶段 Skill”查看设计 @37、制作 @19 和交付 @9。新任务可在已验证的纯文字组内保留对象并改变前景排列。设计时读取字体文件估算，交付时由 PowerPoint 实测。任务记录的“阶段 / 轮次审核”可展开逐页阅读判断及关联的文字越界方向与幅度。未读当前导出页图、读者问题未回答或证据已过期时，不把该记录作为视觉确认。此处是制作方自查，打开 @31 当前任务的“页图与交付”，选择“独立审核此页”。该操作将单张已发布页图发给设置中的主模型，产生独立请求，不传制作对话或讲稿，不自动修改成稿。历史结果与页图绑定，失败或结果未知不自动重发。
 
 
 启动说明见[根说明](../../README.md)，在 `GET /api/state` 的 `workflowRef` 查看运行中的默认方法。新任务使用结构化设计蓝图、冻结原文回查与精简上下文，见[实现说明](studio-context.md)。能力及验收边界见[技术交接报告](../../技术交接报告.md)。

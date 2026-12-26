@@ -36,6 +36,7 @@
 | [images.py](images.py) | Generate one illustration and publish its asset and scoped page patch together. |
 | [inspection.py](inspection.py) | Read-only workflow discovery and task traces for the visual workbench. |
 | [layout_plan.py](layout_plan.py) | Presentation@26: bind a short reading flow to real artwork, not a new slide renderer. |
+| [layout_system.py](layout_system.py) | Adapt self-contained native surfaces to measured, content-driven layouts. |
 | [memory.py](memory.py) | Source-linked semantic memory; complete conversation records remain available. |
 | [models.py](models.py) | Versioned task contracts shared by direct workbench actions and the goal agent. |
 | [mutation.py](mutation.py) | Cross-process project serialization and recoverable multi-file publication. |

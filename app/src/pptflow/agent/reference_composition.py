@@ -37,6 +37,18 @@ class Compose(Model):
     adjust: Literal['space','hierarchy','visual','structure'] | None = None
 
 
+class StudioRecipe(Recipe):
+    structure: Literal['case','stack','grid','orbit','timeline','asymmetric'] = 'case'
+    style: str = 'inherit'
+    plate: str | None = None
+    badge: str | None = None
+
+
+class StudioCompose(Compose):
+    concept: StudioRecipe | None = None
+    contrast: StudioRecipe | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -66,7 +78,7 @@ def split(box, weights, across, gap=20):
         yield [x+offset,y,size,h] if across else [x,y+offset,w,size]
 
 
-def compile_page(tools, recipe, design, assets):
+def compile_page(tools, recipe, design, assets, *, resolved=None):
     page = tools.pages[0]
     bp = design['pages'][0]['blueprint']
     book = tools.knowledge
@@ -87,11 +99,22 @@ def compile_page(tools, recipe, design, assets):
         rows = [by_id[k] for k in recipe.order]
     if recipe.emphasis and recipe.emphasis not in by_id:
         raise ValueError('强调对象必须来自当前大纲')
-    if mode=='matrix' and not comparable(rows):
+    studio = isinstance(recipe,StudioRecipe)
+    custom = studio and (recipe.structure!='case' or recipe.plate or recipe.badge)
+    if custom and not rows:
+        raise ValueError('构图需要正文要点')
+    if custom and recipe.structure=='case':
+        raise ValueError('使用部件时请显式指定 stack、grid 或关系构图')
+    if custom and recipe.structure=='asymmetric' and not recipe.emphasis:
+        raise ValueError('主次构图需要明确指定 emphasis')
+    if not custom and mode=='matrix' and not comparable(rows):
         raise ValueError('按维度核对需要同名字段，不能补造缺失值')
     sid = page['slideId']
     hybrid = tools.ctx.metadata.get('layoutSelections',{}).get(sid,{}).get('hybridBackground')
     palette = design['palette']
+    if studio:
+        from .layout_system import style_for, arrange
+        book,palette,rule = resolved or style_for(book,recipe,palette,hybrid or bp.get('backgroundRef'))
     ink = palette['body']
     accent = palette['accent']
     canvas = E.Element('svg', xmlns='http://www.w3.org/2000/svg',width='1280',height='720',viewBox='0 0 1280 720')
@@ -122,6 +145,9 @@ def compile_page(tools, recipe, design, assets):
 
     share = recipe.share or default
     space = [64,48,1152,624]
+    if studio:
+        margin = book['spacing']['margin']
+        space = [margin,margin,1280-2*margin,720-2*margin]
     visuals = None
     if recipe.parts and mode=='feature':
         space,visuals = split(space,[100-share,share],True,40)
@@ -130,6 +156,9 @@ def compile_page(tools, recipe, design, assets):
     if title_h['status']!='measured':
         raise ValueError('缺少试排字体')
     height = max(88,round(title_h['height'])+20)
+    if studio:
+        # Office includes extra descender room below the final baseline.
+        height = max(height,round(title_h['height']+title_h['pt']*.82))
     title = [space[0],space[1],space[2],height]
     area = [space[0],space[1]+height+24,space[2],space[3]-height-24]
     if area[3]<50:
@@ -146,7 +175,9 @@ def compile_page(tools, recipe, design, assets):
     if rows:
         node = group('evidence',area,'要点与限定',[r['id'] for r in rows],'support')
         base = [0,0,*area[2:]]
-        if mode=='matrix':
+        if custom:
+            arrange(node,base,rows,recipe,book,split,draw,fit_text,ink,accent,rule)
+        elif mode=='matrix':
             keys = list(rows[0]['fields'])
             for j,line in enumerate(split(base,[1]*(len(keys)+1),False,8)):
                 for i,box in enumerate(split(line,[1]*(len(rows)+1),True,12)):
@@ -166,7 +197,7 @@ def compile_page(tools, recipe, design, assets):
             for row,box in zip(rows,split(base,weights,across,18)):
                 strong = row['id']==recipe.emphasis
                 x,y,w,h = box
-                E.SubElement(node,'rect',x=str(x),y=str(y+4),width='4',height=str(max(1,h-8)),fill=accent)
+                E.SubElement(node,'rect',x=str(x),y=str(y+4),width=str(rule) if studio else '4',height=str(max(1,h-8)),fill=accent)
                 draw(node,row['text'],'heading' if strong else 'body',[x+16,y,w-16,h],accent if strong else ink)
 
     if visuals:
@@ -197,6 +228,8 @@ def compile_page(tools, recipe, design, assets):
                 flow.append(dict(role=part.kind,newIds=[key],box=box,priority='support'))
                 E.SubElement(canvas,'g',{'data-workbench-object':key})
     reason = '参考案例 '+recipe.caseId+' · '+lesson
+    if studio:
+        reason += f' · {recipe.structure} / {recipe.style}'
     plan = dict(flow=flow,compositionReason=reason)
     relation = (bp.get('designChoice') or {}).get('relation')
     if not relation:
@@ -214,6 +247,8 @@ def compile_page(tools, recipe, design, assets):
 def adjust_recipe(book, recipe, fix, page):
     mode,share,_ = book['patterns'][recipe.caseId]
     share = recipe.share or share
+    if isinstance(recipe,StudioRecipe) and (fix=='structure' or (fix=='space' and not recipe.parts)):
+        return recipe.model_copy(update={'structure':'grid' if recipe.structure=='stack' else 'stack'})
     if fix=='structure':
         return recipe.model_copy(update={'caseId':'9' if mode=='columns' else '3'})
     if fix=='hierarchy':
@@ -244,6 +279,7 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
+    schema = StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
     if value.reviseFrom:
         if not (value.issue or '').strip() or value.contrast or not (value.adjust or value.concept):
@@ -253,7 +289,7 @@ def compose(tools, value):
         base = next((v for v in read_json(root/'latest.json') if v['proofId']==value.reviseFrom),None)
         if not base or not base.get('recipe') or sha256(root/value.reviseFrom/'page.png')!=base['sha256']:
             raise ValueError('只能调整最近一次案例构图样张')
-        recipe = value.concept or Recipe.model_validate(base['recipe'])
+        recipe = value.concept or schema.model_validate(base['recipe'])
         plans = [adjust_recipe(tools.knowledge,recipe,value.adjust,page) if value.adjust else recipe]
     else:
         if value.adjust or value.issue:
@@ -261,10 +297,17 @@ def compose(tools, value):
         selection = tools.ctx.metadata.get('layoutSelections',{}).get(sid,{})
         hint = guide(tools.knowledge,page,selection)
         refs = references(tools.knowledge,page,hint)
-        main = value.concept or Recipe(caseId=refs[0]['caseId'])
+        main = value.concept or schema(caseId=refs[0]['caseId'])
+        if schema is StudioRecipe and not value.concept and len(page.get('bullets',[]))>1:
+            if hint['relation'] in ('timeline','process'):
+                main.structure = 'timeline'
         plans = [main]
         if value.contrast:
             plans.append(value.contrast)
+        elif schema is StudioRecipe and len(page.get('bullets',[]))>1:
+            other = ('stack' if main.structure in ('asymmetric','orbit','grid') else
+                     'asymmetric' if main.emphasis else 'grid')
+            plans.append(main.model_copy(update={'structure':other}))
         else:
             mode = tools.knowledge['patterns'][main.caseId][0]
             # With no images, the three text-and-scene patterns collapse to the same reading order.
@@ -281,9 +324,15 @@ def compose(tools, value):
     binding = stable_hash([design['pages'][0]['blueprint']['headline'],page.get('bullets',[])])
     for recipe in plans:
         try:
-            art = compile_page(tools,recipe,design,assets)
+            resolved = None
+            if isinstance(recipe,StudioRecipe):
+                from .layout_system import style_for
+                protected = (tools.ctx.metadata.get('layoutSelections',{}).get(sid,{}).get('hybridBackground')
+                             or design['pages'][0]['blueprint'].get('backgroundRef'))
+                resolved = style_for(tools.knowledge,recipe,design['palette'],protected)
+            art = compile_page(tools,recipe,design,assets,resolved=resolved)
             with TemporaryDirectory(dir=root) as tmp:
-                branch, feedback = alternate(tools,art,tmp)
+                branch, feedback = alternate(tools,art,tmp,resolved[1] if resolved else None)
                 shot = snapshot(branch,root)
                 if base and shot['sha256']==base['sha256']:
                     raise ValueError('修改没有改变实际画面，请换结构、素材或强调对象')

@@ -1,11 +1,22 @@
 # 首稿质量与制作路线
 
-当前使用 1.22.31 的 `presentation@51`，设计 @36，制作 @19，交付 @9。[本版验收](audit-resolution-1.22.md#acceptance-1-22-31)。
+当前使用 1.22.32 的 `presentation@52`，设计 @37，制作 @19，交付 @9。[本版验收](audit-resolution-1.22.md#acceptance-1-22-32)。
+
+<a id="design-52"></a>
+## @52 · 根据关系重排同一组证据
+
+沿用设计蓝图、ppt_compose 试排、比较、reviseFrom 调整和 proofId 选稿。只在新建单页且工具可用时使用。固定原版仍按原权限和适配契约执行。历史修订只用于旧任务。
+
+1. 读取 designGuide.examples、structures、styles、surfaces。caseId 提供图文分区，structure 单独组织正文。case 沿用案例，stack 按实测行数分配高度，grid 双列同行对齐、奇数末项通栏。asymmetric 和 orbit 需指定真实中心 emphasis，前者主次分栏，后者左右交替展开分支。timeline 只表达已知先后，不能推断时长。无时间依据时不采用。保留原文，按需要明确指定完整 order。
+2. 例如预算页 concept 可传 {"caseId":"9","structure":"asymmetric","emphasis":"b3","style":"journal"}，contrast 可传 {"caseId":"9","structure":"grid","style":"inherit"}。需要底板或编号，再按返回的动态 ID 填 plate、badge。复核长句、限定条件、明暗与读序，必要时传新 concept 替换。与原图比较后选稿。
+3. 带适配配对信息的任务包与可用的既有绿色供体按组查找矩形、圆角矩形和圆形，提取显式 RGB 纯色或线性渐变、圆角和来源。用新文案与编号按目标数量重排，通过 SVG 转换成原生形状。不会搬入供体文字、关系或照片。复杂自由路径、主题色变换和整套任意组合仍需专用适配。未安装供体时可不选部件。
+4. inherit 沿用蓝图，journal 面向核对，jade 面向文化叙事，stage 面向深底展示。风格令牌独立管理色板、字号、行距、边距、组距、线宽，保留阅读场景的正文字级。用字体实测决定换行，按色标检查文字对比。保护背景时保留原色板，图片区域须另看实图。实测放不下时换布局或减部件。
+5. 离线复验在 app/tests 设置 `$env:PPTFLOW_OFFICE_CASES='1'`，运行 `python -B -X utf8 -m unittest test_converted_layout_bounds.DesignGuideTests.test_studio_surfaces`。需本机 PowerPoint 和已有适配供体。测试隔离模型启动。
 
 <a id="design-51"></a>
 ## @51 · 案例驱动的单页构图、组合与复看
 
-本节是新建单页的当前方法。保留手写 SVG 和固定原生模板适配入口，历史任务继续按原快照读取。以下能力限工具目录提供 ppt_compose 的单页，包括自由画布和允许重做前景的混合背景。
+本节记录 @51 的基础方法。保留手写 SVG 和固定原生模板适配入口，历史任务继续按原快照读取。以下能力限工具目录提供 ppt_compose 的单页，包括自由画布和允许重做前景的混合背景。
 
 1. 用 designGuide.examples 查看与当前关系和材料相符的案例和阅读路径。11 组案例提炼成五类布局（主体分置、上题下景、分栏、逐行、矩阵），案例只提供组织方式和起始比例。矩阵要求各对象字段齐全且一致，字段含义和统计单位仍由作者核对。缺少对应图片时部分架构会重合，不承诺每页都有两个不同结果。
 2. 用 ppt_save_design 保存标题、观点、风格与初始蓝图。设计 Skill 调 ppt_compose，空参数按参考顺序尝试，或明确传 concept、contrast。按大纲保留全部 bN，order 只改变顺序。emphasis 突出指定项，share 控制视觉区占比。由工具实测字宽，生成可编辑对象、坐标与布局计划，执行原有转换、模板权限和实图检查。

@@ -68,6 +68,40 @@ class DesignGuideTests(unittest.TestCase):
             self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
 
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
+    def test_studio_surfaces(self):
+        with tempfile.TemporaryDirectory() as td:
+            project,folder,t,sid,invoke=offline_page(Path(td),52,slide_id='P06')
+            from pptflow.agent.page_gallery import choose,Verdict
+            from pptflow.agent.codex_tools import ContextInput
+            self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
+            title=t.pages[0]['title']
+            one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
+            bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
+            design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
+            invoke('ppt-art-director@37','ppt_save_design',design,1)
+            from zipfile import ZipFile
+            library=t.knowledge['surfaces']
+            plates=[k for k,v in library.items() if k.startswith('plate') and len(v['stops'])>1]
+            badges=[k for k in library if k.startswith('badge')]
+            if not plates or not badges:
+                self.skipTest('Optional donor pack unavailable')
+            args=dict(concept=dict(caseId='9',structure='asymmetric',style='journal',emphasis='b3',plate=plates[0]),
+                      contrast=dict(caseId='9',structure='stack',style='jade',badge=badges[0]))
+            response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@37',tool='ppt_compose',arguments=args),'2')
+            self.assertEqual(sum(x['type']=='image' for x in response['content']),2,response['content'][0].get('text'))
+            views=[json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
+            self.assertEqual(views[0]['boundCopy'],views[1]['boundCopy'])
+            self.assertFalse([v['overflow'] for v in views if v['overflow']])
+            verdict=Verdict(proofId=views[1]['proofId'],firstRead=title,hierarchy='标题先读',materialFit='原生编号',tradeoff='逐行保留原文',residualRisk='离线验证')
+            published=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),3)
+            self.assertTrue(published['visualSelection']['matchesPreview'])
+            deck=next(Path(td).rglob('deck.pptx'))
+            with ZipFile(deck) as z:
+                xml=z.read('ppt/slides/slide1.xml')
+                self.assertGreaterEqual(xml.count(b'<a:gradFill'),5)
+                self.assertIn(b'426F63',xml.upper())
+
+    @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
     def test_reference_revision(self):
         with tempfile.TemporaryDirectory() as td:
             project,folder,t,sid,invoke=offline_page(Path(td),51,slide_id='P06')

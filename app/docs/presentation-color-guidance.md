@@ -1,6 +1,6 @@
 # 演示文稿配色：来源与首稿决策
 
-当前版本：1.22.31（未打包） · 默认工作流 `presentation@51` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-31)
+当前版本：1.22.32（未打包） · 默认工作流 `presentation@52` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-32)
 
 设计参考核对日期为 2026-12-07。首稿风格合同 6 适用于新任务，无模板新建任务使用上下文合同 4。当前工作流的色值和角色由宿主随新任务保存。查一次具体制作时，以该任务的配色记录、PPTX 对象和 Office 页图为准。
 
@@ -29,3 +29,5 @@
 工作台的具体角色、色值与前景配对读取[配色实现](../src/pptflow/agent/codex_context.py)。设计阶段执行[首稿设计 Skill](../agent-skills/ppt-art-director-v12/SKILL.md)，制作阶段执行[原生制作 Skill](../agent-skills/ppt-upstream-author-v12/SKILL.md)。
 
 历史任务按冻结方法回查[设计 @10](../agent-skills/ppt-art-director-v10/SKILL.md)和[制作 @10](../agent-skills/ppt-upstream-author-v10/SKILL.md)。
+
+设计 @37 的单页风格见 [styles.json](../agent-skills/ppt-art-director-v37/styles.json)。色板只应用于可控背景，底板按各色标检查前景亮度对比，照片和复杂背景仍需整页复看。

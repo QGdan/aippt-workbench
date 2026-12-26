@@ -19,11 +19,11 @@ METHODS = {
 }
 
 
-def freeze(brief, goal='', *, gallery=False, references=False):
+def freeze(brief, goal='', *, gallery=False, references=False, studio=False):
     book = snapshot()
-    version = 36 if references else 35 if gallery else 34
+    version = 37 if studio else 36 if references else 35 if gallery else 34
     if references:
-        book['patterns'] = read_json(APP/'agent-skills/ppt-art-director-v36/patterns.json')
+        book['patterns'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/patterns.json')
     book['adapters'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/references.json')
     context = ' '.join((brief.get('purpose', ''), goal))
     mode = ('reading' if re.search('自读|会前阅读|阅读版|书面材料', context)

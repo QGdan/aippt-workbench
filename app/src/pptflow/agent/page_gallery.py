@@ -167,13 +167,15 @@ def snapshot(tools, root):
     return dict(**item,proofId=token,imageFile=str((target/'page.png').relative_to(tools.ctx.root)))
 
 
-def alternate(tools, alt, tmp):
+def alternate(tools, alt, tmp, palette=None):
     """Run the same design, permissions and materialization path without replacing the primary draft."""
     branch = copy(tools)
     branch.folder = Path(tmp)
     for asset in (tools.folder/'images').glob('*/asset.json'):
         write_json(branch.folder/'images'/asset.parent.name/'asset.json',read_json(asset))
     design = read_json(tools.folder/'design.json')
+    if palette is not None:
+        design['palette'] = palette
     page = design['pages'][0]
     page['visualBlueprint'] = alt.visualBlueprint
     page['blueprint'].update(layoutPlan=alt.layoutPlan.model_dump(mode='json'),

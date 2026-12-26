@@ -101,6 +101,14 @@ def reader_guide(book, page, selection, requested, detail):
     if book.get('patterns') and not locked:
         from .reference_composition import references
         result['examples'] = references(book,page,result)
+        if 'styles' in book:
+            result['styles'] = {k:v['use'] for k,v in book['styles'].items()}
+            result['surfaces'] = {k:[v['kind'],v['stops']] for k,v in book['surfaces'].items()}
+            result['structures'] = ['case','stack','grid','asymmetric']
+            if result['relation'] in ('timeline','process'):
+                result['structures'].insert(0,'timeline')
+            if len(page.get('bullets',[]))>=3:
+                result['structures'].append('orbit')
     return result
 
 
