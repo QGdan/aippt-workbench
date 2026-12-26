@@ -136,7 +136,7 @@ class DesignGuideTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
     def test_curated_direction(self):
         with tempfile.TemporaryDirectory() as td:
-            project,folder,t,sid,invoke=offline_page(Path(td),58,slide_id='P06',picture=True)
+            project,folder,t,sid,invoke=offline_page(Path(td),59,slide_id='P06',picture=True)
             from pptflow.agent.page_gallery import choose,Verdict
             from pptflow.agent.codex_tools import ContextInput
             self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
@@ -144,7 +144,7 @@ class DesignGuideTests(unittest.TestCase):
             one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
             bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
             design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
-            saved=invoke('ppt-art-director@43','ppt_save_design',design,1)
+            saved=invoke('ppt-art-director@44','ppt_save_design',design,1)
             self.assertEqual(saved['designFeedback'][sid]['continuity']['origin'],[64,48])
             from zipfile import ZipFile
             from pptflow.runtime import read_json
@@ -153,7 +153,7 @@ class DesignGuideTests(unittest.TestCase):
             if len(keys)<2:
                 self.skipTest('Optional donor pack unavailable')
             def show(args,i):
-                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@43',tool='ppt_compose',arguments=args),str(i))
+                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@44',tool='ppt_compose',arguments=args),str(i))
                 self.assertEqual(sum(x['type']=='image' for x in response['content']),2,response['content'][0].get('text'))
                 views=[json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
                 self.assertEqual(views[0]['boundCopy'],views[1]['boundCopy'])
@@ -190,6 +190,18 @@ class DesignGuideTests(unittest.TestCase):
             self.assertFalse(shared['recipe']['imageLinks'])
             layered=dict(first,structure='grid',bands=groups,share=33,sceneAnchor='auto',freeScene=True,photoFinish='both',
                          parts=[dict(kind='image',ref=k+'-image') for k in ('fixture','cutout')])
+            layered['middleImage']='middle-image'
+            narrative=dict(layered,structure='stack',bands=[],clusters={},harmonize=False,
+                           sceneAnchor='right',share=45,wrapContour=True)
+            wrapped,straight=show(dict(concept=narrative),50)
+            plan=wrapped['contourPlan']
+            self.assertGreater(len({line['rightLimit'] for line in plan['lines']}),1)
+            self.assertTrue(all(line['estimatedEnd']<=line['rightLimit'] for line in plan['lines']))
+            self.assertEqual(wrapped['assets'],straight['assets'])
+            self.assertFalse(straight['recipe']['wrapContour'])
+            self.assertEqual(wrapped['sceneReview']['against'],straight['proofId'])
+            self.assertTrue(all(line['clearanceRemaining']>=0 for line in plan['lines']))
+            self.assertGreater(plan['renderedBorrowedLines'],0,plan)
             fused,apart=show(dict(concept=layered),5)
             self.assertEqual(fused['assets'],apart['assets'])
             self.assertFalse(apart['recipe']['freeScene'])
@@ -212,7 +224,7 @@ class DesignGuideTests(unittest.TestCase):
                 self.assertIn(b'<a:custGeom',xml)
                 self.assertIn(keys[0].encode(),xml)
                 self.assertIn('36万元'.encode(),xml)
-                self.assertEqual(xml.count(b'<p:pic>'),2)
+                self.assertEqual(xml.count(b'<p:pic>'),3)
                 self.assertIn(b'<a:outerShdw',xml)
                 self.assertIn(b'<a:softEdge',xml)
                 self.assertTrue(E.fromstring(xml).xpath('//*[local-name()="srcRect" and @l>0]'))
@@ -457,6 +469,10 @@ def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbati
         cutout=Image.new('RGBA',(156,340))
         ImageDraw.Draw(cutout).ellipse((22,10,142,328),fill='#D49B54')
         cutout.save(base/'cutout.png')
+        middle=Image.new('RGBA',(256,144))
+        ImageDraw.Draw(middle).polygon([(0,143),(148,5),(255,143)],fill='#487487')
+        middle.save(base/'middle.png')
+        ingest_project(project,base/'middle.png','middle','离线中景测试')
         ingest_project(project,base/'cutout.png','cutout','离线透明图层测试')
     case=read_json(m/'case.json');outline=case['outline'].copy()
     if budget:ingest_project(project,m/'预算计划.csv','budget','拟议预算')

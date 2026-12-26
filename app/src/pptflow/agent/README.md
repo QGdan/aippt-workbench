@@ -24,6 +24,7 @@
 | [component_preview.py](component_preview.py) | Render one content-bearing native component proof without publishing a build. |
 | [components.py](components.py) | Frozen cross-family native groups. Donor previews inform selection, never appear on the slide. |
 | [content_frame.py](content_frame.py) | Source-verified content frames, empty areas and real native table output. No drawing of a slide. |
+| [contour_flow.py](contour_flow.py) | Editable narrative lines beside the union of positioned picture silhouettes. |
 | [conversation.py](conversation.py) | Frozen user requirements and public results carried into a linked follow-up run. |
 | [cover_preview.py](cover_preview.py) | Compare a cover and a quieter composition using the actual PowerPoint export. |
 | [data_mapping.py](data_mapping.py) | Let the model select source cells; read every actual value deterministically. |

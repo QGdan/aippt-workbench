@@ -65,6 +65,7 @@
 | [presentation-v56.json](presentation-v56.json) | 视觉节奏、图文归属与全稿一致性 |
 | [presentation-v57.json](presentation-v57.json) | 视觉平衡与素材融合 |
 | [presentation-v58.json](presentation-v58.json) | 跨区构图与图层精修 |
+| [presentation-v59.json](presentation-v59.json) | 轮廓排版与多层合成 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |
 | [presentation-v8.json](presentation-v8.json) | 内容策划、AI制作与桌面精修 |

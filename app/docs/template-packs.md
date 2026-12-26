@@ -63,9 +63,9 @@ API 指定 `route=hybrid`、`templateId=blue-gold-sail`。蓝图为 `svg-native`
 
 需要做原页严格局部对照时，可在创建参数中传 `strictRegionSlides: ["P01"]`；原件有可用插入区但未声明区外可改角色时也按严格区域执行，模型得到区外缺少权限的具体说明。旧任务未包含新策略的冻结记录保持原有局部范围，不回写原始模板包、已冻结选择或旧稿。
 
-当前版本：1.22.38（未打包） · 默认工作流 `presentation@58` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-38)
+当前版本：1.22.39（未打包） · 默认工作流 `presentation@59` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-39)
 
-新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@43`，制作使用 `ppt-upstream-author@19`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
+新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@44`，制作使用 `ppt-upstream-author@19`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
 
 ## 现行默认与资源角色
 
@@ -173,6 +173,6 @@ archive/retired-svg-templates/
 
 模板列表分别提供可适配页数、预览总页数和已声明新增区的页数。单页预览标出包内页号、已知的原版页号和适配情况。“仅预览”页不能直接填充；未声明新增区不等于不可换字。手选模板仍以该页声明为准。
 
-单页自由构图可以从已适配包的配对组中复用纯色或线性渐变底板和编号，按新文案数量重建。具体限制见[关系构图](../../workflow/first-draft-quality-plan.md#design-58)。
+单页自由构图可以从已适配包的配对组中复用纯色或线性渐变底板和编号，按新文案数量重建。具体限制见[关系构图](../../workflow/first-draft-quality-plan.md#design-59)。
 
-新建单页可组合来自不同适配组的底板和异形图层。供体组以冻结的来源摘要、原页和组号追踪，导出保留原生路径，正文由新内容生成。详见[图层适配边界](../../workflow/first-draft-quality-plan.md#design-58)。
+新建单页可组合来自不同适配组的底板和异形图层。供体组以冻结的来源摘要、原页和组号追踪，导出保留原生路径，正文由新内容生成。详见[图层适配边界](../../workflow/first-draft-quality-plan.md#design-59)。

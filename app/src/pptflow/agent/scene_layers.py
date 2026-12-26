@@ -76,11 +76,31 @@ def scene(recipe,assets,box,group,needs,extension=None):
           candidates[('left','center','right').index(anchor)])
     finish = getattr(recipe,'photoFinish',None)
     key = 'sceneFinish_'+finish if finish else 'visual1'
+    layers = [(back,[bx,by,bw,bh]),(front,[fx,fy,fw,fh])]
+    middle = getattr(recipe,'middleImage',None)
+    if middle:
+        if middle in (back,front) or middle not in assets:
+            raise ValueError('中景需要独立的可用素材 ID')
+        with Image.open(assets[middle]['path']) as image:
+            opacity = image.convert('RGBA').getchannel('A')
+            if opacity.getextrema()[0]!=0 or opacity.getextrema()[1]<32:
+                raise ValueError('中景需要透明背景和可见内容')
+            scale = min(.65*bw/image.width,min(ground_h,.82*bh)/image.height)
+            mw,mh = round(image.width*scale),round(image.height*scale)
+            if min(mw,mh)<12:
+                raise ValueError('中景过窄，请调整素材比例')
+        mx = bx if fx+(l+r)/2>bx+bw/2 else bx+bw-mw
+        my = max(h-ground_h,by-round(mh*.24))
+        midbox = [mx,my,mw,mh]
+        layers.insert(1,(middle,midbox))
+        key = 'sceneFinish_multi_'+finish
     node = group(key,box,'主体与环境',[],'support')
-    for key,frame in [(back,[bx,by,bw,bh]),(front,[fx,fy,fw,fh])]:
+    for key,frame in layers:
         needs.append('image '+key)
         E.SubElement(node,'image',href='asset:'+key,**dict(zip(('x','y','width','height'),map(str,frame))))
     extra = dict(finish=finish) if finish else {}
+    if middle:
+        extra.update(middle=middle,middleBox=midbox)
     if extension:
         extra['extension'] = dict(extension,crossed=fy+t<h-ground_h)
     return dict(**extra,environment=back,subject=front,region=box,backBox=[bx,by,bw,bh],

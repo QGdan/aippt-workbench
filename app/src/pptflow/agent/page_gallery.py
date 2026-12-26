@@ -123,7 +123,7 @@ def image_fit(svg, assets):
     return results
 
 
-def render_page(tools, path):
+def render_page(tools, path, contour=None):
     sid = tools.pages[0]['slideId']
     direction, revision = tools.blueprint(sid)
     bp = direction['blueprint']
@@ -132,7 +132,7 @@ def render_page(tools, path):
     (path/'svg_output').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(tools.folder/'svg_output/001.svg',path/'svg_output/001.svg')
     deck = export_native(path,tools.ctx.metadata['config'],native=True,anchor_text=True,
-                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision()==58,layout_regions=regions,
+                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in (58,59),layout_regions=regions,
                          clusters=(tools.knowledge or {}).get('clusters'),languages=(tools.knowledge or {}).get('languages'))
     if tools.native_template:
         from .template_adaptation import compose
@@ -144,11 +144,16 @@ def render_page(tools, path):
         if hybrid:
             row.update(hybridBackground=hybrid,sourceSlide=hybrid['sourceSlide'],preserveTemplateBackground=True)
         deck = compose(tools.pack,[row],path,deck,[1])
+    if contour:
+        from .contour_flow import check_render, slide_scale
+        scale = slide_scale(deck)
     image = render(tools,path,deck)
+    if contour:
+        check_render(*contour,scale,read_json(path/'render/office-result.json'))
     return image, revision
 
 
-def snapshot(tools, root):
+def snapshot(tools, root, contour=None):
     from .codex_tools import stable_hash
     sid = tools.pages[0]['slideId']
     authored = read_json(tools.folder/'pages'/sid/'authored.json')
@@ -156,13 +161,13 @@ def snapshot(tools, root):
     digest = sha256(tools.folder/'svg_output/001.svg')
     with TemporaryDirectory(dir=root) as tmp:
         path = Path(tmp)
-        image, revision = render_page(tools,path)
+        image, revision = render_page(tools,path,contour)
         item = dict(**inspect(path), sha256=sha256(image), blueprintRevision=revision,
                     svgHash=digest, assets=sorted(set(re.findall(r'asset:([\w.-]+)',authored['svg']))),
                     choice=design['pages'][0]['blueprint'].get('designChoice'))
-        if tools.revision() in (53,54,55,56,57,58):
+        if tools.revision() in (53,54,55,56,57,58,59):
             from .visual_comparison import evidence
-            item['visualEvidence'] = evidence(path,image,tools.revision() in (54,55,56,57,58))
+            item['visualEvidence'] = evidence(path,image,tools.revision() in (54,55,56,57,58,59))
         token = stable_hash([design,authored,item])[:16]
         target = root/token
         target.mkdir(exist_ok=True)
@@ -255,10 +260,10 @@ def choose(tools, verdict):
         tools.write_page(tools.calls['ppt_write_page'][0].model_validate(payload),preview=False)
     if sha256(tools.folder/'svg_output/001.svg') != item['svgHash'] or tools.blueprint(sid)[1]!=item['blueprintRevision']:
         raise ValueError('重放结果与已选样张源不一致，请重新预览')
-    trace = {k:selected[k] for k in ('recipe','revision','visualEvidence','layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','balance','sceneReview') if k in selected}
-    if tools.revision() in (53,54,55,56,57,58):
+    trace = {k:selected[k] for k in ('recipe','revision','visualEvidence','layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','contourPlan','balance','sceneReview') if k in selected}
+    if tools.revision() in (53,54,55,56,57,58,59):
         trace['alternatives'] = [dict(proofId=v['proofId'],recipe=v.get('recipe'),evidence=v.get('visualEvidence'),
-                                      **({k:v[k] for k in ('layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','balance','sceneReview') if k in v}))
+                                      **({k:v[k] for k in ('layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','contourPlan','balance','sceneReview') if k in v}))
                                  for v in views if v!=selected]
     write_json(root/'choice.json',dict(**verdict.model_dump(),**trace,imageSha256=item['sha256'],
                                      svgHash=item['svgHash'],blueprintRevision=item['blueprintRevision'],

@@ -111,9 +111,9 @@ def finish(deck,trace,svg):
         root = E.fromstring(z.read(name))
         pics = root.xpath('.//p:grpSp[p:nvGrpSpPr/p:cNvPr/@id=$sid]/p:pic',
                           namespaces=NS,sid=str(events[0]['shape_id']))
-        if len(pics)!=2:
-            raise ValueError('场景未保留两个独立图片')
-        back,front = pics
+        if len(pics)!=(3 if marks[0].startswith('sceneFinish_multi_') else 2):
+            raise ValueError('场景图片图层数量不符')
+        back,front = pics[0],pics[-1]
         rid = front.find('p:blipFill/a:blip',NS).get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed')
         rels = E.fromstring(z.read('ppt/slides/_rels/slide1.xml.rels'))
         target = next(r.get('Target') for r in rels if r.get('Id')==rid)

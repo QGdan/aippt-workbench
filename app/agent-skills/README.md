@@ -2,12 +2,12 @@
 
 <!-- current-workflow -->
 
-当前默认 [presentation@58](workflows/presentation-v58.json)。下表由工作流注册文件同步，历史方法保持原修订。
+当前默认 [presentation@59](workflows/presentation-v59.json)。下表由工作流注册文件同步，历史方法保持原修订。
 
 | 阶段 | 当前方法 |
 | --- | --- |
 | planning | `ppt-content-plan@2` |
-| design | `ppt-art-director@43` |
+| design | `ppt-art-director@44` |
 | production | `ppt-upstream-author@19` |
 | refinement | `ppt-deck-editor@6` |
 | delivery | `ppt-deliver@9` |
@@ -76,6 +76,7 @@ Skill 负责内容与设计取舍，路线工具负责具体格式与对象写�
 | [ppt-art-director-v41/](ppt-art-director-v41/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v42/](ppt-art-director-v42/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v43/](ppt-art-director-v43/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-art-director-v44/](ppt-art-director-v44/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v5/](ppt-art-director-v5/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v6/](ppt-art-director-v6/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v7/](ppt-art-director-v7/README.md) | 子目录职责、文件与调用说明见入口。 |
