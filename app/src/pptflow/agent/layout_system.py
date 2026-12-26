@@ -73,10 +73,10 @@ def collect(pack, library, expected=None, clusters=None, guided=False):
                         shape=shape.find('p:nvSpPr/p:cNvPr',NS).get('id')))
 
 
-def enrich(metadata, *, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False, modular=False):
+def enrich(metadata, *, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False, modular=False, focus_review=False):
     from .components import snapshot, FAMILY, CATALOG, SOURCE
     book = metadata['designKnowledge']
-    version = 47 if modular else 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37
+    version = 48 if focus_review else 47 if modular else 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37
     book['styles'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/styles.json')
     clusters = None
     if art:

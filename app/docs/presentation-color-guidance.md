@@ -1,6 +1,6 @@
 # 演示文稿配色：来源与首稿决策
 
-当前版本：1.22.42（未打包） · 默认工作流 `presentation@62` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-42)
+当前版本：1.22.43（未打包） · 默认工作流 `presentation@63` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-43)
 
 设计参考核对日期为 2026-12-07。首稿风格合同 6 适用于新任务，无模板新建任务使用上下文合同 4。当前工作流的色值和角色由宿主随新任务保存。查一次具体制作时，以该任务的配色记录、PPTX 对象和 Office 页图为准。
 
@@ -30,6 +30,6 @@
 
 历史任务按冻结方法回查[设计 @10](../agent-skills/ppt-art-director-v10/SKILL.md)和[制作 @10](../agent-skills/ppt-upstream-author-v10/SKILL.md)。
 
-设计 @47 的单页风格见 [styles.json](../agent-skills/ppt-art-director-v47/styles.json)。色板只应用于可控背景，底板按各色标检查前景亮度对比，照片和复杂背景仍需整页复看。
+设计 @48 的单页风格见 [styles.json](../agent-skills/ppt-art-director-v48/styles.json)。色板只应用于可控背景，底板按各色标检查前景亮度对比，照片和复杂背景仍需整页复看。
 
-案例迁移见 [languages.json](../agent-skills/ppt-art-director-v47/languages.json)。题头、空间、字级和颜色共享同一案例来源，原生组合默认保留原色，显式选择 harmonize 才重映射。
+案例迁移见 [languages.json](../agent-skills/ppt-art-director-v48/languages.json)。题头、空间、字级和颜色共享同一案例来源，原生组合默认保留原色，显式选择 harmonize 才重映射。

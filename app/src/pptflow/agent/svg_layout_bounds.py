@@ -98,6 +98,7 @@ def verify_converted_groups(pptx,trace_file,requests,receipt):
         if Path(trace['output']).resolve()!=Path(pptx).resolve():raise ValueError('转换收据与实际输出不一致')
         prs=Presentation(pptx)
         if len(prs.slides)!=trace.get('slide_count'):raise ValueError('转换收据页数与实际输出不符')
+        violations=[]
         for source,req in requests.items():
             hits=[v for v in trace['slides'] if Path(v['svg']).name==source]
             if len(hits)!=1:raise ValueError('转换后不能唯一定位语义组所属页 '+source)
@@ -116,7 +117,11 @@ def verify_converted_groups(pptx,trace_file,requests,receipt):
                 actual=[l,t,r-l,b-t];x,y,w,h=box;e=TOLERANCE_PX
                 bad=[n for n,(l0,t0,r0,b0) in leaves if l0*sx<x-e or t0*sy<y-e or r0*sx>x+w+e or b0*sy>y+h+e]
                 result['regions'].append(dict(slideId=req['slideId'],groupId=key,shapeId=sid,planBox=box,actualBox=[round(v,3) for v in actual],visibleLeafCount=len(leaves),outsideShapeIds=bad))
-                if bad:raise ValueError(f"{req['slideId']} / {key}: 转换后可见原生对象超出布局蓝图区域 {box}，实际范围 {[round(v,2) for v in actual]}；未导入或发布")
+                if bad:
+                    inset=[round(max(0,v),2) for v in (x-l,y-t,r-x-w,b-y-h)]
+                    violations.append(f"{req['slideId']} / {key}: 转换后可见原生对象超出布局蓝图区域 {box}，实际范围 {[round(v,2) for v in actual]}，左上右下越界量(px) {inset}")
+        if violations:
+            raise ValueError('；'.join(violations)+'；未导入或发布')
         result['status']='passed'
     except (ValueError,KeyError,IndexError,OSError) as exc:
         result['error']=str(exc);write_json(receipt,result);raise ValueError('LAYOUT_REGION: '+str(exc)) from exc

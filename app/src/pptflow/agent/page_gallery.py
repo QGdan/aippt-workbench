@@ -50,6 +50,49 @@ def signature(rows):
     return [t for t,_,_ in cells], axes
 
 
+def reading_focus(rows):
+    """Measured slide text only. Cell-local boxes cannot be compared with slide coordinates."""
+    from math import hypot
+    from statistics import median
+
+    lines = [r for r in rows if r.get('coordinateSpace')=='slide' and
+             r.get('bound') and r.get('text','').strip() and (r.get('fontSize') or 0)>0]
+    if not lines:
+        return {}
+    typical = median(r['fontSize'] for r in lines)
+    measures, limits, groups = {}, [], {}
+    for r in lines:
+        text = ''.join(r['text'].split())
+        if re.search('仅供|非报价|不是|不含|未经|暂估|模拟|示意|演示|尚未|不代表|不构成|不等于|不适用',text):
+            limits.append(r)
+        for value in set(re.findall(r'(?<![\d.])[-+]?\d+(?:,\d{3})*(?:\.\d+)?(?:亿元|万元|元|%|％|人次|人|天|小时|项|家|次)',text)):
+            measures.setdefault(value.replace('％','%'),[]).append(r)
+        if r.get('groupPath'):
+            group = tuple(r['groupPath'])
+            groups[group] = groups.get(group,0) + (r.get('lineCount') or 1)
+
+    def gap(a,b):
+        x,y,w,h = a['bound']
+        u,v,s,t = b['bound']
+        return hypot(max(0,u-x-w,x-u-s),max(0,v-y-h,y-v-t))
+
+    signals = []
+    for value, hits in measures.items():
+        anchor = max(hits,key=lambda r:r['fontSize'])
+        if len(hits)==1 and anchor['fontSize'] < typical*1.25:
+            continue
+        signal = dict(value=value, mentions=len(hits), largestId=anchor.get('shapeId'),
+                      emphasizedIds=[r.get('shapeId') for r in hits if r['fontSize']>=typical*1.25])
+        if limits:
+            near = min(limits,key=lambda r:gap(anchor,r))
+            signal.update(nearestCaveatId=near.get('shapeId'), gapPt=round(gap(anchor,near),1))
+        signals.append(signal)
+    signals.sort(key=lambda s:(len(s['emphasizedIds']),s['mentions']),reverse=True)
+    return dict(values=signals[:6], busiestGroups=[dict(path=k,lines=v) for k,v in
+                sorted(groups.items(),key=lambda pair:-pair[1])[:3]],
+                check='只计页级字框。复核同值是否重复强调、最近限制语是否适用、密集组能否拆成角色与动作。')
+
+
 def inspect(path):
     report = read_json(path/'render/office-result.json')
     rows = report['textBounds']
@@ -132,7 +175,7 @@ def render_page(tools, path, contour=None):
     (path/'svg_output').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(tools.folder/'svg_output/001.svg',path/'svg_output/001.svg')
     deck = export_native(path,tools.ctx.metadata['config'],native=True,anchor_text=True,
-                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in (58,59,60,61,62),layout_regions=regions,
+                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in (58,59,60,61,62,63),layout_regions=regions,
                          clusters=(tools.knowledge or {}).get('clusters'),languages=(tools.knowledge or {}).get('languages'))
     if tools.native_template:
         from .template_adaptation import compose
@@ -165,9 +208,11 @@ def snapshot(tools, root, contour=None):
         item = dict(**inspect(path), sha256=sha256(image), blueprintRevision=revision,
                     svgHash=digest, assets=sorted(set(re.findall(r'asset:([\w.-]+)',authored['svg']))),
                     choice=design['pages'][0]['blueprint'].get('designChoice'))
-        if tools.revision() in (53,54,55,56,57,58,59,60,61,62):
+        if tools.revision() in (53,54,55,56,57,58,59,60,61,62,63):
             from .visual_comparison import evidence
-            item['visualEvidence'] = evidence(path,image,tools.revision() in (54,55,56,57,58,59,60,61,62))
+            item['visualEvidence'] = evidence(path,image,tools.revision() in (54,55,56,57,58,59,60,61,62,63))
+        if tools.revision()==63:
+            item['readingFocus'] = reading_focus(read_json(path/'render/office-result.json')['textBounds'])
         token = stable_hash([design,authored,item])[:16]
         target = root/token
         target.mkdir(exist_ok=True)
@@ -260,10 +305,10 @@ def choose(tools, verdict):
         tools.write_page(tools.calls['ppt_write_page'][0].model_validate(payload),preview=False)
     if sha256(tools.folder/'svg_output/001.svg') != item['svgHash'] or tools.blueprint(sid)[1]!=item['blueprintRevision']:
         raise ValueError('重放结果与已选样张源不一致，请重新预览')
-    trace = {k:selected[k] for k in ('recipe','revision','visualEvidence','layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','composition','jointPlan','contourPlan','balance','sceneReview') if k in selected}
-    if tools.revision() in (53,54,55,56,57,58,59,60,61,62):
+    trace = {k:selected[k] for k in ('recipe','revision','visualEvidence','layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','readingFocus','composition','jointPlan','contourPlan','balance','sceneReview') if k in selected}
+    if tools.revision() in (53,54,55,56,57,58,59,60,61,62,63):
         trace['alternatives'] = [dict(proofId=v['proofId'],recipe=v.get('recipe'),evidence=v.get('visualEvidence'),
-                                      **({k:v[k] for k in ('layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','composition','jointPlan','contourPlan','balance','sceneReview') if k in v}))
+                                      **({k:v[k] for k in ('layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','readingFocus','composition','jointPlan','contourPlan','balance','sceneReview') if k in v}))
                                  for v in views if v!=selected]
     write_json(root/'choice.json',dict(**verdict.model_dump(),**trace,imageSha256=item['sha256'],
                                      svgHash=item['svgHash'],blueprintRevision=item['blueprintRevision'],

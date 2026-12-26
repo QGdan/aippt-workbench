@@ -15,6 +15,23 @@ from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
 class DesignGuideTests(unittest.TestCase):
+    def test_reading_focus(self):
+        from pptflow.agent.page_gallery import reading_focus
+        def line(n,s,y,pt=18):
+            return dict(text=s,coordinateSpace='slide',shapeId=n,bound=[0,y,90,20],
+                        fontSize=pt,groupPath=[1 if n==1 else 2])
+        rows=[line(1,'拟议上限80万元',0,28),line(2,'80 万元',50,40),
+              line(3,'待批准',80),line(4,'非报价',150),line(5,'负责人',110)]
+        rows.append(dict(line(6,'80万元',45,80),coordinateSpace='cell-local-size-only'))
+        result=reading_focus(rows)
+        self.assertEqual(result['values'],[dict(value='80万元',mentions=2,largestId=2,
+                         emphasizedIds=[1,2],nearestCaveatId=4,gapPt=80)])
+        self.assertEqual(result['busiestGroups'][0]['lines'],4)
+        rows[0]['text']='拟议上限'
+        rows[3]['bound'][1]=72
+        better=reading_focus(rows)['values'][0]
+        self.assertEqual((better['emphasizedIds'],better['gapPt']),([2],2))
+
     def test_cross_region_clearance(self):
         from pptflow.agent.scene_finish import negotiate
         from pptflow.agent.reference_composition import FreeRecipe
@@ -140,7 +157,7 @@ class DesignGuideTests(unittest.TestCase):
             self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
 
     def curated_page(self,td,revision):
-        project,folder,t,sid,invoke=offline_page(Path(td),revision,slide_id='P06',picture=True,source_budget=revision in (61,62))
+        project,folder,t,sid,invoke=offline_page(Path(td),revision,slide_id='P06',picture=True,source_budget=revision in (61,62,63))
         from pptflow.agent.codex_tools import ContextInput
         self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
         title=t.pages[0]['title']
@@ -189,7 +206,7 @@ class DesignGuideTests(unittest.TestCase):
         from zipfile import ZipFile
         from pptflow.agent.page_gallery import Verdict
         with tempfile.TemporaryDirectory() as td:
-            t,sid,invoke,show,keys,title=self.curated_page(td,62)
+            t,sid,invoke,show,keys,title=self.curated_page(td,63)
             mapped=invoke('ppt-upstream-author@19','ppt_map_data',dict(datasets=[
                 dict(sourceId='budget',unit='预算万元',firstDataRow=i,lastDataRow=i+1,
                      categoryColumn=1,valueColumns=[2]) for i in (2,4)]),70)

@@ -1,5 +1,29 @@
 # 1.22 原版选页与模板图库验收
 
+<a id="acceptance-1-22-43"></a>
+## 1.22.43 · 青岚 P06 实测与首读优化
+
+### 原始首稿
+
+本次付费测试运行于 8080 1.22.42、presentation@62，使用 appointments-demo 单页 P06、blue-gold-sail、hybrid、semantic、firstDraftOnly。新增脚本参数 --design-assets 只授权按需生成独立素材，默认仍不生图。测试命令去掉 --run 可零调用预览。运行 017ac079a50548f0b94ecce1eabff3f0，首次发布构建 20261226T161808-d72fbec7，Office 图 SHA256 10ad011acc0e9fa8f2c197348a40ed7e7a6976fc4470a7a893cb85a2f6f4c119。主模型 gpt-6.1-sol，项目记录 23 次请求、1,183,761 tokens，独立审核另计 2,997 tokens。累计上下文含重复输入，不能直接折算金额。
+
+按 events.jsonl 完成事件核对，22 次顶层工具调用，含 10 次直接上下文读取和 12 次 ppt_invoke_skill。子工具不重复计数。
+
+|事件|执行方|动作与证据|
+|---|---|---|
+|1–5、7–10、16|直接 ppt_context|概览五段，预算、简报、visualStyle 两段、savedDesign|
+|6、11、15|ppt-art-director@47|ppt_context 含讲稿，ppt_template_view 看原版第九页，ppt_save_design 保存预算核算与执行分工分离的蓝图|
+|12、14、17|ppt-upstream-author@19|ppt_context 取 workbench，ppt_map_data 绑定 budget A1:B5 万元，再取 P06 上下文|
+|18、20|同一制作 Skill|ppt_write_page 首次 budgetStatus 左越 2 px、下越约 4.6 px，拦在导入前。再写时比较左右分区和上下通栏两张实图|
+|22–25|ppt-deliver@9|ppt_publish 选 0c446e2d63b96e4d，放弃 4b514d55350fc4cc 的远距对数。ppt_view、ppt_check、ppt_record_review 为作者自查|
+|另行请求|/api/independent-review|新上下文只传最终页图，之后合并 Office 测量。24 个文字测量项无溢出，1 张原生表格，结论 needs_revision|
+
+没有调用 ppt_compose、跨套组合移植或生图。模型选择透明 SVG 加原生表格，未验证真实模型自主组合多源组件。原生模板 @31、独立 SVG @31、混合 @32、混合 @33 四份历史同页独立意见也均为 needs_revision。独立 SVG 有溢出，@32 转换修正后回放，@33 首次发布且 25 项无溢出。@62 读者准确复述审批人、待批状态、四项金额及限制，较 @33 突出总额，但标题、主数字与表内合计重复，表上留白、职责密度与远离总额的说明削弱关联。单例未显示整体胜出。
+
+### 改动和复核
+
+[设计 @48](first-draft-quality-plan.md#design-63) 结合 PowerPoint 字框提示重复强调和限制语距离，原图回放找出两个突出金额字框、最近限制语净距 432.9 pt、职责组 6 行。汇总越界方向，维持原判定阈值。另用原生表和原稿底图离线重排同一页，保留讲稿，决策金额与限定并置，执行任务拆组，注明测算和归口信息缺失。优化副本独立导出，不覆盖首次发布。@63 未重新调用真实模型，副本未做第二次模型盲审。
+
 <a id="acceptance-1-22-42"></a>
 ## 1.22.42 · 多组件构图与数据表达
 

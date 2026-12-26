@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 63,
+  "title": "决策焦点与证据编排",
+  "guidance": "按读者任务组织证据，比较实图中的数字强调、限定距离与行动层级，择优发布。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "按读者任务组织证据，比较实图中的数字强调、限定距离与行动层级，择优发布。",
+      "skills": [
+        "ppt-art-director@48"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "在同一事实和授权范围内制作结构不同的整页，依据实际预览调整。",
+      "skills": [
+        "ppt-upstream-author@19"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "选择本轮实图并说明具体视觉证据、取舍和残余风险。",
+      "skills": [
+        "ppt-deliver@9"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}
