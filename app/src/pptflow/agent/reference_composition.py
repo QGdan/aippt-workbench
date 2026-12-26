@@ -91,6 +91,16 @@ class IntegratedCompose(BandedCompose):
     contrast: IntegratedRecipe | None = None
 
 
+class SceneRecipe(IntegratedRecipe):
+    sceneAnchor: Literal['auto','left','center','right'] | None = Field(
+        default=None,description='Layer exactly two images in order: backdrop, transparent subject. Omit to keep them separate.')
+
+
+class SceneCompose(IntegratedCompose):
+    concept: SceneRecipe | None = None
+    contrast: SceneRecipe | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -278,7 +288,12 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
                 E.SubElement(node,'rect',x=str(x),y=str(y+4),width=str(rule) if studio else '4',height=str(max(1,h-8)),fill=accent)
                 draw(node,row['text'],'heading' if strong else 'body',[x+16,y,w-16,h],accent if strong else ink)
 
-    if visuals:
+    if getattr(recipe,'sceneAnchor',None):
+        from .scene_layers import scene
+        if not visuals:
+            raise ValueError('场景需要独立视觉区域')
+        book['scenePlan'] = scene(recipe,assets,visuals,group,needs)
+    elif visuals:
         across = (visuals[2]>=visuals[3] if recipe.arrangement=='auto' else recipe.arrangement=='across')
         boxes = split(visuals,[p.weight for p in recipe.parts],across)
         for i,(part,box) in enumerate(zip(recipe.parts,boxes)):
@@ -380,7 +395,7 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
-    schema = IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
+    schema = SceneRecipe if isinstance(value,SceneCompose) else IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
     remove = set(getattr(value,'removeClusters',[]))
     if value.reviseFrom:
@@ -411,6 +426,8 @@ def compose(tools, value):
         plans = [main]
         if value.contrast:
             plans.append(value.contrast)
+        elif getattr(main,'sceneAnchor',None):
+            plans.append(main.model_copy(update={'sceneAnchor':None}))
         elif getattr(main,'imageLinks',{}):
             # Keep the same evidence and reading order while comparing local and shared framing.
             photos = [Part(kind='image',ref=main.imageLinks[k]) for group in main.bands
@@ -467,6 +484,11 @@ def compose(tools, value):
                     shot['bandPlan'] = resolved[0]['bandPlan']
                 if resolved and resolved[0].get('imagePairs'):
                     shot['imagePairs'] = resolved[0]['imagePairs']
+                if schema is SceneRecipe:
+                    from .scene_layers import balance
+                    shot['balance'] = balance(root/shot['proofId']/'page.png')
+                    if 'scenePlan' in resolved[0]:
+                        shot['scenePlan'] = resolved[0]['scenePlan']
                 views.append(shot)
         except ValueError as exc:
             failures.append(dict(caseId=recipe.caseId,error=str(exc)[:450]))
@@ -499,6 +521,9 @@ def compose(tools, value):
     if issubclass(schema,GuidedRecipe):
         from .art_direction import review
         review(tools.knowledge,views,page)
+        if schema is SceneRecipe:
+            from .scene_layers import assess
+            assess(views)
     write_json(root/'latest.json',views)
     result = dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)
     if issubclass(schema,ArtRecipe):

@@ -15,6 +15,19 @@ from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
 class DesignGuideTests(unittest.TestCase):
+    def test_scene_rejects_opaque_subject(self):
+        from PIL import Image
+        from pptflow.agent.reference_composition import SceneRecipe
+        from pptflow.agent.scene_layers import scene
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'image.png'
+            Image.new('RGB',(160,90),'white').save(path)
+            assets={key:dict(path=path) for key in ('a','b')}
+            recipe=SceneRecipe(caseId='1',sceneAnchor='auto',
+                               parts=[dict(kind='image',ref=k) for k in assets])
+            with self.assertRaisesRegex(ValueError,'透明轮廓'):
+                scene(recipe,assets,[0,0,480,360],None,[])
+
     def test_continuity_cues(self):
         from pptflow.agent.visual_rhythm import continuity
         def declared(sid,x):
@@ -105,7 +118,7 @@ class DesignGuideTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
     def test_curated_direction(self):
         with tempfile.TemporaryDirectory() as td:
-            project,folder,t,sid,invoke=offline_page(Path(td),56,slide_id='P06',picture=True)
+            project,folder,t,sid,invoke=offline_page(Path(td),57,slide_id='P06',picture=True)
             from pptflow.agent.page_gallery import choose,Verdict
             from pptflow.agent.codex_tools import ContextInput
             self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
@@ -113,7 +126,7 @@ class DesignGuideTests(unittest.TestCase):
             one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
             bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
             design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
-            saved=invoke('ppt-art-director@41','ppt_save_design',design,1)
+            saved=invoke('ppt-art-director@42','ppt_save_design',design,1)
             self.assertEqual(saved['designFeedback'][sid]['continuity']['origin'],[64,48])
             from zipfile import ZipFile
             from pptflow.runtime import read_json
@@ -122,7 +135,7 @@ class DesignGuideTests(unittest.TestCase):
             if len(keys)<2:
                 self.skipTest('Optional donor pack unavailable')
             def show(args,i):
-                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@41',tool='ppt_compose',arguments=args),str(i))
+                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@42',tool='ppt_compose',arguments=args),str(i))
                 self.assertEqual(sum(x['type']=='image' for x in response['content']),2,response['content'][0].get('text'))
                 views=[json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
                 self.assertEqual(views[0]['boundCopy'],views[1]['boundCopy'])
@@ -157,18 +170,27 @@ class DesignGuideTests(unittest.TestCase):
             paired,shared=show(dict(concept=grouped),4)
             self.assertEqual(paired['proofId'],views[1]['proofId'])
             self.assertFalse(shared['recipe']['imageLinks'])
-            verdict=Verdict(proofId=paired['proofId'],firstRead=title,hierarchy='标题到上限再到明细',
-                materialFit='电脑对应系统适配',tradeoff='局部图片紧邻对应要点',residualRisk='离线验证')
-            published=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),4)
+            layered=dict(first,structure='grid',bands=groups,share=33,sceneAnchor='auto',
+                         parts=[dict(kind='image',ref=k+'-image') for k in ('fixture','cutout')])
+            fused,apart=show(dict(concept=layered),5)
+            self.assertEqual(fused['assets'],apart['assets'])
+            self.assertIsNone(apart['recipe']['sceneAnchor'])
+            self.assertGreater(fused['scenePlan']['overlapDepth'],0)
+            self.assertIn('color',fused['balance']['leftTopPct'])
+            self.assertNotEqual(*(sha256(t.folder/'gallery'/v['proofId']/'page.png') for v in (fused,apart)))
+            verdict=Verdict(proofId=fused['proofId'],firstRead=title,hierarchy='标题到上限再到明细',
+                materialFit='电脑对应系统适配',tradeoff='前景和背景保持独立，可继续调整',residualRisk='离线验证')
+            published=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),6)
             self.assertTrue(published['visualSelection']['matchesPreview'])
             choice=read_json(t.folder/'gallery/choice.json')
-            self.assertEqual(choice['alternatives'][0]['proofId'],shared['proofId'])
+            self.assertEqual(choice['alternatives'][0]['proofId'],apart['proofId'])
             with ZipFile(next(Path(td).rglob('deck.pptx'))) as z:
                 xml=z.read('ppt/slides/slide1.xml')
                 self.assertIn(b'<a:custGeom',xml)
                 self.assertIn(keys[0].encode(),xml)
                 self.assertIn('36万元'.encode(),xml)
-                self.assertIn(b'<p:pic>',xml)
+                self.assertEqual(xml.count(b'<p:pic>'),2)
+                self.assertEqual(choice['scenePlan'],fused['scenePlan'])
                 self.assertNotIn('输入标题'.encode(),xml)
 
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
@@ -405,6 +427,11 @@ def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbati
         source=base/'fixture.png'
         Image.new('RGB',(300,200),'#467B94').save(source)
         ingest_project(project,source,'fixture','离线图文占位测试')
+        from PIL import ImageDraw
+        cutout=Image.new('RGBA',(210,260))
+        ImageDraw.Draw(cutout).ellipse((22,10,165,248),fill='#D49B54')
+        cutout.save(base/'cutout.png')
+        ingest_project(project,base/'cutout.png','cutout','离线透明图层测试')
     case=read_json(m/'case.json');outline=case['outline'].copy()
     if budget:ingest_project(project,m/'预算计划.csv','budget','拟议预算')
     pg=next(p for p in outline['pages'] if p['slideId']==slide_id) if slide_id else next(p for p in outline['pages'] if p['sourceIds']==(['budget','brief'] if budget else ['brief']))

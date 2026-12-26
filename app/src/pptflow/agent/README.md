@@ -57,6 +57,7 @@
 | [reader_tasks.py](reader_tasks.py) | Frozen editorial methods and reader intent for presentation@49. |
 | [reference_composition.py](reference_composition.py) | Compile frozen case references and actual content into editable PowerPoint candidates. |
 | [routes.py](routes.py) | Creation routes and rule provenance, independent from the selected agent driver. |
+| [scene_layers.py](scene_layers.py) | Compose separate scene layers and describe rendered balance without ranking aesthetics. |
 | [skills.py](skills.py) | Versioned workflow/skill contracts and dispatch over registered product tools. |
 | [stage_methods.py](stage_methods.py) | Select only relevant methods from a replaceable workflow, then freeze them. |
 | [store.py](store.py) | SQLite task snapshots, durable stages and incremental events. |

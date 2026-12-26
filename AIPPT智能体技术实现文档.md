@@ -1,6 +1,6 @@
 # AIPPT 工作台技术流程与运行边界
 
-当前版本：1.22.36（未打包） · 默认工作流 `presentation@56` · [版本来源](app/pyproject.toml) · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-36)
+当前版本：1.22.37（未打包） · 默认工作流 `presentation@57` · [版本来源](app/pyproject.toml) · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-37)
 
 新建任务默认优先复用原版。已保存大纲支持制作前同套逐页换版与单页自由构图。成稿任意跨套换页和全库标注尚未实现。1.22.2 已验证单张真实预览标注，尚未验证新版整套制作流程。
 
@@ -63,7 +63,7 @@ flowchart LR
 | refinement | `ppt-deck-editor@6` | 上下文、补丁、逐页制作、模板填充、查看和检查 |
 | delivery | `ppt-deliver@6` | 发布、查看、检查、记录审核 |
 
-新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。无模板时通过 `ppt_context(method=workbench)` 按需读取制作规则，跳过空模板目录。`ppt-content-plan@2` 未声明 `mcpTools`。各阶段的注册信息见 [presentation@56](app/agent-skills/workflows/presentation-v56.json)。
+新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。无模板时通过 `ppt_context(method=workbench)` 按需读取制作规则，跳过空模板目录。`ppt-content-plan@2` 未声明 `mcpTools`。各阶段的注册信息见 [presentation@57](app/agent-skills/workflows/presentation-v57.json)。
 
 ### 观众页面与演讲者讲稿
 

@@ -63,6 +63,7 @@
 | [presentation-v54.json](presentation-v54.json) | 信息组织与整页艺术指导 |
 | [presentation-v55.json](presentation-v55.json) | 内容分组与跨行对齐 |
 | [presentation-v56.json](presentation-v56.json) | 视觉节奏、图文归属与全稿一致性 |
+| [presentation-v57.json](presentation-v57.json) | 视觉平衡与素材融合 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |
 | [presentation-v8.json](presentation-v8.json) | 内容策划、AI制作与桌面精修 |
