@@ -136,7 +136,7 @@ class DesignGuideTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
     def test_curated_direction(self):
         with tempfile.TemporaryDirectory() as td:
-            project,folder,t,sid,invoke=offline_page(Path(td),59,slide_id='P06',picture=True)
+            project,folder,t,sid,invoke=offline_page(Path(td),60,slide_id='P06',picture=True)
             from pptflow.agent.page_gallery import choose,Verdict
             from pptflow.agent.codex_tools import ContextInput
             self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
@@ -144,7 +144,7 @@ class DesignGuideTests(unittest.TestCase):
             one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
             bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
             design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
-            saved=invoke('ppt-art-director@44','ppt_save_design',design,1)
+            saved=invoke('ppt-art-director@45','ppt_save_design',design,1)
             self.assertEqual(saved['designFeedback'][sid]['continuity']['origin'],[64,48])
             from zipfile import ZipFile
             from pptflow.runtime import read_json
@@ -153,7 +153,7 @@ class DesignGuideTests(unittest.TestCase):
             if len(keys)<2:
                 self.skipTest('Optional donor pack unavailable')
             def show(args,i):
-                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@44',tool='ppt_compose',arguments=args),str(i))
+                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@45',tool='ppt_compose',arguments=args),str(i))
                 self.assertEqual(sum(x['type']=='image' for x in response['content']),2,response['content'][0].get('text'))
                 views=[json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
                 self.assertEqual(views[0]['boundCopy'],views[1]['boundCopy'])
@@ -202,6 +202,31 @@ class DesignGuideTests(unittest.TestCase):
             self.assertEqual(wrapped['sceneReview']['against'],straight['proofId'])
             self.assertTrue(all(line['clearanceRemaining']>=0 for line in plan['lines']))
             self.assertGreater(plan['renderedBorrowedLines'],0,plan)
+            centered=dict(narrative,sceneSide='center',share=30,freeScene=False,sceneAnchor='center',
+                          groundPct=14,lightFrom='left')
+            left=dict(centered,sceneSide='left',share=41)
+            pair=show(dict(concept=centered,contrast=left),51)
+            for proof in pair:
+                contour=proof['contourPlan']
+                self.assertTrue(all(row['clearanceRemaining']>=0 for row in contour['lines']))
+                self.assertTrue(proof['sceneReview']['pageDelta']['sameMaterials'])
+                self.assertGreater(proof['scenePlan']['edgeSamples'],0)
+            self.assertEqual({r['after'] for r in pair[0]['contourPlan']['lines']},{False,True})
+            self.assertTrue(all(r['after'] for r in pair[1]['contourPlan']['lines']))
+            center_plan=pair[0]['contourPlan']
+            self.assertIn('quietDelta',pair[0]['sceneReview']['pageDelta'])
+            for view in pair:
+                by_id={}
+                for line in view['contourPlan']['lines']:
+                    by_id.setdefault(line['id'],set()).add((line['after'],line['leftLimit']))
+                self.assertEqual(len(by_id),5)
+                self.assertTrue(all(len(v)==1 for v in by_id.values()))
+            controlled=dict(centered,splitAfter=center_plan['splitAfter'])
+            contour,rect=show(dict(concept=controlled),52)
+            self.assertFalse(rect['recipe']['wrapContour'])
+            self.assertEqual(rect['contourPlan']['splitAfter'],center_plan['splitAfter'])
+            self.assertEqual(contour['scenePlan']['frontBox'],rect['scenePlan']['frontBox'])
+            layered.update(lightFrom='left',groundPct=12)
             fused,apart=show(dict(concept=layered),5)
             self.assertEqual(fused['assets'],apart['assets'])
             self.assertFalse(apart['recipe']['freeScene'])
@@ -226,6 +251,8 @@ class DesignGuideTests(unittest.TestCase):
                 self.assertIn('36万元'.encode(),xml)
                 self.assertEqual(xml.count(b'<p:pic>'),3)
                 self.assertIn(b'<a:outerShdw',xml)
+                self.assertIn(b'dir="2700000"',xml)
+                self.assertIn(fused['scenePlan']['shadowColor'].encode(),xml)
                 self.assertIn(b'<a:softEdge',xml)
                 self.assertTrue(E.fromstring(xml).xpath('//*[local-name()="srcRect" and @l>0]'))
                 self.assertEqual(choice['scenePlan'],fused['scenePlan'])

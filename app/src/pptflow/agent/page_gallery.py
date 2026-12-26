@@ -132,7 +132,7 @@ def render_page(tools, path, contour=None):
     (path/'svg_output').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(tools.folder/'svg_output/001.svg',path/'svg_output/001.svg')
     deck = export_native(path,tools.ctx.metadata['config'],native=True,anchor_text=True,
-                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in (58,59),layout_regions=regions,
+                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in (58,59,60),layout_regions=regions,
                          clusters=(tools.knowledge or {}).get('clusters'),languages=(tools.knowledge or {}).get('languages'))
     if tools.native_template:
         from .template_adaptation import compose
@@ -165,9 +165,9 @@ def snapshot(tools, root, contour=None):
         item = dict(**inspect(path), sha256=sha256(image), blueprintRevision=revision,
                     svgHash=digest, assets=sorted(set(re.findall(r'asset:([\w.-]+)',authored['svg']))),
                     choice=design['pages'][0]['blueprint'].get('designChoice'))
-        if tools.revision() in (53,54,55,56,57,58,59):
+        if tools.revision() in (53,54,55,56,57,58,59,60):
             from .visual_comparison import evidence
-            item['visualEvidence'] = evidence(path,image,tools.revision() in (54,55,56,57,58,59))
+            item['visualEvidence'] = evidence(path,image,tools.revision() in (54,55,56,57,58,59,60))
         token = stable_hash([design,authored,item])[:16]
         target = root/token
         target.mkdir(exist_ok=True)
@@ -261,7 +261,7 @@ def choose(tools, verdict):
     if sha256(tools.folder/'svg_output/001.svg') != item['svgHash'] or tools.blueprint(sid)[1]!=item['blueprintRevision']:
         raise ValueError('重放结果与已选样张源不一致，请重新预览')
     trace = {k:selected[k] for k in ('recipe','revision','visualEvidence','layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','contourPlan','balance','sceneReview') if k in selected}
-    if tools.revision() in (53,54,55,56,57,58,59):
+    if tools.revision() in (53,54,55,56,57,58,59,60):
         trace['alternatives'] = [dict(proofId=v['proofId'],recipe=v.get('recipe'),evidence=v.get('visualEvidence'),
                                       **({k:v[k] for k in ('layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','contourPlan','balance','sceneReview') if k in v}))
                                  for v in views if v!=selected]

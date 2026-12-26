@@ -51,7 +51,7 @@ def review(views):
         moves = []
         if extra.get('crossed'):
             moves.append(['confine','检查跨界轮廓是否挤压标题或导致正文折行'])
-        elif not v['recipe'].get('freeScene'):
+        elif not v['recipe'].get('freeScene') and not v['recipe'].get('sceneSide'):
             moves.append(['extend','主体需要更大尺度时先核对题头空白'])
         if plan.get('finish')!='clean':
             moves.append(['cleanEdges','检查原图自带阴影及关键细节损失'])
@@ -128,9 +128,14 @@ def finish(deck,trace,svg):
             if pic is back:
                 E.SubElement(effects,A+'softEdge',rad='76200')
             else:
+                parts = marks[0].split('_')
+                direction,tint = '5400000','172335'
+                if len(parts)>=4 and parts[-3] in ('left','right') and len(parts[-2])==6 and all(c in '0123456789ABCDEF' for c in parts[-2]):
+                    direction = '2700000' if parts[-3]=='left' else '8100000'
+                    tint = parts[-2]
                 shadow = E.SubElement(effects,A+'outerShdw',blurRad='57150',dist='28575',
-                                      dir='5400000',algn='ctr',rotWithShape='0')
-                E.SubElement(E.SubElement(shadow,A+'srgbClr',val='172335'),A+'alpha',val='21000')
+                                      dir=direction,algn='ctr',rotWithShape='0')
+                E.SubElement(E.SubElement(shadow,A+'srgbClr',val=tint),A+'alpha',val='21000')
         with ZipFile(tmp,'w') as out:
             for entry in z.infolist():
                 out.writestr(entry,E.tostring(root,encoding='UTF-8',xml_declaration=True) if entry.filename==name else z.read(entry))

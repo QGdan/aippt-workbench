@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 45,
+  "title": "双向排版与整页艺术指导",
+  "description": "围绕主体组织完整段落，依据光向和落点融合场景，用实际对照判断焦点与阅读成本。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image",
+    "ppt_compose"
+  ]
+}

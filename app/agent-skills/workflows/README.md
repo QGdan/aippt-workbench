@@ -67,6 +67,7 @@
 | [presentation-v58.json](presentation-v58.json) | 跨区构图与图层精修 |
 | [presentation-v59.json](presentation-v59.json) | 轮廓排版与多层合成 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
+| [presentation-v60.json](presentation-v60.json) | 双向排版与整页艺术指导 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |
 | [presentation-v8.json](presentation-v8.json) | 内容策划、AI制作与桌面精修 |
 | [presentation-v9.json](presentation-v9.json) | 分阶段方法与逐页可恢复制作 |

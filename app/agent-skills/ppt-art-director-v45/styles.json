@@ -1,0 +1,73 @@
+{
+  "inherit": {
+    "use": "沿用蓝图",
+    "spacing": {
+      "margin": 48,
+      "group": 16,
+      "leading": 1.32
+    },
+    "typePt": {},
+    "rule": 4,
+    "palette": {}
+  },
+  "journal": {
+    "use": "研究与核对，冷色细线",
+    "spacing": {
+      "margin": 44,
+      "group": 14,
+      "leading": 1.28
+    },
+    "typePt": {
+      "title": 30,
+      "heading": 22
+    },
+    "rule": 2,
+    "palette": {
+      "background": "#F4F8FC",
+      "body": "#183047",
+      "accent": "#116478",
+      "secondary": "#375878",
+      "risk": "#952C30"
+    }
+  },
+  "jade": {
+    "use": "人文专题，疏排墨绿",
+    "spacing": {
+      "margin": 56,
+      "group": 22,
+      "leading": 1.38
+    },
+    "typePt": {
+      "title": 35,
+      "heading": 24
+    },
+    "rule": 5,
+    "palette": {
+      "background": "#FCFAF2",
+      "body": "#193A34",
+      "accent": "#81571A",
+      "secondary": "#46645B",
+      "risk": "#973F28"
+    }
+  },
+  "stage": {
+    "use": "路演主张，深底亮色",
+    "spacing": {
+      "margin": 50,
+      "group": 18,
+      "leading": 1.3
+    },
+    "typePt": {
+      "title": 38,
+      "heading": 26
+    },
+    "rule": 6,
+    "palette": {
+      "background": "#102039",
+      "body": "#F1F6FF",
+      "accent": "#FFD283",
+      "secondary": "#C6D2EE",
+      "risk": "#FFAFAB"
+    }
+  }
+}

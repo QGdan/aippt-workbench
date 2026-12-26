@@ -49,10 +49,10 @@ def independent_review(bench,model,request):
     from .store import now
     root=bench.root
     metadata,_=bench.store.request(root,request.runId)
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59):
-        raise ValueError('此审核入口用于 presentation@29 至 @59 的已发布页')
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60):
+        raise ValueError('此审核入口用于 presentation@29 至 @60 的已发布页')
     folder=root/'ai-runs'/request.runId/'codex'
-    preview=request.buildId=='cover-preview' and metadata['skillBundle']['workflow']['revision'] in (47,48,49,50,51,52,53,54,55,56,57,58,59)
+    preview=request.buildId=='cover-preview' and metadata['skillBundle']['workflow']['revision'] in (47,48,49,50,51,52,53,54,55,56,57,58,59,60)
     if preview:
         covers=folder/'authoring/covers'
         selection=metadata.get('layoutSelections',{}).get(request.slideId,{})
@@ -105,7 +105,7 @@ def independent_review(bench,model,request):
         sent_possible=(directory/'provider/request.json').exists()
         record.update(status=('failed' if getattr(exc,'http_status',None) else 'unknown') if sent_possible else 'not_sent',
                       errorType=type(exc).__name__,httpStatus=getattr(exc,'http_status',None))
-    if not preview and metadata['skillBundle']['workflow']['revision'] in (46,47,48,49,50,51,52,53,54,55,56,57,58,59):
+    if not preview and metadata['skillBundle']['workflow']['revision'] in (46,47,48,49,50,51,52,53,54,55,56,57,58,59,60):
         from ..compiler import find_build
         from .visual_layers import measured_review
         try:

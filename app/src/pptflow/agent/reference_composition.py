@@ -126,6 +126,18 @@ class ContourCompose(FreeCompose):
                     'confine','extend','cleanEdges','soften','wrap','straighten'] | None = None
 
 
+class DirectedRecipe(ContourRecipe):
+    sceneSide: Literal['left','center'] | None = None
+    splitAfter: int | None = Field(default=None,ge=1)
+    groundPct: int = Field(default=8,ge=0,le=40)
+    lightFrom: Literal['left','right'] | None = None
+
+
+class DirectedCompose(ContourCompose):
+    concept: DirectedRecipe | None = None
+    contrast: DirectedRecipe | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -248,12 +260,13 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     if studio:
         margin = book['spacing']['margin']
         space = [margin,margin,1280-2*margin,720-2*margin]
+    side = getattr(recipe,'sceneSide',None)
     visuals = None
     side_title = guided and recipe.parts and not rows and mode=='rows'
     if side_title:
         gutter = book['spacing']['gutter']
         space,visuals = split(space,[100-share,share],True,gutter)
-    elif recipe.parts and mode=='feature':
+    elif recipe.parts and mode=='feature' and not side:
         space,visuals = split(space,[100-share,share],True,40)
     title_role = 'cover' if (hybrid or {}).get('layeredCover') else 'title'
     title_h = fit_text(bp['headline'],title_role,space[2]-(38 if language and language['mark']!='rule' else 0))
@@ -272,6 +285,19 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     area = [space[0],space[1]+height+gutter,space[2],space[3]-height-gutter]
     if area[3]<50:
         raise ValueError('标题区不足，请更换参考结构')
+    if side:
+        if recipe.freeScene or not recipe.sceneAnchor:
+            raise ValueError('左侧与居中场景需 sceneAnchor，关闭 freeScene 以保留完整题头')
+        width = round(area[2]*share/100)
+        offset = (area[2]-width)//2 if side=='center' else 0
+        visuals = [area[0]+offset,area[1],width,area[3]]
+    if isinstance(recipe,DirectedRecipe):
+        if recipe.splitAfter and side!='center':
+            raise ValueError('splitAfter 只适用于居中场景')
+        if not recipe.sceneAnchor and (recipe.lightFrom or recipe.groundPct!=8):
+            raise ValueError('光向及落点需要场景')
+        if recipe.lightFrom and recipe.photoFinish not in ('shadow','both'):
+            raise ValueError('光向需要开启 shadow 或 both')
     if recipe.parts and not visuals:
         if not rows:
             visuals = area
@@ -291,10 +317,10 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     early = isinstance(recipe,ContourRecipe) and recipe.sceneAnchor
     if getattr(recipe,'middleImage',None) and not early:
         raise ValueError('中景需要 sceneAnchor')
-    if wrap and (not early or not visuals or recipe.structure!='stack' or recipe.clusters
+    if (wrap or side) and (not early or not visuals or recipe.structure!='stack' or recipe.clusters
                  or recipe.badge or recipe.plate or recipe.imageLinks or hybrid or bp.get('backgroundRef')
-                 or visuals[0]+(extension or {}).get('lane',0)<area[0]+area[2]):
-        raise ValueError('轮廓排版需要新建页、纯文本 stack 和右侧主体通道')
+                 or (not side and visuals[0]+(extension or {}).get('lane',0)<area[0]+area[2])):
+        raise ValueError('轮廓排版需要新建页、纯文本 stack 和独立主体通道')
     if early:
         from .scene_layers import scene
         book['scenePlan'] = scene(recipe,assets,visuals,group,needs,extension)
@@ -305,12 +331,14 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
         title_box = headline(node,title,book,accent,rule)
     draw(node,bp['headline'],title_role,title_box,ink)
     if rows:
-        if wrap:
+        if side:
+            column = visuals[0]-area[0]-gutter
+        elif wrap:
             column = area[2]
             area[2] = visuals[0]+visuals[2]-area[0]
         node = group('evidence',area,'要点与限定',[r['id'] for r in rows],'support')
         base = [0,0,*area[2:]]
-        if wrap:
+        if wrap or side:
             from .contour_flow import flow as wrap_lines
             book['contourPlan'] = wrap_lines(node,area,column,book['scenePlan'],assets,rows,recipe,book,draw,ink,accent)
         elif custom:
@@ -406,6 +434,8 @@ def adjust_recipe(book, recipe, fix, page):
             raise ValueError('请先选择有双图层的场景')
         change = {'confine':dict(freeScene=False),'extend':dict(freeScene=True),
                   'cleanEdges':dict(photoFinish='clean'),'soften':dict(photoFinish='soft')}
+        if isinstance(recipe,DirectedRecipe) and fix in ('cleanEdges','soften'):
+            change[fix]['lightFrom'] = None
         return recipe.model_copy(update=change[fix])
     if isinstance(recipe,ArtRecipe) and fix=='harmonize':
         if not recipe.clusters or not recipe.language:
@@ -455,7 +485,7 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
-    schema = ContourRecipe if isinstance(value,ContourCompose) else FreeRecipe if isinstance(value,FreeCompose) else SceneRecipe if isinstance(value,SceneCompose) else IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
+    schema = DirectedRecipe if isinstance(value,DirectedCompose) else ContourRecipe if isinstance(value,ContourCompose) else FreeRecipe if isinstance(value,FreeCompose) else SceneRecipe if isinstance(value,SceneCompose) else IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
     remove = set(getattr(value,'removeClusters',[]))
     if value.reviseFrom:
@@ -486,12 +516,16 @@ def compose(tools, value):
         plans = [main]
         if value.contrast:
             plans.append(value.contrast)
+        elif getattr(main,'sceneSide',None):
+            plans.append(main.model_copy(update={'wrapContour':not main.wrapContour}))
         elif getattr(main,'wrapContour',False):
             plans.append(main.model_copy(update={'wrapContour':False}))
         elif getattr(main,'middleImage',None) and not main.freeScene:
             plans.append(main.model_copy(update={'middleImage':None}))
         elif getattr(main,'freeScene',False):
             plans.append(main.model_copy(update={'freeScene':False}))
+        elif isinstance(main,DirectedRecipe) and main.sceneAnchor:
+            plans.append(main.model_copy(update=dict(sceneAnchor=None,photoFinish='clean',groundPct=8,lightFrom=None)))
         elif getattr(main,'sceneAnchor',None):
             plans.append(main.model_copy(update={'sceneAnchor':None}))
         elif getattr(main,'imageLinks',{}):
@@ -560,6 +594,9 @@ def compose(tools, value):
                     shot['balance'] = balance(root/shot['proofId']/'page.png')
                     if 'scenePlan' in resolved[0]:
                         shot['scenePlan'] = resolved[0]['scenePlan']
+                    if schema is DirectedRecipe and 'scenePlan' in shot:
+                        from .scene_direction import observe
+                        observe(shot,root/shot['proofId']/'page.png',assets)
                 views.append(shot)
         except ValueError as exc:
             failures.append(dict(caseId=recipe.caseId,error=str(exc)[:450]))
@@ -598,9 +635,12 @@ def compose(tools, value):
             if issubclass(schema,FreeRecipe):
                 from .scene_finish import review as scene_review
                 scene_review(views)
-                if schema is ContourRecipe:
+                if issubclass(schema,ContourRecipe):
                     from .contour_flow import critique
                     critique(views)
+                    if schema is DirectedRecipe:
+                        from .scene_direction import compare
+                        compare(views)
     write_json(root/'latest.json',views)
     result = dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)
     if issubclass(schema,ArtRecipe):

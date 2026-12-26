@@ -58,6 +58,7 @@
 | [reader_tasks.py](reader_tasks.py) | Frozen editorial methods and reader intent for presentation@49. |
 | [reference_composition.py](reference_composition.py) | Compile frozen case references and actual content into editable PowerPoint candidates. |
 | [routes.py](routes.py) | Creation routes and rule provenance, independent from the selected agent driver. |
+| [scene_direction.py](scene_direction.py) | Read rendered silhouette contrast and compare whole-page evidence across proofs. |
 | [scene_finish.py](scene_finish.py) | Plan clear space for cross-region pictures and apply non-destructive Office effects. |
 | [scene_layers.py](scene_layers.py) | Compose separate scene layers and describe rendered balance without ranking aesthetics. |
 | [skills.py](skills.py) | Versioned workflow/skill contracts and dispatch over registered product tools. |

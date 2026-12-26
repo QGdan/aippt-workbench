@@ -57,7 +57,7 @@ def scene(recipe,assets,box,group,needs,extension=None):
             raise ValueError('主体有效轮廓过小，改用大图或减少素材透明留边')
         l,t,r,b = [round(n*scale) for n in bounds]
         mask = core.resize((fw,fh),Image.Resampling.NEAREST)
-    fy = min(h-fh,max(0,h-round(bh*.08)-b))
+    fy = min(h-fh,max(0,h-round(bh*getattr(recipe,'groundPct',8)/100)-b))
     # Align the visible footprint, not the center of a padded file.
     low,high = max(lane,bx-l),min(w-fw,bx+bw-r)
     if low>high or fy+b<=by:
@@ -92,13 +92,23 @@ def scene(recipe,assets,box,group,needs,extension=None):
         mx = bx if fx+(l+r)/2>bx+bw/2 else bx+bw-mw
         my = max(h-ground_h,by-round(mh*.24))
         midbox = [mx,my,mw,mh]
+        if hasattr(recipe,'groundPct'):
+            from .scene_direction import place_middle
+            midbox[0] = place_middle(opacity,midbox,mask,fx,fy,[mx,2*bx+bw-mw-mx])
         layers.insert(1,(middle,midbox))
         key = 'sceneFinish_multi_'+finish
+    light = getattr(recipe,'lightFrom',None)
+    if light:
+        from .scene_direction import shadow_style
+        tint = shadow_style(assets[back],((fx+(l+r)/2-bx)/bw,(fy+b-by)/bh))
+        key = key.removesuffix(finish)+light+'_'+tint+'_'+finish
     node = group(key,box,'主体与环境',[],'support')
     for key,frame in layers:
         needs.append('image '+key)
         E.SubElement(node,'image',href='asset:'+key,**dict(zip(('x','y','width','height'),map(str,frame))))
     extra = dict(finish=finish) if finish else {}
+    if light:
+        extra.update(lightFrom=light,shadowColor=tint)
     if middle:
         extra.update(middle=middle,middleBox=midbox)
     if extension:
