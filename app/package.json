@@ -1,6 +1,6 @@
 {
   "name": "pptflow-native",
-  "version": "1.22.34",
+  "version": "1.22.35",
   "private": true,
   "description": "Native PPTX compiler used by the Python CLI",
   "dependencies": {

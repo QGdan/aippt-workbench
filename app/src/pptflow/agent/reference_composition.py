@@ -72,6 +72,16 @@ class GuidedCompose(ArtCompose):
     contrast: GuidedRecipe | None = None
 
 
+class BandedRecipe(GuidedRecipe):
+    bands: list[list[str]] = Field(default_factory=list,description='Grid rows of one to three bN IDs in reading order. Cover each item once.')
+    equalColumns: bool = False
+
+
+class BandedCompose(GuidedCompose):
+    concept: BandedRecipe | None = None
+    contrast: BandedRecipe | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -116,6 +126,13 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
             if part.kind in ('icon','preset') and part.ref not in catalog[part.kind+'s']:
                 raise ValueError('请选用组件目录中的名称 '+part.ref)
     by_id = {r['id']:r for r in rows}
+    if isinstance(recipe,BandedRecipe) and recipe.bands:
+        order = [key for group in recipe.bands for key in group]
+        if recipe.structure!='grid' or any(not 1<=len(group)<=3 for group in recipe.bands):
+            raise ValueError('bands 只用于 grid，每行安排一到三个要点')
+        if sorted(order)!=sorted(by_id) or (recipe.order and order!=recipe.order):
+            raise ValueError('行组须完整保留每个要点一次，且与指定读序一致')
+        rows = [by_id[k] for k in order]
     if recipe.order:
         if sorted(recipe.order)!=sorted(by_id):
             raise ValueError('order 必须完整保留每个要点一次')
@@ -312,6 +329,8 @@ def adjust_recipe(book, recipe, fix, page):
         updates = {'structure':'grid' if recipe.structure=='stack' else 'stack'}
         if isinstance(recipe,GuidedRecipe):
             updates['focusPhrase'] = None
+        if getattr(recipe,'bands',None):
+            updates.update(bands=[],order=[k for group in recipe.bands for k in group])
         return recipe.model_copy(update=updates)
     if fix=='structure':
         return recipe.model_copy(update={'caseId':'9' if mode=='columns' else '3'})
@@ -320,7 +339,8 @@ def adjust_recipe(book, recipe, fix, page):
             raise ValueError('请用完整 concept 指定新的重点及对应原文')
         if not page.get('bullets'):
             raise ValueError('无正文时请指定新的构图')
-        return recipe.model_copy(update={'emphasis':(recipe.order or ['b1'])[0]})
+        first = recipe.bands[0][0] if getattr(recipe,'bands',None) else (recipe.order or ['b1'])[0]
+        return recipe.model_copy(update={'emphasis':first})
     if fix=='space' and (not recipe.parts or mode=='columns'):
         return recipe.model_copy(update={'caseId':'9','share':max(28,share-12)})
     if not recipe.parts:
@@ -345,7 +365,7 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
-    schema = GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
+    schema = BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
     remove = set(getattr(value,'removeClusters',[]))
     if value.reviseFrom:
@@ -382,6 +402,8 @@ def compose(tools, value):
             updates = {'structure':other}
             if isinstance(main,GuidedRecipe):
                 updates['focusPhrase'] = None
+            if getattr(main,'bands',None):
+                updates.update(bands=[],order=[k for group in main.bands for k in group])
             plans.append(main.model_copy(update=updates))
         else:
             mode = tools.knowledge['patterns'][main.caseId][0]
@@ -420,6 +442,8 @@ def compose(tools, value):
                 shot.update(recipe=recipe.model_dump(),boundCopy=binding,frames=frames,
                             imageFit=feedback.get('imageFit',[]),
                             typography=feedback.get('typeFeedback',[]))
+                if resolved and 'bandPlan' in resolved[0]:
+                    shot['bandPlan'] = resolved[0]['bandPlan']
                 views.append(shot)
         except ValueError as exc:
             failures.append(dict(caseId=recipe.caseId,error=str(exc)[:450]))
@@ -449,7 +473,7 @@ def compose(tools, value):
     tools.write_page(tools.calls['ppt_write_page'][0].model_validate(payload),preview=False)
     if sha256(tools.folder/'svg_output/001.svg')!=views[0]['svgHash']:
         raise ValueError('预览期间素材或可编辑源有变化，请重新试排')
-    if schema is GuidedRecipe:
+    if issubclass(schema,GuidedRecipe):
         from .art_direction import review
         review(tools.knowledge,views,page)
     write_json(root/'latest.json',views)

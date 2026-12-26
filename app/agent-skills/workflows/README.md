@@ -61,6 +61,7 @@
 | [presentation-v52.json](presentation-v52.json) | 关系构图与原生部件适配 |
 | [presentation-v53.json](presentation-v53.json) | 组合图形与案例风格迁移 |
 | [presentation-v54.json](presentation-v54.json) | 信息组织与整页艺术指导 |
+| [presentation-v55.json](presentation-v55.json) | 内容分组与跨行对齐 |
 | [presentation-v6.json](presentation-v6.json) | 演示文稿制作与完善 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |
 | [presentation-v8.json](presentation-v8.json) | 内容策划、AI制作与桌面精修 |

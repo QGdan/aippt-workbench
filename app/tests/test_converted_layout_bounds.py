@@ -15,6 +15,27 @@ from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
 class DesignGuideTests(unittest.TestCase):
+    def test_shared_tracks_and_reading_order(self):
+        from pptflow.agent.layout_system import band_layout
+        from pptflow.agent.reference_composition import BandedRecipe,adjust_recipe,split
+        groups=[['b2','b1','b3'],['b4','b5','b6']]
+        rows=[dict(id='b'+str(i),text='长说明' if i in (1,5) else '短') for i in range(1,7)]
+        recipe=BandedRecipe(caseId='9',structure='grid',bands=groups)
+        def measured(text,role,w):
+            lines=2 if text=='长说明' and w<380 else 1
+            return dict(status='measured',minWidth=40,height=30*lines,lines=['行']*lines)
+        def layout(equal):
+            return band_layout([0,0,960,240],rows,recipe.model_copy(update={'equalColumns':equal}),
+                               split,measured,lambda r:0,lambda r:'body',16)
+        _,offsets,fixed=layout(True)
+        self.assertEqual(offsets['b2'],-15)
+        _,_,flex=layout(False)
+        self.assertLess(flex[0]['height'],fixed[0]['height'])
+        self.assertEqual(flex[0]['widths'],flex[1]['widths'])
+        flat=adjust_recipe({'patterns':{'9':['rows',30,'']}},recipe,'structure',{})
+        self.assertEqual(flat.order,sum(groups,[]))
+        self.assertFalse(flat.bands)
+
     def test_material_frame_and_scale(self):
         from pptflow.agent.page_gallery import image_fit,signature,relationship,visual_options
         from PIL import Image
@@ -70,7 +91,7 @@ class DesignGuideTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
     def test_curated_direction(self):
         with tempfile.TemporaryDirectory() as td:
-            project,folder,t,sid,invoke=offline_page(Path(td),54,slide_id='P06')
+            project,folder,t,sid,invoke=offline_page(Path(td),55,slide_id='P06')
             from pptflow.agent.page_gallery import choose,Verdict
             from pptflow.agent.codex_tools import ContextInput
             self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
@@ -78,7 +99,7 @@ class DesignGuideTests(unittest.TestCase):
             one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
             bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
             design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
-            invoke('ppt-art-director@39','ppt_save_design',design,1)
+            invoke('ppt-art-director@40','ppt_save_design',design,1)
             from zipfile import ZipFile
             from pptflow.runtime import read_json
             library=t.knowledge['clusters']
@@ -86,7 +107,7 @@ class DesignGuideTests(unittest.TestCase):
             if len(keys)<2:
                 self.skipTest('Optional donor pack unavailable')
             def show(args,i):
-                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@39',tool='ppt_compose',arguments=args),str(i))
+                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@40',tool='ppt_compose',arguments=args),str(i))
                 self.assertEqual(sum(x['type']=='image' for x in response['content']),2,response['content'][0].get('text'))
                 views=[json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
                 self.assertEqual(views[0]['boundCopy'],views[1]['boundCopy'])
@@ -98,7 +119,13 @@ class DesignGuideTests(unittest.TestCase):
             self.assertTrue(guide['organization']['fullAndHalfLines'])
             first=dict(caseId='9',structure='asymmetric',language='8',emphasis='b3',
                        harmonize=True,clusters={'b1':keys[0]})
-            views=show(dict(concept=first,contrast=dict(caseId='9',structure='grid',language='8')),2)
+            groups=[['b3'],['b1','b2'],['b4','b5']]
+            grouped=dict(first,structure='grid',bands=groups)
+            views=show(dict(concept=first,contrast=grouped),2)
+            plan=views[1]['bandPlan']
+            self.assertEqual([r['ids'] for r in plan],groups)
+            self.assertEqual(plan[1]['widths'],plan[2]['widths'])
+            self.assertTrue(all(r['height']<=r['allocated'] for r in plan))
             self.assertTrue(views[0]['artDirection'])
             self.assertIn('quiet',views[0]['layoutDelta'])
             edited,prior=show(dict(reviseFrom=views[0]['proofId'],issue='突出总额并保留审批限定',

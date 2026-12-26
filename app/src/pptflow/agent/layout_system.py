@@ -73,17 +73,17 @@ def collect(pack, library, expected=None, clusters=None, guided=False):
                         shape=shape.find('p:nvSpPr/p:cNvPr',NS).get('id')))
 
 
-def enrich(metadata, *, art=False, guided=False):
+def enrich(metadata, *, art=False, guided=False, bands=False):
     from .components import snapshot, FAMILY, CATALOG, SOURCE
     book = metadata['designKnowledge']
-    version = 39 if guided else 38 if art else 37
+    version = 40 if bands else 39 if guided else 38 if art else 37
     book['styles'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/styles.json')
     clusters = None
     if art:
         book['languages'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/languages.json')
         clusters = book['clusters'] = {}
     if guided:
-        root = APP/'agent-skills/ppt-art-director-v39'
+        root = APP/f'agent-skills/ppt-art-director-v{version}'
         book['motifs'] = read_json(root/'motifs.json')
     library = book['surfaces'] = {}
     for pack in metadata.get('templatePackages',[]):
@@ -168,6 +168,77 @@ def paint(node, item, key, box, color):
     return readable(color,[v for _,v in stops])
 
 
+def band_layout(base, rows, recipe, split, fit, reserve, role, gap):
+    """Share column boundaries across peer rows. Never infer semantic pairs from text length."""
+    from functools import lru_cache
+    from itertools import combinations
+    cached_fit = lru_cache(maxsize=None)(fit)
+    by_id = {r['id']:r for r in rows}
+    bands = [[by_id[key] for key in group] for group in recipe.bands]
+    available = base[3]-gap*(len(bands)-1)
+    records = {}
+    for count in sorted(set(map(len,bands))):
+        peers = [(i,group) for i,group in enumerate(bands) if len(group)==count]
+        best = None
+        # Include exact equal widths. Probe the remaining tracks at 5% intervals.
+        weights = [[1]*count]
+        if not recipe.equalColumns and count>1:
+            for cuts in combinations(range(4,17),count-1):
+                marks = (0,*cuts,20)
+                widths = [b-a for a,b in zip(marks,marks[1:])]
+                if min(widths)>=4:
+                    weights.append(widths)
+        for widths in weights:
+            cells = list(split(base,widths,True,gap))
+            blocks = {}
+            for i,group in peers:
+                metrics = []
+                for row,cell in zip(group,cells):
+                    w = cell[2]-32-reserve(row)
+                    if w<=12:
+                        break
+                    m = cached_fit(row['text'],role(row),w)
+                    if m['status']!='measured' or m['minWidth']>w-12:
+                        break
+                    metrics.append(m)
+                if len(metrics)!=count:
+                    break
+                lines = [len(m['lines']) for m in metrics]
+                tallest = max(m['height'] for m in metrics)
+                height = max(math.ceil(tallest)+16,70 if recipe.badge else 56 if any(reserve(r) for r in group) else 0)
+                blocks[i] = dict(height=height,lines=lines,widths=[c[2] for c in cells],
+                                 ids=[r['id'] for r in group],metrics=metrics)
+            if len(blocks)!=len(peers):
+                continue
+            cost = (sum(b['height'] for b in blocks.values()),
+                    sum(sum(b['lines']) for b in blocks.values()),
+                    max(c[2] for c in cells)-min(c[2] for c in cells))
+            if best is None or cost<best[0]:
+                best = cost,blocks
+        if best is None:
+            raise ValueError('并列项无法容纳完整词组，请减少同排项或撤去图案')
+        records.update(best[1])
+    extra = available-sum(b['height'] for b in records.values())
+    if extra<0:
+        raise ValueError(f'行组还需 {-extra} 像素高度，请调整分组或让出图像空间')
+    y = base[1]
+    plan,slots,offsets = [],[],{}
+    for i,group in enumerate(bands):
+        b = records[i]
+        metrics = b.pop('metrics')
+        height = b['height']+extra//len(bands)+int(i<extra%len(bands))
+        plan.append(dict(b,y=y,allocated=height))
+        x = base[0]
+        # Move only text, leaving the full backdrop and icon frame intact.
+        top = (height-max(m['height'] for m in metrics))/2
+        for row,w,m in zip(group,b['widths'],metrics):
+            slots.append((row,[x,y,w,height]))
+            offsets[row['id']] = top-(height-m['height'])/2
+            x += w+gap
+        y += height+gap
+    return slots,offsets,plan
+
+
 def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule):
     mode = recipe.structure
     gap = book['spacing']['group']
@@ -205,7 +276,10 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
             y += height+gap
 
     _,_,w,h = base
-    if mode=='grid':
+    offsets = {}
+    if getattr(recipe,'bands',None):
+        slots,offsets,book['bandPlan'] = band_layout(base,rows,recipe,split,fit,reserve,role,gap)
+    elif mode=='grid':
         # Share a baseline within each row and reserve height for its longest phrase.
         bands = [rows[i:i+2] for i in range(0,len(rows),2)]
         widths = [list(split(base,[1]*len(band),True,gap)) for band in bands]
@@ -306,4 +380,4 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
             node[-1].set('text-anchor','middle')
             node[-1].set('x',str(badge[0]+32))
             x,bw = x+72,bw-72
-        draw(node,row['text'],role(row),[x+16,y+4,bw-32,bh-8],color)
+        draw(node,row['text'],role(row),[x+16,y+4+offsets.get(row['id'],0),bw-32,bh-8],color)
