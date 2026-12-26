@@ -193,7 +193,7 @@ def classify_svg_gate(report):
     return result
 
 
-def export_native(project,config,*,native=False,theme=None,local_font_metrics=False,layout_regions=None,anchor_text=False,clusters=None,languages=None):
+def export_native(project,config,*,native=False,theme=None,local_font_metrics=False,layout_regions=None,anchor_text=False,clusters=None,languages=None,scene_effects=False):
     # The exporter extracts OOXML beside its output; nested edit runs exceed Windows path limits.
     temporary=APP.parent/'tmp';temporary.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='pptx-',dir=temporary) as short:
@@ -221,6 +221,9 @@ def export_native(project,config,*,native=False,theme=None,local_font_metrics=Fa
             if clusters:
                 from .native_clusters import materialize
                 materialize(output,trace,clusters,languages,project/'svg_output/001.svg')
+            if scene_effects:
+                from .scene_finish import finish
+                finish(output,trace,project/'svg_output/001.svg')
             verify_converted_groups(output,trace,layout_regions,project/'validation/layout-flow-bounds.json')
         shutil.copyfile(output,project/'deck.pptx')
     if theme:install_theme(project/'deck.pptx',theme)

@@ -101,6 +101,19 @@ class SceneCompose(IntegratedCompose):
     contrast: SceneRecipe | None = None
 
 
+class FreeRecipe(SceneRecipe):
+    freeScene: bool = False
+    subjectShare: int = Field(default=34,ge=20,le=55,description='Right-side width for a foreground rising from a footer')
+    photoFinish: Literal['clean','soft','shadow','both'] = 'clean'
+
+
+class FreeCompose(SceneCompose):
+    concept: FreeRecipe | None = None
+    contrast: FreeRecipe | None = None
+    adjust: Literal['space','hierarchy','visual','structure','harmonize','simplify',
+                    'confine','extend','cleanEdges','soften'] | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -254,6 +267,14 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
             area,visuals = split(area,[100-share,share],True,gutter if guided else 36)
         else:
             area,visuals = split(area,[100-share,share],False,gutter)
+    extension = None
+    if isinstance(recipe,FreeRecipe):
+        if not recipe.sceneAnchor and (recipe.freeScene or recipe.photoFinish!='clean'):
+            raise ValueError('跨区和图层处理需要 sceneAnchor')
+        if recipe.freeScene:
+            from .scene_finish import negotiate
+            extension = negotiate(recipe,title,area,visuals,hybrid or bp.get('backgroundRef'),
+                                  fit_text,title_role,bp['headline'],(language or {}).get('mark'),gutter)
     node = group('subject',title,'标题',['title'],'primary')
     title_box = [0,0,*title[2:]]
     if language:
@@ -292,7 +313,7 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
         from .scene_layers import scene
         if not visuals:
             raise ValueError('场景需要独立视觉区域')
-        book['scenePlan'] = scene(recipe,assets,visuals,group,needs)
+        book['scenePlan'] = scene(recipe,assets,visuals,group,needs,extension)
     elif visuals:
         across = (visuals[2]>=visuals[3] if recipe.arrangement=='auto' else recipe.arrangement=='across')
         boxes = split(visuals,[p.weight for p in recipe.parts],across)
@@ -347,6 +368,12 @@ def adjust_recipe(book, recipe, fix, page):
     if getattr(recipe,'language',None) in book.get('languages',{}):
         share = book['languages'][recipe.language]['share']
     share = recipe.share or share
+    if fix in ('confine','extend','cleanEdges','soften'):
+        if not getattr(recipe,'sceneAnchor',None):
+            raise ValueError('请先选择有双图层的场景')
+        change = {'confine':dict(freeScene=False),'extend':dict(freeScene=True),
+                  'cleanEdges':dict(photoFinish='clean'),'soften':dict(photoFinish='soft')}
+        return recipe.model_copy(update=change[fix])
     if isinstance(recipe,ArtRecipe) and fix=='harmonize':
         if not recipe.clusters or not recipe.language:
             raise ValueError('调色需要已选组合图层与案例风格')
@@ -395,7 +422,7 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
-    schema = SceneRecipe if isinstance(value,SceneCompose) else IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
+    schema = FreeRecipe if isinstance(value,FreeCompose) else SceneRecipe if isinstance(value,SceneCompose) else IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
     remove = set(getattr(value,'removeClusters',[]))
     if value.reviseFrom:
@@ -426,6 +453,8 @@ def compose(tools, value):
         plans = [main]
         if value.contrast:
             plans.append(value.contrast)
+        elif getattr(main,'freeScene',False):
+            plans.append(main.model_copy(update={'freeScene':False}))
         elif getattr(main,'sceneAnchor',None):
             plans.append(main.model_copy(update={'sceneAnchor':None}))
         elif getattr(main,'imageLinks',{}):
@@ -484,7 +513,7 @@ def compose(tools, value):
                     shot['bandPlan'] = resolved[0]['bandPlan']
                 if resolved and resolved[0].get('imagePairs'):
                     shot['imagePairs'] = resolved[0]['imagePairs']
-                if schema is SceneRecipe:
+                if issubclass(schema,SceneRecipe):
                     from .scene_layers import balance
                     shot['balance'] = balance(root/shot['proofId']/'page.png')
                     if 'scenePlan' in resolved[0]:
@@ -521,9 +550,12 @@ def compose(tools, value):
     if issubclass(schema,GuidedRecipe):
         from .art_direction import review
         review(tools.knowledge,views,page)
-        if schema is SceneRecipe:
+        if issubclass(schema,SceneRecipe):
             from .scene_layers import assess
             assess(views)
+            if schema is FreeRecipe:
+                from .scene_finish import review as scene_review
+                scene_review(views)
     write_json(root/'latest.json',views)
     result = dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)
     if issubclass(schema,ArtRecipe):

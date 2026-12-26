@@ -27,20 +27,22 @@ def balance(path):
                 [('detail',detail(gray)),('color',color),('value',value)]})
 
 
-def scene(recipe,assets,box,group,needs):
+def scene(recipe,assets,box,group,needs,extension=None):
     if len(recipe.parts)!=2 or any(p.kind!='image' for p in recipe.parts):
         raise ValueError('场景融合需要两张图片，依次为环境和透明主体')
     back,front = [p.ref for p in recipe.parts]
     if back==front or any(k not in assets for k in (back,front)):
         raise ValueError('需要两个独立的可用图层 ID')
     _,_,w,h = box
+    lane = (extension or {}).get('lane',0)
+    ground_h = extension['original'][3] if extension else h
     with Image.open(assets[back]['path']) as source:
-        scale = min(w/source.width,h/source.height)
+        scale = min(w/source.width,ground_h/source.height)
         bw,bh = round(source.width*scale),round(source.height*scale)
         if min(bw,bh)<40:
             raise ValueError('环境图过窄，请换分区')
         field = detail(source.convert('L').resize((bw,bh)))
-    bx,by = (w-bw)//2,h-bh
+    bx,by = (w-bw if lane else (w-bw)//2),h-bh
     with Image.open(assets[front]['path']) as source:
         alpha = source.convert('RGBA').getchannel('A')
         core = alpha.point(lambda x:255 if x>=32 else 0)
@@ -49,7 +51,7 @@ def scene(recipe,assets,box,group,needs):
             raise ValueError('主体需要可辨认的透明轮廓，普通照片请用分开展示')
         left,top,right,bottom = bounds
         # Keep the complete original image on canvas, including soft shadows and padding.
-        scale = min(w/source.width,h/source.height,bw*.86/(right-left),h*.88/(bottom-top))
+        scale = min((w-lane)/source.width,h/source.height,bw*.86/(right-left),h*.88/(bottom-top))
         fw,fh = round(source.width*scale),round(source.height*scale)
         if min((right-left)*scale,(bottom-top)*scale)<40:
             raise ValueError('主体有效轮廓过小，改用大图或减少素材透明留边')
@@ -57,7 +59,7 @@ def scene(recipe,assets,box,group,needs):
         mask = core.resize((fw,fh),Image.Resampling.NEAREST)
     fy = min(h-fh,max(0,h-round(bh*.08)-b))
     # Align the visible footprint, not the center of a padded file.
-    low,high = max(0,bx-l),min(w-fw,bx+bw-r)
+    low,high = max(lane,bx-l),min(w-fw,bx+bw-r)
     if low>high or fy+b<=by:
         raise ValueError('主体与场景没有可用的共同落点，换素材或画幅')
     def probe(fx):
@@ -72,11 +74,16 @@ def scene(recipe,assets,box,group,needs):
     anchor = recipe.sceneAnchor
     fx = (min(candidates,key=probe) if anchor=='auto' else
           candidates[('left','center','right').index(anchor)])
-    node = group('visual1',box,'主体与环境',[],'support')
+    finish = getattr(recipe,'photoFinish',None)
+    key = 'sceneFinish_'+finish if finish else 'visual1'
+    node = group(key,box,'主体与环境',[],'support')
     for key,frame in [(back,[bx,by,bw,bh]),(front,[fx,fy,fw,fh])]:
         needs.append('image '+key)
         E.SubElement(node,'image',href='asset:'+key,**dict(zip(('x','y','width','height'),map(str,frame))))
-    return dict(environment=back,subject=front,region=box,backBox=[bx,by,bw,bh],
+    extra = dict(finish=finish) if finish else {}
+    if extension:
+        extra['extension'] = dict(extension,crossed=fy+t<h-ground_h)
+    return dict(**extra,environment=back,subject=front,region=box,backBox=[bx,by,bw,bh],
                 frontBox=[fx,fy,fw,fh],visibleBox=[fx+l,fy+t,r-l,b-t],
                 overlapDepth=fy+b-max(by,fy+t),groundGap=h-fy-b)
 
