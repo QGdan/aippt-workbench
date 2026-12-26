@@ -67,7 +67,7 @@ def fit(page,scale,grid,cover):
                 bodyHeight=needed,bodyRoom=round(area[3]*7.2),risks=risks)
 
 
-def inspect_svg(svg,plan):
+def inspect_svg(svg,plan,book=None):
     """Only advise on direct text in translated semantic groups. Office remains authoritative."""
     tree=E.fromstring(svg.encode(),parser=E.XMLParser(resolve_entities=False))
     zones={key:v for v in (plan or {}).get('flow',[]) for key in v.get('newIds',[]) if v.get('box')}
@@ -90,7 +90,15 @@ def inspect_svg(svg,plan):
                 except (KeyError,ValueError):continue
                 sizes[key]=max(sizes.get(key,0),pt)
                 risks=[]
-                if pt<18:risks.append('投影小字')
+                if book and book.get('revision') == 2:
+                    zone = zones[key]
+                    role = zone.get('typeRole') or ('qualification' if zone.get('priority')=='qualification' else 'body')
+                    floor = book['typePt'][role] if book['mode']=='reading' else 18
+                    if pt < floor:
+                        risks.append(f'低于当前阅读场景参考 {floor} pt')
+                    if role == 'number' and pt <= book['typePt']['body']:
+                        risks.append('关键数字未形成字号层级，核对字重和位置')
+                elif pt<18:risks.append('投影小字')
                 if text[0] in '，。；、：！？）】》」』”’' or text[-1] in '（【《「『“‘':
                     risks.append('复核行首行尾标点')
                 if len(text)<=7 and text.startswith(('与','及','和','或')):risks.append('短续行，按语义重组')

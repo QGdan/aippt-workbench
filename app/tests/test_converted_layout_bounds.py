@@ -15,6 +15,49 @@ from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
 class DesignGuideTests(unittest.TestCase):
+    def test_reader_contract(self):
+        from pptflow.agent.codex_tools import ContextInput
+        with tempfile.TemporaryDirectory() as tmp:
+            _,_,tools,sid,_=offline_page(Path(tmp),49,hybrid=True,slide_id='P01')
+            self.assertEqual(tools.knowledge['revision'],2)
+            compact=tools.context(ContextInput(slideId=sid))['designGuide']
+            self.assertIn('cover',compact['adapterKeys'])
+            self.assertNotIn('adapters',compact)
+            full=tools.context(ContextInput(method='designGuide',slideId=sid))
+            self.assertIn('cover',full['adapters'])
+            self.assertIn('contentIds',json.dumps(tools.catalog()))
+
+    def test_reader_relationships_and_capacity(self):
+        from pptflow.agent.design_decision import guide,feedback,ContentPlan
+        from pptflow.agent.reader_tasks import freeze
+        book=freeze(dict(audience='采购组',purpose='会前阅读'))
+        old=dict(title='不属于待决事项的历史预算分配',objective='回顾费用明细',visualSuggestion='待确认')
+        self.assertEqual(guide(book,old,{})['relation'],'allocation')
+        page=dict(title='方案比较',objective='比较成本并核对预算分配',
+                  bullets=['甲：成本=上限12万元；周期=3周','乙：周期=4周；成本=10万元'])
+        g=guide(book,page,{},detail=True)
+        self.assertEqual(g['reader']['mode'],'reading')
+        self.assertEqual(g['reader']['secondary'],'allocation')
+        self.assertEqual(g['preserve'],['b1'])
+        matrix=g['options'][0]
+        self.assertEqual(matrix['layout'],'matrix')
+        cells=matrix['fit']['slots']
+        self.assertEqual([r['lines'] for r in cells if r['field']=='成本'][1:],[['上限12万元'],['10万元']])
+        plan=ContentPlan(flow=[dict(role='数字',newIds=['n'],contentIds=['b1'],box=[70,70,60,40],
+                                    priority='primary',typeRole='number')],compositionReason='先读上限')
+        saved=feedback(book,page,{},dict(layoutPlan=plan.model_dump()))
+        self.assertEqual(saved['capacity']['bindings'][0]['newIds'],['n'])
+        self.assertTrue(saved['capacity']['warnings'])
+        page['bullets'][1]='乙：周期=4周'
+        self.assertNotIn('matrix',[o['layout'] for o in guide(book,page,{})['options']])
+        from pptflow.agent.type_scale import inspect_svg
+        svg='<svg><g id="n"><text font-size="17pt" font-family="Microsoft YaHei">可读</text></g></svg>'
+        flow=dict(flow=[dict(newIds=['n'],box=[70,70,200,50],priority='support')])
+        self.assertFalse(inspect_svg(svg,flow,book))
+        self.assertTrue(inspect_svg(svg,flow,freeze({})))
+        book['family']='Unavailable Designer Font'
+        self.assertEqual(guide(book,page,{})['options'][0]['fit']['status'],'unknown')
+
     def test_frozen_design_context(self):
         with tempfile.TemporaryDirectory() as tmp:
             _,_,tools,sid,_=offline_page(Path(tmp),48,hybrid=True,slide_id='P01')

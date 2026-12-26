@@ -29,6 +29,7 @@
 | [delivery.py](delivery.py) | Build delivery claims only from saved run and artifact receipts. |
 | [design_decision.py](design_decision.py) | Select page-specific design references and record the author's layout judgment. |
 | [design_knowledge.py](design_knowledge.py) | Versioned editorial references. Freeze with the job, send only the selected entries. |
+| [design_space.py](design_space.py) | Compare content-preserving slot layouts using measured PowerPoint type. |
 | [evidence_panel.py](evidence_panel.py) | Arrange editable decision rows, donor plates and a source-bound allocation chart. |
 | [foreground.py](foreground.py) | Font advances for native foreground layout. PowerPoint owns the final line bounds. |
 | [goal.py](goal.py) | Active request and historical decision data contracts. |
@@ -49,6 +50,7 @@
 | [progress.py](progress.py) | Public execution facts derived from durable receipts and stream checkpoints. |
 | [proof_review.py](proof_review.py) | Link a visual finding to its revised native proof and preserve editable emphasis. |
 | [quality.py](quality.py) | Optional, evidence-bound draft checks; never publish a formal audit. |
+| [reader_tasks.py](reader_tasks.py) | Frozen editorial methods and reader intent for presentation@49. |
 | [routes.py](routes.py) | Creation routes and rule provenance, independent from the selected agent driver. |
 | [skills.py](skills.py) | Versioned workflow/skill contracts and dispatch over registered product tools. |
 | [stage_methods.py](stage_methods.py) | Select only relevant methods from a replaceable workflow, then freeze them. |

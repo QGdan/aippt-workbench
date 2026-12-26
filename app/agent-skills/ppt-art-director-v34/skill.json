@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 34,
+  "title": "读者任务、内容关系与空间排版",
+  "description": "按观众问题选择结构，将原文、限定和字级绑定到实际阅读组，按可用空间试排。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image"
+  ]
+}

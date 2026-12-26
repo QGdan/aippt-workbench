@@ -24,6 +24,83 @@ class Direction(PanelDirection):
     pages:list[Page]
 
 
+from typing import Literal
+from .foreground import RegionalFocus, RegionalPlan
+from .reader_tasks import intent
+from .design_space import content, comparable, trial, review
+
+
+class ContentFocus(RegionalFocus):
+    contentIds: list[str] = Field(default_factory=list, exclude_if=lambda v: not v,
+                                  description='Original title or b1, b2 ... in reading order')
+    typeRole: Literal['heading','body','number','qualification'] | None = Field(
+        default=None, exclude_if=lambda v: v is None)
+
+
+class ContentPlan(RegionalPlan):
+    flow: list[ContentFocus] = Field(min_length=1, max_length=10)
+
+
+class ReaderBlueprint(Blueprint):
+    layoutPlan: ContentPlan | None = Field(default=None, exclude_if=lambda v: v is None)
+
+
+class ReaderPage(Page):
+    blueprint: ReaderBlueprint
+
+
+class ReaderDirection(Direction):
+    pages: list[ReaderPage]
+
+
+def reader_guide(book, page, selection, requested, detail):
+    reader = intent(book, page, selection, requested)
+    key = reader['primary']
+    label, cases, sources, options = book['rules'][key]
+    rows = content(page)
+    locked = bool(selection.get('sourceSlide'))
+    context = ' '.join([book['audience'], book['purpose'], page['title'], page.get('objective','')])
+    case = next((n for n in cases.split() if re.search(book['caseCues'][n], context)), None)
+    match = comparable(rows)
+    routes = []
+    for name, why in options:
+        if name == 'matrix' and not match:
+            continue
+        route = dict(layout=name, reading=why)
+        if not locked:
+            route['fit'] = trial(book, page, key, name, rows, detail)
+        routes.append(route)
+    routes.sort(key=lambda r: (len(r.get('fit', {}).get('risks', [])),
+                               r['layout'] != ('matrix' if key=='comparison' and match else options[0][0])))
+    method = book['methods'][key]
+    result = dict(relation=key, task=label, reader=reader, options=routes, typePt=book['typePt'],
+                  spacing=book['spacing'], family=book['family'], principle=method[3], avoid=method[4],
+                  reference=book['cases'][case] if case else '无直接匹配案例，按关系选结构',
+                  scope='原生框优先，仅借读序，按授权对象复测' if locked else '1280×720 逻辑像素，试排非实图',
+                  contentIds=[r['id'] for r in rows], preserve=[r['id'] for r in rows if r['keep']])
+    adapters = []
+    if (selection.get('hybridBackground') or {}).get('layeredCover'):
+        adapters.append('cover')
+    if selection.get('componentCandidates') or selection.get('budgetPanel'):
+        adapters.append('components')
+    if selection.get('budgetPanel'):
+        adapters.append('budget')
+    result['adapterKeys'] = adapters
+    if detail:
+        result['adapters'] = {k:book['adapters'][k] for k in adapters}
+    if key in ('comparison', 'parallel'):
+        result['matrixNote'] = ('字段同名，仍须确认单位、期间和样本一致' if match else
+                                '未识别共同字段，保留原文分述。可识别格式为 对象：字段=值；字段=值')
+    if detail:
+        refs = sources.split()+['grouping','grid','contrast','CLREQ']
+        if key in ('comparison','trend','allocation'):
+            refs.append('position')
+        result.update(content=rows, cases={n:book['cases'][n] for n in cases.split()},
+                      sources={k:book['sources'][k] for k in refs}, basis=book['basis'],
+                      relations={k:r[0] for k,r in book['rules'].items()})
+    return result
+
+
 def classify(page,selection):
     title=page['title']
     task=title+' '+(page.get('objective') or '')
@@ -47,6 +124,8 @@ def classify(page,selection):
 
 
 def guide(book,page,selection,requested=None,detail=False):
+    if book['revision'] == 2:
+        return reader_guide(book, page, selection, requested, detail)
     key=requested or classify(page,selection)
     if key not in book['rules']:raise ValueError('关系可选 '+', '.join(book['rules']))
     label,cases,sources,options=book['rules'][key]
@@ -87,14 +166,15 @@ def feedback(book,outline,selection,blueprint):
         raise ValueError('请使用该关系对应的 layout，另行设计请用 custom')
     plan=blueprint.get('layoutPlan') or {}
     issues=[]
+    gap = book.get('spacing', {}).get('group', 12)
     boxes=[v['box'] for v in plan.get('flow',[]) if v.get('box')]
     for i,(x,y,w,h) in enumerate(boxes):
         for a,b,c,d in boxes[:i]:
             horizontal=min(x+w,a+c)-max(x,a)
             vertical=min(y+h,b+d)-max(y,b)
             if horizontal>0 and vertical>0:issues.append('检查跨组叠放是否遮挡')
-            elif (horizontal>0 and vertical> -12) or (vertical>0 and horizontal> -12):
-                issues.append('相邻组间隙小于12逻辑像素，检查分组')
+            elif (horizontal>0 and vertical> -gap) or (vertical>0 and horizontal> -gap):
+                issues.append(f'相邻组间隙小于{gap}逻辑像素，检查分组')
     actual=[]
     for row in plan.get('flow',[]):
         if not row.get('box'):continue
@@ -104,7 +184,11 @@ def feedback(book,outline,selection,blueprint):
             length=advance(page['title'],pt,bold=True)
             actual.append(dict(group=row.get('newIds'),width=w,height=h,pt=pt,titleWidth=length,
                                check='建议换行或扩区' if length and length>w else '复核实际字形'))
-    return dict(relation=advice['relation'],layout=chosen or '未指定，仅作建议',plannedTitles=actual,
+    extra = {}
+    if book['revision'] == 2:
+        extra['reader'] = advice['reader']
+        extra['capacity'] = review(book, plan.get('flow', []), content(outline), page['title'], advice['relation'])
+    return dict(**extra, relation=advice['relation'],layout=chosen or '未指定，仅作建议',plannedTitles=actual,
                 reason=choice.get('reason') or plan.get('compositionReason',''),
                 spacing=list(dict.fromkeys(issues)),
                 fit=[r for r in advice['options'] if not chosen or chosen==r['layout']])
