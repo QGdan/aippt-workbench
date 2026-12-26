@@ -49,6 +49,19 @@ class StudioCompose(Compose):
     contrast: StudioRecipe | None = None
 
 
+class ArtRecipe(StudioRecipe):
+    harmonize: bool = Field(default=False,description='Apply the language colors to native cluster fills')
+    clusters: dict[str,str] = Field(default_factory=dict,description='Map selected bN to a frozen native group ID')
+    language: str | None = Field(default=None,description='Optional visual language case ID, independent of layout caseId')
+
+
+class ArtCompose(StudioCompose):
+    removeClusters: list[str] = Field(default_factory=list,description='On revision remove only these bN decorations')
+    adjust: Literal['space','hierarchy','visual','structure','harmonize','simplify'] | None = None
+    concept: ArtRecipe | None = None
+    contrast: ArtRecipe | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -100,7 +113,7 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     if recipe.emphasis and recipe.emphasis not in by_id:
         raise ValueError('强调对象必须来自当前大纲')
     studio = isinstance(recipe,StudioRecipe)
-    custom = studio and (recipe.structure!='case' or recipe.plate or recipe.badge)
+    custom = studio and (recipe.structure!='case' or recipe.plate or recipe.badge or getattr(recipe,'clusters',{}))
     if custom and not rows:
         raise ValueError('构图需要正文要点')
     if custom and recipe.structure=='case':
@@ -127,7 +140,16 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
 
     def fit_text(text, role, width):
         # PPTX text frames include extra horizontal room beyond ink advance.
-        return measure(book,text,role,(width-12)/1.12)
+        available = (width-12)/1.12
+        fit = measure(book,text,role,available)
+        if isinstance(recipe,ArtRecipe) and fit['status']=='measured' and len(fit['lines'])>1:
+            lines = fit['lines']
+            if len(lines[-1])*2<len(lines[-2]):
+                for fraction in (.74,.82,.90,.95):
+                    trial = measure(book,text,role,available*fraction)
+                    if len(trial['lines'])==len(lines) and len(trial['lines'][-1])>len(lines[-1]):
+                        return trial
+        return fit
 
     def draw(node, text, role, box, color):
         x,y,w,h = box
@@ -143,7 +165,8 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
                                  'font-weight':'normal' if role=='body' else 'bold'})
             label.text=line
 
-    share = recipe.share or default
+    language = book.get('language')
+    share = recipe.share or (language['share'] if language else default)
     space = [64,48,1152,624]
     if studio:
         margin = book['spacing']['margin']
@@ -152,13 +175,15 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     if recipe.parts and mode=='feature':
         space,visuals = split(space,[100-share,share],True,40)
     title_role = 'cover' if (hybrid or {}).get('layeredCover') else 'title'
-    title_h = fit_text(bp['headline'],title_role,space[2])
+    title_h = fit_text(bp['headline'],title_role,space[2]-(38 if language and language['mark']!='rule' else 0))
     if title_h['status']!='measured':
         raise ValueError('缺少试排字体')
     height = max(88,round(title_h['height'])+20)
     if studio:
         # Office includes extra descender room below the final baseline.
         height = max(height,round(title_h['height']+title_h['pt']*.82))
+    if language and language['mark']=='rule':
+        height += 2*rule
     title = [space[0],space[1],space[2],height]
     area = [space[0],space[1]+height+24,space[2],space[3]-height-24]
     if area[3]<50:
@@ -171,7 +196,11 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
         else:
             area,visuals = split(area,[100-share,share],False,24)
     node = group('subject',title,'标题',['title'],'primary')
-    draw(node,bp['headline'],title_role,[0,0,*title[2:]],ink)
+    title_box = [0,0,*title[2:]]
+    if language:
+        from .layout_system import headline
+        title_box = headline(node,title,book,accent,rule)
+    draw(node,bp['headline'],title_role,title_box,ink)
     if rows:
         node = group('evidence',area,'要点与限定',[r['id'] for r in rows],'support')
         base = [0,0,*area[2:]]
@@ -230,6 +259,10 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     reason = '参考案例 '+recipe.caseId+' · '+lesson
     if studio:
         reason += f' · {recipe.structure} / {recipe.style}'
+    if language:
+        reason += ' · '+language['name']
+    if isinstance(recipe,ArtRecipe) and recipe.harmonize:
+        reason += ' · 图层调色'
     plan = dict(flow=flow,compositionReason=reason)
     relation = (bp.get('designChoice') or {}).get('relation')
     if not relation:
@@ -246,7 +279,15 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
 
 def adjust_recipe(book, recipe, fix, page):
     mode,share,_ = book['patterns'][recipe.caseId]
+    if getattr(recipe,'language',None) in book.get('languages',{}):
+        share = book['languages'][recipe.language]['share']
     share = recipe.share or share
+    if isinstance(recipe,ArtRecipe) and fix=='harmonize':
+        if not recipe.clusters or not recipe.language:
+            raise ValueError('调色需要已选组合图层与案例风格')
+        return recipe.model_copy(update={'harmonize':True})
+    if isinstance(recipe,ArtRecipe) and fix=='simplify':
+        return recipe.model_copy(update={'clusters':{},'badge':None,'plate':None,'harmonize':False})
     if isinstance(recipe,StudioRecipe) and (fix=='structure' or (fix=='space' and not recipe.parts)):
         return recipe.model_copy(update={'structure':'grid' if recipe.structure=='stack' else 'stack'})
     if fix=='structure':
@@ -279,10 +320,11 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
-    schema = StudioRecipe if isinstance(value,StudioCompose) else Recipe
+    schema = ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
+    remove = set(getattr(value,'removeClusters',[]))
     if value.reviseFrom:
-        if not (value.issue or '').strip() or value.contrast or not (value.adjust or value.concept):
+        if not (value.issue or '').strip() or value.contrast or not (value.adjust or value.concept or remove):
             raise ValueError('请说明原图可见问题并传 adjust 或替换 concept，保留原图作对照')
         if not (root/'latest.json').is_file():
             raise ValueError('请先查看本轮样张')
@@ -290,21 +332,26 @@ def compose(tools, value):
         if not base or not base.get('recipe') or sha256(root/value.reviseFrom/'page.png')!=base['sha256']:
             raise ValueError('只能调整最近一次案例构图样张')
         recipe = value.concept or schema.model_validate(base['recipe'])
+        if remove:
+            if not remove<=recipe.clusters.keys():
+                raise ValueError('只能去除原方案中已绑定的组合图层')
+            kept = {k:v for k,v in recipe.clusters.items() if k not in remove}
+            recipe = recipe.model_copy(update={'clusters':kept,'harmonize':recipe.harmonize and bool(kept)})
         plans = [adjust_recipe(tools.knowledge,recipe,value.adjust,page) if value.adjust else recipe]
     else:
-        if value.adjust or value.issue:
+        if value.adjust or value.issue or remove:
             raise ValueError('调整必须引用原图 reviseFrom')
         selection = tools.ctx.metadata.get('layoutSelections',{}).get(sid,{})
         hint = guide(tools.knowledge,page,selection)
         refs = references(tools.knowledge,page,hint)
         main = value.concept or schema(caseId=refs[0]['caseId'])
-        if schema is StudioRecipe and not value.concept and len(page.get('bullets',[]))>1:
+        if issubclass(schema,StudioRecipe) and not value.concept and len(page.get('bullets',[]))>1:
             if hint['relation'] in ('timeline','process'):
                 main.structure = 'timeline'
         plans = [main]
         if value.contrast:
             plans.append(value.contrast)
-        elif schema is StudioRecipe and len(page.get('bullets',[]))>1:
+        elif issubclass(schema,StudioRecipe) and len(page.get('bullets',[]))>1:
             other = ('stack' if main.structure in ('asymmetric','orbit','grid') else
                      'asymmetric' if main.emphasis else 'grid')
             plans.append(main.model_copy(update={'structure':other}))
@@ -357,6 +404,8 @@ def compose(tools, value):
         views[0]['revision'] = dict(parent=value.reviseFrom,issue=value.issue,
             action=value.adjust or 'replace',beforeOverflow=base['overflow'],afterOverflow=views[0]['overflow'],
             beforePt=base['minPt'],afterPt=views[0]['minPt'])
+        if remove:
+            views[0]['revision']['removed'] = sorted(remove)
     comparison = (relationship(*signatures) if len(signatures)==2 else '单张有效样张')
     if len(views)==2 and views[0]['boundCopy']==views[1].get('boundCopy'):
         if signatures[0]['text']!=signatures[1]['text']:
@@ -373,4 +422,8 @@ def compose(tools, value):
     if sha256(tools.folder/'svg_output/001.svg')!=views[0]['svgHash']:
         raise ValueError('预览期间素材或可编辑源有变化，请重新试排')
     write_json(root/'latest.json',views)
-    return dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)
+    result = dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)
+    if schema is ArtRecipe:
+        from .visual_comparison import critique
+        result['review'] = critique(views,tools.knowledge)
+    return result

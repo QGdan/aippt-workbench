@@ -41,6 +41,7 @@
 | [models.py](models.py) | Versioned task contracts shared by direct workbench actions and the goal agent. |
 | [mutation.py](mutation.py) | Cross-process project serialization and recoverable multi-file publication. |
 | [native_art.py](native_art.py) | Bound graphic sets inside authenticated native groups. Changes are reversible. |
+| [native_clusters.py](native_clusters.py) | Reflow native decoration layers around new copy without importing sample text. |
 | [native_line_style.py](native_line_style.py) | Style only new, typed multi-series lines; preserve editable values and the template frame. |
 | [native_template.py](native_template.py) | Fill existing PPTX objects; the original package remains the design authority. |
 | [native_workspace.py](native_workspace.py) | Resolve real template contracts and materialize typed native object requests. |
@@ -71,6 +72,7 @@
 | [upstream_studio.py](upstream_studio.py) | Full upstream authoring resources and native export, with workbench checkpoints. |
 | [usage.py](usage.py) | Durable admission of actual provider attempts, including nested tool calls. |
 | [vision.py](vision.py) | Optional review of an actual Office-rendered page using the main model. |
+| [visual_comparison.py](visual_comparison.py) | Report visible tradeoffs from a rendered page, never an automatic beauty score. |
 | [visual_layers.py](visual_layers.py) | Layer isolation, previews and independent Office evidence for generated artwork. |
 | [workbench.py](workbench.py) | Durable execution of the workbench's existing actions. |
 

@@ -41,7 +41,7 @@ def surface(shape):
     return dict(kind=kind,angle=angle,radius=radius,stops=[[pos,'#'+v] for pos,v in stops])
 
 
-def collect(pack, library, expected=None):
+def collect(pack, library, expected=None, clusters=None):
     if not pack.get('nativePptxData') or not pack.get('adaptation'):
         return
     raw = base64.b64decode(pack['nativePptxData'])
@@ -59,6 +59,9 @@ def collect(pack, library, expected=None):
                 ids = set(group.xpath('.//p:cNvPr/@id',namespaces=NS))
                 if not any(pair and set(map(str,pair))<=ids for pair in pairs):
                     continue
+                if clusters is not None:
+                    from .native_clusters import extract
+                    extract(group,digest,number,clusters)
                 for shape in group.findall('p:sp',NS):
                     item = surface(shape)
                     if not item:
@@ -68,19 +71,24 @@ def collect(pack, library, expected=None):
                         shape=shape.find('p:nvSpPr/p:cNvPr',NS).get('id')))
 
 
-def enrich(metadata):
+def enrich(metadata, *, art=False):
     from .components import snapshot, FAMILY, CATALOG, SOURCE
     book = metadata['designKnowledge']
-    book['styles'] = read_json(APP/'agent-skills/ppt-art-director-v37/styles.json')
+    version = 38 if art else 37
+    book['styles'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/styles.json')
+    clusters = None
+    if art:
+        book['languages'] = read_json(APP/'agent-skills/ppt-art-director-v38/languages.json')
+        clusters = book['clusters'] = {}
     library = book['surfaces'] = {}
     for pack in metadata.get('templatePackages',[]):
-        collect(pack,library)
+        collect(pack,library,clusters=clusters)
     try:
         packs = snapshot(FAMILY,selected_numbers={c['page'] for c in CATALOG.values()})
     except (FileNotFoundError,ValueError):
         return
     for pack in packs:
-        collect(pack,library,SOURCE)
+        collect(pack,library,SOURCE,clusters)
 
 
 def readable(preferred, colors):
@@ -96,6 +104,15 @@ def readable(preferred, colors):
 
 def style_for(book, recipe, palette, protected):
     theme = book['styles'].get(recipe.style)
+    if getattr(recipe,'language',None) is not None:
+        example = book['languages'].get(recipe.language)
+        if not example or recipe.style!='inherit':
+            raise ValueError('请选择一个 language 案例，并省略 style')
+        base = book['styles'][example['base']]
+        theme = dict(base,spacing=dict(base['spacing'],margin=example['margin'],group=example['group']),
+                     typePt=dict(base['typePt'],title=example['title']),
+                     palette=dict(base['palette'],**example['palette']))
+        book = dict(book,language=example)
     if theme is None:
         raise ValueError('请选 designGuide.styles 中的风格')
     palette = dict(palette)
@@ -105,6 +122,19 @@ def style_for(book, recipe, palette, protected):
             palette[role] = readable(palette[role],[palette['background']])
     return dict(book,spacing=dict(book['spacing'],**theme['spacing']),
                 typePt=dict(book['typePt'],**theme['typePt'])),palette,theme['rule']
+
+
+def headline(node, box, book, accent, rule):
+    _,_,w,h = box
+    mark = book['language']['mark']
+    if mark=='rule':
+        E.SubElement(node,'rect',x='6',y=str(h-rule),width=str(w-12),height=str(rule),fill=accent)
+        return [0,0,w,h-2*rule]
+    size = 24 if mark=='seal' else 8
+    height = 24 if mark=='seal' else min(44,h//2)
+    for x in ([6,18] if mark=='pair' else [6]):
+        E.SubElement(node,'rect',x=str(x),y=str((h-height)//2),width=str(size),height=str(height),fill=accent)
+    return [38,0,w-38,h]
 
 
 def paint(node, item, key, box, color):
@@ -138,14 +168,20 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
         key = getattr(recipe,role)
         if key and (key not in library or not key.startswith(role+'-')):
             raise ValueError('请选择当前页面可用的 '+role)
+    cluster = getattr(recipe,'clusters',{})
+    if cluster and (recipe.badge or recipe.plate or not set(cluster)<={r['id'] for r in rows}
+                    or not set(cluster.values())<=book['clusters'].keys()):
+        raise ValueError('组合图形仅绑定现有 bN 和冻结图层，不能叠加底板或编号')
+    def reserve(row):
+        return 80 if row['id'] in cluster else 72 if recipe.badge else 0
     def line(x,y,u,v):
         E.SubElement(node,'line',{'x1':str(x),'y1':str(y),'x2':str(u),'y2':str(v),
                                    'stroke':accent,'stroke-width':str(rule)})
     def role(row):
         return 'heading' if row['id']==focus else 'body'
     def stack(box,items):
-        width = box[2]-32-(72 if recipe.badge else 0)
-        heights = [math.ceil(fit(r['text'],role(r),width)['height'])+16 for r in items]
+        width = box[2]-32
+        heights = [math.ceil(fit(r['text'],role(r),width-reserve(r))['height'])+16 for r in items]
         if recipe.badge:
             heights = [max(h,70) for h in heights]
         extra = box[3]-sum(heights)-gap*(len(items)-1)
@@ -164,7 +200,7 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
         widths = [list(split(base,[1]*len(band),True,gap)) for band in bands]
         heights = []
         for band,cells in zip(bands,widths):
-            heights.append(max(math.ceil(fit(r['text'],role(r),cell[2]-32-(72 if recipe.badge else 0))['height'])+16
+            heights.append(max(math.ceil(fit(r['text'],role(r),cell[2]-32-reserve(r))['height'])+16
                                for r,cell in zip(band,cells)))
         if recipe.badge:
             heights = [max(70,n) for n in heights]
@@ -197,7 +233,23 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
     for row,box in slots:
         x,y,bw,bh = box
         color = accent if row['id']==focus else ink
-        if recipe.plate:
+        if row['id'] in cluster:
+            key = cluster[row['id']]
+            item = book['clusters'][key]
+            suffix = ''
+            if recipe.harmonize:
+                if not recipe.language:
+                    raise ValueError('图层调色需要 language 案例')
+                from .native_clusters import harmonize
+                item = harmonize(item,book['language']['palette'])
+                suffix = '_'+recipe.language
+            if bw<130 or bh<56:
+                raise ValueError('组合图形需要更大空间')
+            E.SubElement(node,'rect',id=f"nativeCluster_{key}_{row['id']}{suffix}",x=str(x),y=str(y),
+                         width=str(bw),height=str(bh),fill=item['stops'][0][1])
+            color = readable(color,[v for _,v in item['stops']])
+            x,bw = x+80,bw-80
+        elif recipe.plate:
             color = paint(node,library[recipe.plate],'plate'+row['id'],box,color)
         elif row['id']==focus:
             E.SubElement(node,'rect',x=str(x),y=str(y),width=str(bw),height=str(bh),fill=accent)

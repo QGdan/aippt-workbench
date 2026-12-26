@@ -103,6 +103,10 @@ def reader_guide(book, page, selection, requested, detail):
         result['examples'] = references(book,page,result)
         if 'styles' in book:
             result['styles'] = {k:v['use'] for k,v in book['styles'].items()}
+            if 'languages' in book:
+                result['languages'] = {k:v['name'] for k,v in book['languages'].items()}
+                result['clusters'] = {k:dict(slide=v['slide'],group=v['group'],motif=v['motif'],paths=v['paths'],
+                    layers=len(v['layers']),colors=v['stops']) for k,v in book['clusters'].items()}
             result['surfaces'] = {k:[v['kind'],v['stops']] for k,v in book['surfaces'].items()}
             result['structures'] = ['case','stack','grid','asymmetric']
             if result['relation'] in ('timeline','process'):

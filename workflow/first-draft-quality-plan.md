@@ -1,6 +1,17 @@
 # 首稿质量与制作路线
 
-当前使用 1.22.32 的 `presentation@52`，设计 @37，制作 @19，交付 @9。[本版验收](audit-resolution-1.22.md#acceptance-1-22-32)。
+当前使用 1.22.33 的 `presentation@53`，设计 @38，制作 @19，交付 @9。[本版验收](audit-resolution-1.22.md#acceptance-1-22-33)。
+
+<a id="design-53"></a>
+## @53 · 组合图层、案例语言与看图决策
+
+沿用 [@52 的结构参数](#design-52)。适用于提供 ppt_compose 的新建单页。设计决定读序与材料，工具编译和渲染，交付按所选 proofId 回放。固定原版的编辑权限不变。
+
+- 从 designGuide 选择案例。caseId 控制图文区，structure 控制正文，language 可独立借用另一案例的视觉语言。11 组资料来自对用户案例的人工归纳，颜色与比例为实现参数，不声称从缩略图准确恢复字号。品牌要求优先，原背景受保护时沿用蓝图色板。选 language 时省略 style。
+- 查看 clusters 的来源页、组、底色、图层数和 motif。对确实相关的 bN 传 clusters 映射，选非 case 结构，不同时叠加 plate 或 badge。示例为 {"caseId":"9","structure":"asymmetric","emphasis":"b3","language":"8","clusters":{"b1":"替换成当前组合ID"}}。不选装饰也能使用案例风格。
+- 仅提取已适配组中共享坐标系的独立形状，底板伸缩，内部图案等比缩放并留出正文轨道。转换后根据收据替换为原生组合，再做实际边界检查。新文字独立可编辑。harmonize 可按案例映射底板和图案颜色，保留路径与渐变色标位置。图片、外链、依赖主题变换或任意多级嵌套不承诺自动重建。
+- 两案先看读者能否辨认主张、条件和证据，再比较图案含义与视觉节奏。visualEvidence 提供 Office 字号和页图九格局部明暗细节占比。review 提示细节集中、同形重复、溢出与色彩复核。指标不能预测视线或决定最佳方案。基于可见问题传 reviseFrom、issue，可传 removeClusters 移除指定 bN 图案，或用 adjust 的 harmonize、simplify。修改前后都保留选稿资格。choice.json 记录所选图、对照图依据和作者取舍。
+- 在 app/tests 设置 `$env:PPTFLOW_OFFICE_CASES='1'`，执行 `python -B -X utf8 -m unittest test_converted_layout_bounds.DesignGuideTests.test_art_transfer`。需本机 PowerPoint 及已适配供体，模型启动被隔离。
 
 <a id="design-52"></a>
 ## @52 · 根据关系重排同一组证据

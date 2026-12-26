@@ -68,6 +68,52 @@ class DesignGuideTests(unittest.TestCase):
             self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
 
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
+    def test_art_transfer(self):
+        with tempfile.TemporaryDirectory() as td:
+            project,folder,t,sid,invoke=offline_page(Path(td),53,slide_id='P06')
+            from pptflow.agent.page_gallery import choose,Verdict
+            from pptflow.agent.codex_tools import ContextInput
+            self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
+            title=t.pages[0]['title']
+            one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
+            bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
+            design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
+            invoke('ppt-art-director@38','ppt_save_design',design,1)
+            from zipfile import ZipFile
+            from pptflow.runtime import read_json
+            library=t.knowledge['clusters']
+            keys=list(library)
+            if len(keys)<2:
+                self.skipTest('Optional donor pack unavailable')
+            def show(args,i):
+                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@38',tool='ppt_compose',arguments=args),str(i))
+                self.assertEqual(sum(x['type']=='image' for x in response['content']),2,response['content'][0].get('text'))
+                views=[json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
+                self.assertEqual(views[0]['boundCopy'],views[1]['boundCopy'])
+                self.assertFalse([v['overflow'] for v in views if v['overflow']])
+                self.assertEqual(len(views[0]['visualEvidence']['edgeSharePct']),9)
+                return views
+            views=show(dict(concept=dict(caseId='9',structure='asymmetric',language='6',emphasis='b3',
+                                         clusters={'b1':keys[0],'b3':keys[1]}),
+                            contrast=dict(caseId='9',structure='grid',language='8',clusters={'b1':keys[1]})),2)
+            edited,prior=show(dict(reviseFrom=views[0]['proofId'],issue='协调底色并去掉预算项的重复图标',
+                                   adjust='harmonize',removeClusters=['b3']),3)
+            self.assertEqual(prior['proofId'],views[0]['proofId'])
+            self.assertEqual(edited['recipe']['clusters'],{'b1':keys[0]})
+            verdict=Verdict(proofId=edited['proofId'],firstRead=title,hierarchy='标题到上限再到明细',
+                materialFit='电脑对应系统适配',tradeoff='移除预算项重复图标',residualRisk='离线验证')
+            published=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),4)
+            self.assertTrue(published['visualSelection']['matchesPreview'])
+            choice=read_json(t.folder/'gallery/choice.json')
+            self.assertEqual(choice['alternatives'][0]['proofId'],prior['proofId'])
+            with ZipFile(next(Path(td).rglob('deck.pptx'))) as z:
+                xml=z.read('ppt/slides/slide1.xml')
+                self.assertIn(b'<a:custGeom',xml)
+                self.assertIn(keys[0].encode(),xml)
+                self.assertNotIn(keys[1].encode(),xml)
+                self.assertNotIn('输入标题'.encode(),xml)
+
+    @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
     def test_studio_surfaces(self):
         with tempfile.TemporaryDirectory() as td:
             project,folder,t,sid,invoke=offline_page(Path(td),52,slide_id='P06')

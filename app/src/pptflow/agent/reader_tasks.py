@@ -19,9 +19,9 @@ METHODS = {
 }
 
 
-def freeze(brief, goal='', *, gallery=False, references=False, studio=False):
+def freeze(brief, goal='', *, gallery=False, references=False, studio=False, art=False):
     book = snapshot()
-    version = 37 if studio else 36 if references else 35 if gallery else 34
+    version = 38 if art else 37 if studio else 36 if references else 35 if gallery else 34
     if references:
         book['patterns'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/patterns.json')
     book['adapters'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/references.json')
