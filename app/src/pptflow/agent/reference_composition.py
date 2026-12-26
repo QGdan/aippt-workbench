@@ -138,6 +138,18 @@ class DirectedCompose(ContourCompose):
     contrast: DirectedRecipe | None = None
 
 
+class JointRecipe(DirectedRecipe):
+    evidenceRef: str | None = Field(default=None,min_length=1,description='Mapped dataset ID for joint scene and evidence')
+    plot: Literal['column','line'] = 'column'
+    pairWith: Literal['chart','scene'] = 'chart'
+    contact: bool = False
+
+
+class JointCompose(DirectedCompose):
+    concept: JointRecipe | None = None
+    contrast: JointRecipe | None = None
+
+
 def references(book, page, guide):
     cases = book['rules'][guide['relation']][1].split()
     matches = [n for n in cases if book['cases'][n]==guide['reference']]
@@ -260,13 +272,16 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     if studio:
         margin = book['spacing']['margin']
         space = [margin,margin,1280-2*margin,720-2*margin]
+    joint = getattr(recipe,'evidenceRef',None)
+    if getattr(recipe,'contact',False) and not recipe.sceneAnchor:
+        raise ValueError('接触影需要独立场景')
     side = getattr(recipe,'sceneSide',None)
     visuals = None
     side_title = guided and recipe.parts and not rows and mode=='rows'
     if side_title:
         gutter = book['spacing']['gutter']
         space,visuals = split(space,[100-share,share],True,gutter)
-    elif recipe.parts and mode=='feature' and not side:
+    elif recipe.parts and mode=='feature' and not side and not joint:
         space,visuals = split(space,[100-share,share],True,40)
     title_role = 'cover' if (hybrid or {}).get('layeredCover') else 'title'
     title_h = fit_text(bp['headline'],title_role,space[2]-(38 if language and language['mark']!='rule' else 0))
@@ -285,6 +300,15 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     area = [space[0],space[1]+height+gutter,space[2],space[3]-height-gutter]
     if area[3]<50:
         raise ValueError('标题区不足，请更换参考结构')
+    if joint:
+        from .joint_layout import allocate
+        if hybrid or bp.get('backgroundRef') or len(recipe.parts)!=2 or recipe.parts[0].ref not in assets:
+            raise ValueError('数据与场景协同排版需要新建页、环境和透明主体')
+        data = next((d for d in read_json(tools.ctx.root/'project.json')['datasets'] if d['datasetId']==joint),None)
+        with Image.open(assets[recipe.parts[0].ref]['path']) as back:
+            aspect = back.width/back.height
+        boxes,lead,rows = allocate(area,rows,recipe,data,book,fit_text,split,ink,accent,aspect)
+        visuals,area = boxes['scene'],boxes['copy']
     if side:
         if recipe.freeScene or not recipe.sceneAnchor:
             raise ValueError('左侧与居中场景需 sceneAnchor，关闭 freeScene 以保留完整题头')
@@ -330,6 +354,17 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
         from .layout_system import headline
         title_box = headline(node,title,book,accent,rule)
     draw(node,bp['headline'],title_role,title_box,ink)
+    if joint:
+        from .art_direction import spotlight
+        metric = boxes['metric']
+        node = group('metric',metric,'关键数字',[lead['id']],'support')
+        spotlight(node,lead,recipe.focusPhrase,[12,6,metric[2]-24,metric[3]-12],book,fit_text,draw,ink,accent)
+        cx,cy,cw,ch = boxes['chart']
+        objects.append(NativeObject(id='proofChart',kind='chart',box=dict(x=cx,y=cy,w=cw,h=ch),
+                                    fill=accent,dataRef=joint,chartType=recipe.plot))
+        flow.append(dict(role='chart',newIds=['proofChart'],box=boxes['chart'],priority='support'))
+        E.SubElement(canvas,'g',{'data-workbench-object':'proofChart'})
+        needs.append('chart '+joint)
     if rows:
         if side:
             column = visuals[0]-area[0]-gutter
@@ -342,7 +377,8 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
             from .contour_flow import flow as wrap_lines
             book['contourPlan'] = wrap_lines(node,area,column,book['scenePlan'],assets,rows,recipe,book,draw,ink,accent)
         elif custom:
-            arrange(node,base,rows,recipe,book,split,draw,fit_text,ink,accent,rule)
+            copy_recipe = recipe.model_copy(update=dict(structure='stack',emphasis=None,focusPhrase=None)) if joint else recipe
+            arrange(node,base,rows,copy_recipe,book,split,draw,fit_text,ink,accent,rule)
         elif mode=='matrix':
             keys = list(rows[0]['fields'])
             for j,line in enumerate(split(base,[1]*(len(keys)+1),False,8)):
@@ -405,6 +441,8 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
         reason += ' · '+language['name']
     if isinstance(recipe,ArtRecipe) and recipe.harmonize:
         reason += ' · 图层调色'
+    if joint:
+        reason += ' · '+('数字与图表相邻' if recipe.pairWith=='chart' else '数字与场景相邻，说明紧邻图表')
     plan = dict(flow=flow,compositionReason=reason)
     relation = (bp.get('designChoice') or {}).get('relation')
     if not relation:
@@ -427,6 +465,8 @@ def adjust_recipe(book, recipe, fix, page):
     if getattr(recipe,'language',None) in book.get('languages',{}):
         share = book['languages'][recipe.language]['share']
     share = recipe.share or share
+    if getattr(recipe,'evidenceRef',None) and fix=='structure':
+        return recipe.model_copy(update={'pairWith':'scene' if recipe.pairWith=='chart' else 'chart'})
     if fix in ('wrap','straighten'):
         return recipe.model_copy(update={'wrapContour':fix=='wrap'})
     if fix in ('confine','extend','cleanEdges','soften'):
@@ -436,6 +476,8 @@ def adjust_recipe(book, recipe, fix, page):
                   'cleanEdges':dict(photoFinish='clean'),'soften':dict(photoFinish='soft')}
         if isinstance(recipe,DirectedRecipe) and fix in ('cleanEdges','soften'):
             change[fix]['lightFrom'] = None
+            if isinstance(recipe,JointRecipe):
+                change[fix]['contact'] = False
         return recipe.model_copy(update=change[fix])
     if isinstance(recipe,ArtRecipe) and fix=='harmonize':
         if not recipe.clusters or not recipe.language:
@@ -485,7 +527,7 @@ def compose(tools, value):
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
-    schema = DirectedRecipe if isinstance(value,DirectedCompose) else ContourRecipe if isinstance(value,ContourCompose) else FreeRecipe if isinstance(value,FreeCompose) else SceneRecipe if isinstance(value,SceneCompose) else IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
+    schema = JointRecipe if isinstance(value,JointCompose) else DirectedRecipe if isinstance(value,DirectedCompose) else ContourRecipe if isinstance(value,ContourCompose) else FreeRecipe if isinstance(value,FreeCompose) else SceneRecipe if isinstance(value,SceneCompose) else IntegratedRecipe if isinstance(value,IntegratedCompose) else BandedRecipe if isinstance(value,BandedCompose) else GuidedRecipe if isinstance(value,GuidedCompose) else ArtRecipe if isinstance(value,ArtCompose) else StudioRecipe if isinstance(value,StudioCompose) else Recipe
     base = None
     remove = set(getattr(value,'removeClusters',[]))
     if value.reviseFrom:
@@ -516,6 +558,8 @@ def compose(tools, value):
         plans = [main]
         if value.contrast:
             plans.append(value.contrast)
+        elif getattr(main,'evidenceRef',None):
+            plans.append(main.model_copy(update={'pairWith':'scene' if main.pairWith=='chart' else 'chart'}))
         elif getattr(main,'sceneSide',None):
             plans.append(main.model_copy(update={'wrapContour':not main.wrapContour}))
         elif getattr(main,'wrapContour',False):
@@ -525,7 +569,7 @@ def compose(tools, value):
         elif getattr(main,'freeScene',False):
             plans.append(main.model_copy(update={'freeScene':False}))
         elif isinstance(main,DirectedRecipe) and main.sceneAnchor:
-            plans.append(main.model_copy(update=dict(sceneAnchor=None,photoFinish='clean',groundPct=8,lightFrom=None)))
+            plans.append(main.model_copy(update=dict(sceneAnchor=None,photoFinish='clean',groundPct=8,lightFrom=None,**({'contact':False} if isinstance(main,JointRecipe) else {}))))
         elif getattr(main,'sceneAnchor',None):
             plans.append(main.model_copy(update={'sceneAnchor':None}))
         elif getattr(main,'imageLinks',{}):
@@ -583,6 +627,8 @@ def compose(tools, value):
                 shot.update(recipe=recipe.model_dump(),boundCopy=binding,frames=frames,
                             imageFit=feedback.get('imageFit',[]),
                             typography=feedback.get('typeFeedback',[]))
+                if resolved and 'jointPlan' in resolved[0]:
+                    shot['jointPlan'] = resolved[0]['jointPlan']
                 if resolved and 'contourPlan' in resolved[0]:
                     shot['contourPlan'] = resolved[0]['contourPlan']
                 if resolved and 'bandPlan' in resolved[0]:
@@ -594,7 +640,7 @@ def compose(tools, value):
                     shot['balance'] = balance(root/shot['proofId']/'page.png')
                     if 'scenePlan' in resolved[0]:
                         shot['scenePlan'] = resolved[0]['scenePlan']
-                    if schema is DirectedRecipe and 'scenePlan' in shot:
+                    if issubclass(schema,DirectedRecipe) and 'scenePlan' in shot:
                         from .scene_direction import observe
                         observe(shot,root/shot['proofId']/'page.png',assets)
                 views.append(shot)
@@ -638,7 +684,7 @@ def compose(tools, value):
                 if issubclass(schema,ContourRecipe):
                     from .contour_flow import critique
                     critique(views)
-                    if schema is DirectedRecipe:
+                    if issubclass(schema,DirectedRecipe):
                         from .scene_direction import compare
                         compare(views)
     write_json(root/'latest.json',views)

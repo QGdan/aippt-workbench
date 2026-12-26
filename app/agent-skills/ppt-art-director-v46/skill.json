@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 46,
+  "title": "主视觉与数据证据协同构图",
+  "description": "从读者问题决定数字、图表、原生组件与场景的空间分配，复核接触关系、证据顺序和全稿一致性。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image",
+    "ppt_compose"
+  ]
+}

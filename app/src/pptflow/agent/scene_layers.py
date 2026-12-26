@@ -98,15 +98,22 @@ def scene(recipe,assets,box,group,needs,extension=None):
         layers.insert(1,(middle,midbox))
         key = 'sceneFinish_multi_'+finish
     light = getattr(recipe,'lightFrom',None)
-    if light:
+    contact = getattr(recipe,'contact',False)
+    if light or contact:
         from .scene_direction import shadow_style
         tint = shadow_style(assets[back],((fx+(l+r)/2-bx)/bw,(fy+b-by)/bh))
+    if light:
         key = key.removesuffix(finish)+light+'_'+tint+'_'+finish
     node = group(key,box,'主体与环境',[],'support')
     for key,frame in layers:
+        if contact and key==front:
+            from .scene_direction import contact_shadow
+            landing = contact_shadow(node,mask,fx,fy,[bx,by,bw,bh],tint,light)
         needs.append('image '+key)
         E.SubElement(node,'image',href='asset:'+key,**dict(zip(('x','y','width','height'),map(str,frame))))
     extra = dict(finish=finish) if finish else {}
+    if contact:
+        extra.update(contactFootprint=landing)
     if light:
         extra.update(lightFrom=light,shadowColor=tint)
     if middle:

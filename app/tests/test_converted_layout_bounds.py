@@ -59,6 +59,12 @@ class DesignGuideTests(unittest.TestCase):
         self.assertTrue(cues['b']['inspect'])
         self.assertEqual(cues['c']['usualOrigin'],[40,30])
         self.assertNotIn('origin',cues['d'])
+        pages=[declared(k,40) for k in 'abcd']
+        for page,x in zip(pages,[60,70,140,160]):
+            page['blueprint']['layoutPlan']['flow'].append(dict(role='chart',box=[x,150,420,240]))
+        cues=continuity(pages,outlines,{'d':{'sourceSlide':1}},decisions,compare_roles=True)
+        self.assertTrue(any('对照 a 的 图表' in note for note in cues['c']['inspect']))
+        self.assertNotIn('tracks',cues['d'])
 
     def test_shared_tracks_and_reading_order(self):
         from pptflow.agent.layout_system import band_layout
@@ -133,33 +139,77 @@ class DesignGuideTests(unittest.TestCase):
             self.assertTrue(published['visualSelection']['matchesPreview'])
             self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
 
+    def curated_page(self,td,revision):
+        project,folder,t,sid,invoke=offline_page(Path(td),revision,slide_id='P06',picture=True,source_budget=revision==61)
+        from pptflow.agent.codex_tools import ContextInput
+        self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
+        title=t.pages[0]['title']
+        one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
+        bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
+        design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
+        director='ppt-art-director@46' if revision==61 else 'ppt-art-director@45'
+        saved=invoke(director,'ppt_save_design',design,1)
+        self.assertEqual(saved['designFeedback'][sid]['continuity']['origin'],[64,48])
+        library=t.knowledge['clusters']
+        keys=list(library)
+        if len(keys)<2:
+            self.skipTest('Optional donor pack unavailable')
+        def show(args,i):
+            response=t.call('ppt_invoke_skill',dict(skillRef=director,tool='ppt_compose',arguments=args),str(i))
+            self.assertEqual(sum(x['type']=='image' for x in response['content']),2,response['content'][0].get('text'))
+            views=[json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
+            self.assertEqual(views[0]['boundCopy'],views[1]['boundCopy'])
+            self.assertFalse([v['overflow'] for v in views if v['overflow']])
+            self.assertEqual(len(views[0]['visualEvidence']['edgeSharePct']),9)
+            return views
+        return t,sid,invoke,show,keys,title
+
+    @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
+    def test_joint_direction(self):
+        from zipfile import ZipFile
+        from pptflow.agent.page_gallery import Verdict
+        with tempfile.TemporaryDirectory() as td:
+            t,sid,invoke,show,keys,title=self.curated_page(td,61)
+            mapped=invoke('ppt-upstream-author@19','ppt_map_data',dict(datasets=[dict(sourceId='budget',
+                unit='预算万元',firstDataRow=2,lastDataRow=5,categoryColumn=1,valueColumns=[2])]),70)
+            joint=dict(caseId='9',structure='asymmetric',language='8',emphasis='b3',focusPhrase='36万元',
+                       clusters={'b1':keys[0]},harmonize=True,evidenceRef=mapped['datasets'][0]['datasetId'],
+                       parts=[dict(kind='image',ref=k+'-image') for k in ('fixture','cutout')],
+                       sceneAnchor='auto',middleImage='middle-image',photoFinish='both',groundPct=15,
+                       contact=True,lightFrom='left')
+            a,b=show(dict(concept=joint),71)
+            self.assertEqual(a['jointPlan']['pairedWith'],'chart')
+            self.assertEqual(b['jointPlan']['pairedWith'],'scene')
+            self.assertTrue(a['scenePlan']['contactFootprint'])
+            self.assertIn('areaDelta',a['sceneReview']['pageDelta'])
+            for view in (a,b):
+                self.assertEqual(set(view['jointPlan']['detailPct']),{'chart','metric','scene','copy'})
+                boxes=list(view['jointPlan']['boxes'].values())
+                for i,(x,y,w,h) in enumerate(boxes):
+                    for u,v,r,d in boxes[i+1:]:
+                        self.assertTrue(x+w<=u or u+r<=x or y+h<=v or v+d<=y)
+            verdict=Verdict(proofId=b['proofId'],firstRead=title,hierarchy='总额与场景到图表明细',
+                materialFit='几何占位只演示接触关系',tradeoff='图表与明细靠近便于核对',residualRisk='离线验证')
+            result=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),72)
+            self.assertTrue(result['visualSelection']['matchesPreview'])
+            self.assertEqual(read_json(t.folder/'gallery/choice.json')['jointPlan']['pairedWith'],'scene')
+            with ZipFile(next(Path(td).rglob('deck.pptx'))) as z:
+                xml=z.read('ppt/slides/slide1.xml')
+                self.assertIn(keys[0].encode(),xml)
+                self.assertIn('36万元'.encode(),xml)
+                self.assertEqual(xml.count(b'<p:pic>'),3)
+                self.assertIn(b'prst="ellipse"',xml)
+                charts=[n for n in z.namelist() if n.startswith('ppt/charts/chart') and n.endswith('.xml')]
+                self.assertEqual(len(charts),1)
+                self.assertIn('系统适配'.encode(),z.read(charts[0]))
+
     @unittest.skipUnless(os.environ.get('PPTFLOW_OFFICE_CASES')=='1','Opt in to reference case export')
     def test_curated_direction(self):
+        from zipfile import ZipFile
+        from pptflow.agent.page_gallery import Verdict
+        from pptflow.agent.codex_tools import ContextInput
         with tempfile.TemporaryDirectory() as td:
-            project,folder,t,sid,invoke=offline_page(Path(td),60,slide_id='P06',picture=True)
-            from pptflow.agent.page_gallery import choose,Verdict
-            from pptflow.agent.codex_tools import ContextInput
-            self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
-            title=t.pages[0]['title']
-            one=dict(visualBlueprint='按预算分项核对',designChoice=dict(layout='custom',relation='allocation',reason='分项核对'),layoutPlan=dict(flow=[dict(role='标题',priority='primary',newIds=['subject'],box=[64,48,1152,88],contentIds=['title'])],compositionReason='标题先读'))
-            bp=dict(readerQuestion='如何分配？',takeaway=title,dominantVisual='分项',evidencePlacement='原文',adjacentContrast='单页',pageMode='svg-native',headline=title,evidenceGrouping='金额紧邻用途',visualChoice='可编辑文字',assetPlan=dict(mainSource='editable',purpose='核算'),layoutPlan=one['layoutPlan'],designChoice=one['designChoice'])
-            design=dict(rationale='逐项对照',visualStyle='editorial',palette={'background':'#FFFFFF','body':'#16354A','secondary':'#365568','accent':'#226890','risk':'#783333'},typography={'body':'Microsoft YaHei','heading':'Microsoft YaHei'},motif='留白',pages=[dict(slideId=sid,relationship='分项',visualBlueprint=one['visualBlueprint'],blueprint=bp)])
-            saved=invoke('ppt-art-director@45','ppt_save_design',design,1)
-            self.assertEqual(saved['designFeedback'][sid]['continuity']['origin'],[64,48])
-            from zipfile import ZipFile
-            from pptflow.runtime import read_json
-            library=t.knowledge['clusters']
-            keys=list(library)
-            if len(keys)<2:
-                self.skipTest('Optional donor pack unavailable')
-            def show(args,i):
-                response=t.call('ppt_invoke_skill',dict(skillRef='ppt-art-director@45',tool='ppt_compose',arguments=args),str(i))
-                self.assertEqual(sum(x['type']=='image' for x in response['content']),2,response['content'][0].get('text'))
-                views=[json.loads(x['text']) for x in response['content'][1:] if x['type']=='text']
-                self.assertEqual(views[0]['boundCopy'],views[1]['boundCopy'])
-                self.assertFalse([v['overflow'] for v in views if v['overflow']])
-                self.assertEqual(len(views[0]['visualEvidence']['edgeSharePct']),9)
-                return views
+            t,sid,invoke,show,keys,title=self.curated_page(td,60)
             guide=t.context(ContextInput(slideId=sid))['designGuide']
             self.assertIn('b1',guide['componentFit'][0]['fit'])
             self.assertTrue(guide['organization']['fullAndHalfLines'])
@@ -484,7 +534,7 @@ class VisualLayerTests(unittest.TestCase):
 
 class ReachedImport(Exception):pass
 
-def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbatim",slide_id=None,picture=False):
+def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbatim",slide_id=None,picture=False,source_budget=False):
     project=base/'project';start_project(project);m=ROOT/'workflow/fixtures/appointments-demo'
     ingest_project(project,m/'青岚试点方案.txt','brief','明确标注的合成业务案例')
     if picture:
@@ -502,7 +552,7 @@ def offline_page(base,revision,*,budget=False,hybrid=False,title_policy="verbati
         ingest_project(project,base/'middle.png','middle','离线中景测试')
         ingest_project(project,base/'cutout.png','cutout','离线透明图层测试')
     case=read_json(m/'case.json');outline=case['outline'].copy()
-    if budget:ingest_project(project,m/'预算计划.csv','budget','拟议预算')
+    if budget or source_budget:ingest_project(project,m/'预算计划.csv','budget','拟议预算')
     pg=next(p for p in outline['pages'] if p['slideId']==slide_id) if slide_id else next(p for p in outline['pages'] if p['sourceIds']==(['budget','brief'] if budget else ['brief']))
     outline['pages']=[pg];sid=pg['slideId']
     write_json(project/'outlines/current.json',dict(revision=1,sourceFingerprint=source_fingerprint(read_json(project/'project.json')),outline=outline,updatedAt=datetime.now(timezone.utc).isoformat(),runId='offline',skills=['ppt-content-plan@2']))

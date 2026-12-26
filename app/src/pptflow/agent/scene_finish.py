@@ -49,11 +49,13 @@ def review(views):
             continue
         extra = plan.get('extension') or {}
         moves = []
-        if extra.get('crossed'):
+        if v.get('jointPlan'):
+            moves.append(['structure','切换数字与图表或场景的相邻关系'])
+        elif extra.get('crossed'):
             moves.append(['confine','检查跨界轮廓是否挤压标题或导致正文折行'])
         elif not v['recipe'].get('freeScene') and not v['recipe'].get('sceneSide'):
             moves.append(['extend','主体需要更大尺度时先核对题头空白'])
-        if plan.get('finish')!='clean':
+        if plan.get('finish')!='clean' or plan.get('contactFootprint'):
             moves.append(['cleanEdges','检查原图自带阴影及关键细节损失'])
         else:
             moves.append(['soften','仅在环境硬边割裂画面时尝试柔边'])

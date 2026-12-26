@@ -1,0 +1,156 @@
+{
+  "1": {
+    "name": "创赛聚焦",
+    "base": "stage",
+    "mark": "bar",
+    "palette": {
+      "background": "#122341",
+      "body": "#FFFFFF",
+      "accent": "#F4CF7A"
+    },
+    "margin": 50,
+    "group": 20,
+    "title": 38,
+    "share": 56
+  },
+  "2": {
+    "name": "政务题线",
+    "base": "journal",
+    "mark": "rule",
+    "palette": {
+      "background": "#FFFCF5",
+      "body": "#432825",
+      "accent": "#A52B21"
+    },
+    "margin": 50,
+    "group": 18,
+    "title": 32,
+    "share": 46
+  },
+  "3": {
+    "name": "学术定位",
+    "base": "journal",
+    "mark": "bar",
+    "palette": {
+      "background": "#F9FCFF",
+      "body": "#15395B",
+      "accent": "#15649A"
+    },
+    "margin": 44,
+    "group": 14,
+    "title": 30,
+    "share": 42
+  },
+  "4": {
+    "name": "课堂板书",
+    "base": "stage",
+    "mark": "rule",
+    "palette": {
+      "background": "#223F36",
+      "body": "#FFFDF1",
+      "accent": "#F4D792"
+    },
+    "margin": 54,
+    "group": 22,
+    "title": 35,
+    "share": 38
+  },
+  "5": {
+    "name": "东方留白",
+    "base": "jade",
+    "mark": "seal",
+    "palette": {
+      "background": "#FCF7EB",
+      "body": "#402C26",
+      "accent": "#992C23"
+    },
+    "margin": 58,
+    "group": 23,
+    "title": 34,
+    "share": 52
+  },
+  "6": {
+    "name": "非遗红金",
+    "base": "stage",
+    "mark": "rule",
+    "palette": {
+      "background": "#391615",
+      "body": "#FFF6E3",
+      "accent": "#F1C580"
+    },
+    "margin": 46,
+    "group": 17,
+    "title": 36,
+    "share": 47
+  },
+  "7": {
+    "name": "文博纸本",
+    "base": "jade",
+    "mark": "seal",
+    "palette": {
+      "background": "#FAF7EF",
+      "body": "#3D3022",
+      "accent": "#825324"
+    },
+    "margin": 52,
+    "group": 18,
+    "title": 33,
+    "share": 44
+  },
+  "8": {
+    "name": "政企双线",
+    "base": "journal",
+    "mark": "pair",
+    "palette": {
+      "background": "#F4FAFF",
+      "body": "#10395F",
+      "accent": "#0E5EA0"
+    },
+    "margin": 44,
+    "group": 16,
+    "title": 32,
+    "share": 51
+  },
+  "9": {
+    "name": "业务分析",
+    "base": "journal",
+    "mark": "bar",
+    "palette": {
+      "background": "#FFFFFF",
+      "body": "#153250",
+      "accent": "#1459A9"
+    },
+    "margin": 42,
+    "group": 14,
+    "title": 31,
+    "share": 42
+  },
+  "10": {
+    "name": "财务细线",
+    "base": "journal",
+    "mark": "rule",
+    "palette": {
+      "background": "#FFFFFF",
+      "body": "#143550",
+      "accent": "#126187"
+    },
+    "margin": 46,
+    "group": 15,
+    "title": 30,
+    "share": 48
+  },
+  "11": {
+    "name": "蓝金汇报",
+    "base": "journal",
+    "mark": "pair",
+    "palette": {
+      "background": "#F7FAFF",
+      "body": "#122D60",
+      "accent": "#254C94"
+    },
+    "margin": 48,
+    "group": 18,
+    "title": 34,
+    "share": 46
+  }
+}

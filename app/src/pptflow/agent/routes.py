@@ -2,7 +2,7 @@
 from hashlib import sha256
 import json
 
-DEFAULT_WORKFLOW = 'presentation@60'
+DEFAULT_WORKFLOW = 'presentation@61'
 
 
 def default_workflow(config):

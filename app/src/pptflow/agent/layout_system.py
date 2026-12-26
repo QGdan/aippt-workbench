@@ -73,10 +73,10 @@ def collect(pack, library, expected=None, clusters=None, guided=False):
                         shape=shape.find('p:nvSpPr/p:cNvPr',NS).get('id')))
 
 
-def enrich(metadata, *, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False):
+def enrich(metadata, *, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False):
     from .components import snapshot, FAMILY, CATALOG, SOURCE
     book = metadata['designKnowledge']
-    version = 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37
+    version = 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37
     book['styles'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/styles.json')
     clusters = None
     if art:
@@ -273,6 +273,8 @@ def arrange(node, base, rows, recipe, book, split, draw, fit, ink, accent, rule)
     def stack(box,items):
         width = box[2]-32
         heights = [math.ceil(fit(r['text'],role(r),width-reserve(r))['height'])+16 for r in items]
+        if getattr(recipe,'evidenceRef',None):
+            heights = [max(h,56) if r['id'] in cluster else h for r,h in zip(items,heights)]
         if recipe.badge:
             heights = [max(h,70) for h in heights]
         extra = box[3]-sum(heights)-gap*(len(items)-1)

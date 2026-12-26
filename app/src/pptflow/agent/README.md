@@ -37,6 +37,7 @@
 | [goal.py](goal.py) | Active request and historical decision data contracts. |
 | [images.py](images.py) | Generate one illustration and publish its asset and scoped page patch together. |
 | [inspection.py](inspection.py) | Read-only workflow discovery and task traces for the visual workbench. |
+| [joint_layout.py](joint_layout.py) | Allocate a measured headline metric, native evidence, grouped copy and scene together. |
 | [layout_plan.py](layout_plan.py) | Presentation@26: bind a short reading flow to real artwork, not a new slide renderer. |
 | [layout_system.py](layout_system.py) | Adapt self-contained native surfaces to measured, content-driven layouts. |
 | [memory.py](memory.py) | Source-linked semantic memory; complete conversation records remain available. |

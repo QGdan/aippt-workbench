@@ -4,7 +4,7 @@ from PIL import Image
 from lxml import etree as E
 
 
-def continuity(pages,outlines,selections,decisions):
+def continuity(pages,outlines,selections,decisions,*,compare_roles=False):
     """Compare only declared geometry in outline order. Never assume missing boxes are aligned."""
     index = {p['slideId']:p['blueprint'] for p in pages}
     sequence = []
@@ -25,6 +25,7 @@ def continuity(pages,outlines,selections,decisions):
     stable = common and common[0][1]>=2 and (len(common)==1 or common[0][1]>common[1][1])
     result = {}
     prev = None
+    precedents = {}
     for sid,task,anchor,boxes,exempt in sequence:
         cue = dict(task=task,inspect=[])
         if exempt:
@@ -47,6 +48,23 @@ def continuity(pages,outlines,selections,decisions):
                 cue['inspect'].append('任务改变但分区未变，检查主证据和首读是否仍合适')
             elif task=='decision':
                 cue['inspect'].append('转入决策，集中呈现请求及限定，弱化前页背景')
+        if compare_roles and not exempt:
+            tracks = {}
+            for item in (index[sid].get('layoutPlan') or {}).get('flow',[]):
+                role,box = item.get('role'),item.get('box')
+                if box and role in ('chart','table','关键数字','主体与环境','要点与限定'):
+                    tracks.setdefault(role,[]).append(box)
+            if tracks:
+                cue['tracks'] = tracks
+                for role,current in tracks.items():
+                    key = task,role
+                    if key in precedents:
+                        source,prior_boxes = precedents[key]
+                        if len(current)!=len(prior_boxes) or any(a[0]!=b[0] or a[2]!=b[2] for a,b in zip(current,prior_boxes)):
+                            label = {'chart':'图表','table':'表格'}.get(role,role)
+                            cue['inspect'].append(f'对照 {source} 的 {label} 数量、起点与宽度，核对换位是否服务新重点')
+                    else:
+                        precedents[key] = sid,current
         result[sid] = cue
         prev = None if exempt else (sid,task,anchor,boxes,exempt)
     return result
