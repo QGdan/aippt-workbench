@@ -100,6 +100,8 @@ def omit_empty_samples(plan,selection):
 
 def planned_text(plan,selection):
     permitted={r['shapeId'] for r in selection.get('foregroundText',()) if r['action']!='clear'}
+    if not selection.get('foregroundText') and selection.get('preserveSourcePage'):
+        permitted.update(selection.get('runtimeTextIds',()))
     result={}
     if sum(r.priority=='primary' for r in plan.flow)!=1 or not plan.compositionReason.strip():
         raise ValueError('请确定整页的主视觉组并说明构图取舍')

@@ -2,6 +2,10 @@
 
 本目录保留历史发行与运行兼容所需的退役资源。历史源码和已提交报告从 Git 恢复，见 [HISTORY.md](HISTORY.md)；不复制研究压缩包或重复发行包，不递归生成或同步正文 README 索引。
 
+## 2026-12-23：工作流版本分界（原位历史登记）
+
+运行平台仍为 1.22.7。新任务默认只走 [presentation@26](../app/agent-skills/workflows/presentation-v26.json)，设计/制作均为 @13；[旧 @25](../app/agent-skills/workflows/presentation-v25.json) 与两个 @12 定义原位保留，供历史任务按冻结修订回读，不是默认入口，也不将旧定义覆盖成新正文。旧临时 8081 已[停止待机](../tmp/qinglan-p06-original-run-recovery-20261223T1517Z/retired-standby.json)，不是交付入口。真实 P06 使用 8080；[首稿与视觉退回记录](../workflow/native-template-adaptation.md#qinglan-p06-live-26-20261223)。本次仅作版本和退役状态标记，未删除项目、既有成品、Git 工作树、冻结依赖或运行取证材料。
+
 ## 退役 SVG 模板镜像
 
 [退役 SVG 模板归档](retired-svg-templates/README.md)按原工作区相对路径保存四包（`business-review`、`product-proposal`、`research-defense`、`editorial-story`）：

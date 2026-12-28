@@ -26,6 +26,15 @@ class OfficeBridge(GoalFixture):
             self.assertEqual(last_delivery(self.root,sha256(build/'project.json'))['status'],'current')
             self.assertEqual(last_delivery(self.root,'new-candidate')['status'],'stale')
             current.return_value={'current':False};self.assertEqual(last_delivery(self.root,sha256(build/'project.json'))['status'],'stale')
+            write_json(request,dict(resourcePlan=dict(pending=True)))
+            self.assertEqual(last_delivery(self.root,'new-candidate')['status'],'unverified')
+            from unittest.mock import Mock
+            store=Mock()
+            selected=dict(resourcePlan=dict(pending=False),templatePackages=[dict(id='selected')])
+            store.request.return_value=(selected,b'')
+            self.assertEqual(last_delivery(self.root,'new-candidate',store)['status'],'stale')
+            store.request.assert_called_once_with(self.root,run)
+            self.assertEqual(current.call_args.args[-1],selected)
             (build/'deck.pptx').write_bytes(b'tampered')
             self.assertEqual(last_delivery(self.root,'new-candidate')['status'],'unverified')
 

@@ -7,6 +7,11 @@ node_modules/
 .venv/
 /tmp/
 /.aippt/
+# Frozen visual evidence, local worker drafts and byte-exact partial export indexes
+/annotation-workflow/archive/
+/annotation-workflow/runs/
+/annotation-workflow/receipts/
+/annotation-workflow/annotation-workflow-toolkit-*.zip
 # Private Quark organization plans, listings and undo receipts
 /organize-??????/
 .pptflow.lock
@@ -43,5 +48,7 @@ node_modules/
 /.taste-skill/
 
 /output/playwright/
+# Local classroom files and reports embed licensed originals and task traces.
+/output/ink-*/
 
 /materials/

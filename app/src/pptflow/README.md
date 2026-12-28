@@ -1,5 +1,6 @@
 # pptflow
 
+`annotations.py` 从 dots 暂存库只读查询任务和标注，不加载执行器。
 
 `template_overview.py` 校验并登记完整总览，保留旧配图及人工记录。
 
@@ -36,6 +37,7 @@ Python 服务与 CLI：资料导入、规划、Agent 调度、PPT 制作、Offic
 | [revision/](revision/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [__init__.py](__init__.py) | Editable PowerPoint production tools. |
 | [__main__.py](__main__.py) | Python 模块初始化或共享声明。 |
+| [annotations.py](annotations.py) | Read committed dots annotations without loading the worker or taking a job. |
 | [checks.py](checks.py) | Reusable, model-free presentation checks. Never edit or launch Office. |
 | [cli.py](cli.py) | CLI and browser workbench share the same project services. |
 | [compiler.py](compiler.py) | Compile native objects, bind connectors, and commit isolated build records. |
@@ -50,6 +52,9 @@ Python 服务与 CLI：资料导入、规划、Agent 调度、PPT 制作、Offic
 | [preview_profile.py](preview_profile.py) | 从本机缓存预览提取色系、明暗分布和像素尺寸，按图片哈希复用。 |
 | [quark_gallery.py](quark_gallery.py) | 夸克模板图库。按本地快照检索，用户指定的唯一配图才通过官方工具读取。 |
 | [quark_runtime.py](quark_runtime.py) | Materialize one selected Quark deck and its verified PowerPoint page previews. |
+| [resource_labels.py](resource_labels.py) | 只读接收已经封存的视觉证据。按原件和页框核对，在资源库内增量更新检索字段。 |
+| [resource_library.py](resource_library.py) | 三库检索、出处与预览。工作台只按登记的编号读取，不接受浏览器传入文件路径。 |
+| [resource_native.py](resource_native.py) | 按源文件及原页核对对象树、制作包槽位和指定跨套组件。 |
 | [runtime.py](runtime.py) | Resolve external tools through one configuration, without starting Office. |
 | [runtime_identity.py](runtime_identity.py) | Read-only startup/source identity; never include provider settings or credentials. |
 | [settings.py](settings.py) | Non-secret application preferences and a separate image-provider session. |

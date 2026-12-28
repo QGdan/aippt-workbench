@@ -193,13 +193,14 @@ def classify_svg_gate(report):
     return result
 
 
-def export_native(project,config,*,native=False,theme=None,local_font_metrics=False,layout_regions=None,anchor_text=False,clusters=None,languages=None,scene_effects=False):
+def export_native(project,config,*,native=False,theme=None,local_font_metrics=False,layout_regions=None,anchor_text=False,precise_frames=False,clusters=None,languages=None,scene_effects=False):
     # The exporter extracts OOXML beside its output; nested edit runs exceed Windows path limits.
     temporary=APP.parent/'tmp';temporary.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='pptx-',dir=temporary) as short:
         output=Path(short)/'deck.pptx'
         commands=([['stamp_native_fallbacks.py',project/'svg_output','--write']] if native else [])+[['svg_quality_checker.py',project,'--quick-generate','--canonical-authoring','--stage','final','--json'],['svg_to_pptx.py',project,'--quick-generate','--with-notes','--no-animations','--primary-language','zh-CN','-o',output]+(['--native-charts-and-tables'] if native else [])]
         if anchor_text and local_font_metrics:commands[-1].append('--anchor-text-frames')
+        if precise_frames and anchor_text and local_font_metrics:commands[-1].append('--precise-text-frames')
         if layout_regions:
             trace=Path(short)/'layout-trace.json';commands[-1].extend(['--conversion-trace',trace])
         for args in commands:

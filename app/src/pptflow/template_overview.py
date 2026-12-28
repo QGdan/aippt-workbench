@@ -1,7 +1,9 @@
 """登记经原件和页码校验的 PowerPoint 总览，保留商品图与原有人工决定。"""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from functools import lru_cache
 from hashlib import file_digest
+from itertools import batched
 import json
 from pathlib import Path
 import re
@@ -24,7 +26,10 @@ def digest(path):
 
 
 def _asset(root,relative):
-    base=(root/'exported-previews').resolve()
+    return _overview_path((root/'exported-previews').resolve(),relative)
+
+
+def _overview_path(base,relative):
     file=(base/relative).resolve()
     if not file.is_relative_to(base) or not re.fullmatch(r'overview(?:-\d+)?\.jpg',file.name):
         raise ValueError('总览文件路径不在预览目录内。')
@@ -95,21 +100,30 @@ def available(db):
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='family_sources'").fetchone():
         families=dict(db.execute('''SELECT resource_id,source_sha256 FROM family_sources JOIN deck_families USING(family_id)
             WHERE snapshot=(SELECT max(snapshot) FROM organization)'''))
-    result={}
-    for rid,count,revision,raw,source in db.execute('''SELECT resource_id,page_count,profile_revision,sheets,source_hash
-            FROM rendered_overviews WHERE snapshot=(SELECT max(snapshot) FROM organization)'''):
+    base=(root/'exported-previews').resolve()
+    def verified(row):
+        rid,count,revision,raw,source=row
         try:
-            if families.get(rid,source)!=source:continue
+            if families.get(rid,source)!=source:return None
             parts=json.loads(raw)
-            for sheet in parts:
-                path=_asset(root,sheet.pop('path'))
+            for index,sheet in enumerate(parts):
+                path=_overview_path(base,sheet.pop('path'))
+                if index==0:first=path
                 if digest(path)!=sheet['hash']:raise ValueError('总览内容已变化')
             profile=parts[0].pop('profile')
             if revision!=REVISION:
-                with Image.open(_asset(root,json.loads(raw)[0]['path'])) as image:profile=describe(image, overview=True)
-            result[rid]=dict(count=count,sheets=parts,profile=profile,source=source)
+                with Image.open(first) as image:profile=describe(image, overview=True)
+            return rid,dict(count=count,sheets=parts,profile=profile,source=source)
         except (OSError,ValueError,KeyError,IndexError):
-            continue
+            return None
+    # Keep the SQLite cursor on its owning thread. Hash all sheets, including
+    # later segments, without serializing thousands of independent disk reads.
+    rows=db.execute('''SELECT resource_id,page_count,profile_revision,sheets,source_hash
+            FROM rendered_overviews WHERE snapshot=(SELECT max(snapshot) FROM organization)''')
+    result={}
+    with ThreadPoolExecutor(max_workers=6,thread_name_prefix='overview') as workers:
+        for batch in batched(rows,128):
+            result.update(pair for pair in workers.map(verified,batch) if pair is not None)
     return result
 
 

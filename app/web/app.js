@@ -29,6 +29,8 @@ function notice(message, kind = "", detail = null) {
   el("status").dataset.kind = kind;
   el("status").textContent = message;
   el("task-panel").dataset.kind = kind;
+  el("task-panel").dataset.activeRun=state?.job?.id||'';
+  if(message && !state?.job)el('task-panel').parentElement.hidden=false;
   el("status-hint").textContent = detail?.httpStatus===429?'上游暂时限流或繁忙，可稍后重试本次请求。':detail?.hint || "";
   el("status-hint").hidden = !detail?.hint;
   el("fix-model").hidden = !detail || !['credentials','endpoint','request','forbidden','gateway'].includes(detail.code);
@@ -57,6 +59,11 @@ async function json(url, options) {
 
 async function refresh() {
   state = await json(prefix + "/api/state");
+  // Retired annotation jobs remain readable under historical records only.
+  if(state.job?.action==='template-analyze' && state.job.status!=='running'){
+    state.job=null;
+    state.execution=null;
+  }
   if(typeof drawTemplatePreference==='function')drawTemplatePreference();
   if (!slide()) {
     selectedPage = state.deck.slides[0].slideId;
@@ -72,16 +79,20 @@ function controls() {
   el("build-preview").disabled = busy;
   el("render").disabled = busy || !build;
   el("office").disabled = busy || !build;
-  const delivered=state.delivery?.buildId?state.delivery:null;
-  el("export-help").textContent = delivered?.status==='stale' ? "当前编辑稿有未交付变化；下载的是上次成功导出版本。" :
-    delivered ? (delivered.qualityStatus==='passed'?'当前交付已导出并通过记录的检查。':'当前交付已导出；检查状态请查看任务记录。') : !build ? "构建当前版本后可下载候选稿；历史交付状态未验证。" :
-    !build.office ? "候选稿可下载；运行 PowerPoint 导图后可下载 PDF。" : "候选稿可下载；历史交付状态未验证。";
+  // Never point a current revision's download at an earlier AI draft.
+  const delivered=state.delivery?.buildId&&(!build||state.delivery.buildId===build.id)?state.delivery:null;
+  const verified=build?.reviewed&&build.office;
+  el("export-help").textContent = delivered?.status==='stale' ? "当前修改尚未导出。下方文件来自上次交付。" :
+    delivered ? (delivered.qualityStatus==='passed'?'当前交付已通过检查。':'已导出当前交付，可在任务记录中查看检查结果。') :
+    !build ? "构建当前修订后即可下载 PPTX。" : verified ? "当前修订已通过 PowerPoint 编辑回读和逐页检查。" :
+    !build.office ? "运行 PowerPoint 导图后可下载当前修订的 PDF。" : "下方是当前修订的候选稿，尚未完成审核。";
   el("export-revision").textContent = "当前修订 " + state.deck.revision;
-  el("export-state").textContent = delivered ? (delivered.status==='current'?'当前交付':'上次成功交付') : !build ? "此修订尚未构建" : build.office ? "候选 PPTX 与 PDF" : "候选 PPTX · PDF 待导图";
+  el("export-state").textContent = delivered ? (delivered.status==='current'?'当前交付':'上次交付') :
+    !build ? "尚未构建" : verified ? "PPTX 与 PDF 已审核" : build.office ? "候选 PPTX 与 PDF" : "候选 PPTX · PDF 待导图";
   for (const format of ["pptx", "pdf"]) {
     const link = el(format);
     link.hidden = !delivered && (!build || (format === "pdf" && !build.office));
-    link.textContent=(delivered?'下载':'下载候选 ')+format.toUpperCase();
+    link.textContent=(delivered||verified?'下载 ':'下载候选 ')+format.toUpperCase();
     if (link.hidden) link.removeAttribute("href");
     else link.href = prefix + "/artifacts/" + (delivered?.buildId||build.id) + "/deck." + format + (format==='pdf'&&delivered?'?render='+encodeURIComponent(delivered.render):'');
   }
@@ -139,7 +150,9 @@ function drawPage() {
   el("stage").style.aspectRatio = state.deck.canvas.widthPt + " / " + state.deck.canvas.heightPt;
   el("overlay").hidden = !preview;
   el("placeholder").hidden = Boolean(preview);
-  el("placeholder-message").textContent = state.build ? "当前修订还没有预览。" : "到「内容策划」上传资料或描述需求，生成演示初稿。";
+  el("empty-title").textContent = state.build ? "当前修订还没有预览" : "开始制作演示文稿";
+  el("placeholder-message").textContent = state.build ? "重建后可以查看最新页面并选择对象。" : "先写下主题，或从已有的模板开始。";
+  el("start-outline").hidden=Boolean(state.build);
   el("build-preview").hidden = !state.build;
   for (const view of ["browser", "office"]) el(view).setAttribute("aria-pressed", String(mode === view));
   el("preview-note").textContent = preview ? (actualOffice ? "PowerPoint 实际导图 · " + (build.reviewed ? "已有审核记录" : "可选择对象或区域继续 AI 修改")
@@ -168,6 +181,7 @@ function draw() {
   modelInfo();
 
   el("project-name").textContent = state.brief.purpose;
+  el("task-project").textContent = state.brief.purpose;
   el("revision").textContent = "修订 " + state.deck.revision;
   el("workflow-source").textContent = state.sources.length + " 份资料";
   el("workflow-pages").textContent = state.deck.slides.length + " 页幻灯片";
@@ -183,7 +197,10 @@ function draw() {
   el("flow-materials").textContent = state.sources.length ? state.sources.length + " 份" : "待导入";
   el("flow-generate").textContent = state.deck.slides.length + " 页";
   el("flow-edit").textContent = "修订 " + state.deck.revision;
-  el("flow-export").textContent = state.delivery?.status==='current' ? "当前交付" : state.delivery?.status==='stale' ? "上次交付" : currentBuild()?.office ? "候选可下载" : currentBuild()?.preview ? "候选可预览" : "待构建";
+  const latest=currentBuild();
+  el("flow-export").textContent = latest?.reviewed&&latest.office ? "已审核" :
+    state.delivery?.status==='current' ? "当前交付" : latest?.office ? "候选可下载" :
+    latest?.preview ? "候选可预览" : state.delivery?.status==='stale' ? "上次交付" : "待构建";
 
   const nextOutlineKey = state.deck.revision + ":" + (currentBuild()?.id || "") + ":" + Boolean(currentBuild()?.office);
   if (outlineKey !== nextOutlineKey) {
@@ -425,13 +442,9 @@ async function drawTaskHistory() {
   if (!state.job) return;
   const runId = state.job.id;
   if (state.job.action === "agent") {
-    try {
-      const trace = await json(prefix + "/api/agent/runs/" + runId + "/trace");
-      if (state.job?.id === runId) {
-        renderTaskTrace(trace, el("task-events"));
-        if (trace.pendingQuestion) history.open = true;
-      }
-    } catch (error) { if (state.job?.id === runId) el("task-events").textContent = "执行记录暂时无法读取：" + error.message; }
+    // The control center owns one live trace and inspector, even during long runs.
+    history.hidden=true;
+    if(currentView==='tasks' && state.job.status==='running')await drawRecentTasks();
     return;
   }
   const target = state.job.lastSeq;
@@ -496,8 +509,12 @@ async function submit(action, body = "{}", extra = {}) {
       method: "POST", body,
       headers: {"X-Pptflow": "workbench", "X-Project-Token": state.token, "X-Request-ID": crypto.randomUUID(), ...extra}
     });
+    if(action==='agent' && typeof selectRecord==='function'){
+      selectedRecord=state.job.id;
+      if(currentView==='tasks')drawRecentTasks().catch(error=>notice(error.message,'failed'));
+    }
     await waitForJob();
-    if (action === "ai-revise" && state.proposal && state.job?.status === "completed") {
+    if (action === "ai-revise"  && state.proposal && state.job?.status === "completed") {
       proposalRegions.set(state.proposal.id, JSON.parse(body).region);
     }
     draw();
@@ -521,7 +538,7 @@ async function submit(action, body = "{}", extra = {}) {
     await updateProjects();
     busy = state.job?.status === "running";
     draw();
-    if(busy)await waitForJob();else if(state.job)notice(state.job.message,state.job.status,state.job.error);
+    if(busy)await waitForJob();else if(state.job)notice(state.job.message,state.job.status,state.job.error);else notice("");
     busy = false;
     draw();
   } catch (error) {

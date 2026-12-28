@@ -22,8 +22,9 @@ def source_snapshot(app=APP):
             if file.is_file() and file.suffix in suffixes and '__pycache__' not in relative.parts and relative.parts[:2] != ('agent-skills', 'upstream'):
                 files.add(file)
     for name in ('pyproject.toml', 'package.json', 'package-lock.json',
-                 'config/runtime.example.json', 'config/runtime.local.json',
-                 'template-packs/green-gold-photo.json', 'config/svg-vendor.lock.json', 'vendor/ppt-master/vendor-lock.json'):
+                 'config/runtime.example.json', 'config/runtime.local.json', 'config/resource-terms.json',
+                 'template-packs/green-gold-photo.json', 'template-packs/blue-gold-sail-foreground.json',
+                 'config/svg-vendor.lock.json', 'vendor/ppt-master/vendor-lock.json'):
         if (app / name).is_file(): files.add(app / name)
     hashes = {file.relative_to(app).as_posix(): sha256(file.read_bytes()).hexdigest() for file in sorted(files)}
     digest = sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()

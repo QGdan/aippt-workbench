@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 50,
+  "title": "证据与职责的阅读顺序",
+  "description": "先交代决策和适用条件，表图平实呈现数据，按证据归属、可读性和行动分组比较整页。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image",
+    "ppt_compose"
+  ]
+}

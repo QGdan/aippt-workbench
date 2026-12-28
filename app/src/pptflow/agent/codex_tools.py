@@ -225,7 +225,7 @@ def publication_current(root,folder,metadata,*,receipt=None):
         receipt=read_json(published)
     if not isinstance(receipt,dict):return dict(status='unverified',current=None,affectedSlides=[])
     revision=metadata.get('skillBundle',{}).get('workflow',{}).get('revision')
-    if revision in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+    if revision in range(21,73):
         if (folder/'native-patch.pending.json').is_file():return dict(status='unverified',current=None,buildId=receipt.get('buildId'),affectedSlides=[])
         from ..compiler import find_build
         from ..audit import inspect_office
@@ -252,7 +252,7 @@ def publication_current(root,folder,metadata,*,receipt=None):
             else:affected=[]
             return dict(status='current' if same else 'unpublished_changes',current=same,buildId=receipt.get('buildId'),affectedSlides=affected)
         except (ValueError,OSError,KeyError,TypeError):return dict(status='unverified',current=None,buildId=receipt.get('buildId'),affectedSlides=[])
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) or not receipt.get('pageInputs',{}).get('hash'):
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in range(18,73) or not receipt.get('pageInputs',{}).get('hash'):
         return dict(status='unverified',current=None,buildId=receipt.get('buildId'),affectedSlides=[])
     pages=(metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[])
     if not pages:return dict(status='unverified',current=None,buildId=receipt.get('buildId'),affectedSlides=[])
@@ -270,6 +270,7 @@ class PptTools:
     def __init__(self,ctx):
         self.ctx=ctx;self.folder=ctx.folder/'authoring';self.folder.mkdir(parents=True,exist_ok=True)
         self.current_stage='refinement' if ctx.request.mode!='create' else 'planning'
+        self.pending=bool((ctx.metadata.get('resourcePlan') or {}).get('pending'))
         self.pages=(ctx.metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[])
         self.pack=next(iter(ctx.metadata.get('templatePackages',[])),None)
         if ctx.request.mode=='create' and not self.pages:raise ValueError('Codex制作请先保存内容大纲，再从大纲生成PPT')
@@ -277,7 +278,7 @@ class PptTools:
         if self.pack and self.pack.get('mode')=='native-pptx' and not self.native_template and ctx.request.mode=='create':raise ValueError('此原版模板尚未声明Codex内容适配区域')
         self.theme=self.pack['theme'] if self.pack else None
         palette_policy=(ctx.metadata.get('firstDraftStyle') or {}).get('palettePolicy') or {}
-        if not self.pack and ctx.request.mode=='create' and palette_policy.get('mode')=='local-profile':
+        if not self.pending and not self.pack and ctx.request.mode=='create' and palette_policy.get('mode')=='local-profile':
             profile=palette_policy['profile']
             self.theme=dict(themeId=profile['id'],revision=1,colors=deepcopy(profile['roles']),
                 typography=dict(heading='Microsoft YaHei',body='Microsoft YaHei'))
@@ -293,7 +294,7 @@ class PptTools:
             'ppt_view':(ViewInput,'Read the actual current PowerPoint page image for visual judgment. Returns the real PNG, not SVG browser simulation.',self.view),
             'ppt_record_review':(StageReview,'Save your actual stage review, findings and reviewed slide IDs. No reviewer model is called. Host assigns the next round, preserves earlier receipts and reuses an identical submission; round may be omitted. Never claim to have viewed an unseen image.',lambda v:record_review(self.ctx,v))}
 
-        if self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(20,73):
             model,description,handler=self.calls['ppt_context']
             self.calls['ppt_context']=(model,description+' Use method=savedDesign for the complete saved direction (read all fragments); slideId returns full direction; assetId previews a registered source image with provenance.',handler)
         if ctx.metadata.get('contextContractVersion',1)>=2:
@@ -308,49 +309,49 @@ class PptTools:
             if ctx.metadata.get('svgTemplateContextVersion')==SVG_TEMPLATE_CONTEXT_VERSION:
                 model,description,handler=self.calls['ppt_context']
                 self.calls['ppt_context']=(model,description+' The compact contentArea summary gives actual declared slot bounds and carriers in SVG units; imageSlots never infer photos from background or artwork.',handler)
-        if self.native_template:
+        if self.native_template or self.pending:
             self.calls['ppt_fill_template_page']=(TemplatePage,'Include current blueprintRevision for presentation@18, and use the sourceSlide selected in its blueprint layoutRef. Fill every original text shape (irrelevant sample labels use empty text). Choose an adapted sourceSlide; duplicates allowed. Replace only explicitly declared content shape IDs. Optional transparent SVG/nativeObjects adds editable content inside the declared original contentBox in 1280x720 SVG units. Never repaint the background or change protected master/artwork. Reuses the existing exporter.',self.fill_template)
             self.calls['ppt_template_view']=(TemplateView,'View one actual original template page before adapting its design.',self.template_view)
-            if self.revision() in (36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and ctx.metadata.get('componentLibrary'):
+            if self.revision() in range(36,73) and ctx.metadata.get('componentLibrary'):
                 from .components import CandidateView
                 self.calls['ppt_template_view']=(CandidateView,'Inspect the target or a frozen donor preview. Supply target sourceSlide plus optional componentId from componentCandidates.',self.template_view)
-                if self.revision() in (38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if self.revision() in range(38,73):
                     from .component_preview import ProofView
-                    if self.revision() in (39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                    if self.revision() in range(39,73):
                         from .component_preview import CompositionView as ProofView
-                        if self.revision() in (40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                        if self.revision() in range(40,73):
                             from .proof_review import ReviewView as ProofView
-                            if self.revision() in (42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                            if self.revision() in range(42,73):
                                 from .proof_review import CompareView as ProofView
-                                if self.revision() in (44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                                if self.revision() in range(44,73):
                                     from .proof_review import DirectionView as ProofView
-                                    if self.revision() in (45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                                    if self.revision() in range(45,73):
                                         from .proof_review import PanelView as ProofView
-                                        if self.revision() in (50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                                        if self.revision() in range(50,73):
                                             from .proof_review import DonorView as ProofView
                     self.calls['ppt_template_view']=(ProofView,'Without draft: original. With slideId, target sourceSlide, componentId, spacing and draft: render a native PowerPoint proof. Compare real copy before saving.',self.template_view)
-            if ctx.metadata.get('executionRoute') and self.revision() not in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+            if ctx.metadata.get('executionRoute') and self.revision() not in range(18,73):
                 self.calls.pop('ppt_write_page')
 
-        if self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and self.native_template:
+        if self.revision() in range(20,73) and self.native_template:
             model,description,handler=self.calls['ppt_fill_template_page']
             self.calls['ppt_fill_template_page']=(model,'Use sourceSlide from blueprint. Read actual top-level objects via ppt_context(sourceSlide). Replace only chosen existing object IDs; unselected objects stay. Optional allowFullCanvas permits bounded editable SVG across the canvas; otherwise the declared contentBox applies. Preserve unrelated slides.',handler)
         if ctx.metadata.get('savedDraft'):
             self.calls.pop('ppt_map_data',None);self.calls.pop('ppt_generate_image',None);self.calls.pop('ppt_patch',None)
         if ctx.request.mode=='create':
-            if self.revision() not in (17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):self.calls.pop('ppt_patch')
+            if self.revision() not in range(17,73):self.calls.pop('ppt_patch')
         else:self.calls={k:v for k,v in self.calls.items() if k in ('ppt_context','ppt_patch','ppt_publish','ppt_check','ppt_view','ppt_record_review')}
 
-        if self.revision() in (17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(17,73):
             self.calls['ppt_invoke_skill']=(InvokeSkill,'Execute a frozen Skill with one allowed PPT tool and its actual arguments. Inspect the tool schema in the catalog before calling.',None)
 
-        if self.revision() in (24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and ctx.request.mode == 'create':
+        if self.revision() in range(24,73) and ctx.request.mode == 'create':
             for name, model in [('ppt_write_page', AudiencePageInput), ('ppt_fill_template_page', AudienceTemplatePage)]:
                 if name in self.calls:
                     _, description, handler = self.calls[name]
                     self.calls[name] = (model, description, handler)
 
-        if self.revision() in (25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and 'ppt_fill_template_page' in self.calls:
+        if self.revision() in range(25,73) and 'ppt_fill_template_page' in self.calls:
             self.calls['ppt_fill_template_page'] = (MatchedTemplatePage,
                 'Use the selected sourceSlide and blueprintRevision. Fill text and the selected pictureFills. '
                 'Read target layoutSelection. For sourceTextPolicy=declared-foreground, apply every foregroundText '
@@ -359,63 +360,63 @@ class PptTools:
                 'contentBox bounds all NEW shapes, not existing text actions. If localOverlayKind is set, include that editable data object in SVG. '
                 'Never redraw the page, change its master, or remove artwork outside the selected region.', self.fill_template)
 
-        if self.revision() in (27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and 'ppt_fill_template_page' in self.calls:
+        if self.revision() in range(27,73) and 'ppt_fill_template_page' in self.calls:
             model,guide,handler=self.calls['ppt_fill_template_page']
             self.calls['ppt_fill_template_page']=(model,guide+' Omit text IDs already settled by flow.wording. Those values are supplied by the saved blueprint.',handler)
 
-        if self.revision() in (28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and 'ppt_record_review' in self.calls:
+        if self.revision() in range(28,73) and 'ppt_record_review' in self.calls:
             from .codex_reviews import VisualReview
             _,guide,review=self.calls['ppt_record_review']
             self.calls['ppt_record_review']=(VisualReview,guide+' Record visualReadings from actual page images, and identify specific problems in findings.',review)
-        if self.revision() in (26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and 'ppt_save_design' in self.calls:
+        if self.revision() in range(26,73) and 'ppt_save_design' in self.calls:
             from .layout_plan import PlannedDirection,RankedDirection
             direction_model=RankedDirection if self.revision()==27 else PlannedDirection
-            if self.revision() in (28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+            if self.revision() in range(28,73):
                 from .foreground import MeasuredDirection,RegionalDirection
-                direction_model=RegionalDirection if self.revision() in (29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) else MeasuredDirection
-            if self.revision() in (33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and self.ctx.request.mode=='create':
+                direction_model=RegionalDirection if self.revision() in range(29,73) else MeasuredDirection
+            if self.revision() in range(33,73) and self.ctx.request.mode=='create':
                 from .foreground import EditorialDirection
                 direction_model=EditorialDirection
-                if self.revision() in (34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if self.revision() in range(34,73):
                     from .native_art import AssetDirection
                     direction_model=AssetDirection
-                    if self.revision() in (36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                    if self.revision() in range(36,73):
                         from .components import CandidateDirection
                         direction_model=CandidateDirection
-                        if self.revision() in (38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                        if self.revision() in range(38,73):
                             from .component_preview import ProofDirection
                             direction_model=ProofDirection
-                            if self.revision() in (39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                            if self.revision() in range(39,73):
                                 from .component_preview import CompositionDirection
                                 direction_model=CompositionDirection
-                                if self.revision() in (40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                                if self.revision() in range(40,73):
                                     from .proof_review import ReviewDirection
                                     direction_model=ReviewDirection
-                                    if self.revision() in (44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                                    if self.revision() in range(44,73):
                                         from .proof_review import FlexibleDirection
                                         direction_model=FlexibleDirection
-                                        if self.revision() in (45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                                        if self.revision() in range(45,73):
                                             from .proof_review import PanelDirection
                                             direction_model=PanelDirection
             if self.revision()==48 and self.ctx.request.mode=='create':
                 from .design_decision import Direction
                 direction_model=Direction
-            if self.revision() in (49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and self.ctx.request.mode=='create':
+            if self.revision() in range(49,73) and self.ctx.request.mode=='create':
                 from .design_decision import ReaderDirection
                 direction_model=ReaderDirection
             _,_,handler=self.calls['ppt_save_design']
             self.calls['ppt_save_design']=(direction_model,'Save the audience, takeaway and visual blueprint. Link each reading role to source shape IDs or new object IDs in blueprint.layoutPlan.flow. moves are allowed only within actual reflowZones. New SVG semantic groups use unique root g IDs with translate(x y) at the planned box origin. The source background is fixed.',handler)
 
-        if self.revision() in (46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and 'ppt_generate_image' in self.calls:
+        if self.revision() in range(46,73) and 'ppt_generate_image' in self.calls:
             self.calls['ppt_generate_image']=(LayerInput,'Generate one artwork. For isolated cutouts specify layerRole hero or accent. Inspect the returned preview and actual aspect before placement.',self.image)
-        self.knowledge=ctx.metadata.get('designKnowledge') if self.revision() in (48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) else None
-        self.cover=(self.revision() in (47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and ctx.request.mode=='create' and len(self.pages)==1 and
+        self.knowledge=ctx.metadata.get('designKnowledge') if self.revision() in range(48,73) else None
+        self.cover=(self.revision() in range(47,73) and ctx.request.mode=='create' and len(self.pages)==1 and
                     any((s.get('hybridBackground') or {}).get('layeredCover')
                         for s in ctx.metadata.get('layoutSelections',{}).values()))
         if self.cover:
             self.calls['ppt_publish']=(CoverPublish,'Choose a preview by scale and explain the choice.',self.publish)
             self.calls.pop('ppt_fill_template_page',None)
-        self.gallery = (self.revision() in (50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and ctx.request.mode=='create' and len(self.pages)==1
+        self.gallery = (not self.pending and self.revision() in range(50,73) and ctx.request.mode=='create' and len(self.pages)==1
                         and 'ppt_write_page' in self.calls and not ctx.metadata.get('savedDraft')
                         and not ctx.metadata.get('layoutSelections',{}).get(self.pages[0]['slideId'],{}).get('sourceSlide'))
         if self.gallery:
@@ -424,7 +425,7 @@ class PptTools:
                 alternative: Alternative | None = Field(default=None,exclude_if=lambda v:v is None)
             self.calls['ppt_write_page']=(GalleryPage,'Render editable full-page Office proofs. Supply alternative with another reading structure and same facts. Omit for a single preview.',self.write_page)
             self.calls['ppt_publish']=(Verdict,'Select an actual latest proofId and explain the visible first read, hierarchy, asset fit, tradeoff and risk.',self.publish)
-            if self.revision() in (51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+            if self.revision() in range(51,73):
                 from .reference_composition import Compose, compose
                 if self.revision()==52:
                     from .reference_composition import StudioCompose as Compose
@@ -446,10 +447,10 @@ class PptTools:
                     from .reference_composition import DirectedCompose as Compose
                 if self.revision()==61:
                     from .reference_composition import JointCompose as Compose
-                if self.revision() in (62,63,64):
+                if self.revision() in range(62,73):
                     from .reference_composition import ModularCompose as Compose
                 self.calls['ppt_compose']=(Compose,'After saving a blueprint, render reference-based designs with real copy. Use empty arguments for suggested references or specify concept and contrast. Revise a shown recipe via reviseFrom + issue + adjust or concept.',lambda value:compose(self,value))
-        self.incremental=self.cover or (self.revision() in (43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and len(self.pages)==1 and
+        self.incremental=self.cover or (self.revision() in range(43,73) and len(self.pages)==1 and
                           any(s.get('spaceBudget') for s in ctx.metadata.get('layoutSelections',{}).values()))
         if self.incremental:
             self.sent_fields={}
@@ -457,12 +458,46 @@ class PptTools:
                 'Start with method=briefing for the single page, evidence and gallery. Use only one selector. '
                 'Re-reads return changed fields only. full=true restores all. sourceSlide reads native objects.',self.context)
 
+        if self.revision() in (67,68,69,70,71,72) and ctx.request.mode=='create':
+            model,description,handler = self.calls['ppt_context']
+            self.calls['ppt_context'] = (model,description+
+                ' Optional read-only method=resources searches the local PPT library. '
+                'Set text to Chinese terms separated by spaces or an exact Q-code#Pnumber and role to '
+                'templates, pages, collections (dedicated decks), collection (component pages), '
+                'replacement (marked template content) or assets (both sources). offset pages through hits. '
+                'These are references only. Never use their sample data or identifiers for asset placement.',handler)
+
+        if self.revision() in (68,69,70,71,72) and ctx.request.mode=='create':
+            from .library_tools import PrepareResource, PrepareResourceV2, PrepareResourceV3, PrepareResourceV4
+            self.resource_skill={68:'ppt-resources@1',69:'ppt-resources@2',70:'ppt-resources@3',71:'ppt-resources@4',72:'ppt-resources@5'}[self.revision()]
+            model,description,handler=self.calls['ppt_context']
+            self.calls['ppt_context']=(model,description+
+                ' Use method=resourceView with role and the exact Q reference to view a full original page without downloading. '
+                f'When resourcePlan.pending, select one native template with {self.resource_skill} / ppt_prepare_resource (action=bind) before design.',handler)
+            if not ctx.metadata.get('savedDraft'):
+                from .production_agent import native_run
+                resource_input=PrepareResource if self.revision()==68 else PrepareResourceV2
+                if native_run(ctx.metadata):
+                    resource_input=PrepareResourceV4 if self.revision()==72 else PrepareResourceV3
+                self.calls['ppt_prepare_resource']=(resource_input,
+                    'Bind one selected native family before design or inspect the native objects of one marked material page.',self.prepare_resource)
+
+    def prepare_resource(self,value):
+        from .library_tools import prepare
+        result=prepare(self.ctx,value)
+        if result.get('kind')=='resource-bound':
+            # The router exposes the same catalog names before and after binding.
+            # Recompute schemas and theme from the actual, now frozen source.
+            self.__init__(self.ctx)
+            self.current_stage='design'
+        return result
+
     def page_notes(self, number, value):
         original = self.pages[number - 1].get('notes', '')
-        if self.revision() not in (24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() not in range(24,73):
             return original
         extra = getattr(value, 'speakerNotesAppend', '').strip()
-        if self.revision() in (33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and self.ctx.request.mode=='create':
+        if self.revision() in range(33,73) and self.ctx.request.mode=='create':
             page=self.pages[number-1]
             title=page['title']
             if self.blueprint(page['slideId'])[0]['blueprint']['headline']!=title and title not in original and title not in extra:
@@ -474,7 +509,7 @@ class PptTools:
         return original if not extra or extra in original else (original + '\n\n' + extra).strip()
 
     def delivery_pages(self):
-        if self.revision() not in (24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() not in range(24,73):
             return self.pages
         result = []
         for number, page in enumerate(self.pages, 1):
@@ -497,7 +532,7 @@ class PptTools:
         if not saved:return
         baseline=saved['baseline'];design=read_json(self.folder/'design.json')
         if stable_hash({k:v for k,v in design.items() if k!='pages'})!=baseline['design']:raise ValueError('REPAIR_SCOPE: 全稿主题或设计不得改动')
-        current=page_inputs(self.folder,self.pages,load_project(self.ctx.root).model_dump(mode='json'),self.pack,include_notes=self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64))
+        current=page_inputs(self.folder,self.pages,load_project(self.ctx.root).model_dump(mode='json'),self.pack,include_notes=self.revision() in range(21,73))
         if current['templateSource']!=baseline['templateSource']:raise ValueError('REPAIR_SCOPE: 模板来源已变化')
         for page in current['pages']:
             expected=baseline['rows'].get(page['slideId'])
@@ -522,7 +557,7 @@ class PptTools:
         result=[]
         for name,(model,description,_) in self.calls.items():
             schema=inline_schema(model.model_json_schema())
-            if self.revision() in (39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.cover or self.gallery or self.ctx.metadata.get('componentLibrary')):
+            if self.revision() in range(39,73) and (self.cover or self.gallery or self.ctx.metadata.get('componentLibrary') or self.revision() in (71,72)):
                 # Retain property keys named title; remove only generated schema annotations.
                 def trim(node):
                     if isinstance(node,list):
@@ -531,12 +566,22 @@ class PptTools:
                         if isinstance(node.get('title'),str):node.pop('title')
                         for child in node.values():trim(child)
                 trim(schema)
-            if name=='ppt_context' and self.revision() not in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):schema['properties'].pop('assetId',None)
-            if name=='ppt_fill_template_page' and self.revision() not in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):schema['properties'].pop('allowFullCanvas',None)
-            if name=='ppt_save_design' and self.revision() not in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+            if name=='ppt_context' and self.revision() in (68,69,70,71,72) and self.ctx.request.mode=='create':
+                fields=schema['properties']
+                fields['text']['description']='For resources: space-separated terms, optionally a Q code. For resourceView: exact Q code or Q…#Pnumber. Without a method: object text.'
+                fields['role']['description']='For resources and resourceView: templates, pages, assets, collections, collection or replacement. Without a method: object role.'
+                fields['method']['description']='resources searches the local PPT library. resourceView returns a full original page. templates lists frozen SVG layouts. Omit for overview and slideId/sourceSlide.'
+                if self.revision() in (70,71,72):
+                    fields['slideId']['description']='Outline page ID. With resources and fixedReference, search matching pages or assets for this slide, text is optional.'
+                if self.revision() in (71,72):
+                    fields['role']['description']+=' Use donors + slideId + a noun in text for a cross-family picture search. View candidate pages with role=assets.'
+                    fields['method']['description']+=' handoff lists bound decisions, blueprint revisions and progress.'
+            if name=='ppt_context' and self.revision() not in range(20,73):schema['properties'].pop('assetId',None)
+            if name=='ppt_fill_template_page' and self.revision() not in range(20,73):schema['properties'].pop('allowFullCanvas',None)
+            if name=='ppt_save_design' and self.revision() not in range(20,73):
                 schema['properties']['pages']['items']['properties']['blueprint']['properties'].pop('backgroundRef',None)
-            if name=='ppt_map_data' and self.revision() not in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):schema['properties']['datasets']['items']['properties'].pop('targetUnit',None)
-            if name=='ppt_map_data' and self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+            if name=='ppt_map_data' and self.revision() not in range(21,73):schema['properties']['datasets']['items']['properties'].pop('targetUnit',None)
+            if name=='ppt_map_data' and self.revision() in range(21,73):
                 schema['properties']['datasets']['items']['properties']['unit']['description']='Use the unit alone (预算万元 → 万元), never the whole column name. Omit if unclear. Optional targetUnit converts supported same-dimension values and labels.'
             if name=='ppt_map_data' and self.ctx.metadata.get('contextContractVersion',1)>=2:
                 schema['properties']['datasets']['items']['properties']['period']['description']='Actual source cell value shared by every selected row; omit or null for monthly time series, not a constructed range.'
@@ -559,7 +604,7 @@ class PptTools:
                 for choice in choices:
                     props=choice['properties'];pairs.setdefault(props['skillRef']['const'],[]).append(props['tool']['const'])
                 wrapper['description']+=' Valid frozen skill/tool pairs in this task: '+json.dumps(pairs,separators=(',',':'))+'. Use the writer skill for writing and its authorized context reads; do not infer authorization from a stage name.'
-            if self.revision() in (40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.cover or self.gallery or self.ctx.metadata.get('componentLibrary')):
+            if self.revision() in range(40,73) and (self.cover or self.gallery or self.ctx.metadata.get('componentLibrary') or self.revision() in (71,72)):
                 # Tools share a schema across authorized skills. Dispatch still checks each pair.
                 unique={}
                 for choice in choices:
@@ -569,6 +614,12 @@ class PptTools:
                     first=unique.setdefault(tool,choice)
                     first['properties']['skillRef'].setdefault('enum',[]).append(ref)
                 wrapper['inputSchema']['oneOf']=list(unique.values())
+            if self.revision()==72:
+                from .production_agent import native_run
+                if native_run(self.ctx.metadata):
+                    wrapper['description']+=(
+                        ' ppt_save_design 的 pages[].blueprint 只有一层，直接含 adjacentContrast、assetPlan、layoutPlan 等字段，'
+                        'layoutPlan 内同列 compositionReason 和 flow。ppt_record_review 对每个 needs_revision 页须有同页 visual / blocking 的 finding。')
             result=[item for item in result if item['name'] in ('ppt_context','ppt_invoke_skill')]
         return result
 
@@ -576,6 +627,8 @@ class PptTools:
         from hashlib import sha256 as digest
         ident=str(ident)+'-'+digest(json.dumps([name,arguments],sort_keys=True).encode()).hexdigest()[:12]
         if name not in self.calls:raise ValueError('Unknown PPT tool')
+        if self.pending and name not in ('ppt_invoke_skill','ppt_context','ppt_prepare_resource'):
+            raise ValueError(f'请先按 resourcePlan 选择并绑定一套原件。用 {self.resource_skill} 调用 ppt_prepare_resource，action=bind。')
         if (self.ctx.request.mode=='create' and getattr(self.ctx.request,'firstDraftOnly',False)
                 and (self.ctx.folder/'published.json').is_file()
                 and name not in ('ppt_context','ppt_template_view','ppt_view','ppt_check','ppt_record_review','ppt_invoke_skill')):
@@ -598,7 +651,21 @@ class PptTools:
         mutates=name in ('ppt_map_data','ppt_patch','ppt_publish')
         try:
             value=model.model_validate(arguments)
-            result=self.ctx.step('tool-'+str(ident),name,lambda:handler(value),mutates=mutates)
+            preview=None
+            def execute():
+                nonlocal preview
+                receipt=handler(value)
+                if name=='ppt_context' and receipt.get('kind')=='resource-view':
+                    from .library_tools import page_bytes
+                    preview=page_bytes(self.ctx.metadata.get('config'),receipt)
+                    receipt['previewSha256']=digest(preview).hexdigest()
+                return receipt
+            result=self.ctx.step('tool-'+str(ident),name,execute,mutates=mutates)
+            if name=='ppt_context' and result.get('kind')=='resource-view' and preview is None:
+                from .library_tools import page_bytes
+                preview=page_bytes(self.ctx.metadata.get('config'),result)
+                if digest(preview).hexdigest()!=result['previewSha256']:
+                    raise ValueError('已登记的预览内容已变化，请重新检索。')
         except Exception as exc:
             self.ctx.bench.store.update(self.ctx.root,self.ctx.job['id'],'tool.failed',
                 progress=dict(stageId=stage,status='error',tool=name,driver='codex',
@@ -610,8 +677,11 @@ class PptTools:
         elif name in ('ppt_write_page', 'ppt_compose', 'ppt_fill_template_page', 'ppt_patch'):
             self.publication_blocker = None
         write_json(folder/'output.json',result)
+        if preview is not None:
+            return dict(content=[dict(type='text',text=json.dumps(result,ensure_ascii=False)),
+                        dict(type='image',mimeType='image/jpeg',data=base64.b64encode(preview).decode())],isError=False)
         gallery=None
-        if self.incremental:
+        if self.incremental or (self.revision() in range(65,73) and name=='ppt_publish'):
             if name=='ppt_publish':
                 result=self.publish_summary(result)
             elif name=='ppt_context':
@@ -624,7 +694,7 @@ class PptTools:
         if (self.cover or self.gallery) and name in ('ppt_write_page','ppt_compose') and result.get('views'):
             gallery=dict(views=result['views'])
             result={k:v for k,v in result.items() if k!='views'}
-        if gallery or (name=='ppt_template_view' and self.revision() in (42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64)):
+        if gallery or (name=='ppt_template_view' and self.revision() in range(42,73)):
             group=gallery or result
             images=group.get('views',[group])
             content=[dict(type='text',text=json.dumps(err,ensure_ascii=False)) for err in group.get('failures',[])]
@@ -636,7 +706,7 @@ class PptTools:
                 image=contained(self.ctx.root,entry['imageFile'])
                 mime=entry.get('mime','image/png')
                 payload=image.read_bytes()
-                if self.revision() in (44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and len(images)>1:
+                if self.revision() in range(44,73) and len(images)>1:
                     # Compare scaled full pages. Single-proof inspection and review retain every pixel.
                     from PIL import Image
                     from io import BytesIO
@@ -677,7 +747,7 @@ class PptTools:
                 response.append(self.call(value.tool,value.arguments,child_ident))
                 child_result=read_json(self.ctx.folder/'tools'/child/'output.json')
                 result=dict(status='skill_invoked',skillRef=value.skillRef,tool=value.tool,childStep='codex:tool-'+child,result=child_result)
-                if self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if self.revision() in range(21,73):
                     result['callStatus']='completed'
                     result['artifactStatus']='needs_attention' if child_result.get('status') in ('needs_attention','needs_repair','failed','error') else 'ready' if child_result.get('status') in ('page_ready','template_page_ready','design_saved','exported','data_registered') else 'unverified'
                 return result
@@ -686,13 +756,20 @@ class PptTools:
             result=invoke()
             self.ctx.bench.store.finish_step(self.ctx.root,self.ctx.job['id'],parent_step,result,[])
             write_json(folder/'output.json',result)
-            stage_status='needs_attention' if self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and result.get('artifactStatus')=='needs_attention' else 'completed'
+            stage_status='needs_attention' if self.revision() in range(21,73) and result.get('artifactStatus')=='needs_attention' else 'completed'
             self.ctx.bench.store.update(self.ctx.root,self.ctx.job['id'],'agent.skill',progress=dict(stageId=stage,status=stage_status,skills=[dict(ref=value.skillRef,title=skill['title'])],operationId='codex:tool-'+child,tool=value.tool,skillRef=value.skillRef))
             if self.cover or (self.gallery and value.tool in ('ppt_write_page','ppt_compose')) or (self.incremental and value.tool=='ppt_publish'):
                 return response[0]
-            if self.revision() in (42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.cover or self.ctx.metadata.get('componentLibrary')) and value.tool in ('ppt_template_view','ppt_context'):
+            if self.revision() in range(42,73) and (self.cover or self.ctx.metadata.get('componentLibrary')) and value.tool in ('ppt_template_view','ppt_context'):
                 # Keep the full skill receipt on disk. Relay ordered labels and images only once.
                 return response[0]
+            if self.revision() in range(65,73) and value.tool=='ppt_publish':
+                result=dict(result,result=self.publish_summary(result['result']))
+            if self.revision() in (71,72) and value.tool=='ppt_save_design' and (self.folder/'handoff.json').is_file():
+                # The full design feedback stays on disk. Do not repeat the business-analysis packet for every slide.
+                handover=read_json(self.folder/'handoff.json')['pages']
+                result=dict(result,result=dict(status='design_saved',blueprintRevisions=result['result']['blueprintRevisions'],
+                    handoff=[{k:v for k,v in row.items() if k in ('slideId','sourceSlide','textIds','readingOrder','materialPlacement','fit','inspect')} for row in handover]))
             images=[part for part in response[0].get('content',[]) if part.get('type')=='image'] if response else []
             return dict(content=[dict(type='text',text=json.dumps(result,ensure_ascii=False)),*images],isError=False)
         except Exception as exc:
@@ -703,17 +780,19 @@ class PptTools:
         if not result.get('buildId') or not result.get('pageInputs'):
             return result
         summary=dict(result,pageInputs={'hash':result['pageInputs'].get('hash')})
-        if self.revision() in (44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(44,73):
             build=self.ctx.root/'builds'/result['buildId']
             files=[build/'deck.pptx']
             if result.get('officeReport'):
                 files.extend(sorted((build/result['officeReport']).parent.glob('slide-*.png')))
+                if self.revision() in range(65,73):
+                    files.extend(sorted((build/result['officeReport']).parent.glob('*.pdf')))
             summary['artifacts']=[f.relative_to(self.ctx.root).as_posix() for f in files if f.is_file()]
         return summary
 
     def context_delta(self,value,result):
         # Scope the cache to one driver session. Never truncate evidence stored in tool receipts.
-        if value.offset or not isinstance(result,dict) or result.get('format')=='json-fragment' or result.get('kind')=='source-image':
+        if value.offset or not isinstance(result,dict) or result.get('format')=='json-fragment' or result.get('kind') in ('source-image','resource-search'):
             return result
         def diff(key,fields):
             hashes={k:stable_hash(v) for k,v in fields.items()}
@@ -736,9 +815,39 @@ class PptTools:
         return diff(stable_hash(value.model_dump(exclude={'full'})),result)
 
     def context(self,value):
+        if (value.method=='resources' and self.revision() in (67,68,69,70,71,72) or
+                value.method=='resourceView' and self.revision() in (68,69,70,71,72)) and self.ctx.request.mode=='create':
+            from ..resource_library import lookup
+            focus=None
+            if value.slideId and self.revision() in (70,71,72) and value.method=='resources':
+                focus=next((page for page in self.pages if page['slideId']==value.slideId),None)
+                if focus is None:
+                    raise ValueError('大纲没有这一页。')
+            if ((value.slideId and not focus) or value.sourceId or value.assetId or value.sourceSlide or value.shapeId
+                    or value.elementId or getattr(value,'templatePath',None)):
+                raise ValueError('资源检索只使用 method、role、text 和 offset。')
+            if value.method=='resourceView':
+                from .library_tools import resource_view
+                if value.offset:
+                    raise ValueError('一次预览一张完整原页，请省略 offset。')
+                return resource_view(self.ctx.metadata.get('config'),value.role,value.text)
+            if self.revision() in (69,70,71,72):
+                from .library_tools import search_in_plan
+                from .production_agent import native_run
+                return search_in_plan(self.ctx.metadata.get('config'),self.ctx.metadata.get('resourcePlan') or {},
+                                      value.role,value.text,value.offset,focus=focus,native=native_run(self.ctx.metadata),
+                                      typography=2 if self.revision()==72 else 1)
+            result=lookup(self.ctx.metadata.get('config'),value.role,value.text,value.offset)
+            if self.revision()==68 and result.get('available'):
+                result.update(kind='resource-search',query=value.text or '')
+            return result
         from ..ingest.tabular import read_tables
         from .codex_context import context_part as part
-        compact_proof = self.revision() in (39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.cover or self.ctx.metadata.get('componentLibrary'))
+        from .production_agent import native_run,page_selection,read_handoff
+        is_native=native_run(self.ctx.metadata)
+        if is_native and value.method=='handoff':
+            return part('handoff',read_handoff(self.folder,value.slideId),value.offset,limit=16000)
+        compact_proof = self.revision() in range(39,73) and (self.cover or self.ctx.metadata.get('componentLibrary'))
         if self.knowledge and value.method=='designGuide':
             from .design_decision import guide
             page=next((p for p in self.pages if p['slideId']==value.slideId),None)
@@ -746,15 +855,18 @@ class PptTools:
             selection=self.ctx.metadata.get('layoutSelections',{}).get(value.slideId,{})
             return part('designGuide',guide(self.knowledge,page,selection,value.role,True),value.offset,limit=16000)
         def context_part(kind, payload, offset):
-            return part(kind,payload,offset,limit=16000) if compact_proof or (self.knowledge and kind=='page') else part(kind,payload,offset)
+            return part(kind,payload,offset,limit=16000) if compact_proof or (self.knowledge and kind=='page') or (self.revision() in range(65,73) and kind in ('overview','method','delivery')) else part(kind,payload,offset)
         spec=load_project(self.ctx.root).model_dump(mode='json')
         svg_version=getattr(self.ctx,'metadata',{}).get('svgTemplateContextVersion')
         svg_context=svg_version in (1,SVG_TEMPLATE_CONTEXT_VERSION)
         template_path=getattr(value,'templatePath',None) if svg_context else None
         if self.incremental and value.method=='briefing' and value.slideId==self.pages[0]['slideId']:
             value=value.model_copy(update={'slideId':None})
-        if self.incremental and (value.method=='delivery' or (self.revision() in (44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and value.method=='artifacts')) and not value.slideId and not value.sourceId and not value.assetId:
-            receipt=self.folder/'published.json'
+        if (self.incremental or self.revision() in range(65,73)) and (value.method=='delivery' or (self.revision() in range(44,73) and value.method=='artifacts')) and not value.slideId and not value.sourceId and not value.assetId:
+            receipt=self.ctx.folder/'published.json'
+            if self.revision() in range(65,73) and value.method=='artifacts' and receipt.is_file():
+                summary=self.publish_summary(read_json(receipt))
+                return context_part('delivery',dict(buildId=summary.get('buildId'),artifacts=summary.get('artifacts',[])),value.offset)
             return context_part('delivery',self.publish_summary(read_json(receipt)) if receipt.is_file() else {'published':False},value.offset)
         selectors=(value.slideId,value.sourceId,value.method,value.assetId)
         if svg_context:selectors+= (template_path,value.sourceSlide is not None)
@@ -763,7 +875,7 @@ class PptTools:
             packs=self.ctx.metadata.get('templatePackages',[])
             if template_path:return context_part('svg-template',frozen_svg_template(packs,template_path),value.offset)
             if value.method in ('templates','template'):return context_part('svg-templates',frozen_svg_templates(packs,content_summary=svg_version==SVG_TEMPLATE_CONTEXT_VERSION),value.offset)
-        if compact_proof and self.revision() in (41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and value.method in ('briefing','overview'):
+        if compact_proof and self.revision() in range(41,73) and value.method in ('briefing','overview'):
             if value.method=='overview':
                 return self.context(ContextInput(offset=value.offset))
             if len(self.pages)!=1:
@@ -789,7 +901,7 @@ class PptTools:
             bundle['deferred']=deferred
             return context_part('briefing',bundle,value.offset)
         if value.assetId:
-            if self.revision() not in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):raise ValueError('此工作流不支持素材预览')
+            if self.revision() not in range(20,73):raise ValueError('此工作流不支持素材预览')
             if self.cover:
                 for file in (self.folder/'images').glob('*/asset.json'):
                     asset=read_json(file)
@@ -803,7 +915,7 @@ class PptTools:
         if value.sourceSlide is not None:
             if not self.native_template:raise ValueError('sourceSlide is only for adapted native-pptx originals; use ppt_context(method=templates), then templatePath for a frozen SVG layout' if svg_context else 'No original template in this task')
             from .template_adaptation import catalog
-            page=next((p for p in catalog(self.pack,include_objects=self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64)) if p['sourceSlide']==value.sourceSlide),None)
+            page=next((p for p in catalog(self.pack,include_objects=self.revision() in range(20,73)) if p['sourceSlide']==value.sourceSlide),None)
             if page is None:raise ValueError('Unknown adapted sourceSlide')
             targets=[s for s in self.ctx.metadata.get('layoutSelections',{}).values() if s and s.get('sourceSlide')==value.sourceSlide]
             if targets and all(s.get('sourceTextPolicy') in ('declared-foreground','strict-region') for s in targets):
@@ -814,13 +926,22 @@ class PptTools:
             rows=page['texts']
             if value.shapeId is not None:rows=[r for r in rows if r['shapeId']==value.shapeId]
             if value.text:rows=[r for r in rows if value.text.casefold() in r['text'].casefold()]
-            if value.role:
+            if value.role and not (self.revision() in (70,71,72) and value.role.strip().casefold()=='text'):
                 roles=page.get('textRoles',{})
                 rows=[r for r in rows if value.role.casefold() in (
                     str(roles.get(str(r['shapeId']),''))+' '+r.get('foregroundCapability',{}).get('role','')).casefold()]
             if self.incremental and not getattr(value,'full',False) and not value.shapeId:
                 rows=[{k:r[k] for k in ('shapeId','groupPath','text','boxPt','foregroundCapability') if k in r} for r in rows]
                 page['detail']='Use shapeId or full=true for font runs, margins and transforms.'
+            if self.revision() in (68,69,70,71,72) and self.pack.get('provenance',{}).get('runtime') and not value.shapeId:
+                if self.revision() in (69,70,71,72) and page.get('textFit',{}).get('revision') in (2,3):
+                    from .native_text_fit import writing_frames
+                    rows=writing_frames(rows,page['textFit'])
+                else:
+                    rows=[{k:r[k] for k in ('shapeId','groupPath','text','boxPt','fontSizePt') if k in r} for r in rows]
+                page={k:page[k] for k in ('sourceSlide','textRoles','titleGuide','canvasPt') if k in page}
+                page['detail']='Fill all text IDs. For full formatting read sourceSlide with shapeId.'
+                return part('template-objects',{**page,'texts':rows},value.offset,limit=15000)
             return context_part('template-objects',{**page,'texts':rows},value.offset)
         if (value.elementId or value.text or value.role) and not (svg_context and value.method):
             pages=[p for p in spec['deck']['slides'] if not value.slideId or p['slideId']==value.slideId]
@@ -839,21 +960,25 @@ class PptTools:
             if source is None:raise ValueError('Unknown sourceId; use an ID from ppt_context overview')
             document=next((d for d in spec['documents'] if d['sourceId']==value.sourceId),{})
             result=dict(sourceId=value.sourceId,blocks=document.get('blocks',[]))
-            if self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+            if self.revision() in range(20,73):
                 result['sourceAssets']=[self.source_asset(spec,a['assetId']) for a in spec.get('assetManifest',{}).get('assets',[]) if a.get('sourceId')==value.sourceId and a.get('kind')=='image']
             if Path(source['path']).suffix.lower() in ('.csv','.xlsx'):result['tables']=read_tables(contained(self.ctx.root,source['path']))
             return context_part('source',result,value.offset)
         if value.method:
-            if self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and value.method in ('design','savedDesign'):
+            if self.revision() in range(20,73) and value.method in ('design','savedDesign'):
                 file=self.folder/'design.json'
-                if not file.is_file() and compact_proof and self.revision() in (41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if not file.is_file() and compact_proof and self.revision() in range(41,73):
                     return dict(savedDesign=False)
                 if not file.is_file():raise ValueError('已保存设计不存在')
+                if self.revision() in (70,71,72) and self.pack and self.pack.get('provenance',{}).get('runtime'):
+                    return part('saved-design',read_json(file),value.offset,limit=16000,align_utf8=True)
                 return context_part('saved-design',read_json(file),value.offset)
             if value.method=='workbench' and self.ctx.metadata.get('contextContractVersion',1)>=2:return context_part('method',self.authoring_contract(),value.offset)
             design_file=self.folder/'design.json'
             design=read_json(design_file) if design_file.is_file() else {}
             if value.method=='visualStyle':
+                if self.pending:
+                    return dict(pending=True,guide='先绑定选定的原件，再读取该套的样式与版式。')
                 style_meta = self.ctx.metadata.get('firstDraftStyle')
                 if style_meta and self.ctx.metadata.get('contextContractVersion') == 4:
                     # The driver already sends this instruction in the initial prompt.
@@ -869,10 +994,12 @@ class PptTools:
             return context_part('method',methods[value.method],value.offset)
         if value.slideId:
             file=self.folder/'pages'/value.slideId/('template.json' if self.native_template else 'authored.json')
-            extra={'firstDraftStyle':dict(read='ppt_context(method=visualStyle)',scope=self.ctx.metadata['firstDraftStyle']['scope'])} if 'firstDraftStyle' in self.ctx.metadata else {}
+            extra={'firstDraftStyle':dict(read='ppt_context(method=visualStyle)',scope=self.ctx.metadata['firstDraftStyle']['scope'])} if 'firstDraftStyle' in self.ctx.metadata and not self.pending else {}
             selection = self.ctx.metadata.get('layoutSelections', {}).get(value.slideId)
-            if self.revision() in (33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and self.ctx.request.mode=='create':
+            if self.revision() in range(33,73) and self.ctx.request.mode=='create':
                 extra['titlePolicy']=self.ctx.request.titlePolicy
+            if self.pending:
+                extra['selectionPending']=True
             if selection is not None:
                 extra['layoutSelection'] = selection
                 if compact_proof and selection.get('componentFitVersion') in (3,4):
@@ -892,7 +1019,7 @@ class PptTools:
                 if selection.get('hierarchyVersion'):
                     from .layout_plan import text_pairs
                     extra['textPairs']=text_pairs(selection)
-                    if self.revision() in (28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                    if self.revision() in range(28,73):
                         extra['layoutPlanning']+=' Optional arrange=auto, column or row uses measured advances for all retained wording of one reflowZone in sourceIds order. Use instead of stack or manual moves.'
                     extra['layoutPlanning']+=' Choose one primary group, mark support and qualification, explain compositionReason. For each retained text pair bind exact wording to the heading and detail. stack=true fits a single pair automatically. Omit settled text from production texts.'
                 policy=selection.get('sourceTextPolicy')
@@ -904,24 +1031,24 @@ class PptTools:
                     extra['nativeEditGuide']=mode+' 先看冻结原页图与对象组路径，再区分底图/固定装饰、原生可改文字与新增数据。' \
                         'contentBox 只约束新增对象；保留原框尺寸、母版、底图和动画。若对象或区域不够，报告具体缺口，不以整页 SVG 代替。' \
                         '发布后复核实际整页：它是否回答业务问题、还有无样例文字、图文和数据单位是否一致；只看局部对照不算整页通过。'
-            if self.revision() in (25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (content:=self.ctx.metadata.get('layoutSelections',{}).get(value.slideId,{})).get('nativeContentBinding'):
+            if self.revision() in range(25,73) and (content:=self.ctx.metadata.get('layoutSelections',{}).get(value.slideId,{})).get('nativeContentBinding'):
                 extra['nativeContentBinding']=content['nativeContentBinding'];extra['nativeTableDemand']=content['nativeTableDemand']
                 extra['nativeEditGuide']=('按冻结 foregroundText 处理原生文字；SVG 仅放一个空表标记，nativeObjects 只放一个 kind=table 且 dataRef 指向本页已映射来源。'
                     '按 nativeContentBinding.frameBox 精确填 box，replaceShapeIds=[]；按 nativeTableDemand 的行列及 appendTotal、原大纲列标题制作。'
                     '合计是计算行，不是新数据；金额单位、拟议限定以及资料中确有的职责分别说明，不虚构审批人。')
-            if self.revision() in (25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (selected_chart:=self.ctx.metadata.get('layoutSelections',{}).get(value.slideId,{}).get('nativeChartBinding')):
+            if self.revision() in range(25,73) and (selected_chart:=self.ctx.metadata.get('layoutSelections',{}).get(value.slideId,{}).get('nativeChartBinding')):
                 extra['nativeChartBinding']=selected_chart
                 extra['nativeEditGuide']=('按冻结 foregroundText 重写或清空业务前景；明确登记的文字宽度可用。'
                     '仅在 SVG 中放一个空 chart 占位、nativeObjects 一个对应来源原生图表，类型依 nativeChartBinding.chartType。'
                     '使用声明内容区或 frameBox；replaceShapeIds=[]。原图框原位绑定，不删、不另造、不重绘底图，整对象动画保留。'
                     '成稿实看业务标题、样例清理、图表刻度/图例和数据是否支持结论。')
-            if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.folder/'design.json').is_file():
+            if self.revision() in range(18,73) and (self.folder/'design.json').is_file():
                 direction,revision=self.blueprint(value.slideId)
                 extra.update(blueprint=direction['blueprint'],blueprintRevision=revision,allowedOperations=['fill-template'] if direction['blueprint']['pageMode']=='template' else ['write-svg-native'])
-                if self.revision() in (27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if self.revision() in range(27,73):
                     extra['direction']={k:v for k,v in direction.items() if k!='blueprint'}
                 elif self.revision() in (20,21,22,23,24,25,26):extra['direction']=direction
-            if not file.is_file() and self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):file=self.folder/'pages'/value.slideId/'authored.json'
+            if not file.is_file() and self.revision() in range(18,73):file=self.folder/'pages'/value.slideId/'authored.json'
             if file.is_file():return context_part('authored-page',dict(slideId=value.slideId,authored=read_json(file),**extra),value.offset)
             page=deepcopy(next((p for p in self.pages if p['slideId']==value.slideId),None))
             current=deepcopy(next((p for p in spec['deck']['slides'] if p['slideId']==value.slideId),None))
@@ -929,10 +1056,23 @@ class PptTools:
             if not value.includeNotes:
                 for item in (page,current):
                     if item and 'notes' in item:item['notesPresent']=bool(item.pop('notes'))
+            if is_native and page and not value.method and selection:
+                objects=self.context(ContextInput(sourceSlide=selection['sourceSlide']))
+                detail=page_selection(selection)
+                info=dict(outline=page,titlePolicy=self.ctx.request.titlePolicy,layoutSelection=detail,
+                          contentIds=['title']+['b'+str(i+1) for i in range(len(page.get('bullets',[])))])
+                if 'texts' in objects:
+                    info.update(canvasPt=objects.get('canvasPt'),texts=objects['texts'])
+                    if 'readingOrder' in detail:
+                        info['guide']='阅读顺序和示范按 readingOrder。框尺寸及方向是替换前的原件值。'
+                else:info['readSourceSlide']=selection['sourceSlide']
+                for k in ('blueprint','blueprintRevision','allowedOperations'):
+                    if k in extra:info[k]=extra[k]
+                return part('page',info,value.offset,limit=16000)
             if self.knowledge and page:
                 from .design_decision import guide
                 extra['designGuide']=guide(self.knowledge,page,selection or {})
-                if self.revision() in (50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if self.revision() in range(50,73):
                     from .page_gallery import visual_options
                     extra['visualOptions']=visual_options(page,selection or {},spec.get('assetManifest',{}).get('assets',[]))
             return context_part('page',dict(outline=page,slide=current,**extra),value.offset)
@@ -956,21 +1096,29 @@ class PptTools:
         if self.native_template:
             from .template_adaptation import catalog
             template_info=dict(id=self.pack['id'],pages=[{k:v for k,v in p.items() if k not in ('texts',)} for p in self.pack['adaptation']['pages']],guide='Use ppt_template_view for actual original pages; use ppt_context(sourceSlide=...) for original objects, optionally shapeId or text;  author using ppt_fill_template_page, NOT full-page SVG. Text boxes/shape IDs are original; contentBox is in SVG1280x720 units. Source detail/audit labels go in notes, not visible corners.')
-            if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):template_info['guide']='Read each page blueprint and blueprintRevision with ppt_context(slideId). For template pages use ppt_template_view and ppt_fill_template_page with its layoutRef; for svg-native pages use ppt_write_page as an independent same-theme page. Source details go in notes.'
+            if self.revision() in range(18,73):template_info['guide']='Read each page blueprint and blueprintRevision with ppt_context(slideId). For template pages use ppt_template_view and ppt_fill_template_page with its layoutRef; for svg-native pages use ppt_write_page as an independent same-theme page. Source details go in notes.'
             if self.ctx.metadata.get('executionRoute',{}).get('id')=='hybrid':
                 template_info['guide']='Use ppt_write_page with transparent SVG over layoutSelection.hybridBackground. Omit layoutRef and backgroundRef.'
-        page_states=self.saved_page_states(spec) if self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and self.ctx.request.mode=='create' else None
+        page_states=self.saved_page_states(spec) if self.revision() in range(21,73) and self.ctx.request.mode=='create' else None
         meta = self.ctx.metadata
         compact = meta.get('contextContractVersion') == 4 and not meta.get('templatePackages')
         overview = {}
-        if 'firstDraftStyle' in meta:
+        if self.revision() in (68,69,70,71,72) and self.ctx.request.mode=='create':
+            overview['resourcePlan']=meta.get('resourcePlan') or dict(pending=False,guide='沿用当前路线与已有选择。按需查看标记和原页。')
+            overview['resourceLibrary']=dict(search='resources',preview='resourceView',roles=['templates','pages','assets','collections','collection','replacement'])
+        if is_native:
+            overview['resourceLibrary']['roles'].append('donors')
+            if self.revision()==72 and self.pending:
+                overview['nativeGuide']='在 inspect 后用 transfers 指定目标页和 objectKey。pair 仅限声明的同套横幅，其余移植需其他套系的独立对象。'
+            overview['handoff']='按 slideId 合并读取大纲和原框。设计保存后用 method=handoff 续接各页。'
+        if 'firstDraftStyle' in meta and not self.pending:
             style = meta['firstDraftStyle']
             overview['firstDraftStyle'] = dict(revision=style['revision'], scope=style['scope'],
                                                 read='ppt_context(method=visualStyle)')
-        if meta.get('contextContractVersion', 1) >= 2 and not self.native_template:
+        if not self.pending and meta.get('contextContractVersion', 1) >= 2 and not self.native_template:
             overview['authoringContract'] = (dict(read='ppt_context(method=workbench)') if compact
                                              else self.authoring_contract())
-        if svg_context:
+        if svg_context and not self.pending:
             catalog_info = (dict(templates=[]) if compact else frozen_svg_templates(
                 meta.get('templatePackages', []), content_summary=svg_version == SVG_TEMPLATE_CONTEXT_VERSION))
             overview['svgTemplateContext'] = dict(version=svg_version, **catalog_info)
@@ -982,8 +1130,14 @@ class PptTools:
         route=self.ctx.metadata.get('executionRoute')
         if compact_proof and route:
             route={k:v for k,v in route.items() if k!='ruleSources'}
+        if self.revision() in range(65,73) and self.gallery and route and template_info and not compact_proof:
+            from .codex_context import hybrid_overview
+            background=(meta.get('layoutSelections',{}).get(self.pages[0]['slideId']) or {}).get('hybridBackground')
+            if background and background.get('sourceSlide'):
+                route,template_info=hybrid_overview(route,template_info,background)
         return context_part('overview',dict(**overview,executionRoute=route,templateAdaptation=template_info,mode=self.ctx.request.mode,editScope=(self.ctx.metadata.get('savedDraft') or {}).get('repairSlides') or self.ctx.request.reviewSlides,
-            outline=[dict(slideId=p['slideId'],title=p['title']) for p in self.pages],
+            outline=[{k:p[k] for k in ('slideId','title','objective','bullets','visualSuggestion') if k in p}
+                     if self.pending and self.revision() in (69,70,71,72) else dict(slideId=p['slideId'],title=p['title']) for p in self.pages],
             sources=[dict(sourceId=s['sourceId'],filename=Path(s['path']).name) for s in spec['sources']],
             datasets=[dict(datasetId=d['datasetId'],unit=d.get('unit')) for d in spec['datasets']],
             savedPages=([p['slideId'] for p in page_states if p['status']=='ready'] if page_states is not None else [read_json(f)['slideId'] for f in (self.folder/'pages').glob('*/template.json' if self.native_template else '*/authored.json')]),
@@ -991,8 +1145,11 @@ class PptTools:
             savedImages=[read_json(f)['assetId'] for f in (self.folder/'images').glob('*/asset.json')],
             savedDesign=(self.folder/'design.json').is_file(),firstDraftRecorded=(self.ctx.folder.parent/'first-draft.json').is_file(),
             savedReviews=[dict(stageId=r['stageId'],round=r['round'],status=r['status']) for r in (read_json(f) for f in (self.ctx.folder/'reviews').glob('*.json'))],
-            **({'themeSummary':{k:v for k,v in (self.theme or {}).items() if k in ('themeId','revision','colors','palette','fontFamily')},'themeDetail':'Full theme: ppt_context(method=visualStyle)'} if self.ctx.metadata.get('contextContractVersion',1)>=2 and not self.native_template else {'theme':self.theme}),methods=(['workbench','visualStyle','image'] if self.ctx.metadata.get('contextContractVersion',1)>=2 and not self.native_template else ['executor','shape','visualStyle','image','data'])+(['savedDesign'] if self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) else [])+(['templates'] if svg_context else []),
-            guide='Read sourceId and each outline slideId before authoring; on presentation@25 follow the frozen per-page layoutSelection. Page notes are preserved by host. Author 1280x720 SVG with lang=zh-CN, installed CJK font, editable native text/geometry and stable bounded groups. Intentional overlap is permitted; bound coherent diagram groups to their actual extent. marker-end belongs on line/path, not g. Use asset:ID images only. Map actual source cells first; for each native chart/table put <g data-workbench-object="ID"/> and typed nativeObjects. Read method references only when needed. Keep synthetic/sample/proposed qualifications; avoid dense crossing labels. For json-fragment replies, read every nextOffset of the same selector before using the content.'),value.offset)
+            **({'themeSummary':{k:v for k,v in (self.theme or {}).items() if k in ('themeId','revision','colors','palette','fontFamily')},'themeDetail':'Full theme: ppt_context(method=visualStyle)'} if self.ctx.metadata.get('contextContractVersion',1)>=2 and not self.native_template else {'theme':self.theme}),methods=(['workbench','visualStyle','image'] if self.ctx.metadata.get('contextContractVersion',1)>=2 and not self.native_template else ['executor','shape','visualStyle','image','data'])+(['savedDesign'] if self.revision() in range(20,73) else [])+(['templates'] if svg_context else []),
+            guide='按大纲页查同套版式与素材，必要时查 donors。已绑定则按 slideId 读原框，设计后使用 handoff。' if is_native else
+                  f'Select a family with {self.resource_skill} / ppt_prepare_resource before saving design. No original fetched yet.' if self.pending else
+                  'Use layoutSelection, view the selected original, then read sourceSlide for text IDs. Use ppt_fill_template_page. No independent SVG on a selected native page.' if self.native_template and self.revision() in (68,69,70,71,72) else
+                  'Read sourceId and each outline slideId before authoring; on presentation@25 follow the frozen per-page layoutSelection. Page notes are preserved by host. Author 1280x720 SVG with lang=zh-CN, installed CJK font, editable native text/geometry and stable bounded groups. Intentional overlap is permitted; bound coherent diagram groups to their actual extent. marker-end belongs on line/path, not g. Use asset:ID images only. Map actual source cells first; for each native chart/table put <g data-workbench-object="ID"/> and typed nativeObjects. Read method references only when needed. Keep synthetic/sample/proposed qualifications; avoid dense crossing labels. For json-fragment replies, read every nextOffset of the same selector before using the content.'),value.offset)
 
     def saved_page_states(self,spec):
         states=[]
@@ -1004,7 +1161,7 @@ class PptTools:
                 file=directory/('template.json' if mode=='template' else 'authored.json')
                 if not file.is_file():states.append(dict(slideId=ident,status='missing'));continue
                 value=read_json(file);valid=value.get('blueprintRevision')==revision
-                if mode=='template' and self.revision() in (25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if mode=='template' and self.revision() in range(25,73):
                     valid=valid and value.get('dependencyHash')==self.template_dependency(value,index)
                 svg=self.folder/'svg_output'/f'{index:03d}.svg'
                 if mode=='svg-native' or value.get('svg'):
@@ -1050,7 +1207,7 @@ class PptTools:
         return data
 
     def template_view(self,value):
-        if self.revision() in (42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and getattr(value,'compare',None):
+        if self.revision() in range(42,73) and getattr(value,'compare',None):
             selection=self.ctx.metadata['layoutSelections'].get(value.slideId,{})
             if not selection.get('densityAware') or selection.get('sourceSlide')!=value.sourceSlide:
                 raise ValueError('请指定有候选的 slideId 与目标 sourceSlide')
@@ -1069,7 +1226,7 @@ class PptTools:
                 if not value.draft or value.componentId!='green-rows':
                     raise ValueError('layouts 需 green-rows 和完整 draft')
                 layouts=('bands','focus','evidence') if selection.get('regroup') else ('rail','bands')
-                if self.revision() in (45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if self.revision() in range(45,73):
                     if selection.get('budgetPanel'):
                         layouts=('ledger','ribbon','bands')
                     layouts=dict.fromkeys(getattr(value,'directions',None) or layouts)
@@ -1084,7 +1241,7 @@ class PptTools:
                     failures.append(dict(**update,error=str(exc)))
             if not views:
                 raise ValueError(str(failures))
-            if self.revision() in (50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and value.compare in ('layouts','donors'):
+            if self.revision() in range(50,73) and value.compare in ('layouts','donors'):
                 from .page_gallery import inspect, relationship
                 first=None
                 for view in views:
@@ -1101,10 +1258,10 @@ class PptTools:
                        for s in self.ctx.metadata['layoutSelections'].values()):
                 raise ValueError('该目标页没有所选候选')
             file=preview(self.folder,self.ctx.metadata['componentLibrary'],key)
-            if self.revision() in (38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (value.draft is not None or getattr(value,'reviseFrom',None)):
+            if self.revision() in range(38,73) and (value.draft is not None or getattr(value,'reviseFrom',None)):
                 from .component_preview import render
                 proof=render(self,value)
-                if self.revision() in (39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if self.revision() in range(39,73):
                     # Full measurements and paths remain in proof.json.
                     return {k:v for k,v in proof.items() if k!='fit'}
                 return proof
@@ -1114,11 +1271,9 @@ class PptTools:
         from PIL import Image
         page=next((p for p in self.pack['adaptation']['pages'] if p['sourceSlide']==value.sourceSlide),None)
         if page is None:raise ValueError('Unknown adapted original page')
-        if self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
-            frozen=(self.pack.get('frozenPreviewPages') or {}).get(str(value.sourceSlide))
-            if not frozen:raise ValueError('此历史模板页缺少冻结预览；请以原版PPTX作为依据')
-            data=base64.b64decode(frozen['data'],validate=True)
-            if digest(data).hexdigest()!=frozen['sha256']:raise ValueError('冻结模板预览哈希不一致')
+        if self.revision() in range(21,73):
+            from .library_tools import frozen_page
+            data=frozen_page(self.pack,value.sourceSlide)
             from io import BytesIO
             image=BytesIO()
             with Image.open(BytesIO(data)) as im:im.save(image,format='PNG')
@@ -1139,8 +1294,8 @@ class PptTools:
         self.repair_scope(value.slideId)
         if value.slideId not in {p['slideId'] for p in self.pages}:raise ValueError('Unknown outline page')
         if not (self.folder/'design.json').is_file():raise ValueError('Save the structured design first')
-        if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):self.require_blueprint(value,'template')
-        if self.revision() in (25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(18,73):self.require_blueprint(value,'template')
+        if self.revision() in range(25,73):
             profile = next(p for p in self.pack['adaptation']['pages'] if p['sourceSlide']==value.sourceSlide)
             selected = self.ctx.metadata.get('layoutSelections',{}).get(value.slideId,{})
             fills = getattr(value, 'pictureFills', [])
@@ -1162,10 +1317,10 @@ class PptTools:
                 validate_art(plan,selected,value,self.pack)
             from .template_adaptation import validate_matched_objects
             validate_matched_objects(self.pack, value, profile, selection=selected)
-        validate_page(self.pack,value,explicit_objects=self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64))
+        validate_page(self.pack,value,explicit_objects=self.revision() in range(20,73))
         number=next(i for i,p in enumerate(self.pages,1) if p['slideId']==value.slideId)
         if value.svg:
-            page_model = AudiencePageInput if self.revision() in (24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) else PageInput
+            page_model = AudiencePageInput if self.revision() in range(24,73) else PageInput
             extra = {'speakerNotesAppend': value.speakerNotesAppend} if isinstance(value, AudienceTemplatePage) else {}
             authored=page_model(**extra,slideId=value.slideId,svg=value.svg,nativeObjects=value.nativeObjects,designExplanation=value.explanation,blueprintRevision=value.blueprintRevision)
             self.write_page(authored,template_overlay=True)
@@ -1173,19 +1328,19 @@ class PptTools:
             path=self.folder/'svg_output'/f'{number:03d}.svg'
             if path.is_file():path.unlink()
             old=self.folder/'pages'/value.slideId/'authored.json'
-            if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and old.is_file():old.unlink()
-            if self.revision() in (24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+            if self.revision() in range(18,73) and old.is_file():old.unlink()
+            if self.revision() in range(24,73):
                 notes = self.folder/'notes'/f'{number:03d}.md'
                 notes.parent.mkdir(exist_ok=True)
                 notes.write_text(self.page_notes(number, value), encoding='utf-8')
         template=value.model_dump(mode='json')
-        if self.revision() in (25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(25,73):
             template['layoutSelection'] = self.ctx.metadata.get('layoutSelections', {}).get(value.slideId)
             if (template['layoutSelection'] or {}).get('layoutPlanVersion'):
                 template['compositionPlan']=self.blueprint(value.slideId)[0]['blueprint']['layoutPlan']
             template['dependencyHash'] = self.template_dependency(template, number)
-        if self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):template['explicitObjects']=True
-        if self.revision() not in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):template.pop('blueprintRevision',None)
+        if self.revision() in range(20,73):template['explicitObjects']=True
+        if self.revision() not in range(18,73):template.pop('blueprintRevision',None)
         write_json(self.folder/'pages'/value.slideId/'template.json',template)
         return dict(status='template_page_ready',slideId=value.slideId,sourceSlide=value.sourceSlide)
 
@@ -1221,29 +1376,29 @@ class PptTools:
     def design(self,value):
         ids=[p.slideId for p in value.pages]
         if len(ids)!=len(set(ids)) or set(ids)!={p['slideId'] for p in self.pages}:raise ValueError('Design must cover the exact frozen outline without duplicate slide IDs')
-        if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(18,73):
             for page in value.pages:
                 b=page.blueprint
                 if not b or not b.pageMode:raise ValueError('每页必须提供蓝图及 pageMode')
-                if self.revision() in (33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and self.ctx.request.mode=='create':
+                if self.revision() in range(33,73) and self.ctx.request.mode=='create':
                     original=next(p['title'] for p in self.pages if p['slideId']==page.slideId)
                     if self.ctx.request.titlePolicy=='verbatim' and b.headline!=original:
                         raise ValueError(f'{page.slideId} 已锁定标题，请逐字保留原题')
                 selection = self.ctx.metadata.get('layoutSelections', {}).get(page.slideId)
-                if self.revision() in (34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and self.ctx.request.mode=='create':
+                if self.revision() in range(34,73) and self.ctx.request.mode=='create':
                     from .native_art import choices
                     if getattr(b.assetPlan,'componentId',None):
                         from .components import validate_choice
                         validate_choice(b.assetPlan,selection or {},self.folder)
-                        if self.revision() in (38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                        if self.revision() in range(38,73):
                             from .component_preview import receipt
                             layout=None
-                            if self.revision() in (39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                            if self.revision() in range(39,73):
                                 layout=b.assetPlan.layout or 'classic'
                                 if not (b.assetPlan.visualCheck or '').strip():
                                     raise ValueError('请依据整页样张在 assetPlan.visualCheck 说明读序、取舍和残余风险')
                             proof=receipt(self.folder,page.slideId,b.assetPlan.componentId,b.assetPlan.spacing or 'balanced',layout)
-                            if self.revision() in (40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                            if self.revision() in range(40,73):
                                 from .proof_review import selected
                                 selected(self.folder,page.slideId,b.assetPlan.model_dump())
                             elif not proof.is_file():
@@ -1261,21 +1416,21 @@ class PptTools:
                         raise ValueError(f'{page.slideId} 蓝图与冻结版式不一致，请按 layoutSelection 制作')
                 if b.pageMode=='template' and (not self.native_template or b.layoutRef not in {p['sourceSlide'] for p in self.pack['adaptation']['pages']}):raise ValueError('模板蓝图必须引用本模板已声明的原页')
                 if b.pageMode=='svg-native' and b.layoutRef is not None:raise ValueError('独立 SVG 页不能引用模板版式；仅需背景请用 backgroundRef')
-                if b.backgroundRef is not None and (self.revision() not in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) or b.pageMode!='svg-native' or not self.native_template or b.backgroundRef not in {p['sourceSlide'] for p in self.pack['adaptation']['pages']}):raise ValueError('backgroundRef 必须引用本模板已声明的原页，且仅适用于独立 SVG 页')
+                if b.backgroundRef is not None and (self.revision() not in range(20,73) or b.pageMode!='svg-native' or not self.native_template or b.backgroundRef not in {p['sourceSlide'] for p in self.pack['adaptation']['pages']}):raise ValueError('backgroundRef 必须引用本模板已声明的原页，且仅适用于独立 SVG 页')
                 if b.backgroundRef is not None:
                     from .template_adaptation import has_slide_background
                     if not has_slide_background(self.pack,b.backgroundRef):raise ValueError('该原页没有独立幻灯片背景，无法仅复用底色；布局/母版装饰不会自动提纯')
         estimates={}
-        if self.revision() in (26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(26,73):
             from .layout_plan import compose,validate_plan
             for page in value.pages:
                 sel=self.ctx.metadata.get('layoutSelections',{}).get(page.slideId,{})
-                if self.revision() in (28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if self.revision() in range(28,73):
                     from .foreground import reflow,redistribute
-                    if self.revision() in (31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and sel.get('hierarchyVersion'):
+                    if self.revision() in range(31,73) and sel.get('hierarchyVersion'):
                         from .layout_plan import omit_empty_samples
                         omit_empty_samples(page.blueprint.layoutPlan,sel)
-                    if self.revision() in (29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):redistribute(page.blueprint.layoutPlan,sel)
+                    if self.revision() in range(29,73):redistribute(page.blueprint.layoutPlan,sel)
                     measured=reflow(page.blueprint.layoutPlan,sel,self.pack)
                     if measured:estimates[page.slideId]=measured
                 if sel.get('hierarchyVersion'):compose(page.blueprint.layoutPlan,sel)
@@ -1286,7 +1441,7 @@ class PptTools:
             if {k:v for k,v in old.items() if k!='pages'}!={k:v for k,v in design.items() if k!='pages'}:raise ValueError('REPAIR_SCOPE: 不可改变全稿设计')
             previous={p['slideId']:p for p in old['pages']}
             if any(previous.get(p['slideId'])!=p for p in design['pages'] if p['slideId'] not in scope):raise ValueError('REPAIR_SCOPE: 不可改变非目标页蓝图')
-        if self.revision() not in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() not in range(18,73):
             for page in design['pages']:
                 if page.get('blueprint'):
                     for field in ('pageMode','layoutRef','bindings','editableRoles'):page['blueprint'].pop(field,None)
@@ -1297,22 +1452,32 @@ class PptTools:
             decisions={p['slideId']:feedback(self.knowledge,outlines[p['slideId']],
                        self.ctx.metadata.get('layoutSelections',{}).get(p['slideId'],{}),p['blueprint'])
                        for p in design['pages']}
-            if self.revision() in (56,57,58,59,60,61,62,63,64):
+            if self.revision() in range(56,73):
                 from .visual_rhythm import continuity
-                cues=continuity(design['pages'],self.pages,self.ctx.metadata.get('layoutSelections',{}),decisions,compare_roles=self.revision() in (61,62,63,64))
+                cues=continuity(design['pages'],self.pages,self.ctx.metadata.get('layoutSelections',{}),decisions,compare_roles=self.revision() in range(61,73))
                 for sid,cue in cues.items():
                     decisions[sid]['continuity']=cue
+            if self.revision() in range(66,73) and self.gallery:
+                from .design_decision import role_bindings
+                for page in design['pages']:
+                    sid=page['slideId']
+                    roles=role_bindings(outlines[sid],page['blueprint'],decisions[sid].get('reader',{}))
+                    if roles:
+                        decisions[sid]['roleBindings']=roles
             revisions['designFeedback']=decisions
             write_json(self.folder/'design-feedback.json',decisions)
         write_json(self.folder/'design.json',design)
-        if self.revision() in (39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.cover or self.gallery or self.ctx.metadata.get('componentLibrary')):
+        if self.revision() in range(39,73) and (self.cover or self.gallery or self.ctx.metadata.get('componentLibrary') or self.revision() in (71,72)):
             revisions['blueprintRevisions']={p.slideId:self.blueprint(p.slideId)[1] for p in value.pages}
+        from .production_agent import native_run,handoff
+        if native_run(self.ctx.metadata):
+            handoff(self.ctx.metadata,self.folder,design,revisions['blueprintRevisions'],revisions.get('designFeedback',{}))
         return dict(status='design_saved',pages=len(value.pages),**revisions,**({'fontEstimates':estimates} if estimates else {}))
 
     def write_page(self,value,template_overlay=False,*,preview=True):
         self.repair_scope(value.slideId)
         alternative = getattr(value,'alternative',None)
-        if self.revision()==64 and self.knowledge and not self.cover and not template_overlay:
+        if self.revision() in range(64,73) and self.knowledge and not self.cover and not template_overlay:
             from .type_scale import plain_quantities
             value=value.model_copy(update={'svg':plain_quantities(value.svg,self.knowledge['typePt']['body'])})
         if alternative:
@@ -1321,8 +1486,8 @@ class PptTools:
         if not (self.folder/'design.json').is_file():raise ValueError('Save the deck design first')
         number=next((i for i,p in enumerate(self.pages,1) if p['slideId']==value.slideId),None)
         if number is None:raise ValueError('Unknown outline slideId')
-        if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and not template_overlay:self.require_blueprint(value,'svg-native')
-        if self.revision() in (26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and not template_overlay:
+        if self.revision() in range(18,73) and not template_overlay:self.require_blueprint(value,'svg-native')
+        if self.revision() in range(26,73) and not template_overlay:
             sel=self.ctx.metadata.get('layoutSelections',{}).get(value.slideId,{})
             if sel.get('hybridBackground'):
                 from .template_adaptation import validate_hybrid_foreground
@@ -1336,7 +1501,7 @@ class PptTools:
         validate_asset_links(value.svg)
         folder=self.folder/'pages'/value.slideId;folder.mkdir(parents=True,exist_ok=True)
         spec=load_project(self.ctx.root).model_dump(mode='json')
-        svg=materialize_objects(value.svg,value.nativeObjects,spec['datasets'],folder,self.ctx.metadata['config'],self.theme,allow_shared=self.revision() in (62,63,64))
+        svg=materialize_objects(value.svg,value.nativeObjects,spec['datasets'],folder,self.ctx.metadata['config'],self.theme,allow_shared=self.revision() in range(62,73),plain_total=self.revision() in range(66,73))
         assets=assets_context(self.ctx)
         for file in (self.folder/'images').glob('*/asset.json'):assets.append(read_json(file))
         if self.gallery:
@@ -1346,12 +1511,12 @@ class PptTools:
         path=self.folder/'svg_output'/f'{number:03d}.svg';path.parent.mkdir(exist_ok=True);path.write_text(svg,encoding='utf-8')
         notes=self.folder/'notes'/f'{number:03d}.md';notes.parent.mkdir(exist_ok=True);notes.write_text(self.page_notes(number, value),encoding='utf-8')
         authored=value.model_dump(mode='json')
-        if self.revision() in (25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(25,73):
             authored['assetRefs']=[]
-        if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):authored['dependencyHash']=dependency_hash(authored,spec,self.ctx.root,self.folder)
+        if self.revision() in range(18,73):authored['dependencyHash']=dependency_hash(authored,spec,self.ctx.root,self.folder)
         else:authored.pop('blueprintRevision',None)
         write_json(folder/'authored.json',authored)
-        if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and not template_overlay and (folder/'template.json').is_file():(folder/'template.json').unlink()
+        if self.revision() in range(18,73) and not template_overlay and (folder/'template.json').is_file():(folder/'template.json').unlink()
         patch=self.ctx.folder/'native-patch.json'
         if self.revision()==17 and patch.is_file():patch.unlink()
         extra={}
@@ -1395,7 +1560,7 @@ class PptTools:
     def patch(self,value):
         from ..revision import revise_project,prepare_revision
         spec=load_project(self.ctx.root).model_dump(mode='json')
-        if self.ctx.request.mode!='improve' and not (self.ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.ctx.folder/'published.json').is_file()):raise ValueError('Native patch requires an existing published draft')
+        if self.ctx.request.mode!='improve' and not (self.ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(17,73) and (self.ctx.folder/'published.json').is_file()):raise ValueError('Native patch requires an existing published draft')
         operations=patch_operations(value)
         for op in operations:self.repair_scope(op.get('slideId'))
         if self.ctx.request.mode=='create' and any(op.get('slideId') not in {p['slideId'] for p in self.pages} for op in operations):raise ValueError('Repair is outside the frozen outline pages')
@@ -1409,7 +1574,7 @@ class PptTools:
                 if element['type']=='chart' and any(p['slideId'] not in self.ctx.request.reviewSlides and
                     any(e.get('dataRef')==element['dataRef'] for e in p['elements']) for p in spec['deck']['slides']):
                     raise ValueError('Shared chart data affects pages outside this edit scope')
-        old_patch=read_json(self.ctx.folder/'native-patch.json') if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.ctx.folder/'native-patch.json').is_file() else {}
+        old_patch=read_json(self.ctx.folder/'native-patch.json') if self.revision() in range(18,73) and (self.ctx.folder/'native-patch.json').is_file() else {}
         file=self.ctx.folder/'native-patch.pending.json'
         if file.is_file():raise ValueError('NATIVE_PATCH_UNKNOWN: 上一次原生补丁结果待核对')
         payload=dict(baseRevision=spec['deck']['revision'],operations=operations)
@@ -1456,11 +1621,11 @@ class PptTools:
         from .office import render_office
         from dataclasses import replace
         self.verify_saved_scope()
-        new=self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and self.ctx.request.mode=='create'
-        if self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.ctx.folder/'native-patch.pending.json').is_file():raise ValueError('NATIVE_PATCH_UNKNOWN: 原生补丁结果待核对，不能发布覆盖')
+        new=self.revision() in range(18,73) and self.ctx.request.mode=='create'
+        if self.revision() in range(20,73) and (self.ctx.folder/'native-patch.pending.json').is_file():raise ValueError('NATIVE_PATCH_UNKNOWN: 原生补丁结果待核对，不能发布覆盖')
         patch_file=self.ctx.folder/'native-patch.json'
         published=self.ctx.folder/'published.json'
-        before=page_inputs(self.folder,self.pages,load_project(self.ctx.root).model_dump(mode='json'),self.pack,include_notes=self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64)) if new else None
+        before=page_inputs(self.folder,self.pages,load_project(self.ctx.root).model_dump(mode='json'),self.pack,include_notes=self.revision() in range(21,73)) if new else None
         previous=read_json(published) if new and published.is_file() else {}
         if new:
             for number,page in enumerate(self.pages,1):
@@ -1469,9 +1634,9 @@ class PptTools:
                 source=self.folder/'pages'/page['slideId']/('template.json' if mode=='template' else 'authored.json')
                 if not source.is_file() or read_json(source).get('blueprintRevision')!=revision:
                     raise ValueError('BLUEPRINT_STALE: 页面未消费当前蓝图: '+page['slideId'])
-                if mode=='template' and self.revision() in (25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+                if mode=='template' and self.revision() in range(25,73):
                     template=read_json(source)
-                    if self.revision() in (26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and (self.ctx.metadata.get('layoutSelections',{}).get(page['slideId']) or {}).get('layoutPlanVersion'):
+                    if self.revision() in range(26,73) and (self.ctx.metadata.get('layoutSelections',{}).get(page['slideId']) or {}).get('layoutPlanVersion'):
                         if template.get('compositionPlan')!=direction['blueprint'].get('layoutPlan'):
                             raise ValueError('BLUEPRINT_STALE: 制作对象的实际构图与冻结设计不同，请按当前蓝图重新制作')
                     if template.get('dependencyHash')!=self.template_dependency(template,number):
@@ -1482,7 +1647,7 @@ class PptTools:
                     if value.get('dependencyHash')!=dependency_hash(value,load_project(self.ctx.root).model_dump(mode='json'),self.ctx.root,self.folder):
                         raise ValueError('PAGE_DEPENDENCY_STALE: 数据或素材已变化，请按当前蓝图重新写页: '+page['slideId'])
         layout_regions={}
-        if self.revision() in (26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and new and not patch_file.is_file():
+        if self.revision() in range(26,73) and new and not patch_file.is_file():
             from .svg_layout_bounds import group_requests
             layout_regions=group_requests({p['slideId']:p for p in read_json(self.folder/'design.json')['pages']},self.pages,self.folder,(self.pack or {}).get('adaptation',{}).get('canvas',[1280,720]))
         region_proof=self.folder/'validation/layout-flow-bounds.json'
@@ -1496,7 +1661,7 @@ class PptTools:
             if layout_regions and (not previous.get('layoutBoundsSha256') or not frozen_region_proof.is_file() or
                                    previous['layoutBoundsSha256']!=sha256(frozen_region_proof) or read_json(frozen_region_proof).get('status')!='passed'):
                 raise ValueError('LAYOUT_REGION: 历史自由页发布没有绑定转换后的区域证据；不得作为已验证结果复用。')
-            if self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+            if self.revision() in range(21,73):
                 if publication_current(self.ctx.root,self.ctx.folder,self.ctx.metadata).get('current') is not True:
                     raise ValueError('已发布交付证据不匹配，请检查发布收据与构建产物')
             else:inspect_office(build)
@@ -1504,12 +1669,12 @@ class PptTools:
         if new and patch_file.is_file() and previous.get('pageInputs',{}).get('hash')!=before['hash']:
             conflict=read_json(patch_file).get('affectedSlides',[])
             raise ValueError('NATIVE_PATCH_CONFLICT: 已保存原生修改与页面重导冲突，不能覆盖；涉及页面: '+', '.join(conflict or ['未知']))
-        if self.ctx.request.mode=='create' and not (self.revision() in (17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and patch_file.is_file()):
+        if self.ctx.request.mode=='create' and not (self.revision() in range(17,73) and patch_file.is_file()):
             missing=[p['slideId'] for i,p in enumerate(self.pages,1) if not ((self.folder/'pages'/p['slideId']/'template.json').is_file() if self.native_template and (not new or self.blueprint(p['slideId'])[0]['blueprint']['pageMode']=='template') else (self.folder/'svg_output'/f'{i:03d}.svg').is_file())]
             if missing:raise ValueError('Pages not yet authored: '+', '.join(missing))
             try:
                 overlays=sorted((self.folder/'svg_output').glob('*.svg'))
-                native=export_native(self.folder,self.ctx.metadata['config'],native=True,scene_effects=self.revision() in (58,59,60,61,62,63,64) and self.gallery,**({'anchor_text':True} if self.revision() in (32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) else {}),theme=self.theme,local_font_metrics=self.revision() in (17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64),**({'clusters':self.knowledge.get('clusters'),'languages':self.knowledge.get('languages')} if self.gallery and self.revision() in (53,54,55,56,57,58,59,60,61,62,63,64) else {}),**({'layout_regions':layout_regions} if layout_regions else {})) if overlays else None
+                native=export_native(self.folder,self.ctx.metadata['config'],precise_frames=self.revision() in range(65,73),native=True,scene_effects=self.revision() in range(58,73) and self.gallery,**({'anchor_text':True} if self.revision() in range(32,73) else {}),theme=self.theme,local_font_metrics=self.revision() in range(17,73),**({'clusters':self.knowledge.get('clusters'),'languages':self.knowledge.get('languages')} if self.gallery and self.revision() in range(53,73) else {}),**({'layout_regions':layout_regions} if layout_regions else {})) if overlays else None
             except ValueError:
                 report_file=self.folder/'validation/svg_quality_report.json'
                 if not report_file.is_file():raise
@@ -1523,7 +1688,7 @@ class PptTools:
                 filled=[]
                 for p in self.pages:
                     if new and self.blueprint(p['slideId'])[0]['blueprint']['pageMode']=='svg-native':
-                        blueprint=self.blueprint(p['slideId'])[0]['blueprint'];background=blueprint.get('backgroundRef') if self.revision() in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) else None
+                        blueprint=self.blueprint(p['slideId'])[0]['blueprint'];background=blueprint.get('backgroundRef') if self.revision() in range(20,73) else None
                         filled.append(dict(slideId=p['slideId'],pageMode='svg-native',sourceSlide=background or self.pack['adaptation']['pages'][0]['sourceSlide'],preserveTemplateBackground=bool(background),texts=[],replaceShapeIds=[],explanation='独立 SVG 原生页'))
                         hybrid=self.ctx.metadata.get('layoutSelections',{}).get(p['slideId'],{}).get('hybridBackground')
                         if hybrid:
@@ -1533,12 +1698,12 @@ class PptTools:
                         template_page=read_json(self.folder/'pages'/p['slideId']/'template.json')
                         if (template_page.get('layoutSelection') or {}).get('nativeArtwork'):
                             template_page['assetPlan']=dict(self.blueprint(p['slideId'])[0]['blueprint']['assetPlan'])
-                            if self.revision() in (40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and template_page['assetPlan'].get('componentId'):
+                            if self.revision() in range(40,73) and template_page['assetPlan'].get('componentId'):
                                 from .proof_review import selected
                                 proof=selected(self.folder,p['slideId'],template_page['assetPlan'])
                                 template_page['reviewedCopy']=proof['draft']
                                 template_page['assetPlan']['reviseFrom']=proof['reviseFrom']
-                            if self.revision() in (38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and not template_page['assetPlan'].get('componentId'):
+                            if self.revision() in range(38,73) and not template_page['assetPlan'].get('componentId'):
                                 for optional in ('spacing','layout','visualCheck','proofId'):
                                     template_page['assetPlan'].pop(optional,None)
                         filled.append(template_page)
@@ -1546,7 +1711,9 @@ class PptTools:
                 picture_args = {'picture_assets': {key: self.picture_bytes(key) for key in picture_ids}} if picture_ids else {}
                 if self.ctx.metadata.get('componentLibrary'):
                     picture_args['component_library']=self.ctx.metadata['componentLibrary']
-                native=compose(self.pack,filled,self.folder/'original-adaptation',native,[int(p.stem) for p in overlays],self.delivery_pages(),strict_geometry=self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64), **picture_args)
+                if self.revision() in (71,72) and any((p.get('layoutSelection') or {}).get(k) for p in filled for k in ('materialPlacement','nativeTypography')):
+                    picture_args['material_folder']=self.ctx.folder/'materials'
+                native=compose(self.pack,filled,self.folder/'original-adaptation',native,[int(p.stem) for p in overlays],self.delivery_pages(),strict_geometry=self.revision() in range(21,73), **picture_args)
                 write_json(self.folder/'original-adaptation/filled-pages.json',filled)
             self.import_authored_output(native)
         built=build_project(self.ctx.root,self.ctx.metadata['config'])
@@ -1554,10 +1721,10 @@ class PptTools:
         local=replace(self.ctx,name=self.ctx.name+':publish-'+built['buildId'],spec=load_project(self.ctx.root).model_dump(mode='json'))
         exported=render_office(local,None)
         if new:
-            after=page_inputs(self.folder,self.pages,load_project(self.ctx.root).model_dump(mode='json'),self.pack,include_notes=self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64))
+            after=page_inputs(self.folder,self.pages,load_project(self.ctx.root).model_dump(mode='json'),self.pack,include_notes=self.revision() in range(21,73))
             if after['hash']!=before['hash']:raise ValueError('UNPUBLISHED_PAGE_CHANGES: 发布期间页面输入已变化；保留上次成功收据')
             exported={**exported,'pageInputs':after,'projectToken':sha256(self.ctx.root/'project.json')}
-        if self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(21,73):
             from ..compiler import find_build
             from ..audit import inspect_office
             build=find_build(self.ctx.root,exported['buildId']);report,_,_=inspect_office(build,contained(build,exported['officeReport']))
@@ -1579,8 +1746,11 @@ class PptTools:
             if quality.get('projectToken')!=token or quality.get('buildId')!=exported['buildId']:raise ValueError('质量检查与导出版本不一致，未更新交付')
             proof=dict(projectToken=token,buildSha256=pptx_sha,officeReportSha256=sha256(report),qualitySha256=stable_hash(quality),patchSha256=sha256(patch_file) if patch_file.is_file() else None)
             exported={**exported,'projectToken':token,'deliveryProof':proof}
+            if self.revision() in (71,72) and (self.ctx.metadata.get('resourcePlan') or {}).get('transfers'):
+                from .marked_materials import verify_transfers
+                exported['materialChecks']=verify_transfers(build/'deck.pptx',self.ctx.metadata['layoutSelections'],self.pages)
         write_json(self.ctx.folder/'published.json',exported)
-        if self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if self.revision() in range(21,73):
             write_json(self.ctx.root/'last-successful-delivery.json',dict(runId=self.ctx.job['id'],buildId=exported['buildId'],pageInputsHash=(exported.get('pageInputs') or {}).get('hash'),officeReport=exported.get('officeReport'),qualityStatus=exported.get('quality',{}).get('status'),**exported['deliveryProof']))
         if self.ctx.request.mode=='create':
             assets=[read_json(file) for file in (self.folder/'images').glob('*/asset.json')]
@@ -1592,10 +1762,10 @@ class PptTools:
     def _inspection_publication(self):
         """An unpublished draft may use current inputs; a published receipt must verify."""
         last=self.ctx.folder/'published.json'
-        bound=self.revision() in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and last.is_file()
+        bound=self.revision() in range(21,73) and last.is_file()
         receipt=read_json(last) if bound else None
         if bound and not isinstance(receipt,dict):raise ValueError('Invalid published delivery receipt')
-        state=publication_current(self.ctx.root,self.ctx.folder,self.ctx.metadata,receipt=receipt) if self.revision() in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) else None
+        state=publication_current(self.ctx.root,self.ctx.folder,self.ctx.metadata,receipt=receipt) if self.revision() in range(18,73) else None
         if receipt is not None and state['current'] is None:
             raise ValueError('Published Office receipt cannot be verified')
         return receipt,state
@@ -1630,7 +1800,7 @@ class PptTools:
         image=report.parent/f'slide-{number:03d}.png'
         result=dict(slideId=value.slideId,buildId=build.name,sha256=sha256(image),imageFile=str(image.relative_to(self.ctx.root)))
         if state is not None:result['publicationCurrent']=state
-        if self.revision() in (28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and receipt is not None:
+        if self.revision() in range(28,73) and receipt is not None:
             from .codex_reviews import page_measurements
             result['officeText']=page_measurements(read_json(report),number)
             result['officeReport']=receipt['officeReport']

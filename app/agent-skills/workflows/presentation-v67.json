@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 67,
+  "title": "按需检索去重后的模板、原页和素材",
+  "guidance": "沿用按职责组织页面的方法。需要参照时可用 ppt_context 的 resources 查询夸克原件和页面标记。编辑与移植遵循当前任务的原生声明。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "先交代决策和适用条件，表图平实呈现数据，按证据归属、可读性和行动分组比较整页。 需要参照时按对象、关系和版式查找资源。",
+      "skills": [
+        "ppt-art-director@51"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "在同一事实和授权范围内制作结构不同的整页，依据实际预览调整。",
+      "skills": [
+        "ppt-upstream-author@19"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "选择本轮实图并说明具体视觉证据、取舍和残余风险。",
+      "skills": [
+        "ppt-deliver@9"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

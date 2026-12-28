@@ -119,6 +119,11 @@ def reader_guide(book, page, selection, requested, detail):
                 result['structures'].insert(0,'timeline')
             if len(page.get('bullets',[]))>=3:
                 result['structures'].append('orbit')
+    if book.get('separateDuties'):
+        duties = role_bindings(page, {}, reader)
+        if duties:
+            result['roleBindings'] = duties
+            result['grouping'] = '审批权限与执行任务各用独立 flow 和对象，条件随审批。金额只在原生表内陈述。'
     return result
 
 
@@ -176,6 +181,36 @@ def guide(book,page,selection,requested=None,detail=False):
     else:
         summary.update(reference=book['cases'][nearest],principle=book['sources'][sources.split()[0]][1])
     return summary
+
+
+def role_bindings(outline, blueprint, reader):
+    """Check explicit, distinct duties before their shared frame becomes SVG."""
+    if 'decision' not in (reader.get('primary'), reader.get('secondary')):
+        return {}
+    roles = {}
+    for item in content(outline):
+        text = item['text']
+        approval = re.search(r'由[^，。；]{1,18}(?:批准|审批|批复)|审批人[：:]|负责审批', text)
+        execution = re.search(r'负责(?!人|审批|批准|批复)|组织|落实|实施|执行安排', text)
+        if bool(approval) != bool(execution):
+            roles[item['id']] = 'approval' if approval else 'execution'
+    if len(set(roles.values())) < 2:
+        return {}
+    targets = {}
+    for row in (blueprint.get('layoutPlan') or {}).get('flow', []):
+        ids = row.get('newIds') or []
+        if len(ids) != 1 or row.get('sourceIds'):
+            continue
+        for key in row.get('contentIds', []):
+            if key in roles:
+                targets.setdefault(ids[0], {})[key] = roles[key]
+    for group, members in targets.items():
+        if len(set(members.values())) > 1:
+            approval = [k for k,v in members.items() if v == 'approval']
+            execution = [k for k,v in members.items() if v == 'execution']
+            raise ValueError(f'{outline["slideId"]} 的 {group} 把审批 {approval} 和执行 {execution} 绑定到了同一对象。'
+                             '请在 layoutPlan.flow 分配独立对象，保留条件与审批的联系。可共享背景和对齐轴。')
+    return roles
 
 
 def feedback(book,outline,selection,blueprint):

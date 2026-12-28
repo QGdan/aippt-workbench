@@ -192,11 +192,13 @@ class TraceDetails(unittest.TestCase):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);store=Receipts(root)
-            parent=dict(id='codex:tool-1',title='Skill',tool='ppt_invoke_skill',status='completed',stageId='production');child=dict(id='codex:tool-1-skill-2',title='写页',tool='ppt_write_page',status='completed',stageId='production')
+            parent=dict(id='codex:tool-1',title='Skill',tool='ppt_invoke_skill',status='completed',stageId='production')
+            child=dict(id='codex:tool-1-skill-2',title='填充原页',tool='ppt_fill_template_page',status='completed',stageId='production')
             trace=dict(revision=1,status='completed',stageTrace=[dict(title='制作',steps=[parent,child])],methodTrace=[])
-            def details(store,root,run,step):return {'input':None,'result':{'status':'skill_invoked','childStep':child['id']} if step==parent['id'] else {}}
+            def details(store,root,run,step):return {'input':None,'result':{'status':'skill_invoked','childStep':child['id']} if step==parent['id'] else {'status':'template_page_ready','slideId':'P01'}}
             with patch('pptflow.agent.inspection.task_trace',return_value=trace),patch('pptflow.agent.inspection.step_detail',side_effect=details):graph=execution_graph(store,root,'run')
             self.assertTrue(any(e['type']=='parent_call' and e['source']=='step:'+parent['id'] and e['target']=='step:'+child['id'] for e in graph['edges']))
+            self.assertTrue(any(e['type']=='produces' and e['source']=='step:'+child['id'] and e['target']=='page:P01' for e in graph['edges']))
 
     def test_stage_projection_preserves_wrapper_identity_for_child_edge(self):
         from unittest.mock import patch
@@ -216,7 +218,7 @@ class TraceDetails(unittest.TestCase):
             trace=dict(revision=1,status='completed',stageTrace=stages,methodTrace=[])
             def detail(store,root,run,step):return {'input':None,'result':result if step==parent else {}}
             with patch('pptflow.agent.inspection.task_trace',return_value=trace),patch('pptflow.agent.inspection.step_detail',side_effect=detail):graph=execution_graph(store,root,'run')
-            self.assertTrue(any(e['type']=='parent_call' and e['source']=='step:'+parent and e['target']=='step:'+child for e in graph['edges']))
+            self.assertEqual([(e['source'],e['target']) for e in graph['edges'] if e['type']=='parent_call'],[('step:'+parent,'step:'+child)])
 
     def test_flow_sources_require_exact_upload_receipt_and_frozen_bytes(self):
         from unittest.mock import patch

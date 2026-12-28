@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 72,
+  "title": "按页检索、原图对照和阅读校验",
+  "guidance": "逐页核对标记、主体和可读性。按显示顺序决定图文关系。在印证图不足时明示选择其他可验证原图。把实际页面依据和蓝图一起交接，区分发布记录与未解决问题。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "逐页查证候选。让观察、步骤与比较有相应画面，冻结可用的原件与借用对象，决定读图顺序和上屏文案。",
+      "skills": [
+        "ppt-resources@5",
+        "ppt-art-director@53"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "根据本页交接记录进行原生填充。保留模板笔墨，真实移植已选素材，在同一尺度下呈现步骤或比较。",
+      "skills": [
+        "ppt-upstream-author@21"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "选择本轮实图并说明具体视觉证据、取舍和残余风险。",
+      "skills": [
+        "ppt-deliver@10"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

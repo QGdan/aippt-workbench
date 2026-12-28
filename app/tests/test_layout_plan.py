@@ -20,7 +20,7 @@ class LayoutPlanTests(unittest.TestCase):
         old={'skillBundle':production_bundle('presentation@25'),'executionRoute':{'id':'template-fill'}}
         new={'skillBundle':production_bundle(DEFAULT_WORKFLOW),'executionRoute':{'id':'template-fill'}}
         oldbody,oldr=frozen_methods(old);body,rs=frozen_methods(new)
-        self.assertEqual(DEFAULT_WORKFLOW,'presentation@64')
+        self.assertEqual(DEFAULT_WORKFLOW,'presentation@67')
         aligned,aligned_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@30')))
         regional,regional_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@29')))
         measured,measured_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@28')))
@@ -28,12 +28,42 @@ class LayoutPlanTests(unittest.TestCase):
         prior,prior_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@26')))
         editorial,editorial_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@33')))
         hybrid,hybrid_records=frozen_methods(dict(old,skillBundle=production_bundle('presentation@32')))
-        for rev,records,txt in ((12,oldr,oldbody),(13,prior_records,prior),(14,last_records,last),(15,measured_records,measured),(16,regional_records,regional),(17,aligned_records,aligned),(18,hybrid_records,hybrid),(19,editorial_records,editorial),(49,rs,body)):
+        for rev,records,txt in ((12,oldr,oldbody),(13,prior_records,prior),(14,last_records,last),(15,measured_records,measured),(16,regional_records,regional),(17,aligned_records,aligned),(18,hybrid_records,hybrid),(19,editorial_records,editorial),(51,rs,body)):
             for name in ('ppt-art-director','ppt-upstream-author'):
-                revision=(19 if rev==49 else 18) if name=='ppt-upstream-author' and rev>=19 else rev
+                revision=(19 if rev==51 else 18) if name=='ppt-upstream-author' and rev>=19 else rev
                 ref=f'{name}@{revision}';digest=next(r['sha256'] for r in records if r['ref']==ref)
                 self.assertIn(ref+' (sha256 '+digest+')',txt)
         self.assertNotIn('layoutPlan',oldbody);self.assertIn('layoutPlan',body)
+    def test_separate_explicit_duties_before_svg(self):
+        from pptflow.agent.design_decision import role_bindings
+        from pptflow.agent.page_gallery import content_groups
+        page=dict(slideId='S',bullets=['费用由主任审批','项目组负责现场培训'])
+        reader=dict(primary='allocation',secondary='decision')
+        flow=[dict(contentIds=['b1','b2'],newIds=['duties'])]
+        bp=dict(layoutPlan=dict(flow=flow))
+        with self.assertRaisesRegex(ValueError,'b1.*b2'):
+            role_bindings(page,bp,reader)
+        self.assertEqual(role_bindings(page,bp,dict(primary='history')), {})
+        before=content_groups(bp)
+        flow[0].update(box=[0,0,40,80],newIds=['moved'])
+        self.assertEqual(content_groups(bp),before)
+        flow[:]=[dict(contentIds=[key],newIds=[key]) for key in ('b1','b2')]
+        self.assertNotEqual(content_groups(bp),before)
+        self.assertEqual(role_bindings(page,bp,reader),{'b1':'approval','b2':'execution'})
+
+    def test_total_weight_in_preview_and_native_table(self):
+        import json
+        from pptflow.agent.native_workspace import NativeObject, data_object
+        item=NativeObject(id='fees',kind='table',box=dict(x=10,y=10,w=500,h=220),dataRef='data',tableTotal=True)
+        data=dict(categories=['甲','乙'],series=[dict(name='数量',values=[5,7])])
+        for plain in (True,False):
+            root=data_object(item,data,plain_total=plain)
+            label,value=json.loads(root[0].text)['rows'][-1]
+            self.assertTrue(label['bold'])
+            self.assertEqual(value['text'],'12')
+            self.assertEqual(value['bold'],not plain)
+            self.assertEqual(root[-1].get('font-weight'),'normal' if plain else 'bold')
+
     def test_cannot_displace_an_occupied_region(self):
         from pptflow.agent.foreground import RegionalPlan,redistribute,text_pairs
         selection=dict(foregroundText=[],reflowZones=[])

@@ -51,8 +51,8 @@ def slide_catalog(data):
     return pages
 
 
-def fill_slide(xml,fills,*,complete=True):
-    """Replace text only, preserving fills, gradients, geometry and all other objects."""
+def fill_slide(xml,fills,*,complete=True,fit=None):
+    """Fill existing objects. Adjust changed text frames only with explicit runtime rules."""
     root=E.fromstring(xml);known={}
     for shape in root.findall('.//p:sp',NS):
         ident=shape.find('p:nvSpPr/p:cNvPr',NS);body=shape.find('p:txBody',NS)
@@ -60,12 +60,12 @@ def fill_slide(xml,fills,*,complete=True):
     values={f['shapeId']:f['text'] for f in fills}
     if len(values)!=len(fills) or not set(values)<=set(known):raise ValueError('原模板文字对象ID不匹配')
     if complete and set(values)!=set(known):raise ValueError('必须逐一处理原模板文字，不能遗留样例标题或数字')
-    changed=False
+    changed=set()
     for ident,text in values.items():
         body=known[ident];paragraphs=body.findall('a:p',NS)
         original_text='\n'.join(paragraph_text(p) for p in paragraphs)
         if text==original_text:continue
-        changed=True
+        changed.add(ident)
         # Preserve unchanged paragraphs and runs, including rich-text emphasis.
         for index,line in enumerate(text.split('\n')):
             if index<len(paragraphs):p=paragraphs[index]
@@ -75,6 +75,9 @@ def fill_slide(xml,fills,*,complete=True):
             replace_paragraph(p,line)
         for p in paragraphs[len(text.split('\n')):]:body.remove(p)
     if not changed:return xml
+    if fit:
+        from .native_text_fit import apply
+        apply(root,fit,{i for i in changed if values[i]})
     return E.tostring(root,xml_declaration=True,encoding='utf-8',standalone=True)
 
 

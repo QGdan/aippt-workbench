@@ -124,6 +124,33 @@ def editorial_review(rows, body_pt):
     return focus
 
 
+def decision_review(rows, focus):
+    """Identify mixed decision/action groups and conditions detached from the request."""
+    lines=[r for r in rows if r.get('coordinateSpace')=='slide' and r.get('bound') and r.get('text')]
+    def matches(pattern):
+        return [r for r in lines if re.search(pattern,r['text'])]
+    requests=matches('提请|待批|待审|请求批准|申请批准')
+    if not requests:
+        return
+    issues=focus['issues']
+    def group(r):
+        return tuple(r.get('groupPath') or [r.get('shapeId')])
+    actions=matches('落实|组织|培训|执行安排|实施|适配|交付')
+    for key in set(map(group,requests)) & set(map(group,actions)):
+        same=[r for r in lines if group(r)==key]
+        if len(same)>=4:
+            issues['roles']='审批请求与执行同组，复核能否按动作区分角色。用组名、间距或分隔线区分，别给金额加大字。'
+    conditions=matches('内部演示|非报价|不是报价|不代表|不构成|仅供')
+    if conditions:
+        def gap(a,b):
+            x,y,w,h=a['bound']
+            u,v,s,t=b['bound']
+            return round((max(0,u-x-w,x-u-s)**2+max(0,v-y-h,y-v-t)**2)**.5,1)
+        focus['requestScopeGapPt']=min(gap(a,b) for a in requests for b in conditions)
+        if focus['requestScopeGapPt']>3*max(r['bound'][3] for r in conditions):
+            issues['scope']='范围说明离请求较远。将适用状态与请求合读，口径就近放在表头，勿重复合计。'
+
+
 def shared_issues(views):
     if len(views)<2:
         return []
@@ -137,6 +164,12 @@ def inspect(path):
     text, axes = signature(rows)
     return dict(text=text, axes=axes, overflow=[r['name'] for r in rows if text_overflows(r)],
                 minPt=min((round(r['fontSize'],1) for r in rows if r.get('fontSize',0)>0),default=None))
+
+
+def content_groups(blueprint):
+    """Compare fact membership independently of generated IDs, positions and colours."""
+    flow = (blueprint.get('layoutPlan') or {}).get('flow', [])
+    return sorted(sorted(set(row['contentIds'])) for row in flow if row.get('contentIds'))
 
 
 def relationship(first, other):
@@ -212,8 +245,8 @@ def render_page(tools, path, contour=None):
                              (tools.pack or {}).get('adaptation', {}).get('canvas',[1280,720]))
     (path/'svg_output').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(tools.folder/'svg_output/001.svg',path/'svg_output/001.svg')
-    deck = export_native(path,tools.ctx.metadata['config'],native=True,anchor_text=True,
-                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in (58,59,60,61,62,63,64),layout_regions=regions,
+    deck = export_native(path,tools.ctx.metadata['config'],native=True,anchor_text=True,precise_frames=tools.revision() in range(65,73),
+                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in range(58,73),layout_regions=regions,
                          clusters=(tools.knowledge or {}).get('clusters'),languages=(tools.knowledge or {}).get('languages'))
     if tools.native_template:
         from .template_adaptation import compose
@@ -246,13 +279,18 @@ def snapshot(tools, root, contour=None):
         item = dict(**inspect(path), sha256=sha256(image), blueprintRevision=revision,
                     svgHash=digest, assets=sorted(set(re.findall(r'asset:([\w.-]+)',authored['svg']))),
                     choice=design['pages'][0]['blueprint'].get('designChoice'))
-        if tools.revision() in (53,54,55,56,57,58,59,60,61,62,63,64):
+        if tools.revision() in range(53,73):
             from .visual_comparison import evidence
-            item['visualEvidence'] = evidence(path,image,tools.revision() in (54,55,56,57,58,59,60,61,62,63,64))
-        if tools.revision()==64:
-            item['readingFocus']=editorial_review(read_json(path/'render/office-result.json')['textBounds'],tools.knowledge['typePt']['body'])
+            item['visualEvidence'] = evidence(path,image,tools.revision() in range(54,73))
+        if tools.revision() in range(64,73):
+            rows=read_json(path/'render/office-result.json')['textBounds']
+            item['readingFocus']=editorial_review(rows,tools.knowledge['typePt']['body'])
+            if tools.revision() in range(65,73):
+                decision_review(rows,item['readingFocus'])
         elif tools.revision()==63:
             item['readingFocus'] = reading_focus(read_json(path/'render/office-result.json')['textBounds'])
+        if tools.revision() in range(66,73):
+            item['contentGroups']=content_groups(design['pages'][0]['blueprint'])
         token = stable_hash([design,authored,item])[:16]
         target = root/token
         target.mkdir(exist_ok=True)
@@ -311,7 +349,15 @@ def compare(tools, alt, materials):
         view.pop('text')
         view.pop('axes')
     write_json(root/'latest.json',views)
-    if tools.revision()==64:result['sharedIssues']=shared_issues(views)
+    if tools.revision() in range(64,73):result['sharedIssues']=shared_issues(views)
+    if tools.revision() in range(66,73) and len(views)>1 and views[0]['contentGroups']:
+        first, second = (v['contentGroups'] for v in views)
+        if first == second:
+            result['groupComparison']='内容分组相同。位置变化不代表解决了共同问题。'
+        elif sorted(sum(first, [])) != sorted(sum(second, [])):
+            result['groupComparison']='内容绑定范围或重复次数变化，先核对遗漏与重复。'
+        else:
+            result['groupComparison']='相同内容采用不同分组，比较关联事实能否连读。'
     return dict(views=views,**result)
 
 
@@ -347,7 +393,7 @@ def choose(tools, verdict):
     if sha256(tools.folder/'svg_output/001.svg') != item['svgHash'] or tools.blueprint(sid)[1]!=item['blueprintRevision']:
         raise ValueError('重放结果与已选样张源不一致，请重新预览')
     trace = {k:selected[k] for k in ('recipe','revision','visualEvidence','layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','readingFocus','composition','jointPlan','contourPlan','balance','sceneReview') if k in selected}
-    if tools.revision() in (53,54,55,56,57,58,59,60,61,62,63,64):
+    if tools.revision() in range(53,73):
         trace['alternatives'] = [dict(proofId=v['proofId'],recipe=v.get('recipe'),evidence=v.get('visualEvidence'),
                                       **({k:v[k] for k in ('layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','readingFocus','composition','jointPlan','contourPlan','balance','sceneReview') if k in v}))
                                  for v in views if v!=selected]

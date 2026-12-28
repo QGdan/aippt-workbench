@@ -34,6 +34,7 @@ function viewFromHash() {
 function activateView(view, updateURL = true) {
   if (!Object.hasOwn(viewNames, view)) view = "editor";
   currentView = view;
+  el('resource-nav').removeAttribute('aria-current');
   for (const panel of document.querySelectorAll("[data-page]")) panel.hidden = panel.dataset.page !== view;
   for (const link of document.querySelectorAll("[data-view]")) {
     if (link.dataset.view === view) link.setAttribute("aria-current", "page");
@@ -44,6 +45,11 @@ function activateView(view, updateURL = true) {
   for (const id of ["open-model","open-generate","export-menu"]) el(id).hidden = view !== "editor";
   el("header-return").hidden = view === "editor";
   if (updateURL) history.replaceState(null, "", "#" + view);
+  // Back from a linked original must release the modal and restore the previous workspace.
+  const detail=el("rl-detail");
+  if (detail?.open && (view!=="settings" || !/^#settings\/resources\/(templates|pages|assets)\/Q[0-9a-f]{10}(\/|$)/i.test(location.hash))) {
+    detail.close();
+  }
   if (view === "settings") {
     fillSettings();
     showSetting(location.hash.split("/")[1] || "main");
@@ -55,16 +61,25 @@ function activateView(view, updateURL = true) {
   }
   if (view === "tasks") {
     drawRecentTasks().catch(error => notice(error.message, "failed"));
-    drawTaskHistory().catch(error => notice(error.message, "failed"));
+    if(state?.job?.action!=="agent")drawTaskHistory().catch(error => notice(error.message,"failed"));
   }
   if (view === "editor") requestAnimationFrame(fitStage);
   if (view === 'outline' && typeof loadOutlineView==='function') loadOutlineView().catch(error=>{el('outline-status').textContent=error.message;});
 }
 
 function showSetting(name) {
-  if (!["main", "image", "appearance", "skills", "design", "templates", "quark", "template-index"].includes(name)) name = "main";
+  if (!document.querySelector('[data-setting="'+CSS.escape(name)+'"]')) {
+    name='resources';
+    history.replaceState(null,'','#settings/resources/templates');
+  }
+  const resource=name==='resources';
+  el('resource-nav').toggleAttribute('aria-current',resource);
+  if(resource)el('resource-nav').setAttribute('aria-current','page');
+  const settings=document.querySelector('[data-view="settings"]');
+  if(resource)settings.removeAttribute('aria-current');
+  else settings.setAttribute('aria-current','page');
+  if(name==='resources') window.loadResources?.();
   if(name==='quark')loadQuarkGallery();
-  if(name==='template-index'&&typeof loadTemplateIndex==='function')loadTemplateIndex();
   if(name==='templates'&&typeof loadTemplateLibrary==='function')loadTemplateLibrary();
   if(name==='design'&&typeof loadDesignLibrary==='function')loadDesignLibrary();
   if(name==='skills'&&typeof loadStageSkills==='function')loadStageSkills();
@@ -190,8 +205,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   window.addEventListener("hashchange", () => activateView(viewFromHash(), false));
   for (const button of document.querySelectorAll("[data-setting]")) button.addEventListener("click", () => {
-    showSetting(button.dataset.setting);
     history.replaceState(null, "", "#settings/" + button.dataset.setting);
+    showSetting(button.dataset.setting);
   });
   el("settings-return").addEventListener("click", () => {
     activateView("editor");

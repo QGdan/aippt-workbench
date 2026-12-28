@@ -20,6 +20,8 @@ def method_context(stage,workflow=DEFAULT_WORKFLOW):
 
 def production_bundle(workflow):
     bundle=load_bundle(workflow).model_dump(mode='json')
+    if workflow in ('presentation@71','presentation@72'):
+        bundle['workflow']['productionInstructions']=(APP/'agent-skills/workflows/production-v71.md').read_text(encoding='utf-8-sig')
     bundle['workflow']['stages']=[s for s in bundle['workflow']['stages'] if s['stageId'] not in ('intake','outline','outline-refine','planning')]
     refs={ref for stage in bundle['workflow']['stages'] for ref in stage['skills']}
     bundle['skills']=[s for s in bundle['skills'] if f"{s['skillId']}@{s['revision']}" in refs]

@@ -84,10 +84,16 @@ def main():
             row = dict(id=template['id'], revision=template.get('revision'), drivers=template.get('supportedDrivers',[]))
             if template['id'] in packs: row['ruleHash'] = template_rules(packs[template['id']])['sha256']
             rows.append(row)
-        # Reads only; does not label or resume the external template index.
-        get('/api/template-index?limit=1'); get('/api/design-library'); get('/api/quark-gallery?mode=cached')
+        get('/api/design-library'); get('/api/quark-gallery?mode=cached')
+        from pptflow.resource_library import location, search
+        if location(config).is_file():
+            for view in ('templates','pages','assets'):
+                current=get('/api/resource-library?view='+view+'&limit=1')
+                expected=search(config,dict(view=view,limit=1))
+                same(current['total'],expected['total'],'Different resource count: '+view)
+                same([i['code'] for i in current['items']],[i['code'] for i in expected['items']],'Different resource origin: '+view)
         return rows
-    check('template rules, previews and external-index read access', templates)
+    check('template rules, previews and PPT library read access', templates)
     def frontend():
         html = data('/').decode('utf-8')
         paths = set(re.findall(r'(?:src|href)="(/[^"?#]+\.(?:js|css))"', html))

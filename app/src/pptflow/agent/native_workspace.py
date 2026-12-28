@@ -138,7 +138,7 @@ def common_axis(items):
                 major_unit=step)
 
 
-def data_object(item,data,theme=None,shared=None):
+def data_object(item,data,theme=None,shared=None,*,plain_total=False):
     b=item.box;x,y,w,h=b.x,b.y,b.w,b.h
     if min(w,h)<80:raise ValueError('数据对象的显示区域过小')
     root=E.Element(tag('g'),id=item.id,nsmap={None:SVG});root.set('data-pptx-bounds',f'{x} {y} {w} {h}');root.set('data-pptx-replace-with',item.kind)
@@ -159,13 +159,13 @@ def data_object(item,data,theme=None,shared=None):
         metadata['columns']=[dict(text=v,align='r' if c else 'l') for c,v in enumerate(headers)]
         metadata['rows']=[[dict(text=v,align='r' if c else 'l') for c,v in enumerate(row)] for row in rows]
         if item.tableTotal:
-            for cell in metadata['rows'][-1]:cell.update(bold=True,fill=colors['soft'])
+            for c,cell in enumerate(metadata['rows'][-1]):cell.update(bold=not plain_total or c==0,fill=colors['soft'])
         cells=[headers,*rows];cw=w/len(cells[0]);rh=h/len(cells)
         for r,row in enumerate(cells):
             for c,value in enumerate(row):
                 total=item.tableTotal and r==len(cells)-1
                 element(root,'rect',x=x+c*cw,y=y+r*rh,width=cw,height=rh,fill=metadata['style']['header_fill'] if r==0 else colors['soft'] if total else colors['surface'],stroke=colors['line'])
-                node=element(root,'text',x=x+(c+1)*cw-12 if c else x+12,y=y+r*rh+rh*.6,font_size=size,font_family=font,font_weight='bold' if total else 'normal',text_anchor='end' if c else 'start',fill=metadata['style']['header_text'] if r==0 else colors['ink']);node.text=value
+                node=element(root,'text',x=x+(c+1)*cw-12 if c else x+12,y=y+r*rh+rh*.6,font_size=size,font_family=font,font_weight='bold' if total and (not plain_total or c==0) else 'normal',text_anchor='end' if c else 'start',fill=metadata['style']['header_text'] if r==0 else colors['ink']);node.text=value
     else:
         series_colors=[colors[k] for k in ('accent','secondary','tertiary')]
         multi_line=item.chartType=='line' and len(data['series'])>1
@@ -214,7 +214,7 @@ def data_object(item,data,theme=None,shared=None):
     return root
 
 
-def materialize_objects(svg,requests,datasets,folder,config,theme=None,*,allow_shared=False):
+def materialize_objects(svg,requests,datasets,folder,config,theme=None,*,allow_shared=False,plain_total=False):
     root=xml(svg);known={d['datasetId']:d for d in datasets};receipts=[]
     if len({item.id for item in requests})!=len(requests):raise ValueError('原生对象请求ID应唯一')
     ids = set(root.xpath('//*[@data-workbench-scale="shared"]/@data-workbench-object')) if allow_shared else set()
@@ -244,7 +244,7 @@ def materialize_objects(svg,requests,datasets,folder,config,theme=None,*,allow_s
                     if v=='currentColor':e.set(k,item.fill)
         else:
             if item.dataRef not in known:raise ValueError('图表或表格必须引用已有数据集：'+item.dataRef)
-            node=data_object(item,known[item.dataRef],theme,common if item.id in ids else None)
+            node=data_object(item,known[item.dataRef],theme,common if item.id in ids else None,plain_total=plain_total)
         if marker.get('data-pptx-carrier'):node.set('data-pptx-carrier','true')
         marker.getparent().replace(marker,node);receipts.append(dict(id=item.id,kind=item.kind,dataRef=item.dataRef or None,resource=item.preset or item.icon or None))
     if root.xpath('//*[@data-workbench-object]'):raise ValueError('存在未实现的原生对象标记')

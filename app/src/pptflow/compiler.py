@@ -278,6 +278,9 @@ def edit_plan(spec, mapping=None):
         for op in plan:
             entry=mapping['slides'][op['slide']-1]['elements'].get(op['name'])
             if entry:
+                # Office shape names can repeat across native groups. Keep the project key for audit.
+                if op['name']!=entry['name']:
+                    op['elementId']=op['name']
                 op['name']=entry['name']
                 if entry.get('path'):op['path']=entry['path']
         selected=set();group_moves=[]

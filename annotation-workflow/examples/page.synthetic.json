@@ -1,0 +1,111 @@
+{
+  "schema_version": "overview-visual/1",
+  "protocol": "overview-agent/1",
+  "manifest_id": "0000000000000000000000000000000000000000000000000000000000000000",
+  "snapshot": 1,
+  "resource_id": "00000000000000000000000000000000",
+  "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "reading": "crop",
+  "evidence": [
+    {
+      "source_page": 2,
+      "sheet_position": 1,
+      "sheet_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "bbox_xywh_px": [
+        0,
+        40,
+        16,
+        9
+      ]
+    }
+  ],
+  "native": {
+    "status": "not-checked",
+    "requested_fields": [],
+    "reason": ""
+  },
+  "kind": "page",
+  "source_page": 2,
+  "labels": {
+    "role": {
+      "status": "inferred",
+      "values": [
+        "comparison"
+      ],
+      "pages": [
+        2
+      ],
+      "reason": "并排放置三个方案，各列共享同一行标题。"
+    },
+    "relation": {
+      "status": "inferred",
+      "values": [
+        "comparison"
+      ],
+      "pages": [
+        2
+      ],
+      "reason": "列宽接近、行标签一致，对齐提示横向比较。"
+    },
+    "visualFootprint": {
+      "status": "observed",
+      "values": [
+        "multi-column"
+      ],
+      "pages": [
+        2
+      ],
+      "reason": "一行标题下是等宽的三个内容区。"
+    },
+    "backgroundDependency": {
+      "status": "observed",
+      "values": [
+        "plain-appearance"
+      ],
+      "pages": [
+        2
+      ],
+      "reason": "底色较平，不据此判断能否移走。"
+    },
+    "paletteCompatibility": {
+      "status": "observed",
+      "values": [
+        "uses-accent"
+      ],
+      "pages": [
+        2
+      ],
+      "reason": "列标题使用同一种蓝色强调。"
+    },
+    "slots": {
+      "status": "observed",
+      "values": [
+        "heading-region"
+      ],
+      "pages": [
+        2
+      ],
+      "reason": "页顶部有横向标题区域。"
+    },
+    "objects": {
+      "status": "observed",
+      "values": [
+        "visible-text"
+      ],
+      "pages": [
+        2
+      ],
+      "reason": "三列各有独立可见的文字段。"
+    },
+    "qualityEvidence": {
+      "status": "observed",
+      "values": [
+        "readable-for-role"
+      ],
+      "pages": [
+        2
+      ],
+      "reason": "三列层级清楚，能辨比较关系。"
+    }
+  }
+}

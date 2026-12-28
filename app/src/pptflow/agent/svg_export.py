@@ -26,7 +26,7 @@ def local_yahei_advances(font_dir):
     return styles
 
 
-def install_text_frames():
+def install_text_frames(precise=False):
     """Adapt the pinned converter in this subprocess, before it calculates group bounds."""
     import re
     from svg_to_pptx.drawingml import converter, elements
@@ -44,6 +44,11 @@ def install_text_frames():
         if len(sizes) != 1:
             return result
         size = int(sizes.pop()) / 75  # hundredths of points to logical pixels
+        # The native font is rounded to 0.01 pt; the original frame uses SVG px.
+        # Recover that precision only for explicit, unscaled sizes on a single line.
+        raw = elem.get('font-size','').removesuffix('px')
+        if precise and re.fullmatch(r'[0-9]+[.][0-9]+',raw) and abs(float(raw)-size)<=.5/75+1e-9:
+            size = float(raw)
         pad = round(elements._textbox_padding(size) * 9525)
         left, top, right, bottom = result.bounds_emu
         width = right - left
@@ -95,7 +100,10 @@ def main():
         utils._FONT_ADVANCES_CACHE['microsoft yahei'] = fonts
     if '--anchor-text-frames' in sys.argv:
         sys.argv.remove('--anchor-text-frames')
-        install_text_frames()
+        precise = '--precise-text-frames' in sys.argv
+        if precise:
+            sys.argv.remove('--precise-text-frames')
+        install_text_frames(precise)
     sys.argv[0] = str(SCRIPTS / 'svg_to_pptx.py')
     runpy.run_path(sys.argv[0], run_name='__main__')
 

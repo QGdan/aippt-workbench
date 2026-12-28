@@ -55,7 +55,9 @@
 | [test_planning.py](test_planning.py) | Evidence binding, computation confidence, gaps and executable planning revisions. |
 | [test_pptx_import.py](test_pptx_import.py) | Mixed builds exercise ID collisions, pinned conversions, placement and media relations. |
 | [test_preview_profile.py](test_preview_profile.py) | 预览色系、占比、低分辨率提示和缓存复用的本地检查。 |
+| [test_production_agent.py](test_production_agent.py) | Focused regression cases for the new production boundary. No provider, account or cloud access. |
 | [test_prompt_prefix.py](test_prompt_prefix.py) | Message-prefix stability, multimodal placement and frozen request compatibility. |
+| [test_resource_library.py](test_resource_library.py) | 本地核对整稿归组、精确原页、可替换权限边界与封存字段同步。 |
 | [test_revision.py](test_revision.py) | Object changes, shared data dependencies and atomic validation before publication. |
 | [test_routes.py](test_routes.py) | Route selection fails before paid work and preserves frozen template authority. |
 | [test_runtime_identity.py](test_runtime_identity.py) | Startup fingerprints detect changed/new/deleted source without exposing settings. |

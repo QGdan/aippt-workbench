@@ -234,7 +234,8 @@ def audit_project(project, build_id=None):
         edited=deepcopy(spec)
         edited_mapping=deepcopy(mapping)
         for op in planned:
-            element=next(e for e in edited["deck"]["slides"][op["slide"]-1]["elements"] if e["id"]==op["name"])
+            key=op.get('elementId',op['name'])
+            element=next(e for e in edited["deck"]["slides"][op["slide"]-1]["elements"] if e["id"]==key)
             if op["kind"]=="text": element.update(text=op["value"],textFrom=None)
             if op["kind"]=="table": element["rows"][op["row"]-1][op["column"]-1]=op["value"]
             if op["kind"]=="chart":
@@ -244,7 +245,7 @@ def audit_project(project, build_id=None):
                 element["dataRef"]=data["datasetId"];edited["datasets"].append(data)
                 for series,value in zip(data["series"],op["values"]): series["values"][0]=value
             if op["kind"]=="svg-text":
-                child=next(c for c in edited_mapping["slides"][op["slide"]-1]["elements"][op["name"]]["children"] if c["name"]==op["targetName"])
+                child=next(c for c in edited_mapping["slides"][op["slide"]-1]["elements"][key]["children"] if c["name"]==op["targetName"])
                 child["text"]=op["value"]
         report["editedPackage"]=inspect_package(render/"edited.pptx",edited,edited_mapping)
         report["office"]={"version":office["version"],"build":office["build"],"edits":office["edits"],"report":str(result_path.relative_to(dest))}

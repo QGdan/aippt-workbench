@@ -1,6 +1,6 @@
 # workflows
 
-唯一默认入口是 `presentation@26`，按大纲匹配并冻结原版页。旧文件供历史任务按冻结修订读取。
+默认入口 `presentation@72` 由 `agent/routes.py` 选择。`presentation-v72.json` 登记顺序与 Skill，`production-v71.md` 提供制作任务的专业指令。主模板确定后按大纲页查询原版与素材，沿用冻结记录。历史任务按创建时的修订回读。
 
 <!-- directory-inventory -->
 
@@ -72,10 +72,19 @@
 | [presentation-v62.json](presentation-v62.json) | 多组件构图与数据表达 |
 | [presentation-v63.json](presentation-v63.json) | 决策焦点与证据编排 |
 | [presentation-v64.json](presentation-v64.json) | 陈述数据与组织行动 |
+| [presentation-v65.json](presentation-v65.json) | 证据与职责的阅读顺序 |
+| [presentation-v66.json](presentation-v66.json) | 先拆分决策与执行，再分配空间 |
+| [presentation-v67.json](presentation-v67.json) | 按需检索去重后的模板、原页和素材 |
+| [presentation-v68.json](presentation-v68.json) | 按大纲查三库，选定后取夸克原件 |
+| [presentation-v69.json](presentation-v69.json) | 按内容检索同套原页与标记素材 |
 | [presentation-v7.json](presentation-v7.json) | 资料、大纲与可编辑演示 |
+| [presentation-v70.json](presentation-v70.json) | 按大纲页查原页和素材，按原框制作 |
+| [presentation-v71.json](presentation-v71.json) | 按页取证与跨模板原生素材适配 |
+| [presentation-v72.json](presentation-v72.json) | 按页检索、原图对照和阅读校验 |
 | [presentation-v8.json](presentation-v8.json) | 内容策划、AI制作与桌面精修 |
 | [presentation-v9.json](presentation-v9.json) | 分阶段方法与逐页可恢复制作 |
 | [presentation.json](presentation.json) | 演示文稿制作与完善 |
+| [production-v71.md](production-v71.md) | PPT 工作台 · 演示设计与原生制作 |
 
 修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。
 

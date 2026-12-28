@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-resources",
+  "revision": 5,
+  "title": "从整页核实到原图配对",
+  "description": "区分跨套和同套的原生素材。选择能够证明画面关系的对象，而非仅风格相同的图。",
+  "tools": [
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_prepare_resource"
+  ]
+}

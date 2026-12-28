@@ -92,11 +92,14 @@ def search(config, query):
     topics,styles,items = set(),set(),[]
     stats = empty['stats']
     groups = defaultdict(list)
-    from .template_library import catalog
+    from .template_library import catalog,manifests
     from .quark_runtime import QUEUE
     from .runtime import read_json
     ready_ids = {p['id'] for p in catalog()['templates'] if p.get('sourceKind')=='native-adapted'
                  and p.get('productionReady') and 'codex' in p.get('supportedDrivers',[])}
+    source_packs = {p['provenance']['sourceSha256']:p['id'] for p in manifests()
+                    if p['id'] in ready_ids and p.get('provenance',{}).get('originalUnmodified')
+                    and p['provenance'].get('sourceSha256') and not p['provenance'].get('sourceOriginalSha256')}
     candidates = {item['resourceId'] for item in read_json(QUEUE)['items'] if item.get('overviewPublished')
                   and item.get('extension')=='.pptx'} if QUEUE.is_file() else set()
     with closing(connect(root)) as db:
@@ -111,9 +114,26 @@ def search(config, query):
                 'SELECT resource_id,reason,details FROM template_review WHERE snapshot=(SELECT max(snapshot) FROM organization)')}
         reviews = decisions(db)
         overviews=available(db)
+        # Preserve evidence recorded under an archived alias, only for the identical source file.
+        aliases = defaultdict(list)
+        for old,rid,source in db.execute("""SELECT resource_id,canonical_resource_id,source_hash
+                FROM dedup_exclusions WHERE snapshot=(SELECT max(snapshot) FROM organization)"""):
+            if rid in overviews and source and source==overviews[rid]['source']:
+                aliases[rid].append('Q'+old[:10].upper())
+                if old in native and overviews.get(old,{}).get('source')==source:
+                    native.setdefault(rid,native.pop(old))
         published=published_images(db)
-        stats['overviews']=len(overviews)
-        stats['published']=len(published)
+        from .resource_library import production_map
+        live_ids = production_map(config,db.execute("SELECT max(snapshot) FROM organization").fetchone()[0])
+        removed = {rid for rid,(winner,_,_,_) in live_ids.items() if winner!=rid}
+        omitted = {rid for rid in removed if live_ids[rid][2]=='omitted'}
+        for rid in removed:
+            if rid not in omitted:
+                aliases[live_ids[rid][0]].append('Q'+rid[:10].upper())
+        stats['overviews']=len(set(overviews)-removed)
+        stats['published']=len(set(published)-removed)
+        stats['duplicateVersions']=len(set(published)&(removed-omitted))
+        stats['omitted']=len(set(published)&omitted)
         stats['confirmed'] = sum(bool(selected(choices)) for choices in reviews.values())
         stats['unarchived'] = len(queue)
         stats['native'] = len(native)
@@ -121,7 +141,7 @@ def search(config, query):
             WHERE snapshot=(SELECT max(snapshot) FROM organization) AND basis!='待核对'"""))
         active.update((rid, v['imageId']) for rid,v in published.items())
         for rid,image_id in active.items():
-            if rid in cache and cache[rid][0]==image_id:
+            if rid not in removed and rid in cache and cache[rid][0]==image_id:
                 groups[cache[rid][3]].append('Q'+rid[:10].upper())
         measured = profiles(TemplateIndex(root), {v[3] for rid,v in cache.items() if rid not in overviews and v[3] in groups})
         local_images={choice['picture']+'.jpg' for choices in reviews.values() for choice in choices if choice['decision']=='approved'}
@@ -130,6 +150,9 @@ def search(config, query):
         stats['profiles'] = len(set(groups) | set(measured))
         for row in db.execute(SELECT):
             rid = row['id']
+            if rid in removed:
+                continue
+            kind = live_ids[rid][2] if rid in live_ids else None
             choices = [] if rid in published else reviews.get(rid,[])
             manual = selected(choices)
             live = rid in published and not manual
@@ -150,9 +173,13 @@ def search(config, query):
             stats['cached'] += int(bool(ready or manual))
             profile = measured.get(manual['picture']+'.jpg') if manual else measured.get(filename) if ready else None
             overview=overviews.get(rid)
+            if overview and overview['source'] in source_packs:
+                pack = source_packs[overview['source']]
             runtime_id = 'quark-'+rid[:16]
             if not pack and runtime_id in ready_ids and overview:
                 pack = runtime_id
+            if kind in ('collection','reference'):
+                pack = None
             evidence = native.get(rid)
             review = queue.get(rid)
             if live and review and review['reason'] in ('配图待核对','需要补图'):
@@ -179,7 +206,7 @@ def search(config, query):
             if ready and labels:
                 tags = list(dict.fromkeys(tags + labels.get('scenes',[]) + labels.get('styles',[]) + labels.get('colors',[]) + labels.get('layouts',[]) + [labels.get('density','')]))
             if words:
-                more = []
+                more = list(dict.fromkeys(aliases[rid]))
                 if review:
                     more += [review['reason'],*review['candidates'],*review['suggestions'],*review['attachments']]
                 if evidence:
@@ -187,7 +214,8 @@ def search(config, query):
                 haystack = ' '.join([*more,row['title'],row['topic'],row['style'],row['original'],row['current'] or '',row['picture'] or '',*tags,*names,*(c['hex'] for c in palette),profile['tone'] if profile else '']).casefold()
                 if not all(w in haystack for w in words):
                     continue
-            items.append(dict(id=rid,canAdapt=bool(overview and rid in candidates),overview=overview,published=live,native=evidence,review=review,title=row['title'],topic=row['topic'],style=row['style'],tags=tags,
+            items.append(dict(id=rid,resourceKind=kind,
+                              canAdapt=bool(overview and rid in candidates and (not live_ids or kind=='template')),overview=overview,published=live,native=evidence,review=review,title=row['title'],topic=row['topic'],style=row['style'],tags=tags,
                               original=row['original'],current=row['current'],picture=picture,choices=choices,confirmed=bool(manual),
                               imageBytes=manual['size'] if manual else row['imageBytes'],deckBytes=row['deckBytes'],status=status,
                               tagged=bool(ready and labels),visualLabels=labels if ready and labels else None,cached=bool(ready or manual),packId=pack,related=related,profile=profile))

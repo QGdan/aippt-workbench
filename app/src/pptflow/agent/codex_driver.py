@@ -1,5 +1,6 @@
 """Run local Codex over PPT MCP; provider credentials stay in the workbench."""
 from contextvars import copy_context
+from .production_agent import attach_agent, freeze_agent, native_run, production_prompt
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import json
@@ -142,7 +143,9 @@ class Broker:
         restore_tool_schemas(payload,self.tools.catalog())
         if config['protocol']=='chat-completions':payload['messages']=chat_tool_images(payload.get('messages',[]))
         if payload.get('stream') and config['protocol']=='chat-completions':payload['stream_options']=dict(include_usage=True)
+        profile=attach_agent(payload,config['protocol'],self.ctx.metadata)
         self.requests+=1;folder=self.ctx.folder/'provider'/f'{self.requests:04d}'
+        if profile:write_json(folder/'production-context.json',profile)
         write_json(folder/'request.json',dict(protocol=config['protocol'],endpoint=config['endpoint'],payload=payload))
         headers={'Content-Type':'application/json','Authorization':'Bearer '+key,'User-Agent':'pptflow/1.2','Accept':'text/event-stream' if payload.get('stream') else 'application/json'}
         call=http.Request(config['endpoint'],data=json.dumps(payload,ensure_ascii=False).encode(),headers=headers)
@@ -178,9 +181,13 @@ def frozen_methods(metadata):
     selected=('ppt-art-director','ppt-upstream-author')
     if metadata.get('executionRoute'):
         selected=('ppt-deck-editor','ppt-deliver') if metadata['executionRoute']['id']=='native-edit' else ('ppt-art-director','ppt-upstream-author','ppt-deliver')
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(17,73):
         selected=tuple(dict.fromkeys((*selected,'ppt-deck-editor')))
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (68,69,70,71,72) and metadata.get('executionRoute',{}).get('id')!='native-edit':
+        selected=(*selected,'ppt-resources')
+    if native_run(metadata):selected=('ppt-resources','ppt-art-director','ppt-upstream-author','ppt-deliver')
     skills=[s for s in metadata.get('skillBundle',{}).get('skills',[]) if s.get('skillId') in selected]
+    if native_run(metadata):skills.sort(key=lambda s:selected.index(s['skillId']))
     receipts=[dict(ref=f"{s['skillId']}@{s['revision']}",sha256=digest(s['instructions'].encode('utf-8')).hexdigest()) for s in skills]
     body='\n\n'.join(f"## {r['ref']} (sha256 {r['sha256']})\n{s['instructions']}" for s,r in zip(skills,receipts))
     return body,receipts
@@ -237,7 +244,7 @@ def inherited_draft_preflight(ctx,metadata):
     from .codex_tools import PptTools,page_inputs,effective_page_hash,stable_hash
     from .usage import usage_summary
     saved=metadata['savedDraft'];folder=ctx.folder;receipt=folder/'inherited-preflight.json'
-    current_contract=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64)
+    current_contract=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,73)
     if usage_summary(ctx.bench.store,ctx.job['id'])['unknownRequests']:
         raise ValueError('存在结果未知的请求，不能自动续跑')
     if receipt.is_file():
@@ -287,7 +294,7 @@ def run_codex(bench,job,request,metadata,catalog):
     ctx=ToolContext(bench,job,'codex',folder,request,load_project(bench.root).brief.model_dump(mode='json'),load_project(bench.root).model_dump(mode='json'),metadata,catalog,lambda _:None)
     saved_draft=metadata.get('savedDraft')
     if saved_draft:
-        if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(20,73):
             inherited_draft_preflight(ctx,metadata)
         else:
             # Historical receipts lack the inputs required to prove safe replay.
@@ -307,7 +314,9 @@ def run_codex(bench,job,request,metadata,catalog):
     Thread(target=server.serve_forever,daemon=True).start();url='http://127.0.0.1:'+str(server.server_port)
     home=folder/'home';home.mkdir(exist_ok=True);workspace=folder/'workspace';workspace.mkdir(exist_ok=True)
     config=metadata['model'];q=lambda value:json.dumps(value,ensure_ascii=False)
-    settings='\n'.join([
+    agent_receipt=freeze_agent(metadata,folder)
+    # This isolated CLI session must not discover the host repository's development AGENTS.md.
+    settings='\n'.join((['project_doc_max_bytes = 0'] if agent_receipt else [])+[
         'model = '+q(config['model']),'model_provider = "workbench"','model_context_window = 128000',
         'model_auto_compact_token_limit = 100000','model_reasoning_effort = "medium"',
         '[model_providers.workbench]','name = "Workbench in-memory connection"','base_url = '+q(url+'/v1'),
@@ -333,7 +342,7 @@ def run_codex(bench,job,request,metadata,catalog):
         +reviews+'This is your self-review, not an independent reviewer or a claim of human approval. '
         'Repair concrete failures with targeted changes, then publish. Do not repeatedly review an unchanged page or claim completion without a current published PPTX/PDF. '
         'Finish with a short truthful Chinese summary of artifacts and unresolved findings. Task: '+request.goal)
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and request.mode=='create':
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(18,73) and request.mode=='create':
         prompt=prompt.replace('For template-fill use ppt_template_view and ppt_fill_template_page. Preserve original design and rich text; do not redraw a full slide or add SVG unless a declared content replacement is actually needed.', 'For template-mode pages use ppt_template_view and ppt_fill_template_page; for svg-native pages use ppt_write_page. Preserve original template artwork on template pages.')
         prompt += (' Every design page must contain blueprint.pageMode (template or svg-native); template pages also require layoutRef equal to an allowed actual sourceSlide. '
                    'After saving design read each slide with ppt_context(slideId), then pass its blueprintRevision to the matching ppt_fill_template_page or ppt_write_page. '
@@ -351,12 +360,12 @@ def run_codex(bench,job,request,metadata,catalog):
             'Stages describe work, not required model calls. Save concrete review findings with the final current artifact; do not write repeated no-op stage approvals. '
             'Do not regenerate, retry a billable operation, or expand the requested pages automatically. If a model output or visual result needs another generation, retain the candidate and report the specific problem. '
             'Finish with a truthful Chinese summary of current files, observed checks and remaining issues. Frozen route: '+json.dumps(route,ensure_ascii=False)+'\nTask: '+request.goal)
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and request.mode=='create':
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,73) and request.mode=='create':
         prompt=prompt.replace('For template-fill use ppt_template_view and ppt_fill_template_page. Preserve original design and rich text; do not redraw a full slide or add SVG unless a declared content replacement is actually needed.', 'For each page follow its blueprint: adapt a selected source template or create independent svg-native content.')
         prompt += (' Each page uses its saved blueprint and current blueprintRevision. Select template, explicit source background, or independent svg-native per page; '
                    'read ppt_context(slideId) before writing and use ppt_context(method=savedDesign) to preserve full design. '
                    'There is no required quota of page modes. Use ppt_context(assetId) for registered source images.')
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(17,73):
         prompt += (' For every substantive stage call ppt_invoke_skill with its frozen skillRef and an allowed PPT tool. '
             'For a current Office overflow, use ppt_context to identify the editable native object, call ppt_patch to adjust only its frame without changing text or font, then ppt_publish, ppt_view and ppt_check. '
             'Repeat only when an actual current issue and a concrete change exist. Never retry an unknown paid request or expand scope.')
@@ -364,13 +373,37 @@ def run_codex(bench,job,request,metadata,catalog):
     if saved_draft:
         prompt=prompt.replace('For a current Office overflow, use ppt_context to identify the editable native object, call ppt_patch to adjust only its frame without changing text or font, then ppt_publish, ppt_view and ppt_check. ', '')
         prompt=prompt.replace('For template-fill use ppt_template_view and ppt_fill_template_page. Preserve original design and rich text; do not redraw a full slide or add SVG unless a declared content replacement is actually needed.', 'For template-mode pages use ppt_fill_template_page; svg-native pages use ppt_write_page, following each saved blueprint.')
-        if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(20,73):
             prompt += ' Read ppt_context(method=savedDesign), including all fragments, before changing a target blueprint. Use ppt_context(assetId=...) to view registered source images and their provenance. '
         prompt += (' This is a saved-draft repair of ONLY these pages: '+json.dumps(saved_draft['repairSlides'],ensure_ascii=False)+'. '
                    'A zero-model inherited-draft preflight has already published the inherited deck solely to provide current PowerPoint page images. '
                    'View and repair every target page. Preserve all other page inputs and all deck-level design exactly. '
                    'Change target blueprints only as needed, use ppt_write_page or ppt_fill_template_page for every target page, then publish and inspect the resulting build. The preflight is not final repair success.')
-    if metadata.get('layoutSelections') and metadata.get('templatePackages') and request.mode=='create' and not saved_draft:
+    if (metadata.get('resourcePlan') or {}).get('pending'):
+        resource_v2=metadata['skillBundle']['workflow']['revision'] in (69,70,71,72)
+        if resource_v2:
+            fixed=metadata['resourcePlan'].get('fixedReference')
+            resource_skill={'presentation@72':'ppt-resources@5','presentation@71':'ppt-resources@4','presentation@70':'ppt-resources@3'}.get(request.workflowRef,'ppt-resources@2')
+            prompt+=(' Start with ppt_context(). '+('The user has selected family '+fixed+'. Keep it. ' if fixed else 'Find a suitable family. ')+
+                     'Search matching pages by content and marked assets when visuals matter. Confirm with resourceView. '
+                     f'Use {resource_skill} / ppt_prepare_resource action=bind with pages and pageReasons for each slide, '
+                     'and materialRefs only for relevant hits. Do not call savedDesign until a design has been saved. ')
+            if fixed and request.workflowRef in ('presentation@70','presentation@71','presentation@72'):
+                prompt+=(' For content-specific lookup use ppt_context(method=resources,role=pages or assets,slideId=the outline ID). '
+                         'Use short nouns if adding text filters. A bare Q code without slideId lists the entire suite. '
+                         'ppt_context(sourceSlide=N) returns all the text frames. Each saved slideId contains the current blueprint. '
+                         'Read savedDesign only when revising the design. ')
+        else:
+            prompt += (' Automatic template selection is PENDING. Start with ppt_context(), then search local templates and '
+                       'matching pages via method=resources. Check suitable full pages with method=resourceView. '
+                       'Use ppt-resources@1 / ppt_prepare_resource action=bind to fetch only the chosen original, ')
+        if not resource_v2:
+            prompt += 'optionally specifying suitable pages. '
+        prompt += ('This freezes the actual source and per-page selections. '
+                   'Re-read each slideId for layoutSelection, sourceSlide for exact text IDs, and view native pages. '
+                   'Use pageMode=template, layoutRef=the selected sourceSlide, and ppt_fill_template_page. '
+                   'Do not invent sample text, asset IDs or unrelated decorations. Never substitute SVG for a native page.')
+    elif metadata.get('layoutSelections') and metadata.get('templatePackages') and request.mode=='create' and not saved_draft:
         prompt += (' For each slide read ppt_context(slideId) before saving design. Follow layoutSelection. '
                    'Use the specified native sourceSlide and pictureFills or, for null, independent SVG. '
                    'Inspect the actual source preview and native object IDs. Follow nativeEditGuide for scoped native pages: '
@@ -387,25 +420,25 @@ def run_codex(bench,job,request,metadata,catalog):
                    'contentArea lists actual slot bounds, not inferred photo areas. Preview registered source images, compare their aspect ratio/crop with text space, '
                    'and use a same-theme independent SVG when the layout cannot accommodate the content. Use only a valid frozen skill/tool pair from the exposed catalog.')
     style = metadata.get('firstDraftStyle') or {}
-    if request.mode == 'create' and not saved_draft and style.get('designGuidance'):
+    if request.mode == 'create' and not saved_draft and not (metadata.get('resourcePlan') or {}).get('pending') and style.get('designGuidance'):
         prompt += ' ' + style['designGuidance']
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(24,73):
         prompt += (' Keep the canvas free of credits, citations, provenance IDs, notices, warnings, disclaimers '
                    'and authoring guidance. Place them in the corresponding speaker notes, using speakerNotesAppend '
                    'for new information. Preserve facts and express necessary conditions naturally.')
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(28,73):
         prompt+=' Review the actual full Office page with ppt_view. For the delivery review use visualReadings to distinguish first impression, reader answer and hierarchy. Record uncertainty or concrete blocking findings, never claim independent approval. '
     if first_draft_only:
         prompt+=(' FIRST_DRAFT_ONLY is the explicit task scope: after the first successful PowerPoint publication, '
                  'preserve that build even when quality is needs_attention. Only read context, view page images, run checks and record findings; '
                  'do not repair, author, patch, generate images or publish again. Report unresolved findings truthfully and finish. '
                  'This scope overrides any automatic repair guidance above.')
-    if request.mode=='create' and metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+    if request.mode=='create' and metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(33,73):
         prompt+=(' Title policy: '+request.titlePolicy+'. '+(
             'Use a concise decision or evidence headline when useful. Keep the meaning, scope, units and uncertainty. The original is retained in notes automatically.'
             if request.titlePolicy=='semantic' else 'Preserve each outline title exactly. Put any decision request beside it.')
             +' Save headline, evidenceGrouping and visualChoice on each blueprint. Use that exact headline on the slide. Keep qualifications next to the evidence they limit.')
-    if request.mode=='create' and metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+    if request.mode=='create' and metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(34,73):
         prompt+=(' In each blueprint set assetPlan.mainSource, purpose and optionalArtwork. Inspect the original preview. '
                  'For every layoutSelection.nativeArtwork.optional key decide keep/hide with reason. Otherwise use []. '
                  'The host handles visibility; do not delete native groups. For narrativeBinding, put visible native text in flow.wording; '
@@ -416,19 +449,19 @@ def run_codex(bench,job,request,metadata,catalog):
                  'status,risk,evaluation} using identical real slide copy for each candidate. Only calls with draft render proofs. '
                  'Use the chosen spacing in assetPlan. Include dominantVisual. Submit status, risk and evaluation as three separate '
                  'text nodes in one SVG qualification group. Status will move under title, other two stay below. ')
-    if metadata.get('componentLibrary') and metadata['skillBundle']['workflow']['revision'] in (40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+    if metadata.get('componentLibrary') and metadata['skillBundle']['workflow']['revision'] in range(40,73):
         prompt=prompt.replace('After saving design read each slide with ppt_context(slideId), then pass its blueprintRevision',
                               'After saving design pass the returned blueprintRevisions entry as blueprintRevision')
-        if metadata['skillBundle']['workflow']['revision'] in (41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and len(metadata.get('layoutSelections',{}))==1:
+        if metadata['skillBundle']['workflow']['revision'] in range(41,73) and len(metadata.get('layoutSelections',{}))==1:
             prompt+=(' Begin this single page with ppt_context(method=briefing) instead of separate overview, slide and source calls. '
                      'It supplies the actual page and source evidence. Read deferred selectors separately. Reuse received content, '
                      'including the saved design revision. Use parallel calls for independent reads. ')
-        if metadata['skillBundle']['workflow']['revision'] in (50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and len(metadata.get('layoutSelections',{}))==1:
+        if metadata['skillBundle']['workflow']['revision'] in range(50,73) and len(metadata.get('layoutSelections',{}))==1:
             prompt+=(' Use the briefing and the matching adapters from designGuide. Compare eligible donors or '
                      'layouts with the same draft. Follow the chosen proof, including its exact copy. '
                      'Save proofId and visualCheck, then use the returned blueprint revision.')
-        elif metadata['skillBundle']['workflow']['revision'] in (43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and len(metadata.get('layoutSelections',{}))==1:
-            if metadata['skillBundle']['workflow']['revision'] in (44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        elif metadata['skillBundle']['workflow']['revision'] in range(43,73) and len(metadata.get('layoutSelections',{}))==1:
+            if metadata['skillBundle']['workflow']['revision'] in range(44,73):
                 compare=(' Compare ledger, ribbon and bands using one green-rows draft via compare=layouts. '
                          'Keep total with 万元 in budget body. Only the tool draws evidence from frozen rows. '
                          'Choose a legible composition after seeing all images. Record aesthetic tradeoffs. '
@@ -447,7 +480,7 @@ def run_codex(bench,job,request,metadata,catalog):
                      'Use exact chosen proof text including 01/02/03 and three SVG text nodes in one qualification group. '
                      'Save proofId, visualCheck and dominantVisual. Use save receipt directly. Batch independent checks. '
                      'After successful publish use ppt_view, ppt_check and ppt_record_review then finish.')
-        elif metadata['skillBundle']['workflow']['revision'] in (42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        elif metadata['skillBundle']['workflow']['revision'] in range(42,73):
             prompt+=(' For densityAware pages batch ppt_template_view with slideId and target sourceSlide: compare=gallery '
                      'for originals, then compare=layouts with green-rows, spacing and draft for both real pages. '
                      'Revise only the chosen proof without compare. Use its exact copy including ordinals 01/02/03, '
@@ -483,7 +516,7 @@ def run_codex(bench,job,request,metadata,catalog):
                  'The host places the native groups. Only the qualification band is drawn via local SVG.')
     if request.route=='hybrid' and any((s.get('hybridBackground') or {}).get('layeredCover')
                                        for s in metadata.get('layoutSelections',{}).values()):
-        if metadata['skillBundle']['workflow']['revision'] in (47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if metadata['skillBundle']['workflow']['revision'] in range(47,73):
             prompt=prompt.replace('For each slide read ppt_context(slideId) before saving design.', 'Briefing satisfies the page read.')
             prompt+=(' Hybrid cover workflow overrides other reading sequences. Start ppt_context(method=briefing) once. '
                      'It includes original slide, outline, notes, source and actual background contrast. Only fetch deferred data. '
@@ -514,18 +547,30 @@ def run_codex(bench,job,request,metadata,catalog):
                  'relations and full geometry use ppt_context(method=designGuide,slideId,role=relationKey). '
                  'Save blueprint.designChoice with relation, layout and reason. Compare reading paths, keep '
                  'template permissions. Use designFeedback and typeFeedback to refine before publishing.')
-    if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+    selecting_native=bool(metadata.get('resourcePlan'))
+    if not selecting_native and metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(50,73):
         prompt=prompt.replace('Call ppt_publish once with coverChoice and reason.', 'Choose the latest actual proofId using the publish schema.')
-        if metadata['skillBundle']['workflow']['revision'] in (51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if metadata['skillBundle']['workflow']['revision'] in range(51,73):
             prompt=prompt.replace('For svg-native use the saved design and ppt_write_page with the supplied converter contract.', 'For svg-native use the available design or authoring tool.')
             prompt=prompt.replace('Use ppt_write_page only for foreground.', 'Only compose the foreground.')
             prompt+=' After saving the design, use ppt_compose where available instead of hand-writing SVG when examples fit. Read returned images and revise any visible issue before choosing a proof. Follow the frozen method.'
         else:
             prompt+=' Use visualOptions and the frozen skills. When ppt_write_page offers alternative, compare two different compositions with the same facts in one call. Inspect returned images before choosing. Never invent a proof.'
-    if (metadata.get('designKnowledge') or {}).get('plainData'):
+    if not selecting_native and (metadata.get('designKnowledge') or {}).get('plainData'):
         prompt+=' Data belongs in native evidence at body size. No hero numerals or repeated totals. Group decisions with conditions and distinguish execution from item ownership. Compare different information groupings, correct shared issues before publishing. Use compact page guidance first; fetch only missing context.'
+    if not selecting_native and metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(65,73):
+        prompt=prompt.replace('No artifacts method.', 'Use artifacts in the publish receipt.')
+        prompt+=' Check request vs execution grouping and scope in both previews. Address shared issues or explain why the visual evidence supports keeping them. Finish after recording review.'
+    if selecting_native:
+        prompt+=(' Use the chosen native pages as the only layouts. Do not produce alternative compositions. '
+                 'Keep all original artwork, assign each source text ID exactly once, and replace sample copy. '
+                 'Read each slideId and actual sourceSlide after binding. For split titles, preserve the reading order in the original text frames. '
+                 'Use the actual exported page previews for final review.')
+    if request.mode=='create' and native_run(metadata):
+        prompt=production_prompt(metadata,request)
     if methods:prompt+='\n\nFrozen task methods (use these exact revisions):\n'+methods
-    write_json(folder/'driver-input.json',dict(driver='codex-cli',model=config['model'],goal=request.goal,workbenchConnection=True,frozenMethods=method_receipts))
+    write_json(folder/'driver-input.json',dict(driver='codex-cli',model=config['model'],goal=request.goal,workbenchConnection=True,frozenMethods=method_receipts,
+        **({'productionAgent':agent_receipt} if agent_receipt else {})))
     stdout=folder/'events.jsonl';stderr=folder/'stderr.log';process=None
     session_id=None
     if stdout.is_file():
@@ -571,14 +616,14 @@ def run_codex(bench,job,request,metadata,catalog):
                 prompt='Continue the SAME task. Saved authored pages have not been published. Publish the current pages, inspect and check the resulting build. Do not repeat a paid operation with unknown result.'
                 continue
             result=read_json(published)
-            receipt_bound=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64)
+            receipt_bound=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,73)
             if receipt_bound:
                 from .codex_tools import publication_current
                 state=publication_current(bench.root,folder,metadata,receipt=result)
                 if state.get('current') is not True:raise ValueError('UNPUBLISHED_CHANGES: 交付与当前编辑候选或Office证据不一致')
-            if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) and request.mode=='create':
+            if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(18,73) and request.mode=='create':
                 from .codex_tools import page_inputs
-                current=page_inputs(folder/'authoring',(metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[]),load_project(bench.root).model_dump(mode='json'),next(iter(metadata.get('templatePackages',[])),None),include_notes=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64))
+                current=page_inputs(folder/'authoring',(metadata.get('outlineSnapshot') or {}).get('outline',{}).get('pages',[]),load_project(bench.root).model_dump(mode='json'),next(iter(metadata.get('templatePackages',[])),None),include_notes=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,73))
                 previous=result.get('pageInputs') or {}
                 if current['hash']!=previous.get('hash') or result.get('projectToken')!=sha256(bench.root/'project.json'):
                     old={p['slideId']:p for p in previous.get('pages',[])}
@@ -598,14 +643,14 @@ def run_codex(bench,job,request,metadata,catalog):
                 continue
             if saved_draft:
                 from .codex_tools import page_inputs,effective_page_hash
-                current=page_inputs(folder/'authoring',metadata['outlineSnapshot']['outline']['pages'],load_project(bench.root).model_dump(mode='json'),next(iter(metadata.get('templatePackages',[])),None),include_notes=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64))
-                rows={p['slideId']:effective_page_hash(p,include_background=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64)) for p in current['pages']}
+                current=page_inputs(folder/'authoring',metadata['outlineSnapshot']['outline']['pages'],load_project(bench.root).model_dump(mode='json'),next(iter(metadata.get('templatePackages',[])),None),include_notes=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,73))
+                rows={p['slideId']:effective_page_hash(p,include_background=metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,73)) for p in current['pages']}
                 unchanged=[ident for ident in saved_draft['repairSlides'] if rows.get(ident)==saved_draft['baseline']['targets'].get(ident)]
                 if unchanged:raise ValueError('REPAIR_INCOMPLETE: 指定页面尚未修改并发布: '+', '.join(unchanged))
             if first_draft_only:break
             token=sha256(bench.root/'project.json')
             actionable=[issue for issue in quality.get('issues',[]) if issue.get('severity')=='error' and issue.get('code')=='office_text_overflow']
-            if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in (17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):break
+            if metadata.get('skillBundle',{}).get('workflow',{}).get('revision') not in range(17,73):break
             if saved_draft and actionable:
                 repair_blocked='当前检查发现文字越界，请查看指定页面与检查报告。'
                 break
@@ -628,14 +673,14 @@ def run_codex(bench,job,request,metadata,catalog):
         if repair_blocked:summary=repair_blocked+' '+summary
         revision=metadata.get('skillBundle',{}).get('workflow',{}).get('revision')
         review_args=(folder,result['buildId'],sha256(bench.root/'project.json'))
-        if revision in (28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64):
+        if revision in range(28,73):
             review_args+= (result['officeReport'],)
             delivery=latest_reviews(*review_args).get('delivery',{})
             result['visualStatus']=delivery.get('visualStatus','not_checked')
             result['independentReview']='not_performed'
             if result['visualStatus']!='reviewed':
                 summary='整页视觉自查未确认通过，保留当前稿和检查记录。 '+summary
-        blocking=current_blocking_reviews(*review_args) if revision in (17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64) else []
+        blocking=current_blocking_reviews(*review_args) if revision in range(17,73) else []
         if blocking:summary='当前版本仍有模型记录的阻断问题，未完成验收。 '+summary
         result.update(status='goal_completed' if quality['status']=='passed' and not blocking else 'codex_needs_repair',driver='codex',quality=quality,projectToken=sha256(bench.root/'project.json'),summary=summary)
         write_json(folder/'driver-result.json',result);return result

@@ -12,6 +12,7 @@
 | --- | --- |
 | [pipeline.example.json](pipeline.example.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
 | [provider.example.json](provider.example.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
+| [resource-terms.json](resource-terms.json) | 资源检索受控词的中文显示名称，不改变封存记录。 |
 | [runtime.example.json](runtime.example.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
 | [svg-vendor.lock.json](svg-vendor.lock.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
 

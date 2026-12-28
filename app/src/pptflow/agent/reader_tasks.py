@@ -19,9 +19,9 @@ METHODS = {
 }
 
 
-def freeze(brief, goal='', *, gallery=False, references=False, studio=False, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False, modular=False, focus_review=False, plain_data=False):
+def freeze(brief, goal='', *, gallery=False, references=False, studio=False, art=False, guided=False, bands=False, rhythm=False, fusion=False, freeform=False, contour=False, direction=False, joint=False, modular=False, focus_review=False, plain_data=False, editorial=False, separate_duties=False):
     book = snapshot()
-    version = 49 if plain_data else 48 if focus_review else 47 if modular else 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37 if studio else 36 if references else 35 if gallery else 34
+    version = 51 if separate_duties else 50 if editorial else 49 if plain_data else 48 if focus_review else 47 if modular else 46 if joint else 45 if direction else 44 if contour else 43 if freeform else 42 if fusion else 41 if rhythm else 40 if bands else 39 if guided else 38 if art else 37 if studio else 36 if references else 35 if gallery else 34
     if references:
         book['patterns'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/patterns.json')
     book['adapters'] = read_json(APP/f'agent-skills/ppt-art-director-v{version}/references.json')
@@ -60,6 +60,8 @@ def freeze(brief, goal='', *, gallery=False, references=False, studio=False, art
         book['cases']['2']='政务｜标题与正文层次清楚，边缘装饰避开证据。'
 
         book["typePt"]["number"]=book["typePt"]["body"]
+    if separate_duties:
+        book['separateDuties']=True
     return book
 
 

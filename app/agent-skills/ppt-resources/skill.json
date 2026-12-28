@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-resources",
+  "revision": 1,
+  "title": "检索三库与读取选中原件",
+  "description": "按内容检索整套模板、替换页、专用组件和模板标记元素。在设计前绑定一份原件，沿用当前任务的对象权限。",
+  "tools": [
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_prepare_resource"
+  ]
+}

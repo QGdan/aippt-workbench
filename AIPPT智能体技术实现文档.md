@@ -1,8 +1,8 @@
 # AIPPT 工作台技术流程与运行边界
 
-当前版本：1.22.44（未打包） · 默认工作流 `presentation@64` · [版本来源](app/pyproject.toml) · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-44)
+当前版本：1.22.53（未打包） · 默认工作流 `presentation@72` · [版本来源](app/pyproject.toml) · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-53)
 
-新建任务默认优先复用原版。已保存大纲支持制作前同套逐页换版与单页自由构图。成稿任意跨套换页和全库标注尚未实现。1.22.2 已验证单张真实预览标注，尚未验证新版整套制作流程。
+新建任务默认优先复用原版。已保存大纲支持制作前同套逐页换版与单页自由构图。资源索引只读接收已封存记录，成稿不开放任意跨套换页。指定原版任务支持按页检索和借用独立原图，专业制作指令与开发环境分开。[三库和制作交接](workflow/resource-library.md)记录实际边界。
 
 ## 运行与数据流
 
@@ -36,9 +36,12 @@ flowchart LR
 | `quark-client/template-catalog.sqlite3` 与 [清点整理工具](workflow/organize-quark-templates.py) | 以快照和原件标识连接原路径、归档位置、配图、复核队列。重建读本地清单，不提交云端写入 |
 | `template-index/index.sqlite3` 与 [预览索引](app/src/pptflow/template_index.py) | 文稿标识关联预览图，图片哈希关联视觉标签和像素统计。相同预览可复用分析，原件身份分别保留 |
 | [原生来源](app/src/pptflow/template_sources.py)与[单页导出](app/scripts/export-template-page.ps1) | 原件目录内以套系版本、原页号和对象路径记录声明槽位。内置图与 PowerPoint 导图单独登记，未适配页不自动发布 |
+| `resource-library/library.sqlite3` 与 [三库构建](workflow/build-resource-library.py) | 只登记保留稿的原页、原生对象和制作能力。来源表保留同文件别名及整稿去重映射。素材视图按可读性筛选专用组件页与模板标记页，工作台预览完整原页 |
 | [图库查询](app/src/pptflow/quark_gallery.py)与[图库页面](app/web/quark-gallery.js) | 查询时合并上述信息。取色只处理缓存图并排除检测到的二维码区域。候选路径不自动作为正式配图。只有已有可用原版包能进入制作 |
 
-两份数据库都以本机运行目录 `.aippt/` 为默认根。私有原件、任务截图和模型密钥不放进源码。详情见[外部索引](app/docs/external-template-index.md)和[模板库设计](workflow/template-library-design.md)。
+[资源库查询](app/src/pptflow/resource_library.py)按原序对照同页数文稿的封面与所有内页，整套画面相似度达到 99% 且任一页不低于 95% 时合并。已封存标记按水位只读接收，同组优先保留标记明确、证据充分的原件。新任务通过 `ppt_context` 的 `resources` 查询原页引用。制作时按需取回夸克原件，核对原件摘要、包 ID、包内页和对象路径。详见[资源库数据结构](workflow/resource-library.md)。
+
+各数据库都以本机运行目录 `.aippt/` 为默认根。私有原件、任务截图和模型密钥不放进源码。详情见[外部索引](app/docs/external-template-index.md)和[模板库设计](workflow/template-library-design.md)。
 
 ## 从已保存大纲到逐页版式
 
@@ -53,17 +56,19 @@ flowchart LR
 
 ## 驱动、Skill 与工具权限
 
+当前制作指令以 [production-v71.md](app/agent-skills/workflows/production-v71.md) 为受信任来源。创建任务时冻结指令和适用方法，每次向制作模型转发时单独写入一条 developer 消息。工程开发说明不进入制作会话，用户资料与样例保留原角色。具体注入、原图交接与读回路径见[资源库工作流](workflow/resource-library.md#指定原版任务的制作指令与三库交接)。
+
 新任务由 `agent/workbench.py` 冻结任务上下文，`agent/codex_driver.py` 启动本机 Codex CLI；隔离 `CODEX_HOME`，使用只读沙箱及不交互审批参数。临时本机 Broker 转发工作台内存模型连接并记录供应商请求、响应和用量；MCP 通过 `python -m pptflow mcp` 的 stdio 会话连接 Broker，绑定任务和项目。公开 MCP 工具仅有 `ppt_context`、`ppt_invoke_skill`；后者校验冻结 Skill、模式、路线及工具授权，再派发内部工具。内部工具不等于公开 MCP 目录。旧原生驱动已冻结在 [frozen/native-agent-1.16.0](frozen/native-agent-1.16.0/README.md)，历史记录可读取，不作为当前在线驱动。
 
 | 阶段 | 注册方法 | 主要内部权限或作用 |
 | --- | --- | --- |
 | planning | `ppt-content-plan@2` | 资料与大纲规划；注册存在不证明本次实际调用 |
-| design | `ppt-art-director@12` | `ppt_context`、`ppt_template_view`、`ppt_save_design` |
-| production | `ppt-upstream-author@12` | `ppt_map_data`、`ppt_write_page`、`ppt_fill_template_page`、`ppt_generate_image`，只读 `ppt_context` |
+| design | `ppt-resources@5`、`ppt-art-director@53` | 检索、原件核对与绑定、原页读取、保存蓝图，按路线开放生图或构图 |
+| production | `ppt-upstream-author@21` | `ppt_map_data`、`ppt_write_page`、`ppt_fill_template_page`、`ppt_generate_image`，只读 `ppt_context` |
 | refinement | `ppt-deck-editor@6` | 上下文、补丁、逐页制作、模板填充、查看和检查 |
-| delivery | `ppt-deliver@6` | 发布、查看、检查、记录审核 |
+| delivery | `ppt-deliver@10` | 发布、查看、检查、记录审核 |
 
-新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。无模板时通过 `ppt_context(method=workbench)` 按需读取制作规则，跳过空模板目录。`ppt-content-plan@2` 未声明 `mcpTools`。各阶段的注册信息见 [presentation@64](app/agent-skills/workflows/presentation-v64.json)。
+新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。无模板时通过 `ppt_context(method=workbench)` 按需读取制作规则，跳过空模板目录。`ppt-content-plan@2` 未声明 `mcpTools`。各阶段的注册信息见 [presentation@72](app/agent-skills/workflows/presentation-v72.json)。
 
 ### 观众页面与演讲者讲稿
 
@@ -116,6 +121,9 @@ flowchart LR
 | `GET /api/quark-gallery`、`GET /api/quark-gallery/native/<sha256>.png` | 读取图库与已登记原生预览 |
 | `POST /api/quark-gallery/material`、`POST /api/quark-gallery/review` | [配图复核](app/src/pptflow/template_review.py)分开存储本机对照图和可撤销的结论，不改写网盘 |
 | `POST /api/quark-gallery/preview` | 获取所选文稿的唯一配图并缓存，首次读取会访问夸克 |
+| `GET /api/resource-library`、`/info`、`/detail`、`/duplicates.csv` | 三库检索、统计、原页及对象证据、全目录去重清单。子路径均相对于 `/api/resource-library` |
+| `POST /api/resource-library/sync` | 从已封存记录增量更新本地检索字段，不修改标注或模型连接 |
+| `POST /api/resource-library/inspect` | 按保留编号、页号和原件 SHA-256 读取所选夸克文件，登记本页对象。编辑范围由同源适配声明决定 |
 | `GET /api/template-index`、`POST /api/template-analyze` | 检索外部预览与提交视觉标注。后者需要工作台模型连接，会产生模型用量 |
 | `POST /api/template-match` | 根据大纲与模板偏好，在本地计算同套推荐与逐页候选 |
 | `/api/agent`、`/api/agent/workflows`、`/api/agent/skills/<ref>` | 启动任务、查询注册方法和正文 |

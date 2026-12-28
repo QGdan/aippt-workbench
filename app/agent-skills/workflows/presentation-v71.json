@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 71,
+  "title": "按页取证与跨模板原生素材适配",
+  "guidance": "先按大纲页的内容和画面任务检索版式与元素。用整页核实标记，明确区分参考、保留和真实移植。蓝图向制作交接可读文案、原件与示意图，首次发布后看实际结果。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "逐页查证候选。让观察、步骤与比较有相应画面，冻结可用的原件与借用对象，决定读图顺序和上屏文案。",
+      "skills": [
+        "ppt-resources@4",
+        "ppt-art-director@52"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "根据本页交接记录进行原生填充。保留模板笔墨，真实移植已选素材，在同一尺度下呈现步骤或比较。",
+      "skills": [
+        "ppt-upstream-author@20"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "选择本轮实图并说明具体视觉证据、取舍和残余风险。",
+      "skills": [
+        "ppt-deliver@9"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

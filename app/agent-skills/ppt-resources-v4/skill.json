@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-resources",
+  "revision": 4,
+  "title": "按页找版式与跨套原件",
+  "description": "把每一页要呈现的物象与标记、整页和可用原生对象逐一对应，只绑定已核对的原件。",
+  "tools": [
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_prepare_resource"
+  ]
+}

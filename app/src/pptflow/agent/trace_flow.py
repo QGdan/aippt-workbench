@@ -9,6 +9,7 @@ CODEX_TOOLS={
     'ppt_context':('planning','读取资料与对象','项目资料 / 表格读取'),
     'ppt_map_data':('planning','绑定事实数据','源单元格读取 / 数据映射'),
     'ppt_save_design':('design','保存设计蓝图','结构化设计存储'),
+    'ppt_prepare_resource':('design','核对夸克原件','从原件读取对象或冻结所选版式'),
     'ppt_template_view':('design','查看原版模板页','已导出的原版 PowerPoint 页图（不启动 Office）'),
     'ppt_fill_template_page':('production','适配原版内容','原版文字填充 / 声明内容区原生对象物化'),
     'ppt_write_page':('production','制作原生页面','原生图表表格 / SVG 对象物化'),
@@ -69,6 +70,58 @@ def first_draft_style_evidence(root,trace,metadata,request,results):
                 savedDesign=saved,production=produced)
 
 
+
+def production_trace(folder,metadata):
+    """Summarize the recorded developer message and the latest handoff, without reading provider payloads."""
+    from hashlib import sha256 as digest
+    import re
+    wf=(metadata.get('skillBundle') or {}).get('workflow',{})
+    text=wf.get('productionInstructions')
+    if not text:return None
+
+    def record(path):
+        try:
+            value=read_json(path)
+            return value if isinstance(value,dict) else {}
+        except (OSError,ValueError):return {}
+
+    expected=digest(text.encode('utf-8')).hexdigest()
+    declared=record(folder/'driver-input.json').get('productionAgent') or {}
+    source=folder/'production/AGENTS.md'
+    try:
+        frozen=declared.get('role')=='developer' and declared.get('sha256')==expected and sha256(source)==expected
+    except OSError:frozen=False
+    packets=[p for p in (folder/'provider').glob('[0-9]*') if p.name.isdigit() and p.is_dir()]
+    matched=0
+    for packet in packets:
+        header=record(packet/'production-context.json')
+        if header.get('sha256')==expected and header.get('role')=='developer' and header.get('profileCount')==1:
+            matched+=1
+    draft=folder/'authoring'
+    handover=record(draft/'handoff.json')
+    rows={}
+    if handover.get('workflow')=='presentation@'+str(wf.get('revision')):
+        for row in handover.get('pages',[]):
+            sid=row.get('slideId') if isinstance(row,dict) else None
+            if not sid or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]*',sid):continue
+            saved=record(draft/'pages'/sid/'template.json')
+            selection=saved.get('layoutSelection') or {}
+            origin=row.get('materialPlacement') or {}
+            target=selection.get('materialPlacement') or {}
+            ids=row.get('textIds') or []
+            checked=bool(saved and row.get('blueprintRevision') and saved.get('slideId')==sid
+                         and saved.get('blueprintRevision')==row['blueprintRevision']
+                         and saved.get('sourceSlide')==row.get('sourceSlide')
+                         and selection.get('sourceSlide')==row.get('sourceSlide')
+                         and selection.get('resourceReference')==row.get('source')
+                         and set(ids)=={r.get('shapeId') for r in saved.get('texts',[])}
+                         and all(origin.get(k)==target.get(k) for k in ('objectKey','mode','shapeId','reference','boxPt')))
+            rows[sid]=dict(blueprintRevision=row.get('blueprintRevision'),sourceSlide=row.get('sourceSlide'),
+                           textCount=len(ids),verified=checked)
+    return dict(sha256=expected,role='developer',frozen=frozen,characters=len(text),
+                instructions=text if frozen else None,matched=matched,packets=len(packets),handoff=rows)
+
+
 def method_trace(root,run_id,metadata,actions=(),store=None):
     """Distinguish frozen configuration, proven driver loading and explicit invocation."""
     from hashlib import sha256 as digest
@@ -87,15 +140,21 @@ def method_trace(root,run_id,metadata,actions=(),store=None):
     session=Path(root)/'ai-runs'/run_id/'codex/events.jsonl'
     thread_started=False
     if session.is_file():
-        for line in session.read_text(encoding='utf-8').splitlines():
-            try:event=json.loads(line)
-            except ValueError:continue
-            if event.get('type')=='thread.started':thread_started=True;break
-    invocations=[]
+        with session.open(encoding='utf-8') as log:
+            for line in log:
+                try:event=json.loads(line)
+                except ValueError:continue
+                if event.get('type')=='thread.started':thread_started=True;break
+    invocations=[];rejected={}
     if store is not None:
         with store.connection() as db:
             events=db.execute("SELECT payload FROM events WHERE run_id=? AND type='agent.skill' ORDER BY seq",(run_id,)).fetchall()
+            failed=db.execute("SELECT payload FROM events WHERE run_id=? AND type='tool.failed' ORDER BY seq",(run_id,)).fetchall()
         invocations=[json.loads(e['payload']).get('progress',{}) for e in events]
+        for event in failed:
+            info=json.loads(event['payload']).get('progress',{})
+            if info.get('tool')=='ppt_invoke_skill' and info.get('skillRef') and info.get('toolStep'):
+                rejected.setdefault(info['skillRef'],[]).append(info['toolStep'])
     rows=[]
     for ref,skill in skills.items():
         hashed=digest(skill['instructions'].encode()).hexdigest()
@@ -104,7 +163,8 @@ def method_trace(root,run_id,metadata,actions=(),store=None):
         calls=[e['operationId'] for e in executed if e.get('operationId')]
         state='invoked' if executed else ('loaded' if thread_started else 'prepared') if loaded.get(ref)==hashed else 'requested' if requested else 'frozen'
         rows.append(dict(ref=ref,title=skill['title'],stageIds=list(dict.fromkeys(stages.get(ref,[]))),
-            state=state,sha256=hashed,boundSteps=calls,requestedSteps=requested,invocationCount=len(executed),instructions=skill['instructions'],tools=skill.get('mcpTools') if skill.get('mcpTools') is not None else skill.get('tools',[]),
+            state=state,sha256=hashed,boundSteps=calls,requestedSteps=requested,invocationCount=len(executed),
+            rejectedSteps=rejected.get(ref,[]),driverLoaded=thread_started and loaded.get(ref)==hashed,instructions=skill['instructions'],tools=skill.get('mcpTools') if skill.get('mcpTools') is not None else skill.get('tools',[]),
             evidence='recorded_skill_execution_event' if executed else 'codex_thread_and_frozen_methods' if state=='loaded' else 'prepared_driver_input' if state=='prepared' else 'saved_skill_decision' if requested else 'frozen_task_configuration'))
     return rows
 
@@ -125,7 +185,10 @@ def execution_flow(trace,metadata):
         stage['providerRequests']=[r for r in requests if r['stageId']==stage['id']]
         for step in stage['steps']:
             command=step.get('tool') or step.get('title','')
-            if command in CODEX_TOOLS:
+            if step.get('resource'):
+                step['tool']=command
+                step['service']='夸克原件与本机制作包' if step['resource']['kind'] in ('resource-bound','resource-objects') else '本机资源库'
+            elif command in CODEX_TOOLS:
                 step['tool']=command;step['title']=CODEX_TOOLS[command][1]
                 step['service']=CODEX_TOOLS[command][2]
                 if command=='ppt_publish':
@@ -151,6 +214,7 @@ def observability(trace,requests):
     start=timestamp(trace.get('createdAt'))
     end=datetime.now(timezone.utc).timestamp() if trace.get('status')=='running' else timestamp(trace.get('finishedAt') or trace.get('updatedAt'))
     services={};timeline=[];findings=[]
+    steps={s['id']:s for stage in trace['stageTrace'] for s in stage['steps']}
     for stage in trace['stageTrace']:
         for step in stage['steps']:
             began=timestamp(step.get('lastStartedAt') or step.get('startedAt'));finished=timestamp(step.get('finishedAt'))
@@ -163,7 +227,11 @@ def observability(trace,requests):
                 row=services.setdefault(service,dict(name=service,receipts=0,issues=0))
                 row['receipts']+=1;row['issues']+=step.get('status') in ('error','attention','interrupted')
             if step.get('status') in ('error','attention','interrupted'):
-                findings.append(dict(stageId=stage['id'],stepId=step['id'],title=step['title'],message=step.get('outcome'),historical=False))
+                child=steps.get(step.get('childStepId'))
+                if child and child.get('status')==step['status']:
+                    continue
+                findings.append(dict(stageId=stage['id'],stepId=step['id'],title=step['title'],
+                                     message=step.get('outcome'),historical=bool(step.get('resolvedBy'))))
             elif step.get('failures'):
                 for failure in step['failures']:
                     findings.append(dict(stageId=stage['id'],stepId=step['id'],title=step['title'],message=failure['message'],historical=True))
@@ -222,6 +290,38 @@ def office_evidence(root,run,results):
         note='已核对任务版本的 PPTX、PDF 与页图哈希；保存页图不等于模型已审核。' if rounds else '本任务没有可核验的 Office 页图与 PDF 收据。')
 
 
+def _graph_tool_label(step, args, label):
+    """Keep repeated searches and native-page reads distinguishable in the graph."""
+    info=step.get('resource') or {}
+    if info.get('kind')=='resource-search':
+        scope={'templates':'模板库','pages':'替换库','assets':'素材库','donors':'跨套素材','replacement':'模板标记素材',
+               'collection':'组件页','collections':'素材 PPT'}.get(info.get('scope'),'资源库')
+        count=len(info.get('matches') or [])
+        offset=info.get('offset')
+        focus=info.get('slideId')
+        span=f"{offset+1}–{offset+count} / {info['total']}" if count and isinstance(offset,int) and isinstance(info.get('total'),int) else f'返回 {count} 条'
+        return ' · '.join(s for s in (scope,focus,span) if s)
+    if info.get('kind')=='resource-view' and info.get('reference'):
+        return '预览原页 · '+info['reference']
+    if info.get('kind')=='resource-bound':
+        return ('复用原件' if info.get('reused') else '按需取件')+f" · 选版 {len(info.get('pages') or {})} 页"
+    if step.get('tool')=='ppt_context':
+        if args.get('sourceSlide'):
+            return f"原第 {args['sourceSlide']} 页 · "+('限定文字角色' if args.get('role') else '读取文字框')
+        if args.get('method')=='savedDesign':
+            return f"回读蓝图 · 偏移 {args.get('offset',0)}"
+    nested=step.get('tool')=='ppt_invoke_skill'
+    tool=args.get('tool') if nested else step.get('tool')
+    fields=args.get('arguments') if nested else args
+    if isinstance(fields,dict):
+        slide=fields.get('slideId') or step.get('slideId')
+        source=fields.get('sourceSlide') or step.get('sourceSlide')
+        if tool=='ppt_fill_template_page' and source and slide:return f'填充 {slide} ← 原第 {source} 页'
+        if tool=='ppt_template_view' and source:return f'查看原稿 · 第 {source} 页'
+        if tool=='ppt_view' and slide:return f'查看成稿 · {slide}'
+    return label
+
+
 def execution_graph(store,root,run_id,after=0,project_token=None,include_ancestors=True):
     """Project saved receipts as a full snapshot; sequence is not causality."""
     from .inspection import task_trace
@@ -236,7 +336,7 @@ def execution_graph(store,root,run_id,after=0,project_token=None,include_ancesto
     steps.sort(key=lambda x:(x.get('startedAt') or '',x.get('callOrder') if x.get('callOrder') is not None else 999999))
     seen=set()
     from .inspection import step_detail
-    resources={};parent_links=[];ancestors=[]
+    resources={};parent_links={};ancestors=[]
     try:frozen_sources=read_json(Path(root)/'agent-runs'/run_id/'project.initial.json').get('sources',[])
     except (OSError,ValueError,KeyError):frozen_sources=[]
     source_names={v['sourceId']:Path(v['path']).name for v in frozen_sources}
@@ -252,11 +352,12 @@ def execution_graph(store,root,run_id,after=0,project_token=None,include_ancesto
                     label=('读取资料 '+source_names.get(args['sourceId'],str(args['sourceId'])) if args.get('sourceId') else '读取页面 '+str(args['slideId'])+(' 讲稿' if args.get('includeNotes') else '') if args.get('slideId') else '读取方法 '+str(args['method']) if args.get('method') else '读取任务概览')
                     for key,kind in (('sourceId','source'),('slideId','page')):
                         if args.get(key):
-                            resource=kind+':'+str(args[key]);resources[resource]=dict(id=resource,type=kind,label=('资料 '+source_names.get(args[key],str(args[key])) if kind=='source' else '页面 '+str(args[key])),status='referenced',evidence='tool input selector')
+                            resource=kind+':'+str(args[key]);resources.setdefault(resource,dict(id=resource,type=kind,label=('资料 '+source_names.get(args[key],str(args[key])) if kind=='source' else '页面 '+str(args[key])),status='referenced',evidence='tool input selector'))
                             edges.append(dict(source=resource,target=ident,type='referenced',evidence='tool input selector'))
+                label=_graph_tool_label(step,args,label)
                 if isinstance(result,dict):
                     if tool=='ppt_invoke_skill' and result.get('status')=='skill_invoked' and result.get('childStep'):
-                        parent_links.append((step['id'],result['childStep']))
+                        parent_links[step['id'],result['childStep']]='skill wrapper result childStep'
                     for data in result.get('datasets',[]):
                         if not isinstance(data,dict) or not data.get('datasetId'):continue
                         resource='dataset:'+data['datasetId'];resources[resource]=dict(id=resource,type='dataset',label='数据集 · '+(data.get('categoryLabel') or '已绑定数据'),status='recorded',evidence='dataset result')
@@ -264,9 +365,10 @@ def execution_graph(store,root,run_id,after=0,project_token=None,include_ancesto
                     for obj in args.get('nativeObjects',[]) if detail.get('result') is not None else []:
                         if isinstance(obj,dict) and obj.get('dataRef'):
                             edges.append(dict(source='dataset:'+obj['dataRef'],target=ident,type='reads',evidence='native object input'))
-                if isinstance(result,dict) and result.get('slideId') and result.get('status')=='page_ready':
-                    resource='page:'+str(result['slideId']);resources[resource]=dict(id=resource,type='page',label='页面 '+str(result['slideId']),status='recorded',evidence='page_ready result')
-                    edges.append(dict(source=ident,target=resource,type='produces',evidence='page_ready result'))
+                if isinstance(result,dict) and result.get('slideId') and result.get('status') in ('page_ready','template_page_ready'):
+                    resource='page:'+str(result['slideId']);evidence=result['status']+' result'
+                    resources[resource]=dict(id=resource,type='page',label='页面 '+str(result['slideId']),status='recorded',evidence=evidence)
+                    edges.append(dict(source=ident,target=resource,type='produces',evidence=evidence))
             except (ValueError,OSError,KeyError,TypeError):pass
         nodes.append(dict(id=ident,type='operation',label=label,tool=tool,kind=step.get('kind'),status=step['status'],stage=step['stageTitle'],stepId=step['id'],inputSaved=input_saved,outputSaved=output_saved,evidence='saved step / event'))
         edges.append(dict(source='task',target=ident,type='contains',evidence='task receipt'))
@@ -317,10 +419,11 @@ def execution_graph(store,root,run_id,after=0,project_token=None,include_ancesto
         if source.startswith('dataset:') and source not in resources:
             resources[source]=dict(id=source,type='dataset',label='已引用数据集（来源任务未记录）',status='referenced',evidence='native object input; originating receipt unavailable')
     nodes.extend(resources.values())
-    for parent,child in parent_links:
-        if parent in seen and child in seen:edges.append(dict(source='step:'+parent,target='step:'+child,type='parent_call',evidence='skill wrapper result childStep'))
+    # The same invocation can be attested by both the wrapper and its saved child.
     for step in steps:
-        if step.get('parentStepId') in seen:edges.append(dict(source='step:'+step['parentStepId'],target='step:'+step['id'],type='parent_call',evidence='saved step relation'))
+        if step.get('parentStepId') in seen:parent_links.setdefault((step['parentStepId'],step['id']),'saved step relation')
+    for (parent,child),evidence in parent_links.items():
+        if parent in seen and child in seen:edges.append(dict(source='step:'+parent,target='step:'+child,type='parent_call',evidence=evidence))
     for method in trace.get('methodTrace',[]):
         ident='skill:'+method['ref'];nodes.append(dict(id=ident,type='skill',label=method['ref'],title=method.get('title'),instructions=method.get('instructions'),status=method['state'],evidence=method.get('evidence')))
         for step in steps:

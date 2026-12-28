@@ -81,3 +81,11 @@ body:has(#view-tasks:not([hidden])){background:var(--ops-bg);color:var(--ops-tex
 /* Permit the ledger to shrink; its wide call table scrolls inside its own container. */
 .ops-analysis-main,.ops-ledger-disclosure{min-width:0}
 .ops-style-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin:14px 18px}.ops-style-facts>div{min-width:0}.ops-style-facts dt{font-size:11px;color:var(--ops-muted)}.ops-style-facts dd{margin:3px 0 0;font-size:12px;overflow-wrap:anywhere}.ops-style-rationale{padding:14px 18px;border-top:1px solid var(--ops-border)}.ops-style-rationale strong{font-size:12px}.ops-style-rationale p{font-size:12px;line-height:1.9;white-space:pre-wrap}.ops-style-evidence code{font-size:10px;overflow-wrap:anywhere;color:var(--ops-muted)}.ops-style-evidence details{font-size:11px;margin-inline:18px}.ops-style-evidence>.ops-tab-note{margin:12px 18px 14px}@media(max-width:640px){.ops-style-facts{grid-template-columns:minmax(0,1fr)}}
+.ops-profile{padding:14px 16px;background:var(--ops-panel-raised);border:1px solid var(--ops-border-strong);border-radius:7px;margin-bottom:12px;overflow-wrap:anywhere}
+.ops-profile>div{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:13px}
+.ops-profile p{font-size:12px;line-height:1.8;margin:8px 0;color:var(--ops-text)}
+.ops-profile details{margin-top:10px;border-top:1px solid var(--ops-border);padding-top:9px}
+.ops-profile summary{font-size:12px;font-weight:600;color:var(--accent);cursor:pointer}
+.ops-profile pre{white-space:pre-wrap;color:var(--ops-text);font:13px/1.9 "Microsoft YaHei UI",sans-serif}
+.ops-profile code{font-size:11px;color:var(--ops-muted);white-space:normal;overflow-wrap:anywhere}
+.ops-skill-card>.quiet-button{min-height:30px;padding:4px 10px;font-size:11px;margin-right:5px}

@@ -734,7 +734,7 @@ def apply_text_overrides(root,profile,removed,text_widths_only):
         if edit.get('name') and not text_widths_only:shape.find('p:nvSpPr/p:cNvPr',NS).set('name',edit['name'])
 
 
-def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_geometry=False,picture_assets=None,component_library=None):
+def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_geometry=False,picture_assets=None,component_library=None,material_folder=None):
     # Recheck new frozen permissions at the final package boundary, not only at the model tool.
     # Old receipts retain their historical contract. A no-overlay fill also keeps source animations.
     profiles={p['sourceSlide']:p for p in pack['adaptation']['pages']}
@@ -779,7 +779,10 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
     local_layer={}
     for index,page in enumerate(pages,1):
         if page.get('pageMode')=='svg-native':continue
-        part=f'ppt/slides/slide{index}.xml';root=E.fromstring(fill_slide(entries[part],page['texts'],complete=not (page.get('explicitObjects',False) or _keeps_source_geometry(page))))
+        part=f'ppt/slides/slide{index}.xml'
+        fit=profiles[page['sourceSlide']].get('textFit') if pack.get('provenance',{}).get('runtime') else None
+        complete=not (page.get('explicitObjects',False) or _keeps_source_geometry(page))
+        root=E.fromstring(fill_slide(entries[part],page['texts'],complete=complete,fit=fit))
         removed=set(page['replaceShapeIds']);discarded=set()
         if index in bindings:removed.discard(bindings[index]['shapeId'])
         for shape in list(root.find('p:cSld/p:spTree',NS)):
@@ -860,7 +863,7 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
     photo_profiles = {profile['sourceSlide'] for profile in pack['adaptation']['pages'] if profile.get('pictureSlots')}
     apply_photo_style = any((picture_assets and page.get('pictureFills')) or (page['sourceSlide'] in photo_profiles and
                             page.get('pageMode') != 'svg-native') for page in pages if not _keeps_source_geometry(page))
-    if outline or apply_photo_style:
+    if outline or apply_photo_style or material_folder is not None:
         from pptx import Presentation
         stream=BytesIO()
         with zipfile.ZipFile(stream,'w',zipfile.ZIP_DEFLATED) as archive:
@@ -868,8 +871,14 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
         deck=Presentation(BytesIO(stream.getvalue()))
         if apply_photo_style:
             bind_pictures(deck,pages,pack['adaptation'].get('pages',[]),picture_assets or {})
+        if material_folder is not None:
+            from .native_illustration import apply_native
+            apply_native(deck,pages,pack,folder,material_folder)
         for slide,page,fill in zip(deck.slides,outline,pages):
-            slide.notes_slide.notes_text_frame.text=page.get('notes','')+'\n\n来源与适配依据保存在任务收据中。'
+            notes_text=page.get('notes','')
+            if not (fill.get('layoutSelection') or {}).get('speakerNotesOnly'):
+                notes_text+='\n\n来源与适配依据保存在任务收据中。'
+            slide.notes_slide.notes_text_frame.text=notes_text
         saved=BytesIO();deck.save(saved)
         with zipfile.ZipFile(saved) as notes:
             for name in notes.namelist():
@@ -885,7 +894,7 @@ def compose(pack,pages,folder,overlay=None,overlay_pages=(),outline=(),*,strict_
                 if (node.tag,node.get('PartName') or node.get('Extension')) not in known:types.append(node)
             entries['[Content_Types].xml']=E.tostring(types,xml_declaration=True,encoding='utf-8')
         # Apply picture relationship/media sync after importing the note-related package parts.
-        if apply_photo_style:
+        if apply_photo_style or material_folder is not None:
             _sync_bound_pages(entries,saved,len(pages))
     # A cover may carry background music and sample pictures even after all
     # foreground shapes have gone. Keep layout, notes and referenced artwork.

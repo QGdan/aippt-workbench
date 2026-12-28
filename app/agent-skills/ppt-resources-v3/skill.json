@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-resources",
+  "revision": 3,
+  "title": "按大纲页检索原页与素材",
+  "description": "按大纲标题、画面需求与标签内容在锁定套系内查候选，以完整原页核实。只在真实文字框内定稿，记录选用和素材引用。",
+  "tools": [
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_prepare_resource"
+  ]
+}

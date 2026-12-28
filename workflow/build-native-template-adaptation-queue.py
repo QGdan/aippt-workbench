@@ -1,4 +1,4 @@
-# Build the private staged queue of unique Quark originals for native template adaptation.
+"""生成夸克原件的初始取件清单。工作台再按正式库的旧编号、用途、格式与发布状态筛选。"""
 import argparse,json,sqlite3
 from collections import Counter
 from pathlib import Path

@@ -54,7 +54,7 @@ def start_project(root):
     write_json(root / "layouts.json", starter_catalog())
 
 
-def last_delivery(root,token):
+def last_delivery(root,token,store=None):
     """Read the last successful Office export without promoting a candidate build."""
     file=Path(root)/'last-successful-delivery.json'
     if not file.is_file():return dict(status='unverified')
@@ -69,6 +69,9 @@ def last_delivery(root,token):
         folder=Path(root)/'ai-runs'/run_id/'codex';published=read_json(folder/'published.json')
         if published.get('buildId')!=value['buildId'] or (published.get('pageInputs') or {}).get('hash')!=value.get('pageInputsHash'):return dict(status='unverified')
         metadata=read_json(Path(root)/'agent-runs'/run_id/'request.json')
+        if (metadata.get('resourcePlan') or {}).get('pending'):
+            if store is None:return dict(status='unverified')
+            metadata,_=store.request(root,run_id)
         from .agent.codex_tools import publication_current
         current=publication_current(Path(root),folder,metadata)
         if current.get('current') is None:return dict(status='unverified')
@@ -149,7 +152,7 @@ class Workbench(PersistentTasks):
         return dict(project=self.root.name, brief=data["brief"], deck=data["deck"], theme=data['theme'], token=token,workflowRef=default_workflow(self.config),creationRoutes=ROUTES,editorHistory=history_state(self.root),
                     execution=execution_state(self.store,self.root,job['id']) if job else None,
                     officeSource=data.get('officeSource'),sources=sources, datasets=data['datasets'], assets=[a for a in data["assetManifest"]["assets"] if a["kind"] == "image"],
-                    catalog=catalog_ref, build=build, delivery=last_delivery(self.root,token), job=job, proposal=proposal,
+                    catalog=catalog_ref, build=build, delivery=last_delivery(self.root,token,self.store), job=job, proposal=proposal,
                     model=self.model.status() if self.model else None,
                     imageModel=self.image_model.status() if self.image_model else None,
                     modelCapabilities=capability_state(self.store,self.model.connection[0].model_dump(mode='json')) if self.model else {},
@@ -391,7 +394,8 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
             self.send_header("Content-Length", str(size))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; "
+            self.send_header("Content-Security-Policy",
+                             "default-src 'self'; img-src 'self' data:; "
                              "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
                              "object-src 'none'; frame-ancestors 'self'; base-uri 'none'")
             if name:
@@ -415,6 +419,17 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 _, path, active = route(urlsplit(self.path).path)
                 match = re.fullmatch(r"/artifacts/([A-Za-z0-9-]+)/([A-Za-z0-9.-]+)", path)
                 image_match=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/images/(turn-[0-9]{2,})',path)
+                original=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/originals/([1-9][0-9]{0,4})\.jpg',path)
+                if original:
+                    from .agent.library_tools import bound_preview
+                    metadata,_=active.store.request(active.root,original[1])
+                    try:
+                        data=bound_preview(metadata,int(original[2]))
+                    except ValueError as exc:
+                        return self.respond(404,dict(error=str(exc)))
+                    self.headers_for(200,'image/jpeg',len(data))
+                    self.wfile.write(data)
+                    return
                 if path == "/api/state":
                     return self.respond(200, active.state())
                 if path == '/api/runtime':
@@ -438,6 +453,33 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 if path=='/api/template-library':
                     from .template_library import catalog as template_catalog
                     return self.respond(200,template_catalog())
+                if path=='/api/resource-library' or path.startswith('/api/resource-library/'):
+                    from . import resource_library as library
+                    query = parse_qs(urlsplit(self.path).query)
+                    if path=='/api/resource-library':
+                        return self.respond(200,library.search(config,query))
+                    if path=='/api/resource-library/info':
+                        return self.respond(200,library.info(config))
+                    if path=='/api/resource-library/detail':
+                        return self.respond(200,library.detail(config,query))
+                    if path=='/api/resource-library/duplicates.csv':
+                        data = library.dedup_report(config)
+                        self.headers_for(200,'text/csv; charset=utf-8',len(data),'ppt-content-groups.csv')
+                        self.wfile.write(data)
+                        return
+                    page = re.fullmatch(r'/api/resource-library/page/([a-f0-9]{32})/([1-9][0-9]*)\.jpg',path)
+                    if page:
+                        data = library.preview(config,page[1],int(page[2]),query.get('size')==['original'])
+                        self.headers_for(200,'image/jpeg',len(data))
+                    else:
+                        return self.respond(404,{'error':'未找到资源。'})
+                    self.wfile.write(data)
+                    return
+                if path == '/api/annotations':
+                    from .annotations import read_annotations
+                    query = parse_qs(urlsplit(self.path).query)
+                    return self.respond(200, read_annotations(query.get('source', [''])[0],
+                                                              query.get('since', [''])[0],config=config))
                 if path=='/api/quark-gallery':
                     from .quark_gallery import search
                     return self.respond(200,search(config,parse_qs(urlsplit(self.path).query)))
@@ -472,8 +514,9 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                         events=active.store.events(active.root,run_id,after)
                         return self.respond(200,dict(events=events))
                     return self.respond(200,active.store.get(active.root,run_id))
-                static = {"/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/templates.js":"templates.js", "/template-index.js":"template-index.js", "/quark-gallery.js":"quark-gallery.js", "/progress.js":"progress.js", "/records.js":"records.js", "/records.css":"records.css", "/style.css": "style.css"}
+                static = {"/workbench.css":"workbench.css", "/": "index.html", "/app.js": "app.js", "/views.js":"views.js", "/outline.js":"outline.js", "/desktop.js":"desktop.js", "/templates.js":"templates.js", "/quark-gallery.js":"quark-gallery.js", "/progress.js":"progress.js", "/records.js":"records.js", "/records.css":"records.css", "/style.css": "style.css"}
                 name = None
+                static.update({'/resources.js':'resources.js','/resources.css':'resources.css'})
                 if path in static:
                     file = WEB / static[path]
                 elif re.fullmatch(r'/design-library/(?:(cobalt|clay|forest)\.(png|pptx)|presentation-core\.pptx)',path):
@@ -535,7 +578,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 control=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/control',path)
                 followup=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/(followups|continue)',path)
                 if not path.startswith("/api/") or action not in {
-                    "independent-review",
+                    "independent-review", "resource-library/sync", "resource-library/inspect",
                     "upload", "plan", "patch", "build", "render", "ai-plan", "ai-revise", "ai-apply", "agent", "outline-create", "outline-chat", "outline-save", "editor-undo", "editor-redo", "slide-edit", "office-import", "office-open", "office-sync", "new-project", "model", "model-test", "model-diagnostics", "model-capability", "image-model", "settings/appearance", "template-index/import", "quark-gallery/preview", "quark-gallery/adapt", "quark-gallery/review", "quark-gallery/material", "template-analyze", "template-match"
                 } and not control and not followup:
                     return self.respond(404, {"error": "操作不存在"})
@@ -558,6 +601,15 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                 desktop_baseline_build_id=None
                 if len(data) != length:
                     raise ValueError("文件上传不完整")
+                if action=='resource-library/inspect':
+                    from .resource_native import inspect_page
+                    payload=json.loads(data)
+                    if not isinstance(payload,dict):
+                        raise ValueError('请选择一张原页。')
+                    return self.respond(200,inspect_page(config,payload.get('code'),payload.get('page'),payload.get('source')))
+                if action=='resource-library/sync':
+                    from .resource_library import sync
+                    return self.respond(200,sync(config))
                 if action=='independent-review':
                     from .agent.vision import BlindRequest,independent_review
                     return self.respond(200,independent_review(active,model,BlindRequest.model_validate_json(data)))
@@ -565,7 +617,7 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     from .template_match import MatchRequest, match_outline
                     match = MatchRequest.model_validate_json(data)
                     return self.respond(200, match_outline(active.root, match.outline.model_dump(mode='json'),
-                                                           match.templateId, match.route))
+                                                           match.templateId, match.route,resource_plan={},config=config))
                 if action=='office-open':
                     from .office_bridge import open_in_desktop
                     request=json.loads(data)

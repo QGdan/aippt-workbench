@@ -2,15 +2,15 @@
 
 <!-- current-workflow -->
 
-当前默认 [presentation@64](workflows/presentation-v64.json)。下表由工作流注册文件同步，历史方法保持原修订。
+当前默认 [presentation@72](workflows/presentation-v72.json)。下表由工作流注册文件同步，历史方法保持原修订。
 
 | 阶段 | 当前方法 |
 | --- | --- |
 | planning | `ppt-content-plan@2` |
-| design | `ppt-art-director@49` |
-| production | `ppt-upstream-author@19` |
+| design | `ppt-resources@5`、`ppt-art-director@53` |
+| production | `ppt-upstream-author@21` |
 | refinement | `ppt-deck-editor@6` |
-| delivery | `ppt-deliver@9` |
+| delivery | `ppt-deliver@10` |
 
 <!-- /current-workflow -->
 
@@ -83,6 +83,10 @@ Skill 负责内容与设计取舍，路线工具负责具体格式与对象写�
 | [ppt-art-director-v48/](ppt-art-director-v48/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v49/](ppt-art-director-v49/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v5/](ppt-art-director-v5/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-art-director-v50/](ppt-art-director-v50/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-art-director-v51/](ppt-art-director-v51/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-art-director-v52/](ppt-art-director-v52/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-art-director-v53/](ppt-art-director-v53/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v6/](ppt-art-director-v6/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v7/](ppt-art-director-v7/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-art-director-v8/](ppt-art-director-v8/README.md) | 子目录职责、文件与调用说明见入口。 |
@@ -102,6 +106,7 @@ Skill 负责内容与设计取舍，路线工具负责具体格式与对象写�
 | [ppt-deck-editor-v5/](ppt-deck-editor-v5/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deck-editor-v6/](ppt-deck-editor-v6/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deliver-v1/](ppt-deliver-v1/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-deliver-v10/](ppt-deliver-v10/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deliver-v2/](ppt-deliver-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deliver-v3/](ppt-deliver-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-deliver-v4/](ppt-deliver-v4/README.md) | 子目录职责、文件与调用说明见入口。 |
@@ -150,6 +155,11 @@ Skill 负责内容与设计取舍，路线工具负责具体格式与对象写�
 | [ppt-quality-draft-v2/](ppt-quality-draft-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-quality-draft-v3/](ppt-quality-draft-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-reference-rebuild/](ppt-reference-rebuild/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-resources/](ppt-resources/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-resources-v2/](ppt-resources-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-resources-v3/](ppt-resources-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-resources-v4/](ppt-resources-v4/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-resources-v5/](ppt-resources-v5/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-speaker-notes/](ppt-speaker-notes/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-speaker-notes-v2/](ppt-speaker-notes-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-speaker-notes-v3/](ppt-speaker-notes-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
@@ -166,6 +176,8 @@ Skill 负责内容与设计取舍，路线工具负责具体格式与对象写�
 | [ppt-upstream-author-v18/](ppt-upstream-author-v18/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v19/](ppt-upstream-author-v19/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v2/](ppt-upstream-author-v2/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-upstream-author-v20/](ppt-upstream-author-v20/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [ppt-upstream-author-v21/](ppt-upstream-author-v21/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v3/](ppt-upstream-author-v3/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v4/](ppt-upstream-author-v4/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [ppt-upstream-author-v5/](ppt-upstream-author-v5/README.md) | 子目录职责、文件与调用说明见入口。 |

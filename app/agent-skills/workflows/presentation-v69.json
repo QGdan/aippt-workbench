@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 69,
+  "title": "按内容检索同套原页与标记素材",
+  "guidance": "自动选版可比较整套。指定夸克套系且未锁页时保留套系，按内容检索原页与素材。手选页、专业数据版式和续作沿用既定选择。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "按内容关系查替换页，结合素材标记和整页预览选版。记录选页理由和引用，按原件文字方向与空间组织首稿。",
+      "skills": [
+        "ppt-resources@2",
+        "ppt-art-director@51"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "在同一事实和授权范围内制作结构不同的整页，依据实际预览调整。",
+      "skills": [
+        "ppt-upstream-author@19"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "选择本轮实图并说明具体视觉证据、取舍和残余风险。",
+      "skills": [
+        "ppt-deliver@9"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

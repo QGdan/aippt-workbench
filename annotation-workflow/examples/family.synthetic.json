@@ -1,0 +1,149 @@
+{
+  "schema_version": "overview-visual/1",
+  "protocol": "overview-agent/1",
+  "manifest_id": "0000000000000000000000000000000000000000000000000000000000000000",
+  "snapshot": 1,
+  "resource_id": "00000000000000000000000000000000",
+  "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "reading": "mixed",
+  "evidence": [
+    {
+      "source_page": 1,
+      "sheet_position": 1,
+      "sheet_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "bbox_xywh_px": [
+        0,
+        20,
+        16,
+        9
+      ]
+    },
+    {
+      "source_page": 2,
+      "sheet_position": 1,
+      "sheet_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "bbox_xywh_px": [
+        0,
+        40,
+        16,
+        9
+      ]
+    },
+    {
+      "source_page": 3,
+      "sheet_position": 1,
+      "sheet_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "bbox_xywh_px": [
+        0,
+        60,
+        16,
+        9
+      ]
+    }
+  ],
+  "native": {
+    "status": "not-checked",
+    "requested_fields": [],
+    "reason": ""
+  },
+  "kind": "family",
+  "source_page": null,
+  "labels": {
+    "scene": {
+      "status": "inferred",
+      "values": [
+        "report"
+      ],
+      "pages": [
+        1,
+        2,
+        3
+      ],
+      "reason": "首尾与中段标题均按汇报结构组织，适合作汇报。"
+    },
+    "audience": {
+      "status": "inferred",
+      "values": [
+        "management"
+      ],
+      "pages": [
+        1,
+        2,
+        3
+      ],
+      "reason": "比较和结论版式有助决策，属适用性推断。"
+    },
+    "style": {
+      "status": "observed",
+      "values": [
+        "business"
+      ],
+      "pages": [
+        1,
+        2,
+        3
+      ],
+      "reason": "多页均使用克制的蓝白和清晰网格。"
+    },
+    "palette": {
+      "status": "observed",
+      "values": [
+        "blue"
+      ],
+      "pages": [
+        1,
+        2,
+        3
+      ],
+      "reason": "首、内、尾均有相同蓝色强调。"
+    },
+    "canvas": {
+      "status": "observed",
+      "values": [
+        "landscape"
+      ],
+      "pages": [
+        1,
+        2,
+        3
+      ],
+      "reason": "示意图框均宽于高；不推断原件 pt 尺寸。"
+    },
+    "visualGrammar": {
+      "status": "observed",
+      "values": [
+        "top-title"
+      ],
+      "pages": [
+        1,
+        2,
+        3
+      ],
+      "reason": "代表页将标题置于上沿。"
+    },
+    "typography": {
+      "status": "observed",
+      "values": [
+        "prominent-heading"
+      ],
+      "pages": [
+        1,
+        2,
+        3
+      ],
+      "reason": "首、内、尾页均可见字级对比。"
+    },
+    "quality": {
+      "status": "observed",
+      "values": [
+        "clear-hierarchy"
+      ],
+      "pages": [
+        1,
+        2,
+        3
+      ],
+      "reason": "首尾和内页标题明显大于内容文字。"
+    }
+  }
+}

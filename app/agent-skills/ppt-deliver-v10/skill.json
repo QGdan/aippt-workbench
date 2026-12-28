@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deliver",
+  "revision": 10,
+  "title": "根据导出图逐页记录问题",
+  "description": "分别记录视觉证据与文件检查结果，不将同一问题的两个视角计为两处独立缺陷。",
+  "tools": [
+    "build_preview",
+    "inspect_build",
+    "render_office",
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_publish",
+    "ppt_view",
+    "ppt_check",
+    "ppt_record_review"
+  ]
+}

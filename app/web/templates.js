@@ -27,7 +27,7 @@ function drawTemplatePreference(){
   el('template-preference').textContent='下次制作：'+name;
   el('outline-template-name').textContent=name;
   el('creation-route-note').textContent=hybrid?'固定蓝金第 9 页原生背景，前景自由排版。':free?'整稿使用自由构图，不套用原版。':id==='auto'?
-    '按大纲推荐同套版式，可逐页换版或保留自由构图。':'保留所选原版的配色与版式，可在同套内换版或单页自由构图。';
+    'AI 按大纲检索模板和原页，选定后从夸克读取原件。':'保留所选原版的配色与版式，可在同套内换版或单页自由构图。';
   if(typeof refreshOutlineLayouts==='function')refreshOutlineLayouts();
   for(const button of document.querySelectorAll('[data-template-id]')){
     const selected=button.dataset.templateId===id;
@@ -104,7 +104,7 @@ async function loadTemplateLibrary(){
   drawTemplatePreference();const target=el('template-library');if(target.childElementCount||templateLoading)return;
   templateLoading=true;try{
     await getTemplateCatalog();
-    el('template-library-count').textContent=templateCatalog.filter(templateCanUse).length+' 套原生模板可用于制作；外部资源可在外部模板索引中浏览参考。';
+    el('template-library-count').textContent=templateCatalog.filter(templateCanUse).length+' 个原生制作包可选。按整套内容找版本、替换页和素材，请打开 PPT 资源库。';
     for(const template of templateCatalog){
       const row=node('article',undefined,'template-entry'),heading=node('div',undefined,'template-heading'),title=node('div');
       const source=templateCanUse(template)?templateSourceNames['native-adapted']:templateSourceNames[template.sourceKind];

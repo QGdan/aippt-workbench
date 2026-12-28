@@ -16,6 +16,55 @@ class Store:
 
 
 class StageTrace(unittest.TestCase):
+    def test_saved_design_resolves_a_rejected_attempt_without_hiding_the_call(self):
+        store=Store()
+        parent='codex:tool-1-abcd'
+        child=parent+'-skill-dcba'
+        saved='codex:tool-2-dcba-skill-abcd'
+        for name,tool in ((child,'ppt_save_design'),(parent,'ppt_invoke_skill')):
+            store.event('tool.failed',dict(progress=dict(toolStep=name,tool=tool,stageId='design',toolError='wrong text')),1)
+        store.event('step.started',dict(activeStep=saved,stage='设计',progress=dict(stageId='design')),2)
+        store.event('step.completed',dict(completedStep=saved),3)
+        store.receipt(saved,dict(status='design_saved'))
+        actions=[dict(step=saved,tool='ppt_save_design',stageId='design')]
+        stages=stage_trace(store,None,dict(id='run',action='agent',status='completed'),{},actions)
+        design=next(row for row in stages if row['id']=='design')
+        self.assertEqual(design['status'],'completed_with_history')
+        self.assertEqual(design['historicalIssues'],1)
+        self.assertEqual([s['resolvedBy'] for s in design['steps'] if s['status']=='error'],[saved,saved])
+        flow=execution_flow(dict(runId='run',stageTrace=stages),{})
+        self.assertEqual([(f['stepId'],f['historical']) for f in flow['observability']['findings']],[(child,True)])
+
+    def test_corrected_review_stays_attention_and_requires_same_build_and_pages(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        ident='a'*32
+        pub,failed,saved=[f'codex:tool-{i}-0123456789ab-skill-0123456789ab' for i in (1,2,3)]
+        with TemporaryDirectory() as temp:
+            for build,page,corrected in [('other','P01',False),('v1','P02',False),('v1','P01',True)]:
+                store=Store()
+                for name,p in ((failed,'P01'),(saved,page)):
+                    path=Path(temp)/'ai-runs'/ident/'codex'/'tools'/name.split('tool-')[1]/'input.json'
+                    path.parent.mkdir(parents=True,exist_ok=True)
+                    path.write_text(json.dumps(dict(name='ppt_record_review',arguments=dict(
+                        stageId='delivery',round=1,reviewedSlides=[p]))),encoding='utf-8')
+                for key,n in ((pub,1),(saved,4)):
+                    store.event('step.started',dict(activeStep=key,progress=dict(stageId='delivery')),n)
+                    store.event('step.completed',dict(completedStep=key),n+1)
+                store.event('tool.failed',dict(progress=dict(toolStep=failed,stageId='delivery',
+                             tool='ppt_record_review',toolError='missing finding')),3)
+                store.receipt(pub,dict(buildId='v1',status='exported'))
+                store.receipt(saved,dict(buildId=build,status='review_saved',reviewStatus='needs_repair'))
+                store.db.execute("UPDATE events SET run_id=?",(ident,))
+                store.db.execute("UPDATE steps SET run_id=?",(ident,))
+                actions=[dict(step=pub,tool='ppt_publish',stageId='delivery'),
+                         dict(step=saved,tool='ppt_record_review',stageId='delivery')]
+                stages=stage_trace(store,Path(temp),dict(id=ident,action='agent',status='completed'),{},actions)
+                delivery=next(s for s in stages if s['id']=='delivery')
+                self.assertEqual(delivery['status'],'attention' if corrected else 'error')
+                rejected=next(s for s in delivery['steps'] if s['id']==failed)
+                self.assertEqual(rejected.get('resolvedBy'),saved if corrected else None)
+
     def test_skill_call_and_pending_artifact_are_separate(self):
         for artifact in ('needs_attention','pending','failed','unverified','ready'):
             store=Store();name='codex:tool-1';store.event('step.started',dict(activeStep=name,stage='Skill'),1);store.event('step.completed',dict(completedStep=name),2)

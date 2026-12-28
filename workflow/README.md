@@ -1,8 +1,10 @@
 # 工作流、维护工具与当前证据
 
-产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@64`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
+产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@72`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
 
-当前使用 [1.22.44 验收记录](audit-resolution-1.22.md#acceptance-1-22-44)、[项目评估](current-project-assessment.md)与[模板库双范式方案](template-library-design.md)。历史实验仅按其冻结方法回读。
+[PPT 资源库维护](resource-library.md)说明三库的构建、已封存检索字段增量同步和 8080 核对。[整稿去重](library_reexports.py)按原序对照已登记的总览页。[夸克归档](archive-library-duplicates.py)按正式库移出落选副本及其总览。[Dot 整理](compact-dot-exports.py)维护可还原的分批导出和独立工位文件。
+
+当前使用 [1.22.53 验收记录](audit-resolution-1.22.md#acceptance-1-22-53)、[项目评估](current-project-assessment.md)与[模板库双范式方案](template-library-design.md)。历史实验仅按其冻结方法回读。
 
 [专业设计研究与 Skill 重构提案](presentation-design-research.md)汇总专业依据、案例、开源实现、当前能力缺口及迁移设计，供后续开发参考。运行版本及交付状态仍以现行验收记录为准。
 
@@ -131,7 +133,7 @@ python -B -X utf8 workflow/try-template-reuse.py --output experiments/green-gold
 
 新任务默认优先复用已适配原版，同套内逐页选择。没有合适原页时使用独立 SVG，也可手动选择整稿自由构图。图库可按需缓存单图。未启动批量模型标注、整稿压测或整页图片转换。
 
-1.22.44 默认 `presentation@64`。观众版排除提示、警告和出处，相关内容写入讲稿。历史修订随旧任务读取。
+1.22.53 默认 `presentation@72`。观众版排除提示、警告和出处，相关内容写入讲稿。历史修订随旧任务读取。
 
 ```powershell
 # 明确一页及本页原生对象；不调用模型。--render 复用 Office 导图和独立编辑探针。
@@ -155,11 +157,13 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [evidence/](evidence/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [fixtures/](fixtures/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [template-profiles/](template-profiles/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [archive-library-duplicates.py](archive-library-duplicates.py) | 按正式库已确认的重复关系，归档夸克副本及其总览。默认只读本地计划，不操作同文件历史归档。 |
 | [archive-quark-duplicates.py](archive-quark-duplicates.py) | Archive exact duplicate Quark PPTs and their published overview images. |
 | [audit-resolution-1.21.md](audit-resolution-1.21.md) | 1.21.0 审计修复与验收对照 |
 | [audit-resolution-1.22.md](audit-resolution-1.22.md) | 1.22 原版选页与模板图库验收 |
 | [build-design-library.py](build-design-library.py) | Publish honest previews from the same editable recipes used by production. |
-| [build-native-template-adaptation-queue.py](build-native-template-adaptation-queue.py) | 实现：build、main |
+| [build-native-template-adaptation-queue.py](build-native-template-adaptation-queue.py) | 生成夸克原件的初始取件清单。工作台再按正式库的旧编号、用途、格式与发布状态筛选。 |
+| [build-resource-library.py](build-resource-library.py) | 本机三库的唯一构建入口。默认只读；--run 校验总览并发布，--sync-visual 只增量同步封存记录。 |
 | [build-template-library.py](build-template-library.py) | Export official template workspaces and make overviews from actual Office pages. |
 | [catalog-quark-templates.py](catalog-quark-templates.py) | 从夸克官方检索或目录清单建立本机原件目录，保留无预览的 PPT 和 PPTX。 |
 | [check-codex-ppt-live.py](check-codex-ppt-live.py) | Preview one-page validation; --run explicitly uses the workbench memory connection. |
@@ -170,9 +174,9 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [check-records-browser.cjs](check-records-browser.cjs) | Node 工具或编译实现，由宿主脚本调用。 |
 | [check-release-package.py](check-release-package.py) | Isolated package check only; does not replace acceptance on the main 8080 workbench. |
 | [check-svg-marker-normalization.cjs](check-svg-marker-normalization.cjs) | Node 工具或编译实现，由宿主脚本调用。 |
-| [check-template-index-browser.cjs](check-template-index-browser.cjs) | Node 工具或编译实现，由宿主脚本调用。 |
 | [check-template-library-browser.cjs](check-template-library-browser.cjs) | Node 工具或编译实现，由宿主脚本调用。 |
 | [cleanup-summary.json](cleanup-summary.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
+| [compact-dot-exports.py](compact-dot-exports.py) | 整理 Dot 已完成快照。默认检查可复原的重复导出，--duplicates 只归档落选稿的独立工位文件。 |
 | [current-project-assessment.md](current-project-assessment.md) | 当前项目评估与后续计划 |
 | [deduplicate-quark-templates.py](deduplicate-quark-templates.py) | 基于已验证 PPTX 源哈希建立夸克模板去重表并隐藏重复记录。 |
 | [development-workflow.json](development-workflow.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
@@ -182,6 +186,11 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [install-template-fonts.ps1](install-template-fonts.ps1) | PowerShell 启动或系统集成脚本。 |
 | [inventory-native-template-packs.py](inventory-native-template-packs.py) | Create a private native-object and font inventory for current native template packs. |
 | [inventory-quark-templates.py](inventory-quark-templates.py) | Resume a read-only directory inventory using the separately installed official CLI. |
+| [library_assets.py](library_assets.py) | 按夸克原目录和文件用途识别组件集。原页内容另由已经封存的检索字段提供。 |
+| [library_database.py](library_database.py) | 从夸克快照发布去重后的正式库。重复来源只保留编号映射和选择依据。 |
+| [library_dedup.py](library_dedup.py) | 按逐页画面相同或整稿相似度至少 99% 归组。只合并直接匹配胜出稿的副本。 |
+| [library_reexports.py](library_reexports.py) | 按同页数、同顺序的完整页图核对近重复。复用已发布总览，不留切图。 |
+| [library_visual.py](library_visual.py) | 核验夸克原件的导出记录与每段总览。仅保存整张原页的像素摘要。 |
 | [native-template-adaptation.md](native-template-adaptation.md) | 夸克原版模板原生适配 |
 | [organize-quark-templates.py](organize-quark-templates.py) | 按网盘真实目录关联预览与文稿，生成本机标签、建议名、可检索目录及可选的整理草案。 |
 | [overview-viewer.html](overview-viewer.html) | 页面入口与结构。 |
@@ -196,6 +205,7 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [quark-catalog.html](quark-catalog.html) | 页面入口与结构。 |
 | [quark-client.py](quark-client.py) | Run the separately installed official CLI; never read its account/token configuration. |
 | [render-preview-pages.ps1](render-preview-pages.ps1) | PowerShell 启动或系统集成脚本。 |
+| [resource-library.md](resource-library.md) | PPT 资源库的构建、检索与复核 |
 | [sync-quark-previews.py](sync-quark-previews.py) | Retrieve a bounded batch of paired preview images through the official CLI. |
 | [template-adaptation-report.md](template-adaptation-report.md) | 原版模板适配与设计约束审核 |
 | [template-fonts.md](template-fonts.md) | 模板字体准备 |

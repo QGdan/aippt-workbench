@@ -266,6 +266,15 @@ class TaskStore:
             raise ProjectConflict("任务基准已变更，请建立新任务")
         if sha256(folder / "input.bin") != request["inputSha256"]:
             raise ProjectConflict("任务输入已变更，请建立新任务")
+        # The original request is immutable. A completed, hash-checked selection is
+        # the authority for resumed work, follow-ups, native evidence and history.
+        if (request.get('resourcePlan') or {}).get('pending'):
+            bound=self.step(root,run_id,'codex:resource-binding')
+            if bound:
+                patch=read_json(Path(root)/'ai-runs'/run_id/'codex/resource-binding.json')
+                if patch['resourcePlan']!=bound:
+                    raise ProjectConflict('原件选择收据已变化。')
+                request.update(patch)
         return request, (folder / "input.bin").read_bytes()
 
     def step(self, root, run_id, name):

@@ -259,7 +259,7 @@ def task_trace(store, root, run_id):
         publication=publication_current(Path(root),Path(root)/'ai-runs'/run_id/'codex',metadata)
         reconcile_publication_receipts(trace['receiptBuilds'],publication)
         if (publication.get('current') is True and
-                metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in (29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64)):
+                metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(29,73)):
             from .vision import review_pages
             folder=Path(root)/'ai-runs'/run_id/'codex'
             trace['independentPages']=[p for p,_,_ in review_pages(Path(root),folder,read_json(folder/'published.json'))]
@@ -282,6 +282,9 @@ def task_trace(store, root, run_id):
     from .trace_flow import method_trace
     trace['methodTrace']=method_trace(root,run_id,metadata,trace['actions'],store=store)
     if trace['driver']=='codex':
+        from .trace_flow import production_trace
+        profile=production_trace(Path(root)/'ai-runs'/run_id/'codex',metadata)
+        if profile:trace['productionTrace']=profile
         trace['visualEvidence']=office_evidence(root,run,results)
         inherited_preflight=Path(root)/'ai-runs'/run_id/'codex/inherited-preflight.json'
         if inherited_preflight.is_file():trace['inheritedPreflight']=read_json(inherited_preflight)

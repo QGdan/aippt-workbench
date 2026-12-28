@@ -15,6 +15,28 @@ from pptflow.runtime import read_json,write_json,sha256
 from pptflow.workbench import ModelSession,Workbench,start_project
 
 class DesignGuideTests(unittest.TestCase):
+    def test_decision_scope_and_overview(self):
+        from pptflow.agent.page_gallery import decision_review
+        from pptflow.agent.codex_context import hybrid_overview
+        def row(t,g,y):
+            return dict(text=t,groupPath=[g],coordinateSpace='slide',bound=[10,y,200,20])
+        rows=[row('待批准',1,10),row('中心负责人',1,35),row('系统适配',1,70),
+              row('信息化负责人',1,95),row('非报价',2,240)]
+        focus=dict(issues={})
+        decision_review(rows,focus)
+        self.assertEqual(set(focus['issues']),{'scope','roles'})
+        rows[2]['groupPath']=[3]
+        rows[4]['bound'][1]=40
+        other=dict(issues={})
+        decision_review(rows,other)
+        self.assertFalse(other['issues'])
+        pages=[dict(sourceSlide=i,role='主题') for i in (1,2)]
+        route=dict(ruleSources=[dict(pages=pages,rules=['保留母版'])])
+        summary,template=hybrid_overview(route,dict(pages=pages),pages[1])
+        self.assertEqual(template['pages'],pages[1:])
+        self.assertEqual(summary['ruleSources'],[dict(rules=['保留母版'])])
+        self.assertEqual(len(route['ruleSources'][0]['pages']),2)
+
     def test_statement_evidence(self):
         from pptflow.agent.type_scale import plain_quantities, inspect_svg
         from pptflow.agent.page_gallery import editorial_review, shared_issues
@@ -179,7 +201,7 @@ class DesignGuideTests(unittest.TestCase):
             self.assertEqual(t.blueprint(sid)[0]['visualBlueprint'],'逐行核对')
 
     def curated_page(self,td,revision):
-        project,folder,t,sid,invoke=offline_page(Path(td),revision,slide_id='P06',picture=True,source_budget=revision in (61,62,63,64))
+        project,folder,t,sid,invoke=offline_page(Path(td),revision,slide_id='P06',picture=True,source_budget=revision in (61,62,63,64,65))
         from pptflow.agent.codex_tools import ContextInput
         self.assertTrue(t.context(ContextInput(slideId=sid))['designGuide']['examples'])
         title=t.pages[0]['title']
@@ -228,7 +250,7 @@ class DesignGuideTests(unittest.TestCase):
         from zipfile import ZipFile
         from pptflow.agent.page_gallery import Verdict
         with tempfile.TemporaryDirectory() as td:
-            t,sid,invoke,show,keys,title=self.curated_page(td,64)
+            t,sid,invoke,show,keys,title=self.curated_page(td,65)
             mapped=invoke('ppt-upstream-author@19','ppt_map_data',dict(datasets=[
                 dict(sourceId='budget',unit='预算万元',firstDataRow=i,lastDataRow=i+1,
                      categoryColumn=1,valueColumns=[2]) for i in (2,4)]),70)
@@ -256,6 +278,8 @@ class DesignGuideTests(unittest.TestCase):
             result=invoke('ppt-deliver@9','ppt_publish',verdict.model_dump(),72)
             self.assertTrue(result['visualSelection']['matchesPreview'])
             self.assertEqual(read_json(t.folder/'gallery/choice.json')['composition']['tracks'],b['composition']['tracks'])
+            from pptflow.agent.codex_tools import ContextInput
+            self.assertTrue(t.context(ContextInput(method='artifacts'))['artifacts'])
             with ZipFile(next(Path(td).rglob('deck.pptx'))) as z:
                 xml=z.read('ppt/slides/slide1.xml')
                 for key in keys[:2]:
@@ -1159,6 +1183,24 @@ class ConvertedFreeLayoutTests(unittest.TestCase):
             export_native(base,tools.ctx.metadata['config'],native=True,local_font_metrics=True,anchor_text=True,layout_regions=req)
             title,rule=read_json(base/'validation/layout-flow-bounds.json')['regions']
             self.assertEqual(title['actualBox'][0],66)
+            self.assertEqual(rule['actualBox'],[770,231.5,444,3])
+
+    def test_fractional_title_frame(self):
+        from pptflow.agent.upstream_studio import export_native
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            _,_,tools,_,_=offline_page(base,32,budget=True,hybrid=True)
+            (base/'svg_output').mkdir()
+            (base/'notes').mkdir()
+            (base/'notes/001.md').write_text('单页预算',encoding='utf-8')
+            (base/'svg_output/001.svg').write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">'
+                '<g id="title" transform="translate(48 14)"><text x="0" y="46" font-size="42.67" font-family="阿里巴巴普惠体 R" fill="#FFFFFF">提请批准拟议预算上限</text></g>'
+                '<g id="rule" transform="translate(770 185)"><line x1="0" x2="444" y1="48" y2="48" stroke="#C9AD69" stroke-width="3"/></g></svg>',encoding='utf-8')
+            req={'001.svg':dict(slideId='P06',canvas=[1280,720],regions={'title':[48,14,1184,64],'rule':[770,185,444,414]})}
+            export_native(base,tools.ctx.metadata['config'],native=True,local_font_metrics=True,anchor_text=True,precise_frames=True,layout_regions=req)
+            title,rule=read_json(base/'validation/layout-flow-bounds.json')['regions']
+            self.assertLessEqual(sum(title['actualBox'][1::2]),78)
             self.assertEqual(rule['actualBox'],[770,231.5,444,3])
 
     def test_hybrid_freezes_layout_without_template_slots(self):

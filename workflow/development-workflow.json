@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-28",
   "kind": "delivery-state",
-  "version": "1.22.44",
-  "defaultWorkflow": "presentation@64",
+  "version": "1.22.53",
+  "defaultWorkflow": "presentation@72",
   "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
   "routeDocuments": {
     "templateFill": "路线一_原生模板填充技术实现文档.md",
     "imageSlide": "路线二_整页图像生成与可编辑化技术实现文档.md",
-    "status": "1.22.44 candidate, presentation@64. Bind the page reading flow to executable foreground layout; retain native backgrounds and frozen page choices."
+    "status": "1.22.53 source, presentation@72. Read marked pages and actual native objects. Use transfers only on declared layouts. See workflow/resource-library.md for evidence."
   },
-  "productState": "1.22.44 未打包，默认 presentation@64，设计 @49、制作 @19、交付 @9，支持组合图层、案例风格迁移、实图比较、关系构图、原生部件适配、视觉风格、案例构图、多来源组件组合、基于样张的调整回放、可编辑整页候选实图、供体对读、选择回放、读者场景、主次关系、同字段矩阵和原文分组试排、按页检索设计案例、内容关系与候选布局决策、真实字体和字级空间反馈、底图对比度估算、封面资料合并、接触场景一体生成与作者指定的整页构图比较、蓝金封面分层生图、独立读图与 Office 实测合并、原生多组件组合、来源预算图与审美比较、三方向整页预览、跨区域重组与基线筛选、首样语义强调、整页空间预算、会话内增量读取、批量实图比较、按实测行数分栏、语义主次控制、单页资料合并、发布前调整复看、指标强调、条件区上沿对齐、整页构图比较、空间再分配、设计自检、真实文案样张、审批状态前置、候选字体试排、组件自适应布局、跨套候选检索、原生组合移植和选择性保留、素材规划、标题权限和证据布局、原生背景混合制作、SVG 文字锚点校正及独立视觉审核。总览按原件登记，图库区分本机导出和网盘已同步，已替换项清理旧配图标注。夸克按需原生包已通过真实模型单页制作及导出，自动推荐另行核对，见 workflow/native-template-adaptation.md。",
+  "productState": "1.22.53 未打包。默认 presentation@72，选版 ppt-resources@5，设计 @53，制作 @21，交付 @10。固定原件按大纲页搜索，移植独立原图。讲稿与制作收据分开。@72 已在 8080 自主选材并真实发布水墨首稿一次，12 页均按页查替换库，3 页借用原图。保留旧任务与此前离线回放。",
   "tasks": [
     {
       "id": "codex-mcp-ppt-and-scoped-edit",
@@ -94,6 +94,16 @@
       "id": "native-overview",
       "status": "completed",
       "scope": "Local primary overview and original comparison, one registered deck. No cloud uploads or deletions."
+    },
+    {
+      "id": "ppt-resource-library",
+      "status": "completed",
+      "scope": "Snapshot 2 ordered visual deduplication at 99% across the deck and 95% per slide. Canonical templates, replacement declarations, quality-filtered component pages and marked template pages. Quark duplicates and separate Dot drafts are archived. Sealed evidence remains intact."
+    },
+    {
+      "id": "on-demand-template-production",
+      "status": "completed",
+      "scope": "本机三库检索、完整原页预览、夸克原件与按页适配、原版对照、设置和运行控制。"
     }
   ],
   "evidence": [
@@ -110,12 +120,12 @@
     "1.21.10 的原任务发布失败。1.21.11 使用已保存输入恢复并重新排版，未调用模型验证 @24。",
     "模型视觉结论不等于用户审美认可；多题材丰富图像整稿质量未全面验收",
     "WPS应用本体未实测",
-    "夸克图库依赖本机清点快照与按需缓存。未批量标注，也未核验全部文稿的内容哈希。",
-    "绿金完整原版已声明第 4、7、12 页图文槽。第 12 页已做单页本地导出。跨套换页、全库标签和 @25 真实模型首稿待验证。",
+    "资源库按正式发布的总览比较内容。暂缓和异常项未重开。可替换性仅限已核验声明，实际授权按来源另核。",
+    "跨套对象移植限已适配原页和已核对的独立原图。水墨任务实测同套山景与跨套小舟，未验证新题材泛化、专用组件稿自动选用或真实教室投影。",
     "隔离发行检查复用本机依赖，不等于全新Windows安装验收"
   ],
   "handover": "技术交接报告.md",
-  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-44",
+  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-53",
   "firstDraftPlan": "workflow/first-draft-quality-plan.md",
   "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json",
   "developmentRoles": {
@@ -136,9 +146,9 @@
     "check": "python -B -X utf8 workflow/check-main-workbench.py",
     "previewIsDelivery": false,
     "runtimeStatus": "passed",
-    "businessStatus": "single_page_engineering_passed_visual_revision_requested",
-    "scope": "青岚 P06 @31 真实首稿发布一次。独立读图识别完整联合主体、试点周次和测算依据缺口，审批状态与职责区密度仍需调整。",
-    "businessEvidenceVersion": "1.22.12",
+    "businessStatus": "completed",
+    "scope": "水墨案例 @72 在 8080 真实制作 12 页，单次发布，未返修。无指定素材的情况下借入同套山景与跨套舟图。50 个文本框无越界。制作者自查 needs_attention，未另行独立审核。",
+    "businessEvidenceVersion": "1.22.53",
     "historicalBusinessValidation": {
       "version": "1.21.5",
       "runId": "8ddeff774aad401993f17a47183bfb5d",
@@ -202,20 +212,50 @@
       "evidence": "workflow/audit-resolution-1.21.md#stop-boundary-1-21-6"
     },
     "runtimeValidation": {
-      "version": "1.22.12",
       "status": "passed",
-      "workflowRef": "presentation@31",
-      "processId": 44940,
-      "sourceFiles": 731,
-      "fingerprint": "9d2dc7537fb1280134763a4e276c94b53a06d1c24b8d95f0b0bf501835637cdc"
+      "version": "1.22.53",
+      "workflowRef": "presentation@72",
+      "processId": 14912,
+      "sourceFiles": 1022,
+      "fingerprint": "252bca2c8b41b2ef26454cca46b4f681313c3694ca0a59f3fa75dfacefbbbdcf",
+      "checks": 6,
+      "projects": 62,
+      "runs": 217,
+      "readableSteps": 2960,
+      "modelCalls": 0
     },
     "browserValidation": {
-      "version": "1.22.12",
       "status": "passed",
-      "scope": "8080 展开 @31 设计制作 @19 与交付 @9，核对复用真实输入的独立意见。"
+      "version": "1.22.53",
+      "checks": [
+        "第三稿 12 组主原页与导出图，96 个入口均匹配实际工具。第 5 页预览与素材预览同图，报告区分两次请求。",
+        "第 4 页同套山景，第 9、10 页跨套小舟，共 4 个图像实例。主工作台显示实际落图。",
+        "16 轮匹配制作规范、12 页交接，桌面和 390px 页面无横向溢出。",
+        "本机三稿报告核对 36 份逐页详情、272 条工具记录、15 份 Skill 详情与 8 个本地文件链接。"
+      ]
     },
     "browserStatus": "passed",
     "historicalVersionValidations": {
+      "1.22.12": {
+        "scope": "青岚 P06 @31 真实首稿发布一次。独立读图识别完整联合主体、试点周次和测算依据缺口，审批状态与职责区密度仍需调整。",
+        "businessStatus": "single_page_engineering_passed_visual_revision_requested",
+        "businessEvidenceVersion": "1.22.12",
+        "runtimeValidation": {
+          "version": "1.22.12",
+          "status": "passed",
+          "workflowRef": "presentation@31",
+          "processId": 44940,
+          "sourceFiles": 731,
+          "fingerprint": "9d2dc7537fb1280134763a4e276c94b53a06d1c24b8d95f0b0bf501835637cdc"
+        },
+        "browserValidation": {
+          "version": "1.22.12",
+          "status": "passed",
+          "scope": "8080 展开 @31 设计制作 @19 与交付 @9，核对复用真实输入的独立意见。"
+        },
+        "browserStatus": "passed",
+        "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-12"
+      },
       "1.22.11": {
         "scope": "青岚 P06 离线验证换位、长短说明齐顶与加深正文。真实首请求超时，结果未知，未重发或送审。",
         "businessStatus": "single_page_request_timeout",
@@ -738,6 +778,465 @@
         },
         "runtimeStatus": "passed",
         "browserStatus": "passed"
+      },
+      "1.22.49": {
+        "runtimeValidation": {
+          "version": "1.22.49",
+          "status": "passed",
+          "workflowRef": "presentation@68",
+          "processId": 82748,
+          "sourceFiles": 987,
+          "fingerprint": "b7f47d53dc9591cdc8d13eb523b9e2d2b8753c8b5b3ab14036e0b6ef04defe17",
+          "checks": 6,
+          "projects": 59,
+          "runs": 214,
+          "modelCalls": 0
+        },
+        "runtimeStatus": "passed",
+        "browserValidation": {
+          "version": "1.22.49",
+          "status": "passed",
+          "scope": "8080 Edge 1440×900 与 390×844。旧设置重定向、三库检索、专用素材翻页过滤、阶段控制、原版对照与页面返回、原稿和当前修订下载。"
+        },
+        "browserStatus": "passed",
+        "businessStatus": "one_template_model_draft_attention_offline_revision_passed",
+        "scope": "授权一套原件。真实任务检索三库后按需取回原件并生成三页。首稿 9 处文字越界，旧记录保留。复用原稿文字和原件的本地修订 3 通过 Office 编辑回读、逐页目检和 PDF 核对。",
+        "businessEvidenceVersion": "1.22.49",
+        "resourceLibraryValidation": {
+          "date": "2026-12-27",
+          "snapshot": 2,
+          "templates": 3842,
+          "onDemandTemplates": 3670,
+          "replacementCandidates": 102137,
+          "declaredReplacementPages": 45,
+          "materialDecks": 140,
+          "availableMaterialDecks": 127,
+          "filteredMaterialReferences": 21767,
+          "distinctMaterialPages": 83718,
+          "testsPassed": 15,
+          "project": "a1f9d992001645ac94cfd4bd4d97e722",
+          "source": "Q630663AFA3",
+          "priorCode": "Q66AB2EEA8C",
+          "sourcePages": 19,
+          "objects": 171,
+          "originalDownloads": 1,
+          "slides": {
+            "P01": "Q630663AFA3#P1",
+            "P02": "Q630663AFA3#P4",
+            "P03": "Q630663AFA3#P10"
+          },
+          "submittedTasks": 1,
+          "providerRequests": 18,
+          "imageRequests": 0,
+          "runId": "8f43baf73c3148cba7cd146426eb05a8",
+          "draft": {
+            "packRevision": 4,
+            "buildId": "20261227T121534-8662f0b2",
+            "status": "attention",
+            "officeOverflows": 9
+          },
+          "localRevision": {
+            "packRevision": 5,
+            "buildId": "20261227T123431-fcdd85b0",
+            "status": "passed",
+            "modelCalls": 0,
+            "revision": 3,
+            "officeOverflows": 0,
+            "textFrames": 14,
+            "editReadback": [
+              "text",
+              "image"
+            ],
+            "pptxSha256": "7ad538fcf56b6d489d0781313dfd7b70767339022abf69adb33b40bbbf33341e",
+            "pdfSha256": "1448af1fa8b7146ef27e56297cd36ff1cd04e87e48267c73a971c560bfe15873"
+          }
+        },
+        "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-49"
+      },
+      "1.22.50": {
+        "runtimeValidation": {
+          "version": "1.22.50",
+          "status": "passed",
+          "workflowRef": "presentation@69",
+          "processId": 61592,
+          "sourceFiles": 991,
+          "fingerprint": "80c9d9f07185a9b684b5ba43d621a36e78049db4b56fa32993e56a52418ac6fe",
+          "checks": 6,
+          "projects": 59,
+          "runs": 214,
+          "modelCalls": 0
+        },
+        "runtimeStatus": "passed",
+        "browserValidation": {
+          "version": "1.22.50",
+          "status": "passed",
+          "checks": [
+            "指定套系与锁页",
+            "资源追踪双图与引用",
+            "PPTX、PDF 和页图回读"
+          ]
+        },
+        "browserStatus": "passed",
+        "businessStatus": "single_full_deck_first_draft_attention",
+        "scope": "真实整套任务使用保存的 12 页教学大纲，在已指定的水墨套系查页与素材，首次发布后仅查看。第 10 页两处竖题超框，原始证据保留。",
+        "businessEvidenceVersion": "1.22.50",
+        "resourceLibraryValidation": {
+          "date": "2026-12-27",
+          "snapshot": 2,
+          "templates": 3842,
+          "onDemandTemplates": 3670,
+          "replacementCandidates": 102137,
+          "declaredReplacementPages": 45,
+          "materialDecks": 140,
+          "availableMaterialDecks": 127,
+          "filteredMaterialReferences": 21767,
+          "distinctMaterialPages": 83718,
+          "project": "599159b4369045338cf399ef08de7b14",
+          "source": "Q630663AFA3",
+          "sourcePages": 19,
+          "reusedOriginal": true,
+          "originalDownloads": 0,
+          "submittedTasks": 1,
+          "providerRequests": 21,
+          "imageRequests": 0,
+          "runId": "83414ca9c3084029b3ec70dc3e0190a2",
+          "slides": {
+            "P01": "Q630663AFA3#P15",
+            "P02": "Q630663AFA3#P2",
+            "P03": "Q630663AFA3#P15",
+            "P04": "Q630663AFA3#P4",
+            "P05": "Q630663AFA3#P17",
+            "P06": "Q630663AFA3#P5",
+            "P07": "Q630663AFA3#P12",
+            "P08": "Q630663AFA3#P14",
+            "P09": "Q630663AFA3#P10",
+            "P10": "Q630663AFA3#P18",
+            "P11": "Q630663AFA3#P13",
+            "P12": "Q630663AFA3#P15"
+          },
+          "materialRefs": {
+            "P01": "Q630663AFA3#P15",
+            "P03": "Q630663AFA3#P15",
+            "P04": "Q630663AFA3#P4",
+            "P05": "Q630663AFA3#P17",
+            "P07": "Q630663AFA3#P12",
+            "P08": "Q630663AFA3#P14",
+            "P11": "Q630663AFA3#P13",
+            "P12": "Q630663AFA3#P15"
+          },
+          "packRevision": 6,
+          "firstDraft": {
+            "buildId": "20261227T133430-eb0afb32",
+            "measured": 45,
+            "overflow": 2,
+            "affectedSlide": "P10",
+            "reviewed": 12,
+            "pptxSha256": "4e7b7a9a8a2861dc6327e691ba3933b5a26d4c1adcf541821a28447c137cf4b0",
+            "automaticRepairs": 0,
+            "toolCalls": 111,
+            "failedInputs": 2,
+            "explicitSkillCompletions": 39
+          }
+        },
+        "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-50"
+      },
+      "1.22.51": {
+        "runtimeValidation": {
+          "version": "1.22.51",
+          "status": "passed",
+          "workflowRef": "presentation@70",
+          "processId": 88628,
+          "sourceFiles": 995,
+          "fingerprint": "62be4329fdd7ddab710b5c9e75c50b356e1178d052a9b5feeb13c3e5540e12a8",
+          "checks": 6,
+          "projects": 60,
+          "runs": 215,
+          "readableSteps": 2696,
+          "modelCalls": 0
+        },
+        "runtimeStatus": "passed",
+        "browserValidation": {
+          "version": "1.22.51",
+          "status": "passed",
+          "checks": [
+            "8080 原页与导出图 12 组、8 处同页标记",
+            "P08 检索、原页、绑定、填充和成稿回执",
+            "绑定工具按历史快照显示 ppt-resources@2",
+            "P06 未虚报素材调用",
+            "流程图含检索范围与各批次",
+            "390 像素窄屏与宽屏无页面横向溢出",
+            "离线对照、整稿总览、111 次调用筛选及检索回放"
+          ]
+        },
+        "browserStatus": "passed",
+        "businessStatus": "prior_full_deck_preserved_offline_replay_passed",
+        "scope": "真实稿为 1.22.50 @69。1.22.51 @70 沿用保存输入本机检查，未新增模型请求。",
+        "businessEvidenceVersion": "1.22.50",
+        "resourceLibraryValidation": {
+          "date": "2026-12-27",
+          "snapshot": 2,
+          "templates": 3842,
+          "onDemandTemplates": 3670,
+          "replacementCandidates": 102137,
+          "declaredReplacementPages": 45,
+          "materialDecks": 140,
+          "availableMaterialDecks": 127,
+          "filteredMaterialReferences": 21767,
+          "distinctMaterialPages": 83718,
+          "project": "599159b4369045338cf399ef08de7b14",
+          "source": "Q630663AFA3",
+          "sourcePages": 19,
+          "reusedOriginal": true,
+          "originalDownloads": 0,
+          "submittedTasks": 1,
+          "providerRequests": 21,
+          "imageRequests": 0,
+          "runId": "83414ca9c3084029b3ec70dc3e0190a2",
+          "slides": {
+            "P01": "Q630663AFA3#P15",
+            "P02": "Q630663AFA3#P2",
+            "P03": "Q630663AFA3#P15",
+            "P04": "Q630663AFA3#P4",
+            "P05": "Q630663AFA3#P17",
+            "P06": "Q630663AFA3#P5",
+            "P07": "Q630663AFA3#P12",
+            "P08": "Q630663AFA3#P14",
+            "P09": "Q630663AFA3#P10",
+            "P10": "Q630663AFA3#P18",
+            "P11": "Q630663AFA3#P13",
+            "P12": "Q630663AFA3#P15"
+          },
+          "materialRefs": {
+            "P01": "Q630663AFA3#P15",
+            "P03": "Q630663AFA3#P15",
+            "P04": "Q630663AFA3#P4",
+            "P05": "Q630663AFA3#P17",
+            "P07": "Q630663AFA3#P12",
+            "P08": "Q630663AFA3#P14",
+            "P11": "Q630663AFA3#P13",
+            "P12": "Q630663AFA3#P15"
+          },
+          "packRevision": 6,
+          "firstDraft": {
+            "buildId": "20261227T133430-eb0afb32",
+            "measured": 45,
+            "overflow": 2,
+            "affectedSlide": "P10",
+            "reviewed": 12,
+            "pptxSha256": "4e7b7a9a8a2861dc6327e691ba3933b5a26d4c1adcf541821a28447c137cf4b0",
+            "automaticRepairs": 0,
+            "toolCalls": 111,
+            "failedInputs": 2,
+            "explicitSkillCompletions": 39
+          },
+          "businessVersion": "1.22.50",
+          "offlineReplay": {
+            "version": "1.22.51",
+            "packRevision": 7,
+            "modelCalls": 0,
+            "firstFiveMatches": 12,
+            "topMatches": 5,
+            "measured": 45,
+            "overflow": 0,
+            "editProbe": [
+              "text",
+              "image"
+            ],
+            "sameTextNotesAndImages": true,
+            "pptxSha256": "83128d475f315601b59d778803e66b3c206e2610dbedfa28f32a1e80554f811f",
+            "correctedInputs": [
+              "design wording",
+              "UTF-8 byte offset"
+            ],
+            "testsPassed": 38,
+            "topThreeMatches": 10
+          },
+          "traceValidation": {
+            "version": "1.22.51",
+            "stepCount": 158,
+            "directContextCalls": 71,
+            "explicitSkillCalls": 40,
+            "distinctParentCalls": 40,
+            "filledPages": 12,
+            "duplicatedGraphEdges": 0,
+            "verifiedDownloads": 14,
+            "report": "output/ink-classroom/首稿与制作追踪.html",
+            "summary": "output/ink-classroom/制作追踪.json"
+          }
+        },
+        "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-51"
+      },
+      "1.22.52": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.52",
+          "workflowRef": "presentation@71",
+          "processId": 81464,
+          "sourceFiles": 1009,
+          "fingerprint": "24cc4117d7c20aac78a6e9235e5dca7864156b30e41c4fa005a48fd3182c9826",
+          "checks": 6,
+          "projects": 61,
+          "runs": 216,
+          "readableSteps": 2831,
+          "modelCalls": 0
+        },
+        "runtimeStatus": "passed",
+        "browserValidation": {
+          "status": "passed",
+          "version": "1.22.52",
+          "checks": [
+            "新稿 12 组原页与成稿图",
+            "第 9、10 页的跨套命中、查看、核对和最终媒体关联",
+            "桌面及 390px 宽无溢出"
+          ]
+        },
+        "browserStatus": "passed",
+        "businessStatus": "full_deck_first_draft_attention",
+        "businessEvidenceVersion": "1.22.52",
+        "resourceLibraryValidation": {
+          "date": "2026-12-27",
+          "snapshot": 2,
+          "templates": 3842,
+          "onDemandTemplates": 3670,
+          "replacementCandidates": 102137,
+          "declaredReplacementPages": 45,
+          "materialDecks": 140,
+          "availableMaterialDecks": 127,
+          "filteredMaterialReferences": 21767,
+          "distinctMaterialPages": 83718,
+          "project": "599159b4369045338cf399ef08de7b14",
+          "source": "Q630663AFA3",
+          "sourcePages": 19,
+          "reusedOriginal": true,
+          "originalDownloads": 0,
+          "submittedTasks": 1,
+          "providerRequests": 21,
+          "imageRequests": 0,
+          "runId": "83414ca9c3084029b3ec70dc3e0190a2",
+          "slides": {
+            "P01": "Q630663AFA3#P15",
+            "P02": "Q630663AFA3#P2",
+            "P03": "Q630663AFA3#P15",
+            "P04": "Q630663AFA3#P4",
+            "P05": "Q630663AFA3#P17",
+            "P06": "Q630663AFA3#P5",
+            "P07": "Q630663AFA3#P12",
+            "P08": "Q630663AFA3#P14",
+            "P09": "Q630663AFA3#P10",
+            "P10": "Q630663AFA3#P18",
+            "P11": "Q630663AFA3#P13",
+            "P12": "Q630663AFA3#P15"
+          },
+          "materialRefs": {
+            "P01": "Q630663AFA3#P15",
+            "P03": "Q630663AFA3#P15",
+            "P04": "Q630663AFA3#P4",
+            "P05": "Q630663AFA3#P17",
+            "P07": "Q630663AFA3#P12",
+            "P08": "Q630663AFA3#P14",
+            "P11": "Q630663AFA3#P13",
+            "P12": "Q630663AFA3#P15"
+          },
+          "packRevision": 6,
+          "firstDraft": {
+            "buildId": "20261227T133430-eb0afb32",
+            "measured": 45,
+            "overflow": 2,
+            "affectedSlide": "P10",
+            "reviewed": 12,
+            "pptxSha256": "4e7b7a9a8a2861dc6327e691ba3933b5a26d4c1adcf541821a28447c137cf4b0",
+            "automaticRepairs": 0,
+            "toolCalls": 111,
+            "failedInputs": 2,
+            "explicitSkillCompletions": 39
+          },
+          "businessVersion": "1.22.50",
+          "offlineReplay": {
+            "version": "1.22.51",
+            "packRevision": 7,
+            "modelCalls": 0,
+            "firstFiveMatches": 12,
+            "topMatches": 5,
+            "measured": 45,
+            "overflow": 0,
+            "editProbe": [
+              "text",
+              "image"
+            ],
+            "sameTextNotesAndImages": true,
+            "pptxSha256": "83128d475f315601b59d778803e66b3c206e2610dbedfa28f32a1e80554f811f",
+            "correctedInputs": [
+              "design wording",
+              "UTF-8 byte offset"
+            ],
+            "testsPassed": 38,
+            "topThreeMatches": 10
+          },
+          "traceValidation": {
+            "version": "1.22.51",
+            "stepCount": 158,
+            "directContextCalls": 71,
+            "explicitSkillCalls": 40,
+            "distinctParentCalls": 40,
+            "filledPages": 12,
+            "duplicatedGraphEdges": 0,
+            "verifiedDownloads": 14,
+            "report": "output/ink-classroom/首稿与制作追踪.html",
+            "summary": "output/ink-classroom/制作追踪.json"
+          }
+        },
+        "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-52",
+        "scope": "同一大纲与水墨原件，@71 实际发布 12 页一次。跨套小舟 1 个独立原图落在 2 页共 3 处。首稿保留第 2 页越界、第 4 页图文证据和第 6 页字号问题。",
+        "inkComparison": {
+          "version": "1.22.52",
+          "workflow": "presentation@71",
+          "project": "390deea9eac545dc86e11f27605d8349",
+          "run": "ba64b00601164ba48f3d7149c1b2f52e",
+          "build": "20261227T184940-ebaba40c",
+          "outlineSha256": "021123dce1d84b50609e26aa92627c7cff4a6f4ba0cbf8d8ebcf0d13d7a0bcb5",
+          "sourceSha256": "8d00f12f14861b16d77ec683532e453ce4b0362cff6702822494497b6274704d",
+          "source": "Q630663AFA3",
+          "draftSha256": "3f3f83701078b7cb96804abc7c01569ccd5f5d5cab6bf6a0a57f1de9a1372280",
+          "status": "attention",
+          "model": "gpt-6.1-sol",
+          "metrics": {
+            "totalsec": 186.079,
+            "outer": 84,
+            "direct": 40,
+            "viaSkill": 44,
+            "hostSteps": 135,
+            "provider": 17,
+            "unsuccessful": 2,
+            "onePublish": true,
+            "uniquePages": 12,
+            "references": 2,
+            "unknown": 0,
+            "officeIssues": 1,
+            "pages": {
+              "queries": 12,
+              "targeted": 12,
+              "distinctHits": 17
+            },
+            "assets": {
+              "queries": 12,
+              "targeted": 12,
+              "distinctHits": 15
+            },
+            "donors": {
+              "queries": 2,
+              "targeted": 2,
+              "distinctHits": 6
+            },
+            "seenCandidates": 13,
+            "transfers": 3,
+            "texts": 55,
+            "selectedHits": 12
+          },
+          "totalTokens": 1031291,
+          "productionProfileUses": 17,
+          "verifiedMedia": "QC09FE2AE77#P1 / 8",
+          "copyReopened": true
+        }
       }
     },
     "archiveResourceValidation": {
@@ -764,7 +1263,7 @@
       "source": "user_acceptance_feedback",
       "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
     },
-    "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-12",
+    "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-53",
     "lastSuccessfulModelPage": {
       "version": "1.22.12",
       "date": "2026-12-24",
@@ -978,16 +1477,305 @@
         "candidatesAtRestart": 4869,
         "requeuedFromContentChecks": 106
       }
+    },
+    "resourceLibraryValidation": {
+      "date": "2026-12-27",
+      "snapshot": 2,
+      "templates": 3842,
+      "onDemandTemplates": 3670,
+      "replacementCandidates": 102137,
+      "declaredReplacementPages": 45,
+      "materialDecks": 140,
+      "availableMaterialDecks": 127,
+      "filteredMaterialReferences": 21767,
+      "distinctMaterialPages": 83718,
+      "project": "599159b4369045338cf399ef08de7b14",
+      "source": "Q630663AFA3",
+      "sourcePages": 19,
+      "reusedOriginal": true,
+      "originalDownloads": 0,
+      "submittedTasks": 1,
+      "providerRequests": 21,
+      "imageRequests": 0,
+      "runId": "83414ca9c3084029b3ec70dc3e0190a2",
+      "slides": {
+        "P01": "Q630663AFA3#P15",
+        "P02": "Q630663AFA3#P2",
+        "P03": "Q630663AFA3#P15",
+        "P04": "Q630663AFA3#P4",
+        "P05": "Q630663AFA3#P17",
+        "P06": "Q630663AFA3#P5",
+        "P07": "Q630663AFA3#P12",
+        "P08": "Q630663AFA3#P14",
+        "P09": "Q630663AFA3#P10",
+        "P10": "Q630663AFA3#P18",
+        "P11": "Q630663AFA3#P13",
+        "P12": "Q630663AFA3#P15"
+      },
+      "materialRefs": {
+        "P01": "Q630663AFA3#P15",
+        "P03": "Q630663AFA3#P15",
+        "P04": "Q630663AFA3#P4",
+        "P05": "Q630663AFA3#P17",
+        "P07": "Q630663AFA3#P12",
+        "P08": "Q630663AFA3#P14",
+        "P11": "Q630663AFA3#P13",
+        "P12": "Q630663AFA3#P15"
+      },
+      "packRevision": 6,
+      "firstDraft": {
+        "buildId": "20261227T133430-eb0afb32",
+        "measured": 45,
+        "overflow": 2,
+        "affectedSlide": "P10",
+        "reviewed": 12,
+        "pptxSha256": "4e7b7a9a8a2861dc6327e691ba3933b5a26d4c1adcf541821a28447c137cf4b0",
+        "automaticRepairs": 0,
+        "toolCalls": 111,
+        "failedInputs": 2,
+        "explicitSkillCompletions": 39
+      },
+      "businessVersion": "1.22.50",
+      "offlineReplay": {
+        "version": "1.22.51",
+        "packRevision": 7,
+        "modelCalls": 0,
+        "firstFiveMatches": 12,
+        "topMatches": 5,
+        "measured": 45,
+        "overflow": 0,
+        "editProbe": [
+          "text",
+          "image"
+        ],
+        "sameTextNotesAndImages": true,
+        "pptxSha256": "83128d475f315601b59d778803e66b3c206e2610dbedfa28f32a1e80554f811f",
+        "correctedInputs": [
+          "design wording",
+          "UTF-8 byte offset"
+        ],
+        "testsPassed": 38,
+        "topThreeMatches": 10
+      },
+      "traceValidation": {
+        "version": "1.22.51",
+        "stepCount": 158,
+        "directContextCalls": 71,
+        "explicitSkillCalls": 40,
+        "distinctParentCalls": 40,
+        "filledPages": 12,
+        "duplicatedGraphEdges": 0,
+        "verifiedDownloads": 14,
+        "report": "output/ink-classroom/首稿与制作追踪.html",
+        "summary": "output/ink-classroom/制作追踪.json"
+      }
+    },
+    "inkComparison": {
+      "version": "1.22.52",
+      "workflow": "presentation@71",
+      "project": "390deea9eac545dc86e11f27605d8349",
+      "run": "ba64b00601164ba48f3d7149c1b2f52e",
+      "build": "20261227T184940-ebaba40c",
+      "outlineSha256": "021123dce1d84b50609e26aa92627c7cff4a6f4ba0cbf8d8ebcf0d13d7a0bcb5",
+      "sourceSha256": "8d00f12f14861b16d77ec683532e453ce4b0362cff6702822494497b6274704d",
+      "source": "Q630663AFA3",
+      "draftSha256": "3f3f83701078b7cb96804abc7c01569ccd5f5d5cab6bf6a0a57f1de9a1372280",
+      "status": "attention",
+      "model": "gpt-6.1-sol",
+      "metrics": {
+        "totalsec": 186.079,
+        "outer": 84,
+        "direct": 40,
+        "viaSkill": 44,
+        "hostSteps": 135,
+        "provider": 17,
+        "unsuccessful": 2,
+        "onePublish": true,
+        "uniquePages": 12,
+        "references": 2,
+        "unknown": 0,
+        "officeIssues": 1,
+        "pages": {
+          "queries": 12,
+          "targeted": 12,
+          "distinctHits": 17
+        },
+        "assets": {
+          "queries": 12,
+          "targeted": 12,
+          "distinctHits": 15
+        },
+        "donors": {
+          "queries": 2,
+          "targeted": 2,
+          "distinctHits": 6
+        },
+        "seenCandidates": 13,
+        "transfers": 3,
+        "texts": 55,
+        "selectedHits": 12
+      },
+      "totalTokens": 1031291,
+      "productionProfileUses": 17,
+      "verifiedMedia": "QC09FE2AE77#P1 / 8",
+      "copyReopened": true
+    },
+    "inkReplay": {
+      "version": "1.22.53",
+      "workflow": "presentation@72",
+      "sourceRun": "ba64b00601164ba48f3d7149c1b2f52e",
+      "modelCalls": 0,
+      "pptxSha256": "9b908c243c95ed595c5de45cf47264c5f9056bb31aa088186d75e1690938c18c",
+      "pdfSha256": "83956b1a60c2f6d0b0f04b2863eb72ea8d6012035a68a2dd40af2c1caf66854a",
+      "slides": 12,
+      "notes": 12,
+      "measuredTextFrames": 55,
+      "officeOverflows": 0,
+      "verifiedPages": [
+        "P04",
+        "P09",
+        "P10"
+      ],
+      "report": "output/ink-comparison/首稿对照.html",
+      "trace": "output/ink-comparison/两次首稿追踪.json",
+      "traceAudit": {
+        "version": "1.22.53",
+        "taskWorkflow": "presentation@71",
+        "productionRecords": 17,
+        "handoffPages": 12,
+        "skillReturns": 42,
+        "rejected": 2,
+        "steps": 135,
+        "actualSlideLinks": 104
+      }
+    },
+    "inkAutonomousDraft": {
+      "version": "1.22.53",
+      "workflow": "presentation@72",
+      "project": "365faf53b5d3428491e45f17f937c002",
+      "run": "043a52240f4d4df7925d4475e4e151d1",
+      "build": "20261228T034739-db40496d",
+      "outlineSha256": "021123dce1d84b50609e26aa92627c7cff4a6f4ba0cbf8d8ebcf0d13d7a0bcb5",
+      "sourceSha256": "8d00f12f14861b16d77ec683532e453ce4b0362cff6702822494497b6274704d",
+      "source": "Q630663AFA3",
+      "draftSha256": "623666a88e1845fff98f9a81f189a737eb8fc45352a42c5eab48ec232a26f390",
+      "pdfSha256": "4af8101fdcac8cc477d5ff9e0cd77d24446336239da3eedbde566a0afa4cbe71",
+      "status": "completed",
+      "fileCheck": "passed",
+      "producerReview": "needs_attention",
+      "independentReview": "not_performed",
+      "model": "gpt-6.1-sol",
+      "metrics": {
+        "totalsec": 458.938,
+        "outer": 77,
+        "direct": 32,
+        "viaSkill": 45,
+        "hostSteps": 129,
+        "provider": 16,
+        "unsuccessful": 3,
+        "onePublish": true,
+        "uniquePages": 11,
+        "references": 3,
+        "unknown": 0,
+        "officeIssues": 0,
+        "pages": {
+          "queries": 12,
+          "targeted": 12,
+          "distinctHits": 17
+        },
+        "assets": {
+          "queries": 3,
+          "targeted": 1,
+          "distinctHits": 2
+        },
+        "donors": {
+          "queries": 2,
+          "targeted": 2,
+          "distinctHits": 6
+        },
+        "seenCandidates": 13,
+        "transfers": 4,
+        "texts": 50,
+        "selectedHits": 12
+      },
+      "firstDraftOnly": true,
+      "automaticRepairs": false,
+      "totalTokens": 904819,
+      "productionProfileUses": 16,
+      "handoffPages": 12,
+      "sameTemplatePages": [
+        "P04"
+      ],
+      "crossTemplatePages": [
+        "P09",
+        "P10"
+      ],
+      "materialLookup": {
+        "slideIds": [
+          "P04",
+          "P09",
+          "P10"
+        ],
+        "empty": [
+          25
+        ],
+        "invalid": [
+          28
+        ],
+        "bound": [
+          34
+        ],
+        "newCloudDownloads": 0
+      },
+      "verifiedMedia": {
+        "P04": {
+          "reference": "Q630663AFA3#P17",
+          "sourceShapeId": 9,
+          "mediaSha256": "520a662f191bf77d01ba0ca2efaa79e369ec1712f6e596e4cc2442528908cd02",
+          "mode": "pair",
+          "pictureIds": [
+            5
+          ],
+          "verified": true
+        },
+        "P09": {
+          "reference": "QC09FE2AE77#P1",
+          "sourceShapeId": 8,
+          "mediaSha256": "23c7643525fb23bbaa51d90c219980be24ccb07f339769d7638a6ae60d341686",
+          "mode": "steps",
+          "pictureIds": [
+            65
+          ],
+          "verified": true
+        },
+        "P10": {
+          "reference": "QC09FE2AE77#P1",
+          "sourceShapeId": 8,
+          "mediaSha256": "23c7643525fb23bbaa51d90c219980be24ccb07f339769d7638a6ae60d341686",
+          "mode": "comparison",
+          "pictureIds": [
+            35,
+            56
+          ],
+          "verified": true
+        }
+      },
+      "copyReopened": true,
+      "presentation": "output/ink-three-drafts/山水画的留白-自主选材首稿.pptx",
+      "pdf": "output/ink-three-drafts/山水画的留白-自主选材首稿.pdf",
+      "report": "output/ink-three-drafts/三次首稿对照.html",
+      "trace": "output/ink-three-drafts/三次首稿追踪.json",
+      "keyPages": "output/ink-three-drafts/关键页-三次首稿对照.png"
     }
   },
   "templateLibraryPlan": "workflow/template-library-design.md",
   "roadmap": "workflow/current-project-assessment.md#后续执行顺序",
   "nextWork": {
-    "status": "in_progress",
-    "scope": "仅暂缓超过 50 MB、快闪、轮播和明确标注动态的模板。按原始名称、来源目录和标签筛选，取消文稿内容动效判断。",
-    "entry": "http://127.0.0.1:8080/#settings/quark",
-    "validation": "逐批检查云端文件标识、大小、回读哈希及图库关联。最后核对待清理目录的旧图。",
-    "cloudWrites": "user_authorized_preview_publication_only"
+    "status": "completed",
+    "scope": "快照 2 去重归档、素材质量筛选与原版按需制作。后续按实际制作需要登记原生适配能力。",
+    "entry": "http://127.0.0.1:8080/#settings/resources/templates",
+    "validation": "workflow/audit-resolution-1.22.md#acceptance-1-22-53",
+    "cloudWrites": "none_for_template_production"
   },
   "maintenance": {
     "date": "2026-12-16",

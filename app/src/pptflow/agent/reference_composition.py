@@ -732,7 +732,7 @@ def compose(tools, value):
                             review_composition(views)
     write_json(root/'latest.json',views)
     result = dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)
-    if tools.revision()==64:
+    if tools.revision() in range(64,73):
         from .page_gallery import shared_issues
         result['sharedIssues']=shared_issues(views)
     if issubclass(schema,ArtRecipe):

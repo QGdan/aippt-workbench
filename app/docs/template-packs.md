@@ -63,9 +63,9 @@ API 指定 `route=hybrid`、`templateId=blue-gold-sail`。蓝图为 `svg-native`
 
 需要做原页严格局部对照时，可在创建参数中传 `strictRegionSlides: ["P01"]`；原件有可用插入区但未声明区外可改角色时也按严格区域执行，模型得到区外缺少权限的具体说明。旧任务未包含新策略的冻结记录保持原有局部范围，不回写原始模板包、已冻结选择或旧稿。
 
-当前版本：1.22.44（未打包） · 默认工作流 `presentation@64` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-44)
+当前版本：1.22.53（未打包） · 默认工作流 `presentation@72` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-53)
 
-新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@49`，制作使用 `ppt-upstream-author@19`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
+新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@53`，制作使用 `ppt-upstream-author@21`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
 
 ## 现行默认与资源角色
 
@@ -163,7 +163,7 @@ archive/retired-svg-templates/
 
 用户提供完整结构包时，先核对清单、能力与实际预览；提供 PPTX 时保留原件与素材，再声明可适配页及对象；仅有截图/PDF 时只能作为视觉参考，不能由此认定母版和图表可编辑。
 
-当前换版仅用于已保存大纲的制作前选择。成稿跨套换页和全库标注尚未实现。场景/色调主导家族检索与背景独立的跨套模块库待按[设计方案](../../workflow/template-library-design.md)研发。1.22.2 已验证单张真实预览标注，尚未验证新版整套制作流程。
+当前换版仅用于已保存大纲的制作前选择。[资源库](../../workflow/resource-library.md)已支持场景和色调检索、原生槽位和指定供体的查找。跨套只限核验过的目标、组数和内容关系，不允许任意整页移植。[两次整稿记录](../../workflow/resource-library.md#水墨课件的真实记录)区分模板标记引用、独立对象移植和同套图文对照。
 
 首稿验证按[最小计划](../../workflow/first-draft-quality-plan.md)执行，默认一页、零模型预览。结构与 Office 检查、模型视觉判断和用户审美认可分别记录。动画、旁白、任意外部模板自动重建及整页图像转换仍不在交付范围。
 
@@ -173,6 +173,6 @@ archive/retired-svg-templates/
 
 模板列表分别提供可适配页数、预览总页数和已声明新增区的页数。单页预览标出包内页号、已知的原版页号和适配情况。“仅预览”页不能直接填充；未声明新增区不等于不可换字。手选模板仍以该页声明为准。
 
-单页自由构图可以从已适配包的配对组中复用纯色或线性渐变底板和编号，按新文案数量重建。具体限制见[关系构图](../../workflow/first-draft-quality-plan.md#design-64)。
+单页自由构图可以从已适配包的配对组中复用纯色或线性渐变底板和编号，按新文案数量重建。具体限制见[关系构图](../../workflow/first-draft-quality-plan.md#design-66)。
 
-新建单页可组合来自不同适配组的底板和异形图层。供体组以冻结的来源摘要、原页和组号追踪，导出保留原生路径，正文由新内容生成。详见[图层适配边界](../../workflow/first-draft-quality-plan.md#design-64)。
+新建单页可组合来自不同适配组的底板和异形图层。供体组以冻结的来源摘要、原页和组号追踪，导出保留原生路径，正文由新内容生成。详见[图层适配边界](../../workflow/first-draft-quality-plan.md#design-66)。

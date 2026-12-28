@@ -1,0 +1,706 @@
+{
+  "$defs": {
+    "Decision_Literal__academic____business____editorial____traditional____minimalist____flat____festive____technology____illustrative____formal____playful____other___": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "inferred",
+            "needs-review",
+            "unobservable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "enum": [
+              "academic",
+              "business",
+              "editorial",
+              "traditional",
+              "minimalist",
+              "flat",
+              "festive",
+              "technology",
+              "illustrative",
+              "formal",
+              "playful",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Values",
+          "type": "array"
+        },
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "values",
+        "pages",
+        "reason"
+      ],
+      "title": "Decision[Literal['academic', 'business', 'editorial', 'traditional', 'minimalist', 'flat', 'festive', 'technology', 'illustrative', 'formal', 'playful', 'other']]",
+      "type": "object"
+    },
+    "Decision_Literal__consistent____variable____clear-hierarchy____weak-hierarchy____dense____moderate____sparse____low-contrast____visible-clipping____blurred____mixed-density____mixed-quality____other___": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "inferred",
+            "needs-review",
+            "unobservable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "enum": [
+              "consistent",
+              "variable",
+              "clear-hierarchy",
+              "weak-hierarchy",
+              "dense",
+              "moderate",
+              "sparse",
+              "low-contrast",
+              "visible-clipping",
+              "blurred",
+              "mixed-density",
+              "mixed-quality",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Values",
+          "type": "array"
+        },
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "values",
+        "pages",
+        "reason"
+      ],
+      "title": "Decision[Literal['consistent', 'variable', 'clear-hierarchy', 'weak-hierarchy', 'dense', 'moderate', 'sparse', 'low-contrast', 'visible-clipping', 'blurred', 'mixed-density', 'mixed-quality', 'other']]",
+      "type": "object"
+    },
+    "Decision_Literal__landscape____portrait____square____ultra-wide____approximately-16___approximately-4___other___": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "inferred",
+            "needs-review",
+            "unobservable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "enum": [
+              "landscape",
+              "portrait",
+              "square",
+              "ultra-wide",
+              "approximately-16:9",
+              "approximately-4:3",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Values",
+          "type": "array"
+        },
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "values",
+        "pages",
+        "reason"
+      ],
+      "title": "Decision[Literal['landscape', 'portrait', 'square', 'ultra-wide', 'approximately-16:9', 'approximately-4:3', 'other']]",
+      "type": "object"
+    },
+    "Decision_Literal__large-title____prominent-heading____small-caption____serif-like____sans-like____calligraphic-like____bold-accent____mixed-hierarchy____weak-hierarchy____visible-Chinese____visible-Latin____other___": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "inferred",
+            "needs-review",
+            "unobservable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "enum": [
+              "large-title",
+              "prominent-heading",
+              "small-caption",
+              "serif-like",
+              "sans-like",
+              "calligraphic-like",
+              "bold-accent",
+              "mixed-hierarchy",
+              "weak-hierarchy",
+              "visible-Chinese",
+              "visible-Latin",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Values",
+          "type": "array"
+        },
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "values",
+        "pages",
+        "reason"
+      ],
+      "title": "Decision[Literal['large-title', 'prominent-heading', 'small-caption', 'serif-like', 'sans-like', 'calligraphic-like', 'bold-accent', 'mixed-hierarchy', 'weak-hierarchy', 'visible-Chinese', 'visible-Latin', 'other']]",
+      "type": "object"
+    },
+    "Decision_Literal__management____customer____reviewer____student____public____staff____expert____investor____other___": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "inferred",
+            "needs-review",
+            "unobservable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "enum": [
+              "management",
+              "customer",
+              "reviewer",
+              "student",
+              "public",
+              "staff",
+              "expert",
+              "investor",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Values",
+          "type": "array"
+        },
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "values",
+        "pages",
+        "reason"
+      ],
+      "title": "Decision[Literal['management', 'customer', 'reviewer', 'student', 'public', 'staff', 'expert', 'investor', 'other']]",
+      "type": "object"
+    },
+    "Decision_Literal__report____pitch____defense____training____teaching____event____product____research____portfolio____introduction____meeting____other___": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "inferred",
+            "needs-review",
+            "unobservable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "enum": [
+              "report",
+              "pitch",
+              "defense",
+              "training",
+              "teaching",
+              "event",
+              "product",
+              "research",
+              "portfolio",
+              "introduction",
+              "meeting",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Values",
+          "type": "array"
+        },
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "values",
+        "pages",
+        "reason"
+      ],
+      "title": "Decision[Literal['report', 'pitch', 'defense', 'training', 'teaching', 'event', 'product', 'research', 'portfolio', 'introduction', 'meeting', 'other']]",
+      "type": "object"
+    },
+    "Decision_Literal__top-title____side-title____center-title____fixed-footer____numbered-page____grid____large-photo____recurring-band____recurring-brand-motif____ornament____plain-background____texture____whitespace____variable-grid____other___": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "inferred",
+            "needs-review",
+            "unobservable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "enum": [
+              "top-title",
+              "side-title",
+              "center-title",
+              "fixed-footer",
+              "numbered-page",
+              "grid",
+              "large-photo",
+              "recurring-band",
+              "recurring-brand-motif",
+              "ornament",
+              "plain-background",
+              "texture",
+              "whitespace",
+              "variable-grid",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Values",
+          "type": "array"
+        },
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "values",
+        "pages",
+        "reason"
+      ],
+      "title": "Decision[Literal['top-title', 'side-title', 'center-title', 'fixed-footer', 'numbered-page', 'grid', 'large-photo', 'recurring-band', 'recurring-brand-motif', 'ornament', 'plain-background', 'texture', 'whitespace', 'variable-grid', 'other']]",
+      "type": "object"
+    },
+    "Decision_Literal__white____black____gray____blue____green____gold____red____yellow____orange____purple____cyan____pink____brown____dark____light____mixed____multicolor____monochrome____other___": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "inferred",
+            "needs-review",
+            "unobservable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "enum": [
+              "white",
+              "black",
+              "gray",
+              "blue",
+              "green",
+              "gold",
+              "red",
+              "yellow",
+              "orange",
+              "purple",
+              "cyan",
+              "pink",
+              "brown",
+              "dark",
+              "light",
+              "mixed",
+              "multicolor",
+              "monochrome",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Values",
+          "type": "array"
+        },
+        "pages": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 200,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "values",
+        "pages",
+        "reason"
+      ],
+      "title": "Decision[Literal['white', 'black', 'gray', 'blue', 'green', 'gold', 'red', 'yellow', 'orange', 'purple', 'cyan', 'pink', 'brown', 'dark', 'light', 'mixed', 'multicolor', 'monochrome', 'other']]",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "source_page": {
+          "minimum": 1,
+          "title": "Source Page",
+          "type": "integer"
+        },
+        "sheet_position": {
+          "minimum": 1,
+          "title": "Sheet Position",
+          "type": "integer"
+        },
+        "sheet_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sheet Sha256",
+          "type": "string"
+        },
+        "bbox_xywh_px": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bbox Xywh Px",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_page",
+        "sheet_position",
+        "sheet_sha256",
+        "bbox_xywh_px"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "FamilyLabels": {
+      "additionalProperties": false,
+      "properties": {
+        "scene": {
+          "$ref": "#/$defs/Decision_Literal__report____pitch____defense____training____teaching____event____product____research____portfolio____introduction____meeting____other___"
+        },
+        "audience": {
+          "$ref": "#/$defs/Decision_Literal__management____customer____reviewer____student____public____staff____expert____investor____other___"
+        },
+        "style": {
+          "$ref": "#/$defs/Decision_Literal__academic____business____editorial____traditional____minimalist____flat____festive____technology____illustrative____formal____playful____other___"
+        },
+        "palette": {
+          "$ref": "#/$defs/Decision_Literal__white____black____gray____blue____green____gold____red____yellow____orange____purple____cyan____pink____brown____dark____light____mixed____multicolor____monochrome____other___"
+        },
+        "canvas": {
+          "$ref": "#/$defs/Decision_Literal__landscape____portrait____square____ultra-wide____approximately-16___approximately-4___other___"
+        },
+        "visualGrammar": {
+          "$ref": "#/$defs/Decision_Literal__top-title____side-title____center-title____fixed-footer____numbered-page____grid____large-photo____recurring-band____recurring-brand-motif____ornament____plain-background____texture____whitespace____variable-grid____other___"
+        },
+        "typography": {
+          "$ref": "#/$defs/Decision_Literal__large-title____prominent-heading____small-caption____serif-like____sans-like____calligraphic-like____bold-accent____mixed-hierarchy____weak-hierarchy____visible-Chinese____visible-Latin____other___"
+        },
+        "quality": {
+          "$ref": "#/$defs/Decision_Literal__consistent____variable____clear-hierarchy____weak-hierarchy____dense____moderate____sparse____low-contrast____visible-clipping____blurred____mixed-density____mixed-quality____other___"
+        }
+      },
+      "required": [
+        "scene",
+        "audience",
+        "style",
+        "palette",
+        "canvas",
+        "visualGrammar",
+        "typography",
+        "quality"
+      ],
+      "title": "FamilyLabels",
+      "type": "object"
+    },
+    "Native": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "not-checked",
+            "needs-original",
+            "needs-rights"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "requested_fields": {
+          "items": {
+            "enum": [
+              "editable",
+              "minimum-font",
+              "source-font",
+              "master",
+              "token-mapping",
+              "background-independence",
+              "replaceable-slot",
+              "object-path",
+              "animation",
+              "usage-rights",
+              "exact-canvas",
+              "source-palette",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 15,
+          "title": "Requested Fields",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 200,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "requested_fields",
+        "reason"
+      ],
+      "title": "Native",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "overview-visual/1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "protocol": {
+      "const": "overview-agent/1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "manifest_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Manifest Id",
+      "type": "string"
+    },
+    "snapshot": {
+      "minimum": 1,
+      "title": "Snapshot",
+      "type": "integer"
+    },
+    "resource_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Resource Id",
+      "type": "string"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    },
+    "reading": {
+      "enum": [
+        "sheet",
+        "crop",
+        "mixed"
+      ],
+      "title": "Reading",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "maxItems": 40,
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "native": {
+      "$ref": "#/$defs/Native"
+    },
+    "kind": {
+      "const": "family",
+      "title": "Kind",
+      "type": "string"
+    },
+    "source_page": {
+      "title": "Source Page",
+      "type": "null"
+    },
+    "labels": {
+      "$ref": "#/$defs/FamilyLabels"
+    }
+  },
+  "required": [
+    "schema_version",
+    "protocol",
+    "manifest_id",
+    "snapshot",
+    "resource_id",
+    "source_sha256",
+    "reading",
+    "evidence",
+    "native",
+    "kind",
+    "source_page",
+    "labels"
+  ],
+  "title": "FamilyRow",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

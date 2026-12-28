@@ -1,5 +1,7 @@
 # agent
 
+指定原版制作由 `production_agent.py` 冻结任务级指令并生成逐页交接。`library_tools.py` 选择同套原页，`marked_materials.py` 检索、核对和验证独立原图，`native_illustration.py` 在声明的原件上生成可编辑示范。`codex_tools.py` 执行技能与工具，`codex_driver.py` 连接本机工作台内存中的制作模型。trace_flow.py 汇总制作指令摘要、蓝图与填充记录，trace_stages.py 根据工具回执关联步骤。版本来源为 `app/pyproject.toml` 与项目工作流文件。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
@@ -40,20 +42,25 @@
 | [joint_layout.py](joint_layout.py) | Allocate a measured headline metric, native evidence, grouped copy and scene together. |
 | [layout_plan.py](layout_plan.py) | Presentation@26: bind a short reading flow to real artwork, not a new slide renderer. |
 | [layout_system.py](layout_system.py) | Adapt self-contained native surfaces to measured, content-driven layouts. |
+| [library_tools.py](library_tools.py) | 按主题检索三库，核对完整原页与素材对象，固定选中的夸克原件和逐页映射。 |
+| [marked_materials.py](marked_materials.py) | Search marked pages, then borrow complete embedded pictures with reversible source evidence. |
 | [memory.py](memory.py) | Source-linked semantic memory; complete conversation records remain available. |
 | [models.py](models.py) | Versioned task contracts shared by direct workbench actions and the goal agent. |
 | [modular_layout.py](modular_layout.py) | Content-driven track search and editable assembly for mixed evidence pages. |
 | [mutation.py](mutation.py) | Cross-process project serialization and recoverable multi-file publication. |
 | [native_art.py](native_art.py) | Bound graphic sets inside authenticated native groups. Changes are reversible. |
 | [native_clusters.py](native_clusters.py) | Reflow native decoration layers around new copy without importing sample text. |
+| [native_illustration.py](native_illustration.py) | Approved, editable illustration variants on verified native slide layouts. |
 | [native_line_style.py](native_line_style.py) | Style only new, typed multi-series lines; preserve editable values and the template frame. |
 | [native_template.py](native_template.py) | Fill existing PPTX objects; the original package remains the design authority. |
+| [native_text_fit.py](native_text_fit.py) | 夸克原版的文字适配声明和执行。保留图层与字号，按原框换行并让出同组图像范围。 |
 | [native_workspace.py](native_workspace.py) | Resolve real template contracts and materialize typed native object requests. |
 | [office.py](office.py) | Current-build Office export through the shared task and desktop-session locks. |
 | [page_composition.py](page_composition.py) | Whole-slide decision layouts for native transfers from version 3, in points. |
 | [page_gallery.py](page_gallery.py) | PowerPoint candidate gallery, visual comparison and replay of the chosen editable source. |
 | [polish.py](polish.py) | Render → targeted visual edits → render again, with durable per-page receipts. |
 | [production.py](production.py) | Workflow-selected production behavior, independent of the web layout. |
+| [production_agent.py](production_agent.py) | Per-task presentation instructions, isolated from repository maintenance guidance. |
 | [progress.py](progress.py) | Public execution facts derived from durable receipts and stream checkpoints. |
 | [proof_review.py](proof_review.py) | Link a visual finding to its revised native proof and preserve editable emphasis. |
 | [quality.py](quality.py) | Optional, evidence-bound draft checks; never publish a formal audit. |

@@ -11,15 +11,27 @@ function recordLink(label,href){const link=node('a',label,'record-link');link.hr
 
 async function drawRecordLibrary(){
   recordTasks=await json(prefix+'/api/agent/runs');
-  el('record-task-count').textContent=recordTasks.length+' 条';
-  if(!selectedRecord||!recordTasks.some(t=>t.id===selectedRecord))selectedRecord=(recordTasks.find(t=>t.action==='agent')||recordTasks[0])?.id;
+  const latest=recordTasks.find(t=>t.action==='agent');
+  const current=recordTasks.find(t=>t.id===state.job?.id&&t.action==='agent'&&t.status==='running');
+  if(!selectedRecord||!recordTasks.some(t=>t.id===selectedRecord))selectedRecord=(current||latest||recordTasks.find(t=>t.action!=='template-analyze'))?.id;
+  el('task-latest').disabled=!latest||latest.id===selectedRecord;
   paintRecordList();
   paintRecordPortfolio();
   if(selectedRecord)await selectRecord(selectedRecord);
+  else {
+    const empty=node('div',undefined,'ops-empty-state');
+    empty.append(node('strong','暂无制作记录'),node('p','大纲生成、制作和导出记录将显示在这里。'),recordLink('前往内容策划','#outline'));
+    el('record-detail').replaceChildren(empty);
+  }
 }
+el('task-latest').addEventListener('click',()=>{
+  const latest=recordTasks.find(task=>task.action==='agent');
+  if(latest)selectRecord(latest.id);
+});
 function paintRecordList(){
   const query=(el('record-search')?.value||'').toLowerCase(),filter=el('record-filter')?.value||'all';
-  const includeRaw=!!el('record-include-raw')?.checked,seenFlows=new Set();const choices=recordTasks.filter(t=>{if(includeRaw)return true;if(t.action!=='agent')return false;const key=t.rootRunId||t.id;if(seenFlows.has(key))return false;seenFlows.add(key);return true;});const tasks=choices.filter(t=>(!query||[t.goal,t.message,t.id,recordNames[t.action]].join(' ').toLowerCase().includes(query))&&(filter==='all'||filter==='agent'&&t.action==='agent'||filter==='completed'&&t.status==='completed'||filter==='issues'&&!['completed','running','cancelled'].includes(t.status)));
+  const includeRaw=!!el('record-include-raw')?.checked,seenFlows=new Set();const choices=recordTasks.filter(t=>{if(includeRaw)return true;if(t.action!=='agent')return !recordTasks.some(r=>r.action==='agent')&&t.action!=='template-analyze';const key=t.rootRunId||t.id;if(seenFlows.has(key))return false;seenFlows.add(key);return true;});const tasks=choices.filter(t=>(!query||[t.goal,t.message,t.id,recordNames[t.action]].join(' ').toLowerCase().includes(query))&&(filter==='all'||filter==='agent'&&t.action==='agent'||filter==='completed'&&t.status==='completed'||filter==='issues'&&!['completed','running','cancelled'].includes(t.status)));
+  el('record-task-count').textContent=choices.length+' 条';
   const list=el('recent-task-list'),signature=JSON.stringify([tasks.map(t=>[t.id,t.status,t.message,t.updatedAt]),selectedRecord,query,filter,includeRaw]);if(signature===recordListSignature)return;recordListSignature=signature;const focused=list.contains(document.activeElement)?document.activeElement.dataset.runId:null;list.replaceChildren();
   for(const task of tasks){
     const button=node('button',undefined,'record-task');button.type='button';button.dataset.runId=task.id;button.setAttribute('aria-pressed',String(task.id===selectedRecord));
@@ -29,12 +41,17 @@ function paintRecordList(){
   }
   if(!tasks.length)list.append(node('p','没有匹配的任务记录。','record-empty'));if(focused)list.querySelector('[data-run-id="'+focused+'"]')?.focus({preventScroll:true});
 }
+function recordKey(id,revision){
+  const b=currentBuild();
+  return [id,revision,state.token,b?.id,b?.office,b?.reviewed].join(':');
+}
 async function selectRecord(id,scroll=false){
+  el('task-latest').disabled=(recordTasks.find(t=>t.action==='agent')?.id??id)===id;
   const task=recordTasks.find(t=>t.id===id);const changed=id!==selectedRecord;selectedRecord=id;const current=el('record-current-label');if(current)current.textContent=task?recordStatus(task.status)+' · '+(recordNames[task.action]||'制作记录'):'选择制作记录';if(changed)document.querySelector('.ops-task-switcher')?.removeAttribute('open');paintRecordList();
-  if(!changed&&task&&task.status!=='running'&&recordRevision===id+':'+task.revision+':'+state.token)return;
+  if(!changed&&task&&task.status!=='running'&&recordRevision===recordKey(id,task.revision))return;
   const seq=++recordFetch,target=el('record-detail');
   if(changed)target.replaceChildren(node('p','正在读取阶段与产物…','record-empty'));
-  try{const [trace,graph]=await Promise.all([json(prefix+'/api/agent/runs/'+id+'/trace'),json(prefix+'/api/agent/runs/'+id+'/graph')]);trace.graph=graph;if(seq!==recordFetch)return;if(!changed&&(recordRevision===id+':'+trace.revision+':'+state.token||opsViews.get(id)?.dragging))return;recordRevision=id+':'+trace.revision+':'+state.token;renderRecordDetail(trace,target);if(scroll)target.scrollIntoView({block:'start'});}
+  try{const [trace,graph]=await Promise.all([json(prefix+'/api/agent/runs/'+id+'/trace'),json(prefix+'/api/agent/runs/'+id+'/graph')]);trace.graph=graph;if(seq!==recordFetch)return;if(!changed&&(recordRevision===recordKey(id,trace.revision)||opsViews.get(id)?.dragging))return;recordRevision=recordKey(id,trace.revision);renderRecordDetail(trace,target);if(scroll)target.scrollIntoView({block:'start'});}
   catch(error){if(seq===recordFetch){recordRevision='';target.replaceChildren(node('p',error.message,'record-error'));}}
 }
 function recordMetric(label,value){const box=node('div');box.append(node('strong',String(value)),node('span',label));return box;}
@@ -51,6 +68,103 @@ function recordImage(page,label){
   const button=node('button',undefined,'record-image-button');button.type='button';button.setAttribute('aria-label','放大'+label);const img=node('img');img.alt=label+'：'+(page.title||page.slideId);img.src=prefix+page.url;img.loading='lazy';button.append(img);
   button.addEventListener('click',()=>{const dialog=node('dialog',undefined,'record-image-dialog'),head=node('div',undefined,'record-dialog-head'),close=node('button','关闭');close.type='button';close.addEventListener('click',()=>dialog.close());head.append(node('strong',page.title||page.slideId),close);const large=img.cloneNode();dialog.append(head,large);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();});box.append(button);return box;
 }
+const recordResourceScopes={donors:'跨套素材',templates:'模板库',pages:'替换库',assets:'素材库',collection:'专用组件页',collections:'专用素材 PPT',replacement:'模板标记元素'};
+
+function resourceSearchHit(steps,slideId,scopes,reference){
+  if(!reference)return;
+  const matches=s=>s.status==='completed'&&s.resource?.kind==='resource-search'&&
+    scopes.includes(s.resource.scope)&&s.resource.matches?.includes(reference);
+  // An earlier suite-wide search may be reused. A different page's ranked results
+  // are not evidence that the current page performed that search.
+  return steps.findLast(s=>matches(s)&&s.resource.slideId===slideId)||
+    steps.findLast(s=>matches(s)&&!s.resource.slideId);
+}
+
+function originalComparison(trace,binding,ui,steps,openStep){
+  if(!binding?.frozenPages?.length)return null;
+  const pages=Object.entries(binding.pages).filter(([,ref])=>binding.frozenPages.includes(ref.split('#P')[1]));
+  if(!pages.length)return null;
+  const proof=trace.polish||trace.visualEvidence;
+  const originalBuild=proof?.visualRounds?.findLast(round=>round.buildId===trace.buildId);
+  const latest=currentBuild();
+  const compareLatest=latest?.office&&latest.id!==trace.buildId&&state.delivery?.buildId===trace.buildId;
+  const box=node('section',undefined,'ops-compare'),controls=node('div',undefined,'ops-compare-head');
+  const select=node('select'),gallery=node('div',undefined,'ops-compare-grid');
+  select.setAttribute('aria-label','选择原版对照页');
+  for(const [id,ref] of pages){
+    const title=originalBuild?.images?.find(p=>p.slideId===id)?.title;
+    select.append(new Option([id,title,'原第 '+ref.split('#P')[1]+' 页'].filter(Boolean).join(' · '),id));
+  }
+  if(pages.some(([id])=>id===ui.compared))select.value=ui.compared;
+  controls.append(node('strong','原版对照'),select);
+  const decision=node('div',undefined,'muted ops-decision');
+  const actions=node('nav',undefined,'ops-source-path');
+  actions.setAttribute('aria-label','本页制作证据');
+  box.append(controls,decision,gallery,actions);
+  function show(){
+    const slideId=ui.compared=select.value;
+    const ref=binding.pages[slideId],n=ref.split('#P')[1];
+    const by=binding.selectionSource?.[slideId],material=binding.materialRefs?.[slideId];
+    const transfer=binding.transfers?.[slideId];
+    const verifiedStep=transfer&&steps.findLast(s=>s.status==='completed'&&s.materialBuildId===trace.buildId&&
+      s.materialChecks?.[slideId]?.verified&&s.materialChecks[slideId].mediaSha256===transfer.mediaSha256);
+    decision.hidden=!by;
+    decision.replaceChildren();
+    if(by){
+      decision.append([by==='model'?'AI 选页':'版式自动匹配',binding.pageReasons?.[slideId]].filter(Boolean).join(' · '));
+      if(material){
+        const origin=transfer?.mode==='pair'?'同套':'跨套';
+        const label=verifiedStep?origin+'原件已放入':transfer?origin+'对象已选，待核对':material===ref?'同页标记素材':'素材参考';
+        const link=node('a',label+' '+material,'text-link');
+        if(verifiedStep)link.title='原件对象 '+transfer.shapeId+' · 本页 '+verifiedStep.materialChecks[slideId].pictureIds.length+' 处 · 原始媒体指纹相同';
+        link.href='#settings/resources/assets/'+material.replace('#P','/');
+        decision.append('　',link);
+      }
+    }
+    actions.replaceChildren();
+    const pageHit=resourceSearchHit(steps,slideId,['pages'],ref);
+    const materialHit=resourceSearchHit(steps,slideId,['assets','replacement','collection','donors'],material);
+    const assetQuery=steps.findLast(s=>s.status==='completed'&&s.resource?.kind==='resource-search'&&
+      s.resource.scope==='assets'&&s.resource.slideId===slideId);
+    const marks=[
+      ['替换页命中',s=>s===pageHit],
+      ['素材检索',s=>s===assetQuery&&s!==materialHit],
+      ['素材命中',s=>s===materialHit],
+      ['查看素材',s=>transfer&&s.resource?.kind==='resource-view'&&s.resource.reference===material],
+      ['核对对象',s=>transfer&&s.resource?.kind==='resource-objects'&&s.resource.reference===material],
+      ['原页预览',s=>s.resource?.kind==='resource-view'&&s.resource.reference===ref],
+      ['选版',s=>s.resource?.kind==='resource-bound'&&s.resource.pages?.[slideId]===ref],
+      ['读取原稿',s=>s.tool==='ppt_template_view'&&s.sourceSlide===Number(n)],
+      ['读取原框',s=>s.tool==='ppt_context'&&s.contextSlideId===slideId&&s.sourceSlide===Number(n)],
+      ['保存设计',s=>s.tool==='ppt_save_design'&&s.designRevisions?.[slideId]],
+      ['填充',s=>s.tool==='ppt_fill_template_page'&&s.slideId===slideId&&s.sourceSlide===Number(n)],
+      ['核对成品',s=>s===verifiedStep],
+      ['查看成稿',s=>s.tool==='ppt_view'&&s.slideId===slideId]
+    ];
+    for(const [label,match] of marks){
+      const hit=steps.findLast(s=>s.status==='completed'&&match(s));
+      if(!hit)continue;
+      const jump=node('button',label,'quiet-button');jump.type='button';
+      jump.title=hit.tool||hit.title;jump.dataset.evidence=hit.id;
+      jump.setAttribute('aria-pressed',String(ui.step===hit.id&&ui.kind==='step'));
+      jump.onclick=()=>openStep(hit);actions.append(jump);
+    }
+    actions.hidden=!actions.childElementCount;
+    const original={slideId,title:'夸克原版 · 第 '+n+' 页',url:'/api/agent/runs/'+trace.runId+'/originals/'+n+'.jpg'};
+    gallery.replaceChildren(recordImage(original,original.title));
+    const draft=originalBuild?.images?.find(p=>p.slideId===slideId);
+    if(draft)gallery.append(recordImage(draft,compareLatest?'任务导出页':'任务导出 · '+slideId));
+    const index=state.deck.slides.findIndex(p=>p.slideId===slideId);
+    if(compareLatest&&index>=0){
+      const url='/artifacts/'+encodeURIComponent(latest.id)+'/slide-'+String(index+1).padStart(3,'0')+'.png';
+      gallery.append(recordImage({url,slideId,title:state.deck.slides[index].headline},'当前修订 '+latest.revision));
+    }
+  }
+  select.onchange=show;
+  show();
+  return box;
+}
+
 function recordEffects(trace,stage){
   const report=trace.polish||trace.visualEvidence,rounds=(report?.visualRounds||[]).filter(r=>r.images?.length),box=node('section',undefined,'record-effects');
   box.append(node('h4','实际效果'),node('p','对应本任务保存版本','muted'));
@@ -124,13 +238,16 @@ function opsMethodButton(method){const button=frozenSkill(method,method.state===
 function paintRecordPortfolio(){
   const target=el('record-portfolio');if(!target)return;
   const latest=el('task-panel')?.parentElement;if(latest)latest.hidden=!state?.job||['completed','cancelled'].includes(state.job.status);
-  const running=recordTasks.filter(t=>t.status==='running').length,issues=recordTasks.filter(t=>!['completed','running','cancelled'].includes(t.status)).length;
-  target.textContent='最近 '+recordTasks.length+' 条 · 运行中 '+running+' · 待处理 '+issues;
+  const recent=recordTasks.filter(t=>t.action!=='template-analyze');
+  const running=recent.filter(t=>t.status==='running').length,issues=recent.filter(t=>!['completed','running','cancelled'].includes(t.status)).length;
+  target.textContent='最近操作 '+recent.length+' 条 · 运行中 '+running+' · 待处理 '+issues;
 }
 function renderRecordDetail(trace,target){
   target.dataset.runId=trace.runId;target.dataset.revision=trace.revision;
   const stages=trace.stageTrace||[],flow=trace.executionFlow||{},observation=flow.observability||{},requests=flow.requests||[];
   const steps=opsOrderSteps(stages.flatMap(stage=>stage.steps.map(step=>({...step,stageTitle:stage.title,stageId:stage.id}))));
+  const resourceSteps=steps.filter(s=>s.resource);
+  const binding=resourceSteps.find(s=>s.resource.kind==='resource-bound')?.resource;
   const methods=opsMethods(trace),stageName=id=>stages.find(s=>s.id===id)?.title||id||'未归属';
   const findings=[...(observation.findings||[]),...(trace.receiptFindings||[])];
   for(const review of trace.stageReviews||[])for(const finding of review.findings||[])findings.push({...finding,stageId:review.stageId,stepId:review.stepId,historical:review.latestInStage===false||review.currentProject===false,title:(finding.slideId?finding.slideId+' · ':'')+'阶段审核发现',message:finding.problem,source:'制作智能体声明 · 第 '+review.round+' 轮'+(review.latestInStage===false?' · 后续已有新审核':'')+(review.currentProject===false?' · 项目版本已变化（不表示问题已解决）':'')});
@@ -138,30 +255,83 @@ function renderRecordDetail(trace,target){
   if(trace.error?.hint&&!findings.some(f=>f.message===trace.error.hint))findings.unshift({title:'任务异常',message:trace.error.hint,historical:false});
   let ui=opsViews.get(trace.runId);
   if(!ui){ui={tab:'calls',stage:'all',query:'',filter:'all',step:findings.find(f=>f.stepId)?.stepId||steps.at(-1)?.id,kind:'step',io:'overview'};opsViews.set(trace.runId,ui);}
+  const latest=currentBuild();
+  const changedBuild=Boolean(trace.buildId&&latest&&trace.buildId!==latest.id);
   const root=node('div',undefined,'ops-control-room record-console');
   const header=node('header',undefined,'ops-run-header'),identity=node('div'),kicker=node('div',undefined,'ops-run-kicker');
-  kicker.append(node('span','任务记录'),recordBadge(trace.status));
+  kicker.append(node('span',changedBuild?'历史任务':'任务记录'),recordBadge(trace.status));
   const goal=trace.goal||trace.result?.summary||recordNames[trace.action]||'执行记录';identity.append(kicker,node('h2',goal.length>100?goal.slice(0,100)+'…':goal));if(goal.length>100){const details=node('details',undefined,'ops-goal-details');details.append(node('summary','查看完整任务目标'),node('p',goal));identity.append(details);}
   const route=trace.executionRoute||flow.route,meta=node('div',undefined,'ops-run-meta');
   const styleEvidence=trace.styleEvidence||trace.graph?.nodes?.find(n=>n.type==='task')?.styleEvidence;
   meta.append(opsLabel(route?.title||recordNames[trace.action]||'历史任务','route'),node('span',trace.action==='agent'?(styleEvidence?.driver?.actual?'执行驱动：'+opsDriverName(styleEvidence.driver.actual):'执行驱动未记录'):flow.driverTitle||'旧记录未保存驱动'),node('code',trace.workflow?.ref||trace.stageMethods?.workflowRef||'工作流未记录'));
   identity.append(meta);if(trace.readOnlyReason)identity.append(node('p',recordDisplay(trace.readOnlyReason),'ops-readonly-note'));const actions=node('div',undefined,'ops-run-actions');
   if(trace.workflowWarning)identity.append(node('p',trace.workflowWarning,'ops-readonly-note'));
-  if(trace.buildId)actions.append(recordLink('下载 PPTX',prefix+'/artifacts/'+encodeURIComponent(trace.buildId)+'/deck.pptx'));
-  if(trace.officeReport&&trace.buildId){const render=trace.officeReport.replaceAll('\\','/').split('/').at(-2);actions.append(recordLink('下载 PDF',prefix+'/artifacts/'+trace.buildId+'/deck.pdf?render='+encodeURIComponent(render)));}
+  if(changedBuild){
+    const latestPath=prefix+'/artifacts/'+encodeURIComponent(latest.id)+'/deck.';
+    const revision='修订 '+latest.revision;
+    actions.append(recordLink(revision+' · PPTX',latestPath+'pptx'));
+    if(latest.office)actions.append(recordLink(revision+' · PDF',latestPath+'pdf'));
+    const note=latest.reviewed&&latest.office?'已通过审核':latest.office?'已导出，待审核':'已构建，待导图';
+    const status=node('p','当前'+revision+' '+note+'。下方为原任务的执行记录。','ops-revision-note');
+    status.dataset.verified=String(!!(latest.reviewed&&latest.office));
+    identity.prepend(status);
+  }
+  if(trace.buildId){
+    const path=prefix+'/artifacts/'+encodeURIComponent(trace.buildId)+'/deck.';
+    const links=changedBuild?node('details',undefined,'ops-prior-download'):actions;
+    if(changedBuild){links.append(node('summary','任务原稿'));actions.append(links);}
+    links.append(recordLink('下载 PPTX',path+'pptx'));
+    if(trace.officeReport){
+      const render=trace.officeReport.replaceAll('\\','/').split('/').at(-2);
+      links.append(recordLink('下载 PDF',path+'pdf?render='+encodeURIComponent(render)));
+    }
+  }
   const refresh=node('button','刷新记录');refresh.type='button';refresh.addEventListener('click',()=>{recordRevision='';selectRecord(trace.runId);});actions.append(refresh);header.append(identity,actions);root.append(header);
-  if(styleEvidence)root.append(opsStyleEvidence(styleEvidence));
-  if(trace.execution?.canResume){const resume=node('button','继续此任务');resume.type='button';resume.disabled=busy||controlInFlight;resume.addEventListener('click',async()=>controlTask('resume',await json(prefix+'/api/agent/runs/'+trace.runId)));actions.append(resume);}
+  if(binding){
+    const origin=node('div',undefined,'ops-origin');
+    const title=(binding.title||'').replace(/_?Q[\da-f]{10}\.pptx$/i,'').replaceAll('_',' · ');
+    origin.append(node('strong',binding.reused?'原件已复用':'已从夸克取件'),
+      recordLink([title,binding.reference].filter(Boolean).join(' · '),'#settings/resources/templates/'+binding.reference));
+    for(const [id,ref] of Object.entries(binding.pages)){
+      const [code,n]=ref.split('#P');
+      origin.append(recordLink(id+' ← 原第 '+n+' 页','#settings/resources/pages/'+code+'/'+n));
+    }
+    if(binding.notice)origin.append(node('span',binding.notice));
+    root.append(origin);
+  }
+  if(trace.execution?.canResume&&trace.action!=='template-analyze'&&trace.runId!==el('task-panel').dataset.activeRun){const resume=node('button','继续此任务');resume.type='button';resume.disabled=busy||controlInFlight;resume.addEventListener('click',async()=>controlTask('resume',await json(prefix+'/api/agent/runs/'+trace.runId)));actions.append(resume);}
   if(trace.parentRunId){const previous=node('button','← 上一轮任务','ops-round-link');previous.type='button';previous.addEventListener('click',()=>selectRecord(trace.parentRunId));root.append(previous);}
   if(trace.followups?.length){const rounds=node('div',undefined,'ops-round-strip');rounds.append(node('span','后续轮次'));for(const follow of trace.followups){const next=node('button','第 '+follow.roundNumber+' 轮 · '+recordStatus(follow.status));next.type='button';next.addEventListener('click',()=>selectRecord(follow.id));rounds.append(next);}root.append(rounds);}
   const usage=trace.usage?.returnedUsage||{},tokens=usage.total_tokens??usage.totalTokens;
   const images=new Set((trace.polish?.visualRounds||trace.visualEvidence?.visualRounds||[]).flatMap(r=>(r.images||[]).map(p=>p.slideId))).size;
   const kpis=node('div',undefined,'ops-kpis');
-  kpis.append(recordMetric('记录步骤 · 含内部步骤',steps.filter(s=>s.status==='completed').length+' / '+steps.length),recordMetric('本轮模型请求',requests.length),recordMetric(tokens==null?'本轮 token · 未回报':requests.some(r=>(r.usage?.total_tokens??r.usage?.totalTokens)==null)?'本轮 token · 部分已回报':'本轮 token · 已回报',tokens==null?'未回报':tokens.toLocaleString()),recordMetric('本轮历时',recordDuration(observation.elapsedSeconds)),recordMetric('实际页图',images+' 页'),recordMetric('发现记录 / 历史',findings.filter(f=>!f.historical).length+' / '+findings.filter(f=>f.historical).length));root.append(kpis);
+  kpis.append(
+    recordMetric('完成步骤',steps.filter(s=>s.status==='completed').length+' / '+steps.length),
+    recordMetric('模型请求',requests.length),
+    recordMetric(tokens==null?'用量未返回':requests.some(r=>(r.usage?.total_tokens??r.usage?.totalTokens)==null)?'部分用量 · Token':'用量 · Token',tokens==null?'—':tokens.toLocaleString()),
+    recordMetric('本轮用时',recordDuration(observation.elapsedSeconds)),
+    recordMetric('实图页数',images),
+    recordMetric(changedBuild?'当时提醒记录 / 历史':'当前提醒记录 / 历史',findings.filter(f=>!f.historical).length+' / '+findings.filter(f=>f.historical).length));
+  kpis.lastElementChild.title='按回执和检查记录计数。同一个问题可能被多次记录。';
+  root.append(kpis);
 
   const topology=opsCard('制作流程',trace.status==='running'?'实时记录 · 线条仅表示标注的关系':'历史回看 · 线条仅表示标注的关系');topology.classList.add('ops-graph-card');
   const graphTools=node('div',undefined,'ops-graph-tools'),viewport=node('div',undefined,'ops-graph-viewport'),world=node('div',undefined,'ops-graph-world'),pipeline=node('nav');
-  pipeline.hidden=true;for(const stage of stages){const button=node('button',stage.title);button.dataset.stage=stage.id;pipeline.append(button);}
+  pipeline.className='ops-stage-strip';
+  pipeline.setAttribute('aria-label','按阶段筛选记录');
+  for(const stage of stages){
+    const button=node('button');
+    button.type='button';
+    button.dataset.stage=stage.id;
+    button.append(node('strong',stage.title),recordBadge(stage.status),node('small',stage.steps.length+' 步'));
+    button.addEventListener('click',()=>{
+      const active=ui.stage===stage.id;
+      ui.query='';ui.filter='all';
+      chooseStage(active?'all':stage.id,active?undefined:stage.steps.at(-1)?.id);
+    });
+    pipeline.append(button);
+  }
+  if(stages.length)root.append(pipeline);
   const state=ui.canvas||(ui.canvas={x:24,y:24,scale:1,collapsed:true,internal:false,history:false,follow:true});viewport.tabIndex=0;viewport.setAttribute('aria-label','执行画布，可拖动平移，滚轮缩放，方向键平移');
   const graph=trace.graph||{nodes:[],edges:[]},positions=new Map(),parents=new Set(graph.edges.filter(e=>e.type==='parent_call').map(e=>e.target)),buttons=new Map();
   if(!ui.selectedGraph){const initial=graph.nodes.find(n=>n.type==='operation'&&n.stepId===ui.step);if(initial)ui.selectedGraph=initial.id;}
@@ -191,28 +361,50 @@ function renderRecordDetail(trace,target){
   control('放大',()=>zoomAt(1.2,viewport.clientWidth/2,viewport.clientHeight/2));control('缩小',()=>zoomAt(1/1.2,viewport.clientWidth/2,viewport.clientHeight/2));control('适应画布',()=>{state.scale=Math.min(1,Math.max(.03,Math.min((viewport.clientWidth-48)/bounds.width,(viewport.clientHeight-48)/bounds.height)));state.x=(viewport.clientWidth-bounds.width*state.scale)/2;state.y=(viewport.clientHeight-bounds.height*state.scale)/2;state.follow=false;apply();});control('定位选中',()=>{if(!positions.has(ui.selectedGraph)){if(parents.has(ui.selectedGraph))state.internal=true;if(buttons.get(ui.selectedGraph)?.dataset.type==='skill')state.collapsed=false;layout();}const pos=positions.get(ui.selectedGraph);if(!pos)return;state.scale=Math.max(.85,state.scale);state.x=viewport.clientWidth/2-(pos.x+pos.w/2)*state.scale;state.y=viewport.clientHeight/2-(pos.y+pos.h/2)*state.scale;state.follow=false;apply();});
   control('展开 / 折叠 Skill',()=>{state.collapsed=!state.collapsed;layout();});control('展开 / 折叠内部步骤',()=>{state.internal=!state.internal;layout();});if(graph.nodes.some(n=>n.runId&&n.runId!==trace.runId))control('展开 / 折叠历史轮次',()=>{state.history=!state.history;layout();});const focus=control('专注画布',()=>{const active=topology.classList.toggle('is-focused');ui.focused=active;focus.textContent=active?'退出专注':'专注画布';if(active){if(!ui.focusFramed){ui.focusFramed=true;requestAnimationFrame(()=>{const pos=positions.get(ui.selectedGraph)||positions.get(visibleOps[0]?.id);if(!pos)return;state.scale=Math.max(.85,state.scale);state.x=40-pos.x*state.scale;state.y=70-pos.y*state.scale;apply();});}}});topology.addEventListener('keydown',event=>{if(event.key==='Escape'&&topology.classList.contains('is-focused')){event.preventDefault();focus.click();}});const follow=control('跟随新操作',()=>{state.follow=!state.follow;follow.setAttribute('aria-pressed',String(state.follow));});follow.setAttribute('aria-pressed',String(state.follow));
   viewport.addEventListener('wheel',event=>{event.preventDefault();const rect=viewport.getBoundingClientRect();zoomAt(event.deltaY<0?1.1:1/1.1,event.clientX-rect.left,event.clientY-rect.top);},{passive:false});let drag=null;viewport.addEventListener('pointerdown',event=>{if(event.target.closest('button'))return;drag={x:event.clientX,y:event.clientY,ox:state.x,oy:state.y};ui.dragging=true;viewport.setPointerCapture(event.pointerId);});viewport.addEventListener('pointermove',event=>{if(!drag)return;state.x=drag.ox+event.clientX-drag.x;state.y=drag.oy+event.clientY-drag.y;state.follow=false;apply();});viewport.addEventListener('pointerup',()=>{drag=null;ui.dragging=false;});viewport.addEventListener('pointercancel',()=>{drag=null;ui.dragging=false;});viewport.addEventListener('keydown',event=>{const delta={ArrowLeft:[30,0],ArrowRight:[-30,0],ArrowUp:[0,30],ArrowDown:[0,-30]}[event.key];if(delta){event.preventDefault();state.x+=delta[0];state.y+=delta[1];state.follow=false;apply();}});
-  topology.append(graphTools,node('p','线条：执行先后（不代表依赖） · 阶段方法关联（虚线） · 收据证明的父子、产物和检查','ops-graph-legend'),viewport);root.append(topology);const pendingFollow=state.follow&&trace.status==='running'&&activeOps.length>(state.lastOperationCount||0);state.lastOperationCount=activeOps.length;world.style.visibility='hidden';apply();
-  const ribbon=node('div',undefined,'ops-method-ribbon');ribbon.append(node('span','SKILL / 方法追踪','ops-ribbon-title'));
-  for(const method of methods){const button=node('button',undefined,'ops-method-chip');button.type='button';button.append(node('code',method.ref),opsLabel(opsMethodStates[method.state]||'状态未知',method.state));button.addEventListener('click',()=>{ui.kind='method';ui.method=method.ref;ui.selectedGraph=graph.nodes.find(n=>n.type==='skill'&&n.label===method.ref)?.id||null;highlight();drawInspector();});ribbon.append(button);}
-  if(!methods.length)ribbon.append(node('span','这条旧记录未保存方法快照。','ops-muted'));root.append(ribbon);
-
+  topology.append(graphTools,node('p','线条：执行先后（不代表依赖） · 阶段方法关联（虚线） · 收据证明的父子、产物和检查','ops-graph-legend'),viewport);const pendingFollow=state.follow&&trace.status==='running'&&activeOps.length>(state.lastOperationCount||0);state.lastOperationCount=activeOps.length;world.style.visibility='hidden';apply();
   const workspace=node('div',undefined,'ops-analysis-layout'),main=node('div',undefined,'ops-analysis-main'),side=node('aside',undefined,'ops-inspector-column');side.setAttribute('aria-label','问题与步骤检查器');
-  const ledger=opsCard('执行追踪','实际工具与方法直接展示'),tabs=node('div',undefined,'ops-tabs');tabs.setAttribute('role','tablist');
-  const tabNames={calls:'调用流水',skills:'Skill 与方法',services:'模型与服务',artifacts:'页图与交付'};
+  const ledger=node('section',undefined,'ops-card ops-ledger'),tabs=node('div',undefined,'ops-tabs');tabs.setAttribute('role','tablist');
+  const tabNames={calls:'执行记录'};
+  if(resourceSteps.length)tabNames.resources='资源追踪';
+  Object.assign(tabNames,{graph:'流程图',artifacts:'页图与交付',services:'模型用量',skills:'方法'});
   if(trace.design)tabNames.design='设计蓝图';
-  for(const [id,title] of Object.entries(tabNames)){const button=node('button',title);button.type='button';button.dataset.tab=id;button.setAttribute('role','tab');button.addEventListener('click',()=>{ui.tab=id;drawMain();});tabs.append(button);}
-  const body=node('div',undefined,'ops-tab-body');body.setAttribute('role','tabpanel');ledger.append(tabs,body);const ledgerDisclosure=node('details',undefined,'ops-ledger-disclosure');ledgerDisclosure.append(node('summary','展开调用台账与交付详情'),ledger);main.append(ledgerDisclosure);
-  const issuePanel=opsCard('问题雷达',findings.length+' 条记录 · 可能涉及同一问题'),inspector=opsCard('节点详情','选择画布节点查看已保存证据');issuePanel.classList.add('ops-issue-panel');inspector.classList.add('ops-inspector');side.append(issuePanel);topology.append(inspector);workspace.append(main,side);root.append(workspace);
+  for(const [id,title] of Object.entries(tabNames)){const button=node('button',title);button.type='button';button.dataset.tab=id;button.setAttribute('role','tab');button.addEventListener('click',()=>{
+    ui.tab=id;
+    if(id==='resources'&&(ui.kind!=='step'||!resourceSteps.some(s=>s.id===ui.step))){
+      selectStep(resourceSteps.find(s=>s.resource.kind==='resource-bound')||resourceSteps[0]);
+    }else drawMain();
+  });tabs.append(button);}
+  const body=node('div',undefined,'ops-tab-body');
+  body.setAttribute('role','tabpanel');
+  ledger.append(tabs,body);main.append(ledger);
+  const issuePanel=opsCard(changedBuild?'原任务问题':'问题与提醒',findings.length+' 条记录'),inspector=opsCard('步骤详情','查看输入与结果');
+  issuePanel.classList.add('ops-issue-panel');
+  inspector.classList.add('ops-inspector');
+  side.append(inspector,issuePanel);workspace.append(main,side);
+  root.append(workspace);
+  if(styleEvidence){
+    const evidence=node('details',undefined,'ops-detail-fold');
+    evidence.append(node('summary','首稿风格与执行依据'),opsStyleEvidence(styleEvidence));
+    evidence.open=!!ui.showEvidence;
+    evidence.addEventListener('toggle',()=>{ui.showEvidence=evidence.open;});
+    root.append(evidence);
+  }
 
   function chooseStage(stageId,stepId){ui.stage=stageId;ui.tab='calls';if(stepId){ui.step=stepId;ui.kind='step';}drawMain();drawInspector();}
   function selectStep(step){ui.step=step.id;ui.kind='step';ui.io='overview';ui.selectedGraph=graph.nodes.find(n=>n.type==='operation'&&n.stepId===step.id)?.id||null;highlight();drawMain();drawInspector();}
-  function stageMethods(step){return methods.filter(m=>m.boundSteps.includes(step.id)||m.stageIds.includes(step.stageId));}
+  function isBound(method,step){
+    return method.boundSteps.includes(step.id)||!!step.childStepId&&method.boundSteps.includes(step.childStepId);
+  }
+  function stageMethods(step){
+    const bound=methods.filter(m=>isBound(m,step));
+    return bound.length?bound:methods.filter(m=>m.stageIds.includes(step.stageId));
+  }
   function drawIssues(){
     for(const child of [...issuePanel.children].slice(1))child.remove();
     if(!findings.length){const empty=node('div',undefined,'ops-clear-state');empty.append(node('span','✓'),node('strong','暂无已记录问题'),node('small','工具成功与视觉验收分别记录'));issuePanel.append(empty);return;}
     for(const [index,finding] of findings.entries()){
       const button=node('button',undefined,'ops-issue-link record-issue-link');button.type='button';button.dataset.historical=String(!!finding.historical);
-      const head=node('span',undefined,'ops-issue-top');head.append(opsLabel(finding.historical?'历史告警':'待处理',finding.historical?'history':'error'),node('small',stageName(finding.stageId)));
+      const head=node('span',undefined,'ops-issue-top');head.append(opsLabel(finding.historical?'历史告警':changedBuild?'当时待处理':'待处理',finding.historical?'history':'error'),node('small',stageName(finding.stageId)));
       button.append(head,node('strong',finding.title||finding.slideId||'发现问题'),node('span',recordDisplay(finding.message||finding.problem||'查看具体发现')));
       button.addEventListener('click',()=>{ui.issue=index;ui.kind='issue';ui.selectedGraph=graph.nodes.find(n=>n.type==='check'&&n.message===finding.message)?.id||graph.nodes.find(n=>n.type==='operation'&&n.stepId===finding.stepId)?.id||null;highlight();if(finding.stepId){ui.step=finding.stepId;ui.stage=finding.stageId||'all';ui.tab='calls';}drawMain();drawInspector();});issuePanel.append(button);
     }
@@ -220,7 +412,47 @@ function renderRecordDetail(trace,target){
   function drawMain(){
     for(const button of pipeline.children)button.setAttribute('aria-pressed',String(ui.stage===button.dataset.stage));
     for(const button of tabs.children)button.setAttribute('aria-selected',String(ui.tab===button.dataset.tab));body.replaceChildren();
-    if(ui.tab==='calls')drawCalls();else if(ui.tab==='skills')drawSkills();else if(ui.tab==='services')drawServices();else if(ui.tab==='design')drawDesign();else drawArtifacts();
+    workspace.classList.toggle('show-graph',ui.tab==='graph');
+    if(ui.tab==='graph'){
+      if(inspector.parentElement!==topology)topology.append(inspector);
+      body.append(topology);
+      requestAnimationFrame(()=>{if(viewport.isConnected)layout();});
+      return;
+    }
+    if(inspector.parentElement!==side)side.prepend(inspector);
+    if(ui.tab==='calls')drawCalls();
+    else if(ui.tab==='resources')drawResources();
+    else if(ui.tab==='skills')drawSkills();
+    else if(ui.tab==='services')drawServices();
+    else if(ui.tab==='design')drawDesign();
+    else drawArtifacts();
+  }
+  function drawResources(){
+    const compare=originalComparison(trace,binding,ui,steps,selectStep);
+    if(compare)body.append(compare);
+    for(const step of resourceSteps){
+      const r=step.resource;
+      const row=node('section',undefined,'ops-resource-line');
+      const view=r.scope==='templates'||r.kind==='resource-bound'?'templates':r.scope==='pages'?'pages':'assets';
+      const scope=recordResourceScopes[r.scope]||'资源库';
+      const count=r.matches?.length&&r.total>r.matches.length&&Number.isInteger(r.offset)
+        ? (r.offset+1)+'–'+(r.offset+r.matches.length)+' / '+r.total : r.total+' 项';
+      const title=r.kind==='resource-search'?scope+' · '+(r.focusTitle?[r.slideId,r.focusTitle].join(' '):r.query||'全部')+' · '+count :
+        r.kind==='resource-view'?scope+' · 查看原页' : r.kind==='resource-bound'?
+        (r.reused?'复用原版':'夸克取件并适配'):'核对原生对象 · '+r.total+' 个';
+      const pick=node('button',title,'quiet-button');pick.type='button';pick.onclick=()=>selectStep(step);
+      pick.setAttribute('aria-pressed',String(ui.step===step.id&&ui.kind==='step'));
+      row.append(pick);
+      for(const ref of r.matches||[r.reference]){
+        if(!ref)continue;
+        const [code,n]=ref.split('#P');
+        const terms=r.matchTerms?.[ref];
+        const label=terms?ref+' · '+(terms.join(' / ')||'同套备选'):ref;
+        row.append(recordLink(label,'#settings/resources/'+view+'/'+code+(n?'/'+n:'')));
+      }
+      if(r.notice)row.append(node('small',r.notice));
+      body.append(row);
+    }
   }
   function drawCalls(){
     const toolbar=node('div',undefined,'ops-ledger-toolbar'),scope=node('button',ui.stage==='all'?'所有阶段':stageName(ui.stage)+' ×','ops-scope');scope.type='button';scope.addEventListener('click',()=>{ui.stage='all';drawMain();});
@@ -234,7 +466,7 @@ function renderRecordDetail(trace,target){
       for(const [index,step] of visible.entries()){
         const row=node('button',undefined,'ops-call-row');row.type='button';row.dataset.stepId=step.id;row.dataset.status=step.status;row.dataset.kind=step.kind||'step';row.setAttribute('aria-pressed',String(ui.step===step.id&&ui.kind!=='method'));row.setAttribute('aria-label','检查操作 '+(step.tool||'工具名未记录'));
         const tool=node('span',undefined,'ops-call-identity'),number=node('span',String(index+1).padStart(2,'0'),'ops-call-number'),names=node('span');names.append(node('code',step.tool||'工具名未记录'),node('small',(step.parentStepId?'内部步骤 · ':'')+recordDisplay(step.title===step.id?'工具名未记录':step.title)));tool.append(number,names);
-        const method=node('span',undefined,'ops-call-method');const linked=stageMethods(step);if(linked.length){method.append(node('code',linked[0].ref),node('small',linked[0].boundSteps.includes(step.id)?'显式绑定 · '+step.stageTitle:'阶段方法 · '+step.stageTitle));}else method.append(node('span',step.stageTitle),node('small','未保存 Skill 绑定'));
+        const method=node('span',undefined,'ops-call-method');const linked=stageMethods(step);if(linked.length){method.append(node('code',linked[0].ref),node('small',isBound(linked[0],step)?'显式绑定 · '+step.stageTitle:'阶段方法 · '+step.stageTitle));}else method.append(node('span',step.stageTitle),node('small','未保存 Skill 绑定'));
         const state=node('span',undefined,'ops-call-state');state.append(recordBadge(step.status));if(step.callStatus==='completed')state.append(node('small','工具调用完成'));if(step.artifactStatus)state.append(node('small',({ready:'产物已就绪',needs_attention:'产物待处理',failed:'产物失败',pending:'产物待处理',unverified:'产物未验证'})[step.artifactStatus]||'产物状态未记录'));if(step.failures?.length)state.append(node('small',step.failures.length+' 条历史失败'));
         row.append(tool,method,state);row.addEventListener('click',()=>selectStep(step));rows.append(row);
       }
@@ -244,9 +476,45 @@ function renderRecordDetail(trace,target){
     search.addEventListener('input',()=>{ui.query=search.value;drawRows();});filter.addEventListener('change',()=>{ui.filter=filter.value;drawRows();});drawRows();
   }
   function drawSkills(){
-    body.append(node('p','配置、传入智能体的方法与显式 Skill 调用分别记录；不会将本地检查伪装为模型调用。','ops-tab-note'));
-    for(const method of methods){const card=node('section',undefined,'ops-skill-card');const heading=node('div');heading.append(node('strong',method.title),opsLabel(opsMethodStates[method.state],method.state));card.append(heading,opsMethodButton(method),node('p',method.stageIds.map(stageName).join(' / ')+' · '+(method.invocationCount??method.boundSteps.length)+' 次显式调用 · '+method.boundSteps.length+' 个精确步骤绑定','ops-muted'));
-      const tools=node('div',undefined,'ops-capability-list');for(const tool of method.tools||[])tools.append(node('code',tool));card.append(node('p','方法声明的工具','ops-muted'),tools,node('small','对应当次任务'));body.append(card);}
+    const proof=trace.productionTrace;
+    if(proof){
+      const panel=node('section',undefined,'ops-profile'),head=node('div'),pages=Object.values(proof.handoff||{});
+      const all=proof.packets>0&&proof.matched===proof.packets;
+      head.append(node('strong','本次制作规范'),opsLabel(proof.frozen?'已核对任务副本':'副本未核对',proof.frozen?'loaded':'prepared'));
+      panel.append(head);
+      const packetText=proof.packets?proof.matched+' / '+proof.packets+' 份转发记录只有一条匹配的开发者消息':'暂无转发记录';
+      panel.append(node('p',packetText+'。'+(all?'':'未核对的记录不计入。')+'记录范围仅限本次制作，不含另行发起的审读。'));
+      if(pages.length){
+        const matches=pages.filter(p=>p.verified).length;
+        panel.append(node('p','逐页交接　'+matches+' / '+pages.length+' 页的蓝图版本、选用原页、文字框编号与素材选择对应实际填充。'));
+      }
+      if(proof.instructions){
+        const details=node('details'),summary=node('summary','查看 AGENTS.md　·　'+proof.characters+' 字符');
+        details.append(summary,node('pre',proof.instructions),node('code','SHA-256　'+proof.sha256));
+        panel.append(details);
+      }
+      body.append(panel);
+    }
+    body.append(node('p','方法按本次任务的版本展示。加载、调用返回和提交失败分别统计，文件质量另行检查。','ops-tab-note'));
+    for(const method of methods){
+      const card=node('section',undefined,'ops-skill-card'),heading=node('div');
+      heading.append(node('strong',method.title),opsLabel(opsMethodStates[method.state],method.state));
+      const completed=method.invocationCount??method.boundSteps.length;
+      const states=[method.stageIds.map(stageName).join(' / ')];
+      if(method.driverLoaded)states.push('已传入制作驱动');
+      states.push('调用返回 '+completed+' 次');
+      if(method.rejectedSteps?.length)states.push('提交失败 '+method.rejectedSteps.length+' 次');
+      states.push(method.boundSteps.length+' 个精确步骤绑定');
+      card.append(heading,opsMethodButton(method),node('p',states.join(' · '),'ops-muted'));
+      for(const id of method.rejectedSteps||[]){
+        const step=steps.find(s=>s.id===id);if(!step)continue;
+        const jump=node('button',step.resolvedBy?'查看已纠正的提交':'查看失败提交','quiet-button');
+        jump.type='button';jump.onclick=()=>selectStep(step);card.append(jump);
+      }
+      const tools=node('div',undefined,'ops-capability-list');
+      for(const tool of method.tools||[])tools.append(node('code',tool));
+      card.append(node('p','方法声明的工具','ops-muted'),tools,node('small','对应当次任务'));body.append(card);
+    }
     if(!methods.length)body.append(node('p','当前记录没有保存 Skill 方法证据。','ops-empty'));
   }
   function drawServices(){
@@ -356,15 +624,73 @@ function renderRecordDetail(trace,target){
       const method=methods.find(m=>m.ref===ui.method);if(!method)return;inspector.append(opsLabel('Skill / '+opsMethodStates[method.state],method.state),node('h4',method.title),node('code',method.ref,'ops-inspect-identifier'),node('p',method.stageIds.map(stageName).join(' / ')),opsMethodButton(method),node('pre',method.instructions,'ops-method-preview'));return;
     }
     if(ui.kind==='issue'){
-      const issue=findings[ui.issue];if(!issue)return;inspector.append(opsLabel(issue.historical?'历史告警':'当前待处理',issue.historical?'history':'error'),node('h4',issue.title||'发现问题'),node('p',recordDisplay(issue.message||issue.problem),'ops-issue-full'));
+      const issue=findings[ui.issue];if(!issue)return;inspector.append(opsLabel(issue.historical?'历史告警':changedBuild?'当时待处理':'当前待处理',issue.historical?'history':'error'),node('h4',issue.title||'发现问题'),node('p',recordDisplay(issue.message||issue.problem),'ops-issue-full'));
       if(issue.source)inspector.append(node('p',issue.source,'ops-muted'));if(issue.fix)inspector.append(node('p','修复建议：'+issue.fix));if(issue.stepId){const button=node('button','查看对应工具收据','ops-primary-button');button.type='button';button.addEventListener('click',()=>{const step=steps.find(s=>s.id===issue.stepId);if(step)selectStep(step);});inspector.append(button);}else inspector.append(node('p','该发现未保存明确的步骤绑定。','ops-muted'));return;
     }
     const step=steps.find(s=>s.id===ui.step);if(!step){inspector.append(node('p','选择一条调用，查看阶段、Skill、服务与原始输入输出。','ops-empty'));return;}
     const operationNode=graph.nodes.find(n=>n.type==='operation'&&n.stepId===step.id);inspector.append(recordBadge(step.status),node('h4',recordDisplay(operationNode?.label||step.title||'工具名未记录')),node('p',step.tool||'工具名未记录','ops-muted'));
     const ioTabs=node('div',undefined,'ops-inspector-tabs');for(const [id,title] of [['overview','概览'],['input','输入'],['output','结果']]){const button=node('button',title);button.type='button';button.setAttribute('aria-pressed',String(ui.io===id));button.addEventListener('click',()=>{ui.io=id;drawInspector();});ioTabs.append(button);}inspector.append(ioTabs);
     if(ui.io==='overview'){
-      const fields=node('dl',undefined,'ops-facts');for(const [label,value] of [['阶段',step.stageTitle],['服务',step.service||'旧记录未保存服务名'],['保存产物',step.fileCount+' 项']])fields.append(node('dt',label),node('dd',value));inspector.append(fields);
-      const linked=stageMethods(step);if(linked.length){inspector.append(node('h5','相关 Skill'));for(const method of linked)inspector.append(opsMethodButton(method));inspector.append(node('p','阶段方法关联不等于该工具显式调用了 Skill。','ops-muted'));}
+      const fields=node('dl',undefined,'ops-facts');
+      const facts=[['阶段',step.stageTitle]];
+      const slide=step.contextSlideId||step.slideId;
+      if(slide)facts.push(['大纲页',slide]);
+      if(step.sourceSlide)facts.push(['原页',String(step.sourceSlide)]);
+      if(step.contextFrameIds?.length)facts.push(['原文字框',step.contextFrameIds.join('、')]);
+      const handoff=trace.productionTrace?.handoff||{};
+      if(step.designRevisions){
+        const ids=Object.keys(step.designRevisions);
+        facts.push(['保存蓝图',ids.length+' 页']);
+        const same=ids.filter(id=>handoff[id]?.blueprintRevision===step.designRevisions[id]);
+        if(same.length)facts.push(['相同版本',same.length+' 页出现在交接记录中'],['填充核对',same.filter(id=>handoff[id].verified).length+' 页一致']);
+      }
+      if(step.tool==='ppt_fill_template_page'&&handoff[slide]?.sourceSlide===step.sourceSlide){
+        const row=handoff[slide];
+        facts.push(['当前蓝图',row.blueprintRevision?.slice(0,12)+'…'],['当前交接',row.verified?'原页、框号及素材一致':'尚未核对一致']);
+      }
+      if(step.materialChecks){
+        for(const [id,item] of Object.entries(step.materialChecks)){
+          const ids=item.pictureIds||[];
+          const message=item.verified?'媒体一致 · 成品对象 '+ids.join('、'):'未核对一致';
+          facts.push([id+' 素材',item.reference+' · 原对象 '+item.sourceShapeId+' · '+message]);
+        }
+      }
+      if(step.reviewStatus)facts.push(['自查结论',step.reviewStatus==='needs_repair'?'画面仍需修改':'待处理']);
+      if(step.resource){
+        const r=step.resource;
+        if(r.kind==='resource-bound')facts.push(['来源',r.reused?'已核对本机原件':'夸克网盘'],['原稿',r.originalPages+' 页'],['选用',Object.keys(r.pages).length+' 页']);
+        else if(r.kind==='resource-search'){
+          facts.push(['检索范围',recordResourceScopes[r.scope]||'资源库']);
+          if(r.focusTitle)facts.push(['按页排序',r.focusTitle]);
+          if(r.query||!r.focusTitle)facts.push(['关键词',r.query||'全部']);
+          facts.push(['本次返回',(r.matches?.length||0)+' 项'],['匹配总数',r.total+' 项']);
+        }
+        else if(r.kind==='resource-objects'){
+          facts.push([r.sourceOrigin?'可移植原图':'原生对象',r.total+' 个']);
+          if(r.sourceOrigin)facts.push(['原件来源',r.sourceOrigin==='quark-download'?'本次从夸克读取':'本机已校验副本']);
+        }
+        if(r.reference)facts.push(['原件引用',r.reference]);
+      }else facts.push(['服务',step.service||'旧记录未保存服务名']);
+      if(step.fileCount)facts.push(['步骤附件',step.fileCount+' 项']);
+      for(const [label,value] of facts)fields.append(node('dt',label),node('dd',value));
+      inspector.append(fields);
+      if(step.resolvedBy){
+        const successor=steps.find(s=>s.id===step.resolvedBy);
+        if(successor){
+          const jump=node('button','已由后续调用纠正 · 查看结果','quiet-button');
+          jump.type='button';jump.onclick=()=>selectStep(successor);inspector.append(jump);
+        }
+      }
+      const linked=stageMethods(step);
+      if(linked.length){
+        const explicit=isBound(linked[0],step);
+        inspector.append(node('h5',explicit?'本步调用的 Skill':'同阶段 Skill'));
+        for(const method of linked){
+          const button=opsMethodButton(method);
+          if(!explicit)button.querySelector(':scope > span').textContent='本步无显式绑定';
+          inspector.append(button);
+        }
+      }
       for(const failure of step.failures||[])inspector.append(node('p','历史失败：'+failure.message,'ops-error-detail'));if(step.outcome)inspector.append(node('p',recordDisplay(step.outcome),'ops-outcome'));
     }else{
       const content=node('div',undefined,'ops-evidence');content.append(node('p','读取已保存收据…','ops-muted'));inspector.append(content);const key=trace.runId+':'+step.id+':'+trace.revision;
@@ -376,6 +702,6 @@ function renderRecordDetail(trace,target){
       if(opsEvidence.has(key))render(opsEvidence.get(key));else json(prefix+'/api/agent/runs/'+trace.runId+'/step?id='+encodeURIComponent(step.id)).then(evidence=>{opsEvidence.set(key,evidence);render(evidence);}).catch(error=>{if(content.isConnected)content.replaceChildren(node('p',error.message,'ops-error-detail'));});
     }
   }
-  target.replaceChildren(root);drawMain();drawIssues();drawInspector();if(ui.focused)focus.click();requestAnimationFrame(()=>{if(!viewport.isConnected)return;layout();if(pendingFollow&&state.follow){const last=positions.get(activeOps.at(-1)?.id);if(last){state.x=viewport.clientWidth/2-(last.x+last.w/2)*state.scale;state.y=viewport.clientHeight/2-(last.y+last.h/2)*state.scale;apply();}}});
+  target.replaceChildren(root);drawMain();drawIssues();drawInspector();if(ui.focused&&ui.tab==='graph')focus.click();requestAnimationFrame(()=>{if(!viewport.isConnected)return;layout();if(pendingFollow&&state.follow){const last=positions.get(activeOps.at(-1)?.id);if(last){state.x=viewport.clientWidth/2-(last.x+last.w/2)*state.scale;state.y=viewport.clientHeight/2-(last.y+last.h/2)*state.scale;apply();}}});
 }
 document.addEventListener('DOMContentLoaded',()=>{el('record-status-expand')?.addEventListener('click',event=>{const open=el('task-panel').classList.toggle('record-status-open');event.currentTarget.setAttribute('aria-expanded',String(open));event.currentTarget.textContent=open?'收起执行摘要':'展开执行摘要';});for(const id of ['record-search','record-filter','record-include-raw'])el(id)?.addEventListener(id==='record-search'?'input':'change',paintRecordList);});

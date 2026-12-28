@@ -43,6 +43,7 @@ class WorkflowSpec(Model):
     revision: int = Field(ge=1)
     title: str = Field(min_length=1, max_length=120)
     guidance: str = Field(min_length=1, max_length=4000)
+    productionInstructions: str = Field(default='',max_length=6000,exclude_if=lambda value:not value)
     productionProfile: Literal['standard','visual-studio','ppt-master'] = Field(default='standard',exclude_if=lambda value:value=='standard')
     templateWorkspace: bool = Field(default=False,exclude_if=lambda value:value is False)
     templateThemes: bool = Field(default=False,exclude_if=lambda value:value is False)
@@ -225,6 +226,14 @@ WORKFLOWS['presentation@61']=APP/'agent-skills/workflows/presentation-v61.json'
 WORKFLOWS['presentation@62']=APP/'agent-skills/workflows/presentation-v62.json'
 WORKFLOWS['presentation@63']=APP/'agent-skills/workflows/presentation-v63.json'
 WORKFLOWS['presentation@64']=APP/'agent-skills/workflows/presentation-v64.json'
+WORKFLOWS['presentation@65']=APP/'agent-skills/workflows/presentation-v65.json'
+WORKFLOWS['presentation@66']=APP/'agent-skills/workflows/presentation-v66.json'
+WORKFLOWS['presentation@67']=APP/'agent-skills/workflows/presentation-v67.json'
+WORKFLOWS['presentation@68']=APP/'agent-skills/workflows/presentation-v68.json'
+WORKFLOWS['presentation@69']=APP/'agent-skills/workflows/presentation-v69.json'
+WORKFLOWS['presentation@70']=APP/'agent-skills/workflows/presentation-v70.json'
+WORKFLOWS['presentation@71']=APP/'agent-skills/workflows/presentation-v71.json'
+WORKFLOWS['presentation@72']=APP/'agent-skills/workflows/presentation-v72.json'
 SKILLS = {f'{name}@1': APP / 'agent-skills' / name for name in ('deck-compose', 'deck-revise', 'deck-deliver')}
 SKILLS['deck-inspect@1'] = APP / 'agent-skills/deck-inspect'
 SKILLS['deck-export@1'] = APP / 'agent-skills/deck-export'

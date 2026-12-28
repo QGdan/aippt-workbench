@@ -201,11 +201,29 @@ def frozen_svg_template(packs,path):
                 templateContract=template_contract(path,svg),svg=svg)
     raise ValueError('Unknown frozen SVG templatePath; read ppt_context(method=templates) for exact allowed paths')
 
-def context_part(kind,value,offset=0,*,limit=CONTEXT_BYTES):
+def context_part(kind,value,offset=0,*,limit=CONTEXT_BYTES,align_utf8=False):
     raw=json.dumps(value,ensure_ascii=False,separators=(',',':')).encode('utf-8')
     if not 0<=offset<=len(raw):raise ValueError('Context offset is outside the saved content')
+    requested=offset
+    if align_utf8:
+        # Some clients prefetch a round byte offset in the middle of a CJK character.
+        while 0<offset<len(raw) and raw[offset]&0xc0==0x80:
+            offset-=1
     try:raw[:offset].decode('utf-8')
     except UnicodeDecodeError:raise ValueError('Use the exact nextOffset returned by the previous context part')
-    if not offset and len(raw)<=limit:return value
+    if not requested and len(raw)<=limit:return value
     text=raw[offset:offset+limit].decode('utf-8',errors='ignore');end=offset+len(text.encode('utf-8'))
-    return dict(kind=kind,format='json-fragment',offset=offset,totalBytes=len(raw),nextOffset=end if end<len(raw) else None,text=text)
+    result=dict(kind=kind,format='json-fragment',offset=offset,totalBytes=len(raw),nextOffset=end if end<len(raw) else None,text=text)
+    if requested!=offset:
+        result['requestedOffset']=requested
+    return result
+
+
+def hybrid_overview(route, template, background):
+    """Only the frozen background is reused. Native-fill object maps stay on demand."""
+    number=background['sourceSlide']
+    pages=[dict(sourceSlide=number,role=p.get('role')) for p in template.get('pages',[])
+           if p.get('sourceSlide')==number]
+    sources=[{k:v for k,v in source.items() if k!='pages'} for source in route.get('ruleSources',[])]
+    return (dict(route,ruleSources=sources),dict(template,pages=pages,
+            guide=template.get('guide','')+' Read slideId for authoritative hybrid bounds, sourceSlide for objects.'))

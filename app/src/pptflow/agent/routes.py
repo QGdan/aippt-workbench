@@ -2,7 +2,7 @@
 from hashlib import sha256
 import json
 
-DEFAULT_WORKFLOW = 'presentation@64'
+DEFAULT_WORKFLOW = 'presentation@72'
 
 
 def default_workflow(config):
@@ -58,6 +58,6 @@ def tool_stage(name, mode, current='production', declared=None):
         return 'delivery'
     if mode != 'create':
         return 'refinement'
-    return {'ppt_compose':'design','ppt_template_view': 'design', 'ppt_save_design': 'design',
+    return {'ppt_prepare_resource':'design','ppt_compose':'design','ppt_template_view': 'design', 'ppt_save_design': 'design',
             'ppt_map_data': 'planning', 'ppt_patch': 'refinement'}.get(name,
             current if name in ('ppt_context', 'ppt_view') else 'production')

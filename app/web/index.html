@@ -10,26 +10,36 @@
   <title>AIPPT 工作台</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/records.css">
+  <link rel="stylesheet" href="/resources.css">
+  <link rel="stylesheet" href="/workbench.css">
   <script src="/views.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/outline.js" defer></script>
   <script src="/desktop.js" defer></script>
   <script src="/templates.js" defer></script>
-  <script src="/template-index.js" defer></script>
   <script src="/quark-gallery.js" defer></script>
+  <script src="/resources.js" defer></script>
   <script src="/progress.js" defer></script>
   <script src="/records.js" defer></script>
 </head>
 <body>
-<!-- Software workbench: neutral surfaces, restrained teal accent, real canvas, conversation-first planning. -->
 <a class="skip-link" href="#canvas">跳到幻灯片预览</a>
 <header class="topbar">
   <div class="identity">
     <span class="mark" aria-hidden="true"></span>
     <strong>AIPPT</strong><span class="identity-label" id="view-label">文稿编辑</span>
   </div>
+  <nav class="app-nav" aria-label="工作区导航">
+  <a href="#editor" data-view="editor" aria-current="page">文稿编辑</a>
+  <a href="#outline" data-view="outline">内容策划</a>
+  <a href="#settings/resources/templates" id="resource-nav">资源库</a>
+  <a href="#tasks" data-view="tasks">运行控制<span id="task-nav-state" class="nav-count" hidden></span></a>
+  <a href="#settings" data-view="settings">设置</a>
+  <div class="project-context"><span id="flow-generate"></span><span id="flow-edit"></span><span id="flow-export"></span></div>
+  <span id="flow-materials" class="sr-only"></span>
+</nav>
   <div class="actions">
-    <a id="header-return" class="text-link" href="#editor" hidden>返回文稿 →</a>
+    <a id="header-return" class="text-link" href="#editor" hidden>返回文稿</a>
     <button class="mobile-projects" id="mobile-projects" type="button" aria-expanded="false" aria-controls="project-panel">页面列表</button>
     <button id="open-model" class="model-status" type="button" disabled><span id="model-label">设置模型</span></button>
     <button id="open-generate" class="primary" type="button" disabled>规划内容</button>
@@ -48,14 +58,7 @@
     </details>
   </div>
 </header>
-<nav class="app-nav" aria-label="工作区导航">
-  <a href="#editor" data-view="editor" aria-current="page">文稿编辑</a>
-  <a href="#outline" data-view="outline">内容策划</a>
-  <a href="#tasks" data-view="tasks">运行控制中心<span id="task-nav-state" class="nav-count" hidden></span></a>
-  <a href="#settings" data-view="settings">设置</a>
-  <div class="project-context"><span id="flow-generate"></span><span id="flow-edit"></span><span id="flow-export"></span></div>
-  <span id="flow-materials" class="sr-only"></span>
-</nav>
+
 <section id="run-progress" class="progress-dock" aria-label="阶段执行与缓存进度" hidden></section>
 <div class="workspace" id="view-editor" data-page="editor">
   <aside id="project-panel" class="left" aria-label="项目与资料" tabindex="-1">
@@ -66,7 +69,7 @@
     </div>
     <div class="page-list-heading"><span>页面</span><span id="slide-count"></span></div>
     <nav id="slides-panel" aria-label="幻灯片大纲"><ol id="outline"></ol></nav>
-    <div class="library-foot">修改保存到本机项目</div>
+    <div class="library-foot"><a class="text-link" href="#outline">管理资料与大纲</a><span>保存到本机</span></div>
   </aside>
 
   <main id="canvas" tabindex="-1">
@@ -89,8 +92,13 @@
         <div id="placeholder">
           <div>
             <span class="empty-mark" aria-hidden="true"></span>
+            <strong id="empty-title">开始制作演示文稿</strong>
             <p id="placeholder-message">生成幻灯片后即可预览。</p>
-            <button id="build-preview" type="button" hidden>重建预览</button>
+            <div class="empty-actions">
+              <a class="text-link" id="start-outline" href="#outline">规划内容</a>
+              <button id="build-preview" type="button" hidden>重建预览</button>
+              <a class="text-link" href="#settings/resources/templates">浏览模板</a>
+            </div>
           </div>
         </div>
         <div id="overlay" aria-hidden="true" hidden></div>
@@ -114,7 +122,6 @@
 
   <aside class="inspector" aria-label="AI 改稿与对象编辑">
     <div class="inspector-head"><div><span class="ai-badge">AI</span><h2>改稿助手</h2></div><span class="inspector-caption">逐页精修</span><button id="back-to-canvas" type="button" class="quiet-button">返回画布 ↑</button></div>
-    <div class="assistant-intro"><h3>想让这一页怎样变化？</h3><p>框选文字、图片或空白区域，告诉我你的修改想法。</p></div>
     <div class="selection-tools">
       <div class="selection-heading"><span class="selection-dot" aria-hidden="true"></span><strong id="selection-label">尚未选择区域</strong><button id="clear-region" type="button" hidden>清除</button></div>
       <p id="region-info" class="muted">拖出任意区域，可框住对象或空白。</p>
@@ -128,22 +135,44 @@
       </div>
       <button id="ask-ai" type="submit" class="primary" disabled>修改选中区域</button>
     </form>
-    <p class="edit-helper">AI 会直接修改所选区域，完成后刷新当前页面。</p>
+    <p class="edit-helper">仅修改选中的内容。完成后可撤销。</p>
     <div id="proposal" hidden></div>
     <div class="object-selection"><label>选择对象<select id="objects"></select></label><p id="selection" class="muted"></p></div>
   </aside>
 </div>
 <section id="view-outline" class="page-view planning-page" data-page="outline" hidden>
-  <div class="page-heading"><div><p class="eyebrow">从想法到演示</p><h1>一起理清这份 PPT</h1><p class="muted">上传参考资料，和 AI 讨论内容，再把大纲变成演示文稿。</p></div><div class="dialog-actions"><button id="new-outline" type="button">设置生成要求</button><button id="save-outline" type="button" disabled>保存大纲</button><button id="compose-outline" type="button" class="primary" disabled>生成 PPT</button></div></div>
-  <div class="outline-template"><span>制作设计 <strong id="outline-template-name">自动 · 优先复用原版</strong></span><button id="outline-template-browse" class="quiet-button" type="button">浏览模板库 →</button><button id="outline-composition" class="quiet-button" type="button">构图偏好 · 按内容自由构图</button><label class="route-picker">制作方式<select id="creation-route" aria-describedby="creation-route-note"><option value="auto">优先复用原版</option></select></label><span id="creation-route-note" class="muted">按大纲推荐同套版式，可逐页换版或保留自由构图。</span></div>
+  <div class="page-heading"><div><h1>内容策划</h1><p class="muted">确定大纲和版式后，生成可编辑的 PPT。</p></div><div class="dialog-actions"><button id="new-outline" type="button">设置生成要求</button><button id="save-outline" type="button" disabled>保存大纲</button><button id="compose-outline" type="button" class="primary" disabled>生成 PPT</button></div></div>
+  <div class="outline-template">
+    <div class="outline-design">
+      <span>当前模板</span><strong id="outline-template-name">自动 · 优先复用原版</strong>
+      <button id="outline-template-browse" class="quiet-button" type="button">切换模板</button>
+      <button id="outline-composition" class="quiet-button" type="button">构图偏好</button>
+    </div>
+    <div class="outline-selectors">
+      <label class="route-picker">制作方式<select id="creation-route" aria-describedby="creation-route-note"><option value="auto">优先复用原版</option></select></label>
+    </div>
+    <span id="creation-route-note" class="muted">按大纲匹配原版，选定后从夸克读取原件。</span>
+  </div>
   <div class="planning-workspace">
     <section class="planning-main" aria-label="需求沟通与内容大纲">
       <div class="planning-scroll"><div id="outline-messages" class="outline-messages" role="log" aria-live="polite"></div><div id="outline-summary"></div>
         <div id="outline-layout-summary" role="status" hidden></div>
-        <div id="outline-pages"><div class="planning-welcome"><span class="welcome-index">01</span><h2>先说说你想讲什么</h2><p>主题、听众、使用场景，或任何还没想清楚的想法。</p><p class="muted">右侧可添加资料；没有资料也能从主题开始。</p></div></div><button id="outline-add-page" type="button" hidden>添加一页</button></div>
+        <template id="outline-welcome"><div class="planning-welcome"><h2>这份演示要讲什么？</h2>
+          <p>可以写下主题、听众和希望对方记住的内容，也可以先添加资料。</p>
+          <div class="prompt-examples" aria-label="填入需求示例">
+            <button type="button" data-example="为项目组做一次进度汇报，梳理已完成的工作、遇到的问题和下一步分工。">项目汇报</button>
+            <button type="button" data-example="向新客户介绍产品。先说明它能解决什么问题，再展示实际使用场景。">产品介绍</button>
+            <button type="button" data-example="为初学者制作一份教学课件，从一个具体问题开始，用例子解释概念，最后安排练习。">教学课件</button>
+          </div></div></template><div id="outline-pages"></div><button id="outline-add-page" type="button" hidden>添加一页</button></div>
       <form id="outline-chat" class="planning-composer"><label class="sr-only" for="outline-message">演示需求或大纲修改要求</label><textarea id="outline-message" rows="3" maxlength="5000" placeholder="例如：为团队做一份产品季度总结，先梳理成果，再讲下一步计划。" required></textarea><div class="composer-footer"><span id="outline-status" class="muted" role="status" aria-live="polite"></span><button type="submit" class="primary">发送需求</button></div></form><p id="outline-skills" class="sr-only"></p>
     </section>
     <aside class="planning-materials" aria-label="参考资料">
+      <nav class="planning-resources" aria-label="按需查找 PPT 资源">
+        <h2>PPT 资源库</h2>
+        <a href="#settings/resources/templates">模板库<span>整套风格</span></a>
+        <a href="#settings/resources/pages">页替换库<span>内容与版式</span></a>
+        <a href="#settings/resources/assets">素材库<span>原页与组件</span></a>
+      </nav>
       <div class="materials-heading"><h2>参考资料</h2><span id="source-count" class="revision">0 份</span></div><p class="muted">作为大纲和页面制作的内容依据。</p>
       <form id="upload"><label class="upload-zone">添加文件<input id="material-file" type="file" accept=".pdf,.docx,.pptx,.txt,.md,.csv,.xlsx,.png,.jpg,.jpeg,.webp" multiple required><span>文档、表格或图片 · 可多选</span></label><button type="submit">上传资料</button></form>
       <div id="sources" class="source-library"></div><p id="sources-empty" class="muted">资料会显示在这里。你也可以先和 AI 沟通。</p>
@@ -151,7 +180,9 @@
   </div>
 </section>
 <section id="view-tasks" class="page-view" data-page="tasks" hidden>
-  <div class="page-heading"><div><p class="eyebrow">AIPPT / OPERATIONS CENTER</p><h1>运行控制中心</h1><p class="muted">追踪每个阶段、每次调用和每一项问题。</p></div><a href="#editor" class="text-link">返回文稿 →</a></div>
+  <div class="page-heading"><div><h1>运行控制中心</h1><p id="task-project" class="muted"></p></div>
+    <div class="task-shortcuts"><button type="button" id="task-latest">最新制作</button><a class="text-link" href="#settings/resources/templates">查看资源库</a></div>
+  </div>
   <div class="tasks-layout"><section>
     <p class="record-current-label">最新任务状态</p>    <div id="task-panel" class="task-panel">
       <p id="status" role="status" aria-live="polite">正在连接本机项目…</p>
@@ -165,30 +196,71 @@
       <button id="restore-proposal" type="button" hidden>恢复修改建议的选区</button>
       <details id="task-history" hidden><summary>查看执行详情</summary><div id="task-events"></div></details>
     </div>
-<p id="task-empty" class="muted">还没有生成记录。点击顶部生成初稿开始制作。</p></section>
+<p id="task-empty" class="muted">当前项目还没有制作记录。</p></section>
   <section class="recent-tasks">
     <div class="record-workspace">
-      <details class="ops-task-switcher"><summary><span>制作流程</span><strong id="record-current-label">选择制作记录</strong><span id="record-task-count" class="muted"></span></summary>
-        <div class="ops-switcher-body"><div id="record-portfolio" aria-label="最近任务概况"></div><p class="ops-switcher-note">选择制作流程；资料导入显示为对应流程的输入。</p>
+      <details class="ops-task-switcher"><summary><span>当前记录</span><strong id="record-current-label">选择制作记录</strong><span id="record-task-count" class="muted"></span></summary>
+        <div class="ops-switcher-body"><div id="record-portfolio" aria-label="最近任务概况"></div>
         <div class="record-filters"><label><span class="sr-only">搜索任务</span><input id="record-search" type="search" placeholder="搜索任务"></label><label><span class="sr-only">筛选任务</span><select id="record-filter"><option value="all">全部记录</option><option value="agent">AI 制作与修改</option><option value="issues">中断与待处理</option><option value="completed">已完成</option></select></label></div>
         <label class="ops-advanced-toggle"><input id="record-include-raw" type="checkbox"> 显示导入等原始记录（高级）</label><nav id="recent-task-list" aria-label="切换制作流程"></nav></div>
       </details>
-      <div id="record-detail" aria-live="polite"><div class="ops-empty-state"><strong>等待任务数据</strong><p>选择任务后查看执行画布与节点详情。</p></div></div>
+      <div id="record-detail" aria-live="polite"><div class="ops-empty-state"><strong>等待任务数据</strong><p>正在读取当前项目的制作记录。</p></div></div>
     </div>
   </section></div>
 </section>
 <section id="view-settings" class="page-view settings-page" data-page="settings" hidden>
   <div class="page-heading"><div><p class="eyebrow">应用偏好与服务</p><h1>设置</h1><p class="muted">模型连接和界面外观统一在这里管理。</p></div></div>
   <div class="settings-layout"><nav class="settings-nav" aria-label="设置分类">
+    <span class="settings-group">模型与连接</span>
     <button type="button" data-setting="main" aria-current="page">主模型</button>
     <button type="button" data-setting="image">生图模型</button>
-    <button type="button" data-setting="appearance">外观</button>
-    <button type="button" data-setting="templates">模板库</button>
+    <span class="settings-group">演示资源</span>
+    <button type="button" data-setting="resources">PPT 资源库</button>
+    <button type="button" data-setting="templates">制作模板</button>
     <button type="button" data-setting="quark">夸克模板图库</button>
-    <button type="button" data-setting="template-index">外部模板索引</button>
+    <span class="settings-group">工作台偏好</span>
     <button type="button" data-setting="design">风格与版式</button>
     <button type="button" data-setting="skills">阶段 Skill</button>
-  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>模板库</h2><p class="muted" id="template-library-count">手选可用于制作的原生模板，或浏览外部视觉参考。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">自动 · 优先复用原版</button><button type="button" id="template-refresh" class="secondary">刷新模板库</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="native-adapted" aria-pressed="false">原生可选</button><button type="button" data-template-filter="reference" aria-pressed="false">外部参考</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><div class="template-actions"><a class="template-return text-link" href="#outline">返回大纲制作 →</a><a class="template-return text-link" href="#settings/template-index">浏览外部模板参考 →</a></div><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">新任务默认优先复用原版。可查看色板用途，或为自由构图页指定构图偏好。</p></div><div id="design-library"></div></section><section class="settings-content" data-settings-panel="quark" hidden>
+    <button type="button" data-setting="appearance">界面外观</button>
+  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>制作模板</h2><p class="muted" id="template-library-count">手选可用于制作的原生模板，或浏览外部视觉参考。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">自动 · 优先复用原版</button><button type="button" id="template-refresh" class="secondary">刷新模板库</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="native-adapted" aria-pressed="false">原生可选</button><button type="button" data-template-filter="reference" aria-pressed="false">外部参考</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><div class="template-actions"><a class="template-return text-link" href="#outline">返回大纲制作 →</a><a class="template-return text-link" href="#settings/resources">打开 PPT 资源库 →</a></div><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">新任务默认优先复用原版。可查看色板用途，或为自由构图页指定构图偏好。</p></div><div id="design-library"></div></section><section class="settings-content" data-settings-panel="resources" id="rl" hidden>
+  <div class="rl-heading"><h2>PPT 资源库</h2><div class="rl-actions">
+    <a class="text-link" id="rl-csv" download>下载去重明细</a>
+    <button type="button" class="secondary" id="rl-sync" hidden>更新检索字段</button>
+    <a href="#settings/templates" class="text-link">制作模板 →</a>
+  </div></div>
+  <div class="rl-tabs" id="rl-tabs" aria-label="资源类型">
+    <button type="button" data-library="templates" aria-pressed="true">模板库</button>
+    <button type="button" data-library="pages" aria-pressed="false">页替换库</button>
+    <button type="button" data-library="assets" aria-pressed="false">素材库</button>
+  </div>
+  <div id="rl-overview" class="rl-overview"></div>
+  <div class="rl-controls">
+    <input type="search" id="rl-query" placeholder="搜索场景、风格、原名或 Q 编号" aria-label="搜索资源">
+    <select id="rl-mode" aria-label="资源范围"></select>
+    <button type="button" id="rl-reset" class="secondary">重置</button>
+  </div>
+  <div class="rl-fields" id="rl-fields"></div>
+  <div class="rl-row">
+    <div id="rl-found" role="status" aria-live="polite"></div>
+    <label class="rl-toggle" id="rl-toggle"><input type="checkbox" id="rl-collapse" checked>合并相同页图</label>
+  </div>
+  <div id="rl-notice" role="status" hidden></div>
+  <div id="rl-grid"></div>
+  <div class="rl-pager">
+    <button type="button" id="rl-prev" class="secondary">上一页</button>
+    <input id="rl-page" type="number" min="1" value="1" aria-label="结果页码">
+    <span id="rl-pages"></span>
+    <button type="button" id="rl-go" class="secondary">跳转</button>
+    <button type="button" id="rl-next" class="secondary">下一页</button>
+  </div>
+  <dialog id="rl-detail" aria-labelledby="rl-title">
+    <div class="rl-heading"><h2 id="rl-title">资源详情</h2>
+      <button type="button" class="secondary" id="rl-close">关闭</button>
+    </div>
+    <div id="rl-body"></div>
+  </dialog>
+</section><section class="settings-content" data-settings-panel="quark" hidden>
+  <a class="text-link qg-library-link" href="#settings/resources/templates">按内容检索原页</a>
   <div class="settings-heading"><h2>夸克模板图库</h2><p id="qg-count" class="muted"></p></div>
   <div class="qg-search"><input type="search" id="qg-search" placeholder="搜索原名、编号、标签或色值" aria-label="检索夸克模板"><button class="secondary" id="qg-reset" type="button">重置</button></div>
   <div class="qg-filters"><select id="qg-topic" aria-label="筛选用途"><option value="">全部用途</option></select><select id="qg-style" aria-label="筛选风格"><option value="">全部风格</option></select>
@@ -200,13 +272,6 @@
   <p id="qg-notice" role="status" hidden></p>
   <div class="qg-pager"><span id="qg-status" aria-live="polite"></span><button class="secondary" id="qg-prev" type="button">上一页</button><input id="qg-page" type="number" min="1" step="1" aria-label="跳转到第几页"><button class="secondary" id="qg-go" type="button">跳转</button><button class="secondary" id="qg-next" type="button">下一页</button></div>
   <div id="qg-grid"></div>
-</section><section class="settings-content" data-settings-panel="template-index" hidden>
-  <div class="settings-heading"><h2>外部模板索引</h2><p class="muted">按预览寻找合适的设计。原始PPT保留在网盘或外部目录。</p></div>
-  <p id="external-template-count" class="muted"></p>
-  <div class="external-template-toolbar"><label><span class="sr-only">搜索模板标签</span><input id="external-template-search" type="search" placeholder="搜索场景、风格或配色，用空格组合"></label><button id="external-template-refresh" type="button" class="secondary">刷新</button><button id="external-template-label-page" type="button" class="secondary" disabled>标注本页待处理预览</button><label class="secondary external-template-import-label">导入索引清单<input id="external-template-import" type="file" accept=".json,.jsonl" class="sr-only"></label></div>
-  <div id="external-template-list" aria-live="polite"></div>
-  <div class="external-template-pagination"><button id="external-template-previous" type="button" class="secondary">上一页</button><p id="external-template-status" class="muted" role="status"></p><button id="external-template-next" type="button" class="secondary">下一页</button></div>
-  <details class="external-template-help"><summary>如何接入网盘中的模板？</summary><p>先通过官方网盘连接取得文件清单和所需预览，由处理节点生成JSON或JSONL索引。这里只导入索引与小预览，不导入整套PPT。尚未取得预览的条目会单独标记。</p><p>AI标注依据实际图片判断场景、风格、配色和页型；可编辑性、母版、动画和素材授权需要检查原件。索引标签不等于已适配制作。</p></details>
 </section><section id="model-dialog" class="settings-content" data-settings-panel="main">
   <div class="settings-heading"><h2>主模型</h2><p class="muted">用于生成演示文稿和修改框选区域。</p></div>
   <p id="agent-engine">制作引擎：Codex · PPT 工具</p>
@@ -305,7 +370,7 @@
     <div class="qg-compare-actions"><button type="button" data-review="approved">确认配对</button><button type="button" data-review="rejected" class="secondary">排除此图</button><button type="button" data-review="deferred" class="secondary">暂缓</button><button type="button" data-review="undo" class="quiet-button">撤销上次结论</button></div>
   </div>
 </dialog>
-<dialog id="external-template-preview-dialog"><div class="template-preview-heading"><h2 id="external-template-preview-title"></h2><button id="external-template-preview-close" type="button" class="quiet-button">关闭 ×</button></div><img id="external-template-preview-image" alt=""></dialog>
+<dialog id="qg-preview-dialog"><div class="template-preview-heading"><h2 id="qg-preview-title"></h2><button id="qg-preview-close" type="button" class="quiet-button">关闭 ×</button></div><img id="qg-preview-image" alt=""></dialog>
 <dialog id="template-preview-dialog" aria-labelledby="template-preview-title" aria-describedby="template-preview-description">
   <div class="template-preview-heading"><div><p class="eyebrow">版式预览</p><h2 id="template-preview-title"></h2><p id="template-preview-description" class="muted"></p></div><button id="template-preview-close" type="button" class="quiet-button" aria-label="关闭模板预览">关闭 ×</button></div>
   <div class="template-preview-toolbar"><div class="segmented"><button id="template-preview-single" type="button" aria-pressed="true">逐页查看</button><button id="template-preview-overview" type="button" aria-pressed="false">整套总览</button></div><div class="template-page-controls"><button id="template-preview-previous" type="button" aria-label="预览上一版式">‹</button><span id="template-preview-count" role="status"></span><button id="template-preview-next" type="button" aria-label="预览下一版式">›</button></div></div>

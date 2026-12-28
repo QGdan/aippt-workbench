@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-resources",
+  "revision": 2,
+  "title": "按内容选页与核对标记素材",
+  "description": "区分指定套系与锁定单页。按大纲查本地替换页和素材，沿用核验过的原生对象，记录页码与选用理由。",
+  "tools": [
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_prepare_resource"
+  ]
+}

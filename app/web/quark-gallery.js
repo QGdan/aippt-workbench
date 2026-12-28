@@ -7,12 +7,13 @@ function qgNotice(text) {
   el('qg-notice').textContent = text;
 }
 
+el('qg-preview-close').addEventListener('click',()=>el('qg-preview-dialog').close());
 function qgOpen(src, title) {
-  el('external-template-preview-title').textContent=title;
-  const image=el('external-template-preview-image');
+  el('qg-preview-title').textContent=title;
+  const image=el('qg-preview-image');
   image.src=src;
   image.alt=title;
-  el('external-template-preview-dialog').showModal();
+  el('qg-preview-dialog').showModal();
 }
 
 function qgNative(item) {
@@ -68,7 +69,7 @@ function qgEvidence(item,c,kind){
   const expected=path.split('/').pop();
   box.append(node('h3',name),node('p',expected),media);
   if(native || c[kind]){
-    const open=node('button',undefined,'external-template-open'),image=node('img');
+    const open=node('button',undefined,'qg-open'),image=node('img');
     open.type='button';image.alt='放大查看'+name;
     image.src=native?prefix+'/api/quark-gallery/native/'+native[1]+'.png':qgAsset(c[kind]);
     image.onerror=()=>{el('qg-compare-message').textContent='对照图读取失败，请检查本机缓存。';};
@@ -195,11 +196,11 @@ el('qg-overview-close').onclick=()=>el('qg-overview').close();
 function qgMedia(item, media) {
   media.replaceChildren();
   if(item.overview){
-    const button=node('button',undefined,'external-template-open qg-overview-open');button.type='button';
+    const button=node('button',undefined,'qg-open qg-overview-open');button.type='button';
     const image=node('img');image.alt='打开 '+item.overview.count+' 页原件总览';image.src=overviewUrl(item.overview.sheets[0]);
     image.loading='lazy';button.append(image);button.onclick=()=>qgShowOverview(item);media.append(button);
   }else if (item.cached || item.confirmed) {
-    const open = node('button', undefined, 'external-template-open');
+    const open = node('button', undefined, 'qg-open');
     open.type = 'button';
     const image = node('img');
     image.src = item.confirmed ? qgAsset(item.choices.find(c=>c.decision==='approved').picture) : prefix + '/api/template-index/' + item.id + '/preview';
@@ -260,11 +261,26 @@ function qgPalette(profile) {
   return row;
 }
 
+async function qgChooseSource(code,templateId,report) {
+  if(!templateId) {
+    report('正在按需读取并适配此模板…');
+    const result=await json(prefix+'/api/quark-gallery/adapt',{method:'POST',
+      headers:{'Content-Type':'application/json','X-Pptflow':'workbench'},
+      body:JSON.stringify({code,sessionInput:'平台按需读取用户选中的夸克模板并建立临时原版模板包'})});
+    templateId=result.templateId;
+    if(result.notice)report(result.notice);
+  }
+  templateCatalogRequest=null;
+  await getTemplateCatalog();
+  if(!chooseTemplate(templateId))throw new Error('此模板暂时不可用于制作。');
+  activateView('outline');
+}
+
 function qgCard(item) {
   const card = node('article', undefined, 'qg-card'), media = node('div', undefined, 'qg-media');
   const shortName = item.title.replace(/_Q[0-9A-F]{10}\.pptx?$/i,'').split('_');
   const title = shortName.slice(1).join(' · ') || shortName[0];
-  const code = item.title.match(/Q[0-9A-F]{10}(?=\.pptx?$)/i)?.[0] || '';
+  const code = item.id ? 'Q'+item.id.slice(0,10).toUpperCase() : item.title.match(/Q[0-9A-F]{10}(?=\.pptx?$)/i)?.[0] || '';
   const meta = node('div',undefined,'qg-meta');
   meta.append(node('span',item.topic),node('span',item.published?`网盘已替换${item.overview?' · '+item.overview.count+' 页':''}`:item.overview?`原件重导 · ${item.overview.count} 页`:item.confirmed?'人工已确认':item.cached ? '已缓存' : item.picture ? '网盘配图' : item.status,'qg-badge'));
   card.append(media,meta,node('h3',title));
@@ -284,6 +300,12 @@ function qgCard(item) {
   if(chips.childElementCount) card.append(chips);
   if(item.overview){
     const button=node('button','查看总览与单页','secondary');button.type='button';button.onclick=()=>qgShowOverview(item);card.append(button);
+    if(item.published && code && item.resourceKind && item.resourceKind!=='reference') {
+      const material=item.resourceKind==='collection';
+      const link=node('a',material?'在素材库查看组件 →':'查看原页与去重依据 →','text-link');
+      link.href='#settings/resources/'+(material?'assets':'templates')+'/'+code;
+      card.append(link);
+    }
   }
   if(item.native)card.append(qgNative(item));
   if(item.choices?.length){
@@ -334,16 +356,7 @@ function qgCard(item) {
     use.onclick=async()=>{
       use.disabled=true;
       try {
-        let templateId=item.packId;
-        if(!templateId){
-          qgNotice('正在按需读取并适配此模板…');
-          const result=await json(prefix+'/api/quark-gallery/adapt',{method:'POST',headers:{'Content-Type':'application/json','X-Pptflow':'workbench'},body:JSON.stringify({code,sessionInput:'平台按需读取用户选中的夸克模板并建立临时原版模板包'})});
-          templateId=result.templateId;
-          if(result.notice)qgNotice(result.notice);
-        }
-        templateCatalogRequest=null; await getTemplateCatalog();
-        if(chooseTemplate(templateId)) activateView('outline');
-        else qgNotice('此模板暂时不可用于制作。');
+        await qgChooseSource(code,item.packId,qgNotice);
       } catch(error) {qgNotice(error.message);}
       finally {use.disabled=false;}
     };
@@ -371,7 +384,7 @@ async function loadQuarkGallery() {
     if(previous && !value.colors.includes(previous))color.add(new Option(previous,previous));
     color.value=previous;
     el('qg-visual-count').textContent=`已分析 ${value.stats.profiles||0} 张独立配图 · ${value.stats.overviews||0} 份原件总览 · ${value.stats.published||0} 份已同步网盘`;
-    el('qg-count').replaceChildren(value.stats.total.toLocaleString()+' 份文稿 · '+value.stats.paired.toLocaleString()+' 组配图 · ',node('span',String(value.stats.cached)), ' 份已缓存 · '+(value.stats.confirmed||0)+' 组人工确认');
+    el('qg-count').replaceChildren(value.stats.total.toLocaleString()+' 条原件记录 · '+value.stats.paired.toLocaleString()+' 组配图 · ',node('span',String(value.stats.cached)), ' 份已缓存 · '+(value.stats.confirmed||0)+' 组人工确认');
     el('qg-status').textContent=value.total ? `共 ${value.total.toLocaleString()} 份 · 第 ${1+qgOffset/value.limit} / ${Math.ceil(value.total/value.limit)} 页` : '未找到匹配的模板';
     el('qg-page').max=String(Math.max(1,Math.ceil(value.total/value.limit)));
     el('qg-page').value=String(1+qgOffset/value.limit);
