@@ -1,6 +1,14 @@
 """Content outline contracts, independent of layout compilation and chat transport."""
+from typing import Literal
 from pydantic import Field,model_validator
 from ..contracts import Model,Brief,Id
+from ..photo_crop import PhotoSubjects
+
+
+class ArtIntent(Model):
+    role: Literal['opening','scene','decision','analysis','compare','mechanism','editorial','reference','close','demonstrate','exercise']
+    evidence: str = Field(min_length=1,max_length=300,description='Primary source evidence or visual relationship, not a template name.')
+    transition: str = Field(min_length=1,max_length=240,description='What changes for the reader from the preceding page, or the opening premise.')
 
 
 class DraftPage(Model):
@@ -9,6 +17,7 @@ class DraftPage(Model):
     objective: str = Field(min_length=1,max_length=600)
     bullets: list[str] = Field(default_factory=list,max_length=10)
     visualSuggestion: str = Field(default='',max_length=600)
+    artIntent: ArtIntent | None = Field(default=None,exclude_if=lambda value:value is None)
     notes: str = Field(default='',max_length=1800)
     sourceIds: list[Id] = Field(default_factory=list)
 
@@ -45,11 +54,13 @@ class OutlineChatRequest(Model):
 
 
 class OutlineSaveRequest(Model):
+    photoSubjects: PhotoSubjects | None = None
     outlineRevision: int = Field(ge=1)
     outline: DraftContent
 
 
 class OutlineSnapshot(Model):
+    photoSubjects: PhotoSubjects = Field(default_factory=dict,exclude_if=lambda v:not v)
     revision: int = Field(ge=1)
     outline: DraftContent
     messages: list[dict] = Field(default_factory=list)

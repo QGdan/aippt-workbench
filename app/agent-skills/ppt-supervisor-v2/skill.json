@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-supervisor",
+  "revision": 2,
+  "title": "代表章派单与实图裁决",
+  "description": "优先选择能检验整稿视觉语言的正文页，从真实试排区分可继承关系和不可复制的缺陷。",
+  "tools": [
+    "read_slide"
+  ]
+}

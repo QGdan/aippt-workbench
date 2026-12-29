@@ -1,8 +1,8 @@
 # AIPPT 工作台技术流程与运行边界
 
-当前版本：1.22.53（未打包） · 默认工作流 `presentation@72` · [版本来源](app/pyproject.toml) · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-53)
+当前版本：1.22.66（未打包） · 默认工作流 `presentation@85` · [版本来源](app/pyproject.toml) · [当前验收](workflow/audit-resolution-1.22.md#acceptance-1-22-66)
 
-新建任务默认优先复用原版。已保存大纲支持制作前同套逐页换版与单页自由构图。资源索引只读接收已封存记录，成稿不开放任意跨套换页。指定原版任务支持按页检索和借用独立原图，专业制作指令与开发环境分开。[三库和制作交接](workflow/resource-library.md)记录实际边界。
+新建任务默认设计优先，按主证据和内容关系选版。已保存大纲支持制作前同套逐页换版与单页自由构图。资源索引只读接收已封存记录，成稿不开放任意跨套换页。指定原版任务支持按页检索和借用独立原图，专业制作指令与开发环境分开。[三库和制作交接](workflow/resource-library.md)记录实际边界。
 
 ## 运行与数据流
 
@@ -46,7 +46,7 @@ flowchart LR
 ## 从已保存大纲到逐页版式
 
 1. [templates.js](app/web/templates.js) 管理模板和路线。[outline.js](app/web/outline.js) 将 `outline`、`templateId`、`route` 发给 `POST /api/template-match`，按 `familyId`、`familyTitle`、`summary` 和 `pages` 展示同套候选。每页有 `slideId`、`selected`、`options` 和 `reason`。整稿选择 `svg-native` 时跳过推荐。
-2. [match_outline](app/src/pptflow/template_match.py) 在本地按标题、页面目标、视觉建议、要点数和关联来源识别内容结构。自动模式优先选覆盖页数最多的原版包，同覆盖时比较总分。套内逐页评分对重复使用的原页适当减分。手选模板时只查该包。没有合适原页的页面采用独立 SVG。
+2. [match_outline](app/src/pptflow/template_match.py) 在本地按标题、页面目标、视觉建议、要点数和关联来源识别内容结构。自动模式先判断构图任务，进入原版匹配时优先选覆盖页数最多的原版包，同覆盖时比较总分。套内逐页评分对重复使用的原页适当减分。手选模板时只查该包。没有合适原页的页面采用独立 SVG。
 3. 点击生成时先保存大纲。前端提交 `outlineRevision`，有手选且匹配输入仍一致时附上 `layoutFamily` 和 `layoutOverrides`。后者以 `slideId` 为键，值为原页号或 `null`。恢复推荐会移除该键。更改匹配输入会清空先前手选。
 4. `presentation@25` 新建任务由 `freeze_layouts` 根据保存的大纲重新匹配，校验套系、页 ID 和候选页，拒绝失效选择。任务保存 `templatePackages` 和 `layoutSelections`。手选项标记 `locked=true`。自动模式下全部为 SVG 时不冻结原版包。历史任务继续读取各自的快照。
 
@@ -56,19 +56,21 @@ flowchart LR
 
 ## 驱动、Skill 与工具权限
 
-当前制作指令以 [production-v71.md](app/agent-skills/workflows/production-v71.md) 为受信任来源。创建任务时冻结指令和适用方法，每次向制作模型转发时单独写入一条 developer 消息。工程开发说明不进入制作会话，用户资料与样例保留原角色。具体注入、原图交接与读回路径见[资源库工作流](workflow/resource-library.md#指定原版任务的制作指令与三库交接)。
+`presentation@85` 新建首稿通过 [orchestration.py](app/src/pptflow/agent/orchestration.py) 执行。主管 `ppt-supervisor@2` 只返回编排、取舍和质检结构，美术指导 `ppt-deck-director@3` 只返回视觉规范。共享[设计合同](app/src/pptflow/agent/deck_contract.py)取自冻结主题与整稿设计方向；[代表页](app/src/pptflow/agent/representative_page.py)独立试排，不改正式项目。[chapter_session.py](app/src/pptflow/agent/chapter_session.py) 为资源与章节分配独立工作区、会话和 MCP 工具。旧版本、非首稿和编辑沿用既有驱动。详见[执行工作流](workflow/agent-development-workflow.md)。
 
-新任务由 `agent/workbench.py` 冻结任务上下文，`agent/codex_driver.py` 启动本机 Codex CLI；隔离 `CODEX_HOME`，使用只读沙箱及不交互审批参数。临时本机 Broker 转发工作台内存模型连接并记录供应商请求、响应和用量；MCP 通过 `python -m pptflow mcp` 的 stdio 会话连接 Broker，绑定任务和项目。公开 MCP 工具仅有 `ppt_context`、`ppt_invoke_skill`；后者校验冻结 Skill、模式、路线及工具授权，再派发内部工具。内部工具不等于公开 MCP 目录。旧原生驱动已冻结在 [frozen/native-agent-1.16.0](frozen/native-agent-1.16.0/README.md)，历史记录可读取，不作为当前在线驱动。
+首稿执行会话的制作指令以 [production-v85.md](app/agent-skills/workflows/production-v85.md) 为受信任来源。创建任务时冻结指令和适用方法，每次向制作模型转发时单独写入一条 developer 消息。工程开发说明不进入制作会话，用户资料与样例保留原角色。具体注入、原图交接与读回路径见[资源库工作流](workflow/resource-library.md#指定原版任务的制作指令与三库交接)。
+
+新任务由 `agent/workbench.py` 冻结任务上下文，`agent/codex_driver.py` 启动本机 Codex CLI；隔离 `CODEX_HOME`，使用只读沙箱及不交互审批参数。临时本机 Broker 转发工作台内存模型连接并记录供应商请求、响应和用量；MCP 通过 `python -m pptflow mcp` 的 stdio 会话连接 Broker，绑定任务和项目。章节 MCP 公开 `ppt_context`、`ppt_skill_help`、`ppt_invoke_skill`；帮助读取本章冻结方法，执行入口校验冻结 Skill、模式、路线及工具授权，再派发内部工具。内部工具不等于公开 MCP 目录。旧原生驱动已冻结在 [frozen/native-agent-1.16.0](frozen/native-agent-1.16.0/README.md)，历史记录可读取，不作为当前在线驱动。
 
 | 阶段 | 注册方法 | 主要内部权限或作用 |
 | --- | --- | --- |
-| planning | `ppt-content-plan@2` | 资料与大纲规划；注册存在不证明本次实际调用 |
-| design | `ppt-resources@5`、`ppt-art-director@53` | 检索、原件核对与绑定、原页读取、保存蓝图，按路线开放生图或构图 |
-| production | `ppt-upstream-author@21` | `ppt_map_data`、`ppt_write_page`、`ppt_fill_template_page`、`ppt_generate_image`，只读 `ppt_context` |
+| planning | `ppt-material-intake@3`、`ppt-content-plan@4`、`ppt-outline-dialog@3` | 资料与大纲规划；注册存在不证明本次实际调用 |
+| design | `ppt-deck-director@3`、`ppt-resources@7`、`ppt-art-director@58`、`ppt-chapter-layout@2`、`ppt-brief-layout@1`、`ppt-page-gallery@1` | 检索、原件核对与绑定、原页读取、保存蓝图，按路线开放生图或构图 |
+| production | `ppt-upstream-author@23`、`ppt-svg-author@1`、`ppt-flow-diagram@2`、`ppt-data-bind@1`、`ppt-asset-create@1`、`ppt-native-fill@2` | `ppt_map_data`、`ppt_write_page`、`ppt_fill_template_page`、`ppt_generate_image`，只读 `ppt_context` |
 | refinement | `ppt-deck-editor@6` | 上下文、补丁、逐页制作、模板填充、查看和检查 |
-| delivery | `ppt-deliver@10` | 发布、查看、检查、记录审核 |
+| delivery | `ppt-supervisor@2`、`ppt-deliver@12` | 发布、查看、检查、记录审核 |
 
-新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。无模板时通过 `ppt_context(method=workbench)` 按需读取制作规则，跳过空模板目录。`ppt-content-plan@2` 未声明 `mcpTools`。各阶段的注册信息见 [presentation@72](app/agent-skills/workflows/presentation-v72.json)。
+新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。无模板时通过 `ppt_context(method=workbench)` 按需读取制作规则，跳过空模板目录。`ppt-content-plan@4` 未声明 `mcpTools`。各阶段的注册信息见 [presentation@85](app/agent-skills/workflows/presentation-v85.json)。
 
 ### 观众页面与演讲者讲稿
 

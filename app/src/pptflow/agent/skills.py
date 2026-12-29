@@ -3,11 +3,19 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .routes import PRESENTATION_REVISION
 from ..contracts import Id, Model
 from ..runtime import APP, read_json
 from .tools import Ask, Finish, ToolCall, InspectionToolCall, ExportToolCall, ImageToolCall, ConversationToolCall, VisualToolCall, ToolName, tool_catalog
 
 VersionRef = Annotated[str, Field(pattern=r'^[A-Za-z][A-Za-z0-9_.-]*@[1-9][0-9]*$')]
+
+
+class SkillBoundary(Model):
+    useWhen: str = Field(min_length=1)
+    avoidWhen: str = Field(min_length=1)
+    requires: str = Field(min_length=1)
+    returns: str = Field(min_length=1)
 
 
 class SkillSpec(Model):
@@ -19,6 +27,7 @@ class SkillSpec(Model):
     instructions: str = Field(min_length=1, max_length=64000)
     tools: list[ToolName] = Field(min_length=1, max_length=16)
     mcpTools: list[str] | None = Field(default=None, exclude_if=lambda value:value is None)
+    boundary: SkillBoundary | None = Field(default=None, exclude_if=lambda value:value is None)
 
     @property
     def ref(self):
@@ -162,78 +171,9 @@ class SkillRuntime:
 
 
 # Explicit registration keeps API references separate from filesystem paths.
-WORKFLOWS = {'presentation@1': APP / 'agent-skills/workflows/presentation.json',
-             'presentation@2': APP / 'agent-skills/workflows/presentation-v2.json',
-             'presentation@3': APP / 'agent-skills/workflows/presentation-v3.json',
-             'presentation@4': APP / 'agent-skills/workflows/presentation-v4.json',
-             'presentation@5': APP / 'agent-skills/workflows/presentation-v5.json',
-             'presentation@6': APP / 'agent-skills/workflows/presentation-v6.json'}
-WORKFLOWS['presentation@7']=APP/'agent-skills/workflows/presentation-v7.json'
-WORKFLOWS['presentation@8']=APP/'agent-skills/workflows/presentation-v8.json'
-WORKFLOWS['presentation@9']=APP/'agent-skills/workflows/presentation-v9.json'
-WORKFLOWS['presentation@10']=APP/'agent-skills/workflows/presentation-v10.json'
-WORKFLOWS['presentation@11']=APP/'agent-skills/workflows/presentation-v11.json'
-WORKFLOWS['presentation@12']=APP/'agent-skills/workflows/presentation-v12.json'
-WORKFLOWS['presentation@13']=APP/'agent-skills/workflows/presentation-v13.json'
-WORKFLOWS['presentation@14']=APP/'agent-skills/workflows/presentation-v14.json'
-WORKFLOWS['presentation@15']=APP/'agent-skills/workflows/presentation-v15.json'
-WORKFLOWS['presentation@16']=APP/'agent-skills/workflows/presentation-v16.json'
-WORKFLOWS['presentation@17']=APP/'agent-skills/workflows/presentation-v17.json'
-WORKFLOWS['presentation@18']=APP/'agent-skills/workflows/presentation-v18.json'
-WORKFLOWS['presentation@19']=APP/'agent-skills/workflows/presentation-v19.json'
-WORKFLOWS['presentation@20']=APP/'agent-skills/workflows/presentation-v20.json'
-WORKFLOWS['presentation@21']=APP/'agent-skills/workflows/presentation-v21.json'
-WORKFLOWS['presentation@22']=APP/'agent-skills/workflows/presentation-v22.json'
-WORKFLOWS['presentation@23']=APP/'agent-skills/workflows/presentation-v23.json'
-WORKFLOWS['presentation@24']=APP/'agent-skills/workflows/presentation-v24.json'
-WORKFLOWS['presentation@25']=APP/'agent-skills/workflows/presentation-v25.json'
-WORKFLOWS['presentation@26']=APP/'agent-skills/workflows/presentation-v26.json'
-WORKFLOWS['presentation@27']=APP/'agent-skills/workflows/presentation-v27.json'
-WORKFLOWS['presentation@28']=APP/'agent-skills/workflows/presentation-v28.json'
-WORKFLOWS['presentation@29']=APP/'agent-skills/workflows/presentation-v29.json'
-WORKFLOWS['presentation@30']=APP/'agent-skills/workflows/presentation-v30.json'
-WORKFLOWS['presentation@31']=APP/'agent-skills/workflows/presentation-v31.json'
-WORKFLOWS['presentation@32']=APP/'agent-skills/workflows/presentation-v32.json'
-WORKFLOWS['presentation@33']=APP/'agent-skills/workflows/presentation-v33.json'
-WORKFLOWS['presentation@34']=APP/'agent-skills/workflows/presentation-v34.json'
-WORKFLOWS['presentation@35']=APP/'agent-skills/workflows/presentation-v35.json'
-WORKFLOWS['presentation@36']=APP/'agent-skills/workflows/presentation-v36.json'
-WORKFLOWS['presentation@37']=APP/'agent-skills/workflows/presentation-v37.json'
-WORKFLOWS['presentation@38']=APP/'agent-skills/workflows/presentation-v38.json'
-WORKFLOWS['presentation@39']=APP/'agent-skills/workflows/presentation-v39.json'
-WORKFLOWS['presentation@40']=APP/'agent-skills/workflows/presentation-v40.json'
-WORKFLOWS['presentation@41']=APP/'agent-skills/workflows/presentation-v41.json'
-WORKFLOWS['presentation@42']=APP/'agent-skills/workflows/presentation-v42.json'
-WORKFLOWS['presentation@43']=APP/'agent-skills/workflows/presentation-v43.json'
-WORKFLOWS['presentation@44']=APP/'agent-skills/workflows/presentation-v44.json'
-WORKFLOWS['presentation@45']=APP/'agent-skills/workflows/presentation-v45.json'
-WORKFLOWS['presentation@46']=APP/'agent-skills/workflows/presentation-v46.json'
-WORKFLOWS['presentation@47']=APP/'agent-skills/workflows/presentation-v47.json'
-WORKFLOWS['presentation@48']=APP/'agent-skills/workflows/presentation-v48.json'
-WORKFLOWS['presentation@49']=APP/'agent-skills/workflows/presentation-v49.json'
-WORKFLOWS['presentation@50']=APP/'agent-skills/workflows/presentation-v50.json'
-WORKFLOWS['presentation@51']=APP/'agent-skills/workflows/presentation-v51.json'
-WORKFLOWS['presentation@52']=APP/'agent-skills/workflows/presentation-v52.json'
-WORKFLOWS['presentation@53']=APP/'agent-skills/workflows/presentation-v53.json'
-WORKFLOWS['presentation@54']=APP/'agent-skills/workflows/presentation-v54.json'
-WORKFLOWS['presentation@55']=APP/'agent-skills/workflows/presentation-v55.json'
-WORKFLOWS['presentation@56']=APP/'agent-skills/workflows/presentation-v56.json'
-WORKFLOWS['presentation@57']=APP/'agent-skills/workflows/presentation-v57.json'
-WORKFLOWS['presentation@58']=APP/'agent-skills/workflows/presentation-v58.json'
-WORKFLOWS['presentation@59']=APP/'agent-skills/workflows/presentation-v59.json'
-WORKFLOWS['presentation@60']=APP/'agent-skills/workflows/presentation-v60.json'
-WORKFLOWS['presentation@61']=APP/'agent-skills/workflows/presentation-v61.json'
-WORKFLOWS['presentation@62']=APP/'agent-skills/workflows/presentation-v62.json'
-WORKFLOWS['presentation@63']=APP/'agent-skills/workflows/presentation-v63.json'
-WORKFLOWS['presentation@64']=APP/'agent-skills/workflows/presentation-v64.json'
-WORKFLOWS['presentation@65']=APP/'agent-skills/workflows/presentation-v65.json'
-WORKFLOWS['presentation@66']=APP/'agent-skills/workflows/presentation-v66.json'
-WORKFLOWS['presentation@67']=APP/'agent-skills/workflows/presentation-v67.json'
-WORKFLOWS['presentation@68']=APP/'agent-skills/workflows/presentation-v68.json'
-WORKFLOWS['presentation@69']=APP/'agent-skills/workflows/presentation-v69.json'
-WORKFLOWS['presentation@70']=APP/'agent-skills/workflows/presentation-v70.json'
-WORKFLOWS['presentation@71']=APP/'agent-skills/workflows/presentation-v71.json'
-WORKFLOWS['presentation@72']=APP/'agent-skills/workflows/presentation-v72.json'
+WORKFLOWS = {'presentation@1': APP/'agent-skills/workflows/presentation.json'}
+WORKFLOWS.update({f'presentation@{n}':APP/f'agent-skills/workflows/presentation-v{n}.json'
+                  for n in range(2,PRESENTATION_REVISION+1)})
 SKILLS = {f'{name}@1': APP / 'agent-skills' / name for name in ('deck-compose', 'deck-revise', 'deck-deliver')}
 SKILLS['deck-inspect@1'] = APP / 'agent-skills/deck-inspect'
 SKILLS['deck-export@1'] = APP / 'agent-skills/deck-export'

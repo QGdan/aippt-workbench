@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 79,
+  "title": "以实际版面约束驱动的多 Agent 首稿",
+  "guidance": "主管派单和实图质检；全稿美术指导先核对模板能力，执行会话按所分章节加载方法，宿主合并验证后一次发布。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "以受众、证据和叙事转折确定每页的视觉任务、主证据与承接关系，不能套用固定栏目数量。",
+      "skills": [
+        "ppt-content-plan@4"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "先确定整稿视觉方向与转场，再按实际内容和版式能力选择结构。图像、数据、文字和关系页分别安排视觉主次。",
+      "skills": [
+        "ppt-deck-director@2",
+        "ppt-resources@6",
+        "ppt-art-director@57"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "以已定构图建立视觉重心、对齐、字级和留白，保持对象可编辑；锁定原版按授权区域制作。",
+      "skills": [
+        "ppt-upstream-author@22"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "按当前 Office 页面分开记录可读性与设计质量，检查全稿视觉节奏和可编辑范围，不能将文件通过当成设计通过。",
+      "skills": [
+        "ppt-supervisor@1",
+        "ppt-deliver@12"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

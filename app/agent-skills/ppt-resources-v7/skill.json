@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-resources",
+  "revision": 7,
+  "title": "按授权选取原件与对象",
+  "description": "为待绑定大纲核实原页、证据及可编辑范围；不设计或制作页面。",
+  "tools": [
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_prepare_resource"
+  ],
+  "boundary": {
+    "useWhen": "仅资源工单且原件待绑定。",
+    "avoidWhen": "已有绑定、章节制作或交付阶段不再选版。",
+    "requires": "大纲目标、用户授权与候选原页。",
+    "returns": "原件检查结果或一次资源绑定回执。"
+  }
+}

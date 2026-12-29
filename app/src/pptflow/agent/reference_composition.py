@@ -5,6 +5,7 @@ from typing import Literal
 from lxml import etree as E
 from PIL import Image
 from pydantic import Field
+from .routes import PRESENTATION_REVISION
 from ..contracts import Model
 from ..runtime import read_json, write_json, sha256
 from .design_space import content, comparable, measure
@@ -328,7 +329,7 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
         from .joint_layout import allocate
         if hybrid or bp.get('backgroundRef') or len(recipe.parts)!=2 or recipe.parts[0].ref not in assets:
             raise ValueError('数据与场景协同排版需要新建页、环境和透明主体')
-        data = next((d for d in read_json(tools.ctx.root/'project.json')['datasets'] if d['datasetId']==joint),None)
+        data = next((d for d in tools.effective_spec()['datasets'] if d['datasetId']==joint),None)
         with Image.open(assets[recipe.parts[0].ref]['path']) as back:
             aspect = back.width/back.height
         boxes,lead,rows = allocate(area,rows,recipe,data,book,fit_text,split,ink,accent,aspect)
@@ -372,7 +373,9 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     if early and not modular:
         from .scene_layers import scene
         book['scenePlan'] = scene(recipe,assets,visuals,group,needs,extension)
-    node = group('subject',title,'标题',['title'],'primary')
+    image_lead=bool((tools.ctx.metadata.get('artDirection') or {}).get('pages',{}).get(sid,{}).get('kind')=='scene'
+                    and visuals and not early and len(recipe.parts)==1 and recipe.parts[0].kind=='image')
+    node = group('subject',title,'标题',['title'],'support' if image_lead else 'primary')
     title_box = [0,0,*title[2:]]
     if language:
         from .layout_system import headline
@@ -380,7 +383,7 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
     draw(node,bp['headline'],title_role,title_box,ink)
     if modular:
         from .modular_layout import compose as compose_modules
-        datasets = {d['datasetId']:d for d in read_json(tools.ctx.root/'project.json')['datasets']}
+        datasets = {d['datasetId']:d for d in tools.effective_spec()['datasets']}
         compose_modules(recipe,area,rows,assets,datasets,book,group,fit_text,draw,split,ink,accent,rule,
                         needs,objects,canvas,flow)
         rows = []
@@ -452,7 +455,7 @@ def compile_page(tools, recipe, design, assets, *, resolved=None):
                 with Image.open(assets[part.ref]['path']) as im:
                     scale = min(w/im.width,h/im.height)
                     iw,ih = round(im.width*scale),round(im.height*scale)
-                node = group(key,box,'图像 '+part.ref[:80],[],'support')
+                node = group(key,box,'图像 '+part.ref[:80],[],'primary' if image_lead else 'support')
                 E.SubElement(node,'image',href='asset:'+part.ref,x=str((w-iw)//2),y=str((h-ih)//2),
                              width=str(iw),height=str(ih))
             else:
@@ -548,6 +551,27 @@ def saved_flow(branch):
     return read_json(branch.folder/'design.json')['pages'][0]['blueprint']['layoutPlan']['flow']
 
 
+def image_studies(blueprint,assets,book,schema):
+    """Automatic gallery only: use the single registered picture actually selected in the brief."""
+    import re
+    if (blueprint.get('assetPlan') or {}).get('mainSource')!='registered':return []
+    ids=set(re.findall(r'[A-Za-z][A-Za-z0-9_.-]*',' '.join(blueprint.get('assetNeeds',[]))))
+    selected=[k for k,v in assets.items() if k in ids and v.get('registered')]
+    if len(selected)!=1:return []
+    ref=selected[0];asset=assets[ref]
+    aspect=asset['width']/asset['height']
+    # Same evidence, different reading paths: a full-height image beside the text axis
+    # versus a full-width title followed by the evidence and its reading key.
+    studies=[]
+    for mode in ('feature','rows'):
+        case=next((k for k,v in book['patterns'].items() if v[0]==mode),None)
+        if not case:continue
+        share=round((620 if mode=='feature' else 496)*aspect/11.5)
+        studies.append(schema(caseId=case,structure='stack',parts=[Part(kind='image',ref=ref)],
+                              share=max(38,min(64,share))))
+    return studies
+
+
 def compose(tools, value):
     from .codex_tools import stable_hash
     from .design_decision import guide
@@ -557,7 +581,9 @@ def compose(tools, value):
     design = read_json(tools.folder/'design.json')
     root = tools.folder/'gallery'
     root.mkdir(exist_ok=True)
-    assets = {a['assetId']:dict(a,registered=True) for a in assets_context(tools.ctx)}
+    scope=tools.ctx.metadata.get('chapterScope') if tools.revision()>=82 else None
+    assets = {a['assetId']:dict(a,registered=True) for a in assets_context(tools.ctx)
+              if not scope or a['assetId'] in scope['assets']}
     for path in (tools.folder/'images').glob('*/asset.json'):
         asset = read_json(path)
         assets[asset['assetId']] = asset
@@ -589,8 +615,24 @@ def compose(tools, value):
         if issubclass(schema,StudioRecipe) and not value.concept and len(page.get('bullets',[]))>1:
             if hint['relation'] in ('timeline','process'):
                 main.structure = 'timeline'
-        plans = [main]
-        if value.contrast:
+            art=(tools.ctx.metadata.get('artDirection') or {}).get('pages',{}).get(sid,{})
+            if art.get('kind') in ('decision','editorial','close'):
+                # Only privilege an item the author actually identified. A page number or
+                # first bullet alone is never evidence of editorial importance.
+                flow=(design['pages'][0]['blueprint'].get('layoutPlan') or {}).get('flow',[])
+                leads=[k for row in flow if row.get('priority')=='primary' for k in row.get('contentIds',[])
+                       if k in {f'b{i+1}' for i in range(len(page['bullets']))}]
+                if len(leads)==1:
+                    main=main.model_copy(update=dict(structure='asymmetric',emphasis=leads[0]))
+        studies=[]
+        if not value.concept and not value.contrast and schema is ModularRecipe and len(page.get('bullets',[]))>1:
+            art=(tools.ctx.metadata.get('artDirection') or {}).get('pages',{}).get(sid,{})
+            if art.get('kind')=='scene' and not selection.get('hybridBackground'):
+                studies=image_studies(design['pages'][0]['blueprint'],assets,tools.knowledge,schema)
+        plans = studies or [main]
+        if studies:
+            pass  # The pair is complete; do not add a text-only fallback that drops the photograph.
+        elif value.contrast:
             plans.append(value.contrast)
         elif getattr(main,'modular',False):
             plans.append(main.model_copy(update=dict(tracks=[],alternateLayout=not main.alternateLayout)))
@@ -732,7 +774,7 @@ def compose(tools, value):
                             review_composition(views)
     write_json(root/'latest.json',views)
     result = dict(status='page_ready',slideId=sid,comparison=comparison,views=views,failures=failures)
-    if tools.revision() in range(64,73):
+    if tools.revision() in range(64,PRESENTATION_REVISION+1):
         from .page_gallery import shared_issues
         result['sharedIssues']=shared_issues(views)
     if issubclass(schema,ArtRecipe):

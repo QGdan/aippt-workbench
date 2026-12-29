@@ -195,7 +195,8 @@ def classify_svg_gate(report):
 
 def export_native(project,config,*,native=False,theme=None,local_font_metrics=False,layout_regions=None,anchor_text=False,precise_frames=False,clusters=None,languages=None,scene_effects=False):
     # The exporter extracts OOXML beside its output; nested edit runs exceed Windows path limits.
-    temporary=APP.parent/'tmp';temporary.mkdir(exist_ok=True)
+    from ..production_scope import scratch
+    temporary=scratch(APP.parent/'tmp')
     with tempfile.TemporaryDirectory(prefix='pptx-',dir=temporary) as short:
         output=Path(short)/'deck.pptx'
         commands=([['stamp_native_fallbacks.py',project/'svg_output','--write']] if native else [])+[['svg_quality_checker.py',project,'--quick-generate','--canonical-authoring','--stage','final','--json'],['svg_to_pptx.py',project,'--quick-generate','--with-notes','--no-animations','--primary-language','zh-CN','-o',output]+(['--native-charts-and-tables'] if native else [])]
@@ -238,6 +239,7 @@ def export_native(project,config,*,native=False,theme=None,local_font_metrics=Fa
 def assets_context(ctx):
     assets=[]
     for asset in load_project(ctx.root).assetManifest.assets:
+        if (scope:=ctx.metadata.get('workerScope')) and asset.assetId not in scope['assets']:continue
         if asset.kind!='image':continue
         path=contained(ctx.root,asset.path)
         if not path.is_file():continue

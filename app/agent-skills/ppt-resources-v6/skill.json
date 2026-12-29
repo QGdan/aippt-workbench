@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-resources",
+  "revision": 6,
+  "title": "按读者任务核实候选原页",
+  "description": "查找能证明具体动作、条件和差异的画面，在绑定前说明依据和缺口。",
+  "tools": [
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_prepare_resource"
+  ]
+}

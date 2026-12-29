@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-art-director",
+  "revision": 55,
+  "title": "按照片主体和文字容量选择构图",
+  "description": "检查原图和裁切后的可见区域，分清主体保留、事实可见与模板装饰。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_context",
+    "ppt_template_view",
+    "ppt_save_design",
+    "ppt_generate_image",
+    "ppt_compose"
+  ]
+}

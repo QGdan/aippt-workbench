@@ -71,10 +71,13 @@ def _verified_frame_sources(file, presentation, identities, promises, datasets):
     return checked
 
 
-def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,desktop_baseline=None,frozen_chart_bindings=None,frozen_table_bindings=None):
+def import_pptx(root,file,filename,*,page_identity=None,dataset_bindings=None,desktop_baseline=None,frozen_chart_bindings=None,frozen_table_bindings=None,staged_datasets=None):
     root=Path(root);file=Path(file)
     with project_lock(root):
         before=read_json(root/'project.json');candidate=deepcopy(before)
+        if staged_datasets:
+            from .agent.chapter_data import merge_data
+            candidate['datasets']=merge_data(candidate['datasets'],staged_datasets)
         presentation=Presentation(file);width=presentation.slide_width.pt;height=presentation.slide_height.pt
         if not presentation.slides:raise ValueError('PPTX 至少需要一页')
         if page_identity is not None and len(page_identity)!=len(presentation.slides):raise ValueError('原生PPT页数与大纲不一致')

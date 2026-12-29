@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-chapter-layout",
+  "revision": 1,
+  "title": "章节内的编辑式构图试排",
+  "description": "用真实文案和原图比较不同阅读路径，选用可编辑方案，不代替正式发布。",
+  "tools": [
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_study_page"
+  ]
+}

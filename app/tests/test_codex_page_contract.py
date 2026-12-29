@@ -151,7 +151,8 @@ class CurrentPageContract(unittest.TestCase):
         file=self.root/'source.png';Image.new('RGB',(7,4),'blue').save(file)
         self.spec.update(sources=[{'sourceId':'S','path':'source.docx'}],documents=[{'sourceId':'S','blocks':[{'kind':'image','assetRef':'IMG'}]}],deck={'slides':[]})
         self.spec['assetManifest']['assets']=[dict(assetId='IMG',kind='image',path='source.png',sourceId='S',provenance='embedded',locator={'sourceId':'S','paragraph':'word/media/image1.png'},sha256=sha256(file))]
-        self.tool.calls={'ppt_context':(ContextInput,'read',self.tool.context)}
+        self.tool.ctx.metadata['outlineSnapshot']=dict(outline=dict(pages=self.pages))
+        self.tool=PptTools(self.tool.ctx)
         self.tool.ctx.job={'id':'run'};self.tool.ctx.name='codex';self.tool.ctx.bench=SimpleNamespace(store=Mock())
         self.tool.ctx.step=lambda name,title,fn,**kw:fn()
         with patch('pptflow.agent.codex_tools.load_project',return_value=self.project()):

@@ -343,6 +343,15 @@ class ResourceProjection(unittest.TestCase):
             with self.assertRaises(ValueError):
                 inspect_page(self.config,'QA',1,'other')
             read.assert_not_called()
+            from pptflow.production_scope import production_scope
+            with production_scope(path.parent/'local','run'):
+                self.assertEqual(inspect_page(self.config,'QA',1,digest)['objects'],1)
+                self.assertTrue(inspect_page(self.config,'QA',1,digest)['reused'])
+                detail=api.detail(self.config,dict(code='QA'))['selected']
+                self.assertTrue(detail['native']);self.assertNotIn('text',detail['structure']['objects'][0])
+            read.assert_called_once();read.reset_mock()
+            self.assertFalse(api.detail(self.config,dict(code='QA'))['selected']['native'])
+            self.assertEqual(self.db.execute('select count(*) from native_pages').fetchone()[0],0)
             self.assertEqual(inspect_page(self.config,'QA',1,digest)['objects'],1)
             self.assertTrue(inspect_page(self.config,'QA',1,digest)['reused'])
             read.assert_called_once()

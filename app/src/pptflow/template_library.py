@@ -5,6 +5,7 @@ import base64,json,math,re
 from hashlib import sha256
 from .runtime import APP,read_json
 from .contracts import contained
+from .production_scope import local_folders
 
 PACKS=APP/'template-packs'
 PRIVATE_PACKS=APP.parent/'.aippt/template-packs'
@@ -30,7 +31,10 @@ def pack_folder(id):
     if not re.fullmatch(r'[a-z][a-z0-9-]{0,63}',id):raise ValueError('模板包ID无效')
     archived=RETIRED_ROOT/'app/template-packs'/id
     if id in RETIRED_SVG_PACKS and (archived/'pack.json').is_file():return archived
-    return PACKS/id if (PACKS/id/'pack.json').is_file() else PRIVATE_PACKS/id
+    if (PACKS/id/'pack.json').is_file():return PACKS/id
+    for local in local_folders():
+        if id.startswith('quark-') and (local/id/'pack.json').is_file():return local/id
+    return PRIVATE_PACKS/id
 
 
 def public_folder(id):
@@ -81,7 +85,11 @@ def manifests():
     for id in RETIRED_SVG_PACKS:
         archived=RETIRED_ROOT/'app/template-packs'/id/'pack.json'
         if archived.is_file():files[id]=archived
-    for file in [*sorted(files.values()),*sorted(PRIVATE_PACKS.glob('*/pack.json'))]:
+    private={p.parent.name:p for p in PRIVATE_PACKS.glob('*/pack.json')}
+    for local in reversed(local_folders()):
+        for file in local.glob('quark-*/pack.json'):
+            if file.parent.name not in files:private[file.parent.name]=file
+    for file in [*sorted(files.values()),*sorted(private.values())]:
         value=read_json(file)
         if value['id']!=file.parent.name or not re.fullmatch(r'[a-z][a-z0-9-]{0,63}',value['id']):raise ValueError('模板包ID应与目录一致，使用小写字母、数字和连字符')
         if value['id'] in seen:raise ValueError('模板包ID重复：'+value['id'])
@@ -120,7 +128,7 @@ def catalog(*,include_retired=False):
             renderer=preview['renderer'],editable=True,mode=pack.get('mode','design'),
             supportedDrivers=['codex'] if pack.get('mode')!='native-pptx' or pack.get('adaptation') else [],
             previewDrivers=['studio'] if pack.get('mode')=='native-pptx' and not pack.get('adaptation') else [],
-            private=pack_folder(pack['id']).parent==PRIVATE_PACKS))
+            private=pack_folder(pack['id']).parent in (PRIVATE_PACKS,*local_folders())))
     values+=read_json(APP/'web/template-library/catalog.json')['templates']
     if not include_retired:values=[p for p in values if p['id'] not in RETIRED_SVG_PACKS]
     for value in values:

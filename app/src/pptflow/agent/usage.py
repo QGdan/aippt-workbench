@@ -12,6 +12,7 @@ current_run = ContextVar('provider_run', default=None)
 class RunUsage:
     def __init__(self, store, root, job, request):
         self.store,self.root,self.run_id=store,root,job['id']
+        self.text_role='text'
         self.elapsed=job.get('activeSeconds',0)
         self.started=time.monotonic()
         usage_summary(store,job['id'])
@@ -29,6 +30,7 @@ def provider_attempt(model,role):
     scope.check()
     from .mutation import operation
     binding=operation.get()
+    if role=='text':role=getattr(scope,'text_role',role)
     attempt_id=uuid4().hex
     with scope.store.connection() as db:
         db.execute('BEGIN IMMEDIATE')

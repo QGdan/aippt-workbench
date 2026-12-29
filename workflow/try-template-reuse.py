@@ -14,21 +14,14 @@ from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pptx.util import Pt
-from pptx.oxml.ns import qn
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'app/src'))
-from pptflow.agent.template_adaptation import compose
+from pptflow.agent.template_adaptation import compose, bind_photo
+from pptflow.photo_crop import crop_plan
 from pptflow.office_bridge import walk_native_shapes
 from pptflow.runtime import read_json, write_json
 from pptflow.template_library import snapshot
-
-
-def crop_for_frame(size, frame):
-    aspect = (size[0] / size[1]) / (frame.width / frame.height)
-    horizontal = max(0, (1 - 1 / aspect) / 2)
-    vertical = max(0, (1 - aspect) / 2)
-    return horizontal, vertical, 1 - horizontal, 1 - vertical
 
 
 def fits(shape, bounds, text):
@@ -54,11 +47,11 @@ def evaluate(slide, profile, brief, size):
     photo = next(s for s in slide.shapes if s.shape_id == profile['photo'])
     if photo.shape_type != MSO_SHAPE_TYPE.PICTURE:
         raise ValueError('图框声明与原件不匹配')
-    crop = crop_for_frame(size, photo)
-    x, y, right, bottom = brief['subjectBox']
+    plan = crop_plan(size,(photo.width,photo.height),brief['subjectBox'])
+    crop = plan['visibleBox']
     reasons = []
-    if not (crop[0] <= x < right <= crop[2] and crop[1] <= y < bottom <= crop[3]):
-        reasons.append('居中裁切会损失图片主体')
+    if plan['status']=='incompatible':
+        reasons.append('平移取景也无法保留完整主体')
     if brief['relation'] != profile['relation']:
         reasons.append('内容关系不匹配')
     blocks = list(brief['items'])
@@ -84,30 +77,9 @@ def evaluate(slide, profile, brief, size):
     if {k for k, (s, _) in objects.items() if s.has_text_frame and s.text.strip()} != set(values):
         reasons.append('尚有未绑定的样例文字')
     return dict(sourceSlide=page, layout=profile['layout'], photo=photo.shape_id,
-                contextOnSlide=context_on_slide, crop=crop,
+                contextOnSlide=context_on_slide, crop=crop, photoCrop=dict(plan,subjectBox=brief['subjectBox']),
                 retainedArea=round((crop[2]-crop[0])*(crop[3]-crop[1]), 4),
                 reasons=reasons, texts=[dict(shapeId=k, text=v) for k, v in values.items()])
-
-
-def bind_photo(slide, choice, image):
-    shape = next(s for s in slide.shapes if s.shape_id == choice['photo'])
-    blip = shape._element.find('p:blipFill/a:blip', shape._element.nsmap)
-    embed = qn('r:embed')
-    old = {node.get(embed) for node in blip.iter() if node.get(embed)}
-    _, rid = slide.part.get_or_add_image_part(BytesIO(image))
-    # Drop the original image's WDP editing layer, effects and mirrored orientation.
-    for child in list(blip):
-        blip.remove(child)
-    blip.set(embed, rid)
-    for name in ('flipH', 'flipV'):
-        shape._element.spPr.xfrm.attrib.pop(name, None)
-    shape._element.nvPicPr.cNvPr.set('descr', choice['altText'])
-    x, y, right, bottom = choice['crop']
-    shape.crop_left, shape.crop_top = x, y
-    shape.crop_right, shape.crop_bottom = 1-right, 1-bottom
-    for key in old:
-        if not any(key in node.attrib.values() for node in slide._element.iter()):
-            slide.part.drop_rel(key)
 
 
 def main():
@@ -160,7 +132,7 @@ def main():
         draft = compose(pack, [fill], Path(scratch))
         result = Presentation(draft)
         slide = result.slides[0]
-        bind_photo(slide, choice, image)
+        bind_photo(slide,choice['photo'],image,alt_text=choice['altText'],crop=choice['photoCrop'])
         for shape, _, _, _ in walk_native_shapes(slide.shapes):
             if shape.shape_id == chosen['title'] and chosen.get('titleWidthPt'):
                 center = shape.left + shape.width // 2

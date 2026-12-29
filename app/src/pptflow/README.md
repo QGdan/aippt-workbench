@@ -16,6 +16,10 @@
 
 `template_match.py` 根据大纲和关联素材推荐同套候选。工作台用 `POST /api/template-match` 预览，任务提交时重新核对并冻结版式与图片。
 
+[照片取景](photo_crop.py)负责来源图片绑定、归一化主体区域、预览和原生裁切。由大纲保存、模板匹配和原版写入共用。
+
+`new_document.py` 从已保存大纲派生独立文稿并复用请求回执。`production_scope.py` 隔离文稿和任务适配目录、临时文件，不更改全局资源根。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
@@ -47,9 +51,12 @@ Python 服务与 CLI：资料导入、规划、Agent 调度、PPT 制作、Offic
 | [mcp.py](mcp.py) | Minimal stdio MCP adapter for a workbench-owned PPT tool session. |
 | [narrative_layout.py](narrative_layout.py) | Source-bound native narrative groups plus ONE proven empty strip for their qualifications. |
 | [native.py](native.py) | Small python-pptx toolbox for interchangeable Skill and workflow runners. |
+| [new_document.py](new_document.py) | Start a separate editable document from the saved outline, not from the current deck. |
 | [office_bridge.py](office_bridge.py) | Import editable objects while retaining the original PPTX as the export authority. |
+| [photo_crop.py](photo_crop.py) | Native photo crop planning. Coordinates refer to the registered image, not the slide. |
 | [preview.py](preview.py) | Build an offline browser preview from a frozen, hash-checked build. |
 | [preview_profile.py](preview_profile.py) | 从本机缓存预览提取色系、明暗分布和像素尺寸，按图片哈希复用。 |
+| [production_scope.py](production_scope.py) | Per-project template overlays and per-run scratch space. Never register production inputs globally. |
 | [quark_gallery.py](quark_gallery.py) | 夸克模板图库。按本地快照检索，用户指定的唯一配图才通过官方工具读取。 |
 | [quark_runtime.py](quark_runtime.py) | Materialize one selected Quark deck and its verified PowerPoint page previews. |
 | [resource_labels.py](resource_labels.py) | 只读接收已经封存的视觉证据。按原件和页框核对，在资源库内增量更新检索字段。 |

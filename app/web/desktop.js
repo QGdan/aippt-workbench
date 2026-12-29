@@ -44,7 +44,12 @@ async function loadStageSkills(){
       const section=node('section',undefined,'skill-stage'),header=node('div',undefined,'skill-stage-heading');header.append(node('span',String(index+1).padStart(2,'0'),'stage-number'),node('h3',stage.goal));section.append(header);
       for(const skill of stage.skills){
         const detail=node('details',undefined,'skill-item'),summary=node('summary',skill.title),body=node('div',undefined,'skill-method-body');
-        detail.append(summary,node('code',skill.ref),node('p',skill.description),node('p','可用工具：'+skill.tools.map(t=>t.title).join('、'),'muted'),body);
+        detail.append(summary,node('code',skill.ref),node('p',skill.description));
+        if(skill.boundary){
+          for(const [key,label] of Object.entries({useWhen:'适用',avoidWhen:'不适用',requires:'准备',returns:'交付'}))detail.append(node('p',label+'：'+skill.boundary[key]));
+          detail.append(node('p','声明工具（以工单授权为准）：'+skill.mcpTools.join('、'),'muted'));
+        }else detail.append(node('p','可用工具：'+skill.tools.map(t=>t.title).join('、'),'muted'));
+        detail.append(body);
         let loaded=false;detail.addEventListener('toggle',async()=>{if(!detail.open||loaded)return;loaded=true;body.textContent='正在读取本阶段方法原文…';try{const value=await json(prefix+'/api/agent/skills/'+encodeURI(skill.ref));body.replaceChildren(methodContent(value));}catch(error){body.textContent=error.message;loaded=false;}});section.append(detail);
       }return section;
     }));el('skills-status').textContent='阶段按任务需要调用，可跳过或返回；这里展示当前方法，不要求逐项执行。';
@@ -72,10 +77,10 @@ async function loadDesignLibrary(){
       sketch.dataset.composition=style.id;sketch.setAttribute('aria-hidden','true');
       for(let i=0;i<5;i++)sketch.append(node('i'));
       label.append(input,node('strong',title),sketch,node('span',style.id==='auto'?'按内容、素材与信息关系选择构图，并匹配合适配色。':style.description,'composition-description'));
-      input.addEventListener('change',()=>{if(!input.checked)return;if(input.value==='auto')localStorage.removeItem('ppt-composition:'+prefix);else localStorage.setItem('ppt-composition:'+prefix,input.value);drawCompositionPreference();});
+      input.addEventListener('change',()=>{if(!input.checked)return;if(input.value==='auto')localStorage.removeItem('ppt-composition:'+prefix);else localStorage.setItem('ppt-composition:'+prefix,input.value);drawCompositionPreference();refreshOutlineLayouts();});
       choices.append(label);
     }
-    field.append(choices,node('p','手选仅作为自由构图偏好；原版页按原有网格和角色适配。','muted'));
+    field.append(choices,node('p','自动模式结合构图偏好、信息关系和原生能力选版。手选原版时保留原件授权边界。','muted'));
     const principles=node('section',undefined,'composition-principles'),list=node('ul');
     principles.append(node('h3','自动如何判断'));
     for(const rule of response.compositionStyles.find(style=>style.id==='auto')?.rules||[])list.append(node('li',rule));

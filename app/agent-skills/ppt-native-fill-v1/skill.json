@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-native-fill",
+  "revision": 1,
+  "title": "原版模板适配",
+  "description": "沿用选定原页、已定稿文字与指定图框，只填获准的剩余内容。",
+  "tools": [
+    "create_deck",
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_fill_template_page"
+  ],
+  "boundary": {
+    "useWhen": "本页已选 template 原页，需按授权填入文字、照片或指定局部内容。",
+    "avoidWhen": "不用于独立 SVG；不更换原件、不重绘底板、不扩大对象权限。",
+    "requires": "本页蓝图修订、sourceSlide、原框 ID、定稿范围及绑定素材。",
+    "returns": "template_page_ready、slideId 和实际 sourceSlide。"
+  }
+}

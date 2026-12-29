@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 76,
+  "title": "设计优先：整稿视觉方向、结构选版与独立审美判断",
+  "guidance": "从真实材料与读者任务确定整稿视觉母题。分配焦点、尺度与留白，选择能体现内容关系的版式。分别记录事实、阅读、设计与工程判断。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "从受众和证据组织主张、转折与收束。逐页明确最重要的内容、视觉关系和阅读任务。",
+      "skills": [
+        "ppt-content-plan@3"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "先确定整稿视觉方向与转场，再按实际内容和版式能力选择结构。图像、数据、文字和关系页分别安排视觉主次。",
+      "skills": [
+        "ppt-resources@6",
+        "ppt-art-director@57"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "以已定构图建立视觉重心、对齐、字级和留白，保持对象可编辑；锁定原版按授权区域制作。",
+      "skills": [
+        "ppt-upstream-author@22"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "按当前 Office 页面分开记录可读性与设计质量，检查全稿视觉节奏和可编辑范围，不能将文件通过当成设计通过。",
+      "skills": [
+        "ppt-deliver@12"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

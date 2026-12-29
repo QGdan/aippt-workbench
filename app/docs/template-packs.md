@@ -63,13 +63,13 @@ API 指定 `route=hybrid`、`templateId=blue-gold-sail`。蓝图为 `svg-native`
 
 需要做原页严格局部对照时，可在创建参数中传 `strictRegionSlides: ["P01"]`；原件有可用插入区但未声明区外可改角色时也按严格区域执行，模型得到区外缺少权限的具体说明。旧任务未包含新策略的冻结记录保持原有局部范围，不回写原始模板包、已冻结选择或旧稿。
 
-当前版本：1.22.53（未打包） · 默认工作流 `presentation@72` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-53)
+当前版本：1.22.66（未打包） · 默认工作流 `presentation@85` · [当前验收](../../workflow/audit-resolution-1.22.md#acceptance-1-22-66)
 
-新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@53`，制作使用 `ppt-upstream-author@21`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
+新任务采用首稿风格合同 6，无模板新建任务采用上下文合同 4。设计使用 `ppt-art-director@58`，制作使用 `ppt-upstream-author@23`。其余阶段见[根说明](../../README.md)及[交付状态](../../workflow/development-workflow.json)。
 
 ## 现行默认与资源角色
 
-默认 `templateId=auto`，优先复用原版。工作台根据大纲和关联素材推荐一套已适配原版。制作前可以在该套候选中逐页换版，或明确选择“不套用本页原版”，改为独立 SVG。整稿选择 `svg-native` 会跳过匹配。详见[换版操作](workbench.md#制作前逐页换版)。
+默认 `templateId=auto`，由设计方向决定是否复用原版。工作台根据大纲和关联素材推荐一套已适配原版。制作前可以在该套候选中逐页换版，或明确选择“不套用本页原版”，改为独立 SVG。整稿选择 `svg-native` 会跳过匹配。详见[换版操作](workbench.md#制作前逐页换版)。
 
 | 资源 | 当前用途 |
 | --- | --- |
@@ -142,7 +142,7 @@ archive/retired-svg-templates/
 
 ## 执行与冻结
 
-1. 当前自动模式仍按已适配页的覆盖和匹配度生成套系候选，尚未实现场景/色调主导的家族检索。选定套系后手选模板只在该套内查找。后续按双范式方案升级家族选择；预览页数、可适配页数和本次可匹配页数分别统计。
+1. 自动模式决定套用原版后，按已适配页的覆盖和匹配度生成套系候选，尚未实现场景/色调主导的家族检索。选定套系后手选模板只在该套内查找。后续按双范式方案升级家族选择；预览页数、可适配页数和本次可匹配页数分别统计。
 2. 制作时按已保存大纲重新校验逐页选择，冻结 `layoutSelections` 和所用原版包的原件、适配声明、预览与哈希。已识别的图表、表格页没有合适原页或有效局部 `contentBox` 时停止，提示重选已适配原页或先适配；手选原页也不绕过该限制。已选套系时，只有明确放弃套用本页原版才以 `sourceSlide=null` 使用独立 SVG。
 3. 对照原版预览和实际文字对象改写。绿金图文页用 `pictureFills` 传入一组 `{shapeId, assetId}`，只绑定本页 `pictureSlots` 声明的图框和选定的注册图片。保留原生分组、底板与母版。图表数据、单位和报告期均来自本次资料。
 4. 定向修改读取任务保存的冻结资源；用户桌面修改后的当前对象优先，不能用后来更新的同名包或失效 SVG 覆盖用户稿。
@@ -151,7 +151,7 @@ archive/retired-svg-templates/
 
 夸克模板索引用于寻找和预览原件；下载、预览、关联 `templatePackId` 与当前可制作是不同状态。关联包不可用时仍是视觉参考。合格的夸克候选可在确定选版后按需建立原生文字包；取件与缓存规则见[按需制作](../../workflow/native-template-adaptation.md)。
 
-本机私有包位于 `.aippt/template-packs/<id>/`，包含包清单与 `public/` 同源预览；ID 不能覆盖内置包。源码与发行包不包含私有包，跨机使用时单独备份，原始大库无需复制到工作台。
+新适配位于文稿或制作任务的 `adaptations/<id>/`，已有共享私有包位于 `.aippt/template-packs/<id>/`，包含包清单与 `public/` 同源预览；ID 不能覆盖内置包。源码与发行包不包含私有包，跨机使用时单独备份，原始大库无需复制到工作台。
 
 `mode: native-pptx` 的 `nativePptx` 指向保留的原件，`layouts: []`；冻结原件字节、总览与哈希，按实际原页执行，不经过 SVG 重建或整稿换色。`workflow/publish-original-template.py` 在核对同源 Office 导图后发布原件与预览。
 

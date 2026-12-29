@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-flow-diagram",
+  "revision": 1,
+  "title": "流程与机制图制作",
+  "description": "逐条落实动作、条件和接收步骤，让主线、分支与回流在可编辑图中可追踪。",
+  "tools": [
+    "create_deck",
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_write_page"
+  ],
+  "boundary": {
+    "useWhen": "自由流程图或机制图，读者必须沿箭头追踪动作、分支或反馈。",
+    "avoidWhen": "不用在一般正文、纯时间轴、并列比较或锁定原版上。",
+    "requires": "本页蓝图修订、角色职责、起止步骤与有依据的分支条件。",
+    "returns": "page_ready 和需沿实图核对的路径；不保证原生连接绑定。"
+  }
+}

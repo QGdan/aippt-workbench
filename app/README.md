@@ -1,14 +1,14 @@
 # 产品源码
 
-当前版本：1.22.53（未打包） · 默认工作流 `presentation@72` · [当前验收](../workflow/audit-resolution-1.22.md#acceptance-1-22-53)
+当前版本：1.22.66（未打包） · 默认工作流 `presentation@85` · [当前验收](../workflow/audit-resolution-1.22.md#acceptance-1-22-66)
 
 版本以 [pyproject.toml](pyproject.toml) 为准。首次在项目根目录运行 `setup-aippt.ps1`，日常使用 `start-aippt.ps1`。
 
-[工作流](agent-skills/workflows/presentation-v72.json)使用规划 `ppt-content-plan@2`、选版 `ppt-resources@5`、设计 `ppt-art-director@53`、制作 `ppt-upstream-author@21`、精修 `ppt-deck-editor@6` 和交付 `ppt-deliver@10`。新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。旧任务沿用冻结方法。
+[工作流](agent-skills/workflows/presentation-v85.json)使用独立大纲角色（创建 `ppt-content-plan@4`、修订 `ppt-outline-dialog@3`，有资料才加 `ppt-material-intake@3`）、主管 `ppt-supervisor@2`、全稿指导 `ppt-deck-director@3`、选版 `ppt-resources@7`、章节蓝图 `ppt-brief-layout@1`、试排 `ppt-chapter-layout@2`、按页选择独立制作方法（指定原件也使用分离的蓝图与原版填充方法）、精修 `ppt-deck-editor@6` 和交付 `ppt-deliver@12`。新任务使用首稿风格合同 6，无模板新建任务使用上下文合同 4。旧任务沿用冻结方法。
 
 提示、警告、免责声明、来源、署名、编号、溯源信息、审核与制作说明都放入对应页演讲者讲稿。两种写页工具均可用 `speakerNotesAppend` 追加新说明，保留原稿。
 
-默认优先复用原版。[模板选择](web/templates.js)与[大纲编辑](web/outline.js)通过 `POST /api/template-match` 获取候选。[匹配模块](src/pptflow/template_match.py) 当前依据已保存大纲、关联素材和适配页预筛候选；研发目标是按场景/色调检索完整套系、冻结背景母版，再按页职责匹配同套原页或背景兼容模块，不能为版式自动改大纲。详见[双范式方案](../workflow/template-library-design.md)。制作前可逐页换版或选择独立 SVG，任务启动时重新校验并冻结选择。
+默认设计优先，按主证据和内容关系选版。[模板选择](web/templates.js)与[大纲编辑](web/outline.js)通过 `POST /api/template-match` 获取候选。[匹配模块](src/pptflow/template_match.py) 当前依据已保存大纲、关联素材和适配页预筛候选；研发目标是按场景/色调检索完整套系、冻结背景母版，再按页职责匹配同套原页或背景兼容模块，不能为版式自动改大纲。详见[双范式方案](../workflow/template-library-design.md)。制作前可逐页换版或选择独立 SVG，任务启动时重新校验并冻结选择。
 
 [PPT 资源库](../workflow/resource-library.md)统一检索正式模板、替换页、专用组件 PPT 和模板标记页。按原序逐页去重，旧编号指向保留稿。除按需制作包外，三个预置原版包包括绿金完整原件 `green-gold-report@4`（第 4、7、12 页换字和换图）、绿金独立第 7 页（只换字）和蓝金扬帆（保留 8 个适配页）。[绿金声明](template-packs/green-gold-photo.json) 随源码维护，私有原件另存。详见[模板资源](docs/template-packs.md)。跨套限指定原生组件。视觉检索只读取已封存记录。1.22.2 已验证单张商品图标注。1.22.3 完成原生单页核对，真实整稿仍待验证。
 

@@ -141,17 +141,18 @@
   </aside>
 </div>
 <section id="view-outline" class="page-view planning-page" data-page="outline" hidden>
-  <div class="page-heading"><div><h1>内容策划</h1><p class="muted">确定大纲和版式后，生成可编辑的 PPT。</p></div><div class="dialog-actions"><button id="new-outline" type="button">设置生成要求</button><button id="save-outline" type="button" disabled>保存大纲</button><button id="compose-outline" type="button" class="primary" disabled>生成 PPT</button></div></div>
+  <div class="page-heading"><div><h1>内容策划</h1><p class="muted">生成时新建独立文稿，仅带入大纲、关联资料和所选模板，不覆盖当前文稿。</p></div><div class="dialog-actions"><button id="new-outline" type="button">设置生成要求</button><button id="save-outline" type="button" disabled>保存大纲</button><button id="compose-outline" type="button" class="primary" disabled>生成 PPT</button></div></div>
   <div class="outline-template">
     <div class="outline-design">
-      <span>当前模板</span><strong id="outline-template-name">自动 · 优先复用原版</strong>
+      <span>当前模板</span><strong id="outline-template-name">自动 · 设计优先</strong>
       <button id="outline-template-browse" class="quiet-button" type="button">切换模板</button>
       <button id="outline-composition" class="quiet-button" type="button">构图偏好</button>
+      <label id="donor-option" hidden><input type="checkbox" id="allow-donors">允许借用其他套系的独立图片</label>
     </div>
     <div class="outline-selectors">
-      <label class="route-picker">制作方式<select id="creation-route" aria-describedby="creation-route-note"><option value="auto">优先复用原版</option></select></label>
+      <label class="route-picker">制作方式<select id="creation-route" aria-describedby="creation-route-note"><option value="auto">设计优先</option></select></label>
     </div>
-    <span id="creation-route-note" class="muted">按大纲匹配原版，选定后从夸克读取原件。</span>
+    <span id="creation-route-note" class="muted">先判断页面任务和主证据，再选择合适的原版或自由构图。</span>
   </div>
   <div class="planning-workspace">
     <section class="planning-main" aria-label="需求沟通与内容大纲">
@@ -222,7 +223,7 @@
     <button type="button" data-setting="design">风格与版式</button>
     <button type="button" data-setting="skills">阶段 Skill</button>
     <button type="button" data-setting="appearance">界面外观</button>
-  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>制作模板</h2><p class="muted" id="template-library-count">手选可用于制作的原生模板，或浏览外部视觉参考。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">自动 · 优先复用原版</button><button type="button" id="template-refresh" class="secondary">刷新模板库</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="native-adapted" aria-pressed="false">原生可选</button><button type="button" data-template-filter="reference" aria-pressed="false">外部参考</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><div class="template-actions"><a class="template-return text-link" href="#outline">返回大纲制作 →</a><a class="template-return text-link" href="#settings/resources">打开 PPT 资源库 →</a></div><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">新任务默认优先复用原版。可查看色板用途，或为自由构图页指定构图偏好。</p></div><div id="design-library"></div></section><section class="settings-content" data-settings-panel="resources" id="rl" hidden>
+  </nav><div><section class="settings-content" data-settings-panel="templates" hidden><div class="settings-heading"><h2>制作模板</h2><p class="muted" id="template-library-count">手选可用于制作的原生模板，或浏览外部视觉参考。</p></div><div class="template-preference"><span id="template-preference" role="status"></span><button type="button" id="template-auto" class="secondary">自动 · 设计优先</button><button type="button" id="template-refresh" class="secondary">刷新模板库</button></div><div class="template-filters"><div class="segmented" aria-label="模板类型"><button type="button" data-template-filter="all" aria-pressed="true">全部模板</button><button type="button" data-template-filter="native-adapted" aria-pressed="false">原生可选</button><button type="button" data-template-filter="reference" aria-pressed="false">外部参考</button></div><label class="template-search"><span class="sr-only">搜索模板名称或场景</span><input id="template-search" type="search" placeholder="搜索名称或场景"></label></div><p id="template-filter-status" class="muted" role="status"></p><div id="template-library"></div><div class="template-actions"><a class="template-return text-link" href="#outline">返回大纲制作 →</a><a class="template-return text-link" href="#settings/resources">打开 PPT 资源库 →</a></div><p id="template-status" role="status" class="muted"></p></section><section class="settings-content" data-settings-panel="design" hidden><div class="settings-heading"><h2>风格与版式</h2><p class="muted">新任务默认设计优先。可查看色板用途，或为自由构图页指定构图偏好。</p></div><div id="design-library"></div></section><section class="settings-content" data-settings-panel="resources" id="rl" hidden>
   <div class="rl-heading"><h2>PPT 资源库</h2><div class="rl-actions">
     <a class="text-link" id="rl-csv" download>下载去重明细</a>
     <button type="button" class="secondary" id="rl-sync" hidden>更新检索字段</button>

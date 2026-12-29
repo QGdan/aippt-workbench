@@ -17,6 +17,7 @@ from PIL import Image
 from .agent.native_template import NS, slide_catalog
 from .runtime import APP, read_json, sha256, write_bytes, write_json
 from .template_library import PRIVATE_PACKS
+from .production_scope import local_output,local_folders
 from .template_overview import _asset
 
 ROOT = APP.parent
@@ -88,8 +89,9 @@ def selected_plan(pack,config=None):
     if not source.get('runtime') or not rid or not location(config).is_file():
         return
     with _open(config) as db:
-        if not db.execute("SELECT 1 FROM decks WHERE rid=? AND kind='template' AND pack_id=? AND source_hash=?",
-                          (rid,pack['id'],source.get('sourceSha256'))).fetchone():
+        local=any((folder/pack['id']/'pack.json').is_file() for folder in local_folders())
+        if not db.execute("SELECT 1 FROM decks WHERE rid=? AND kind='template' AND (pack_id=? OR (? AND adaptable)) AND source_hash=?",
+                          (rid,pack['id'],local,source.get('sourceSha256'))).fetchone():
             return
         item=_deck(db,rid)
         ready=sorted(p['sourceSlide'] for p in pack['adaptation']['pages'])
@@ -242,7 +244,8 @@ def _build(source, item, digest, count, sheets, folder, config=None):
 def create_runtime_pack(code, session_input='平台按需读取用户选中的夸克模板并建立临时原版模板包', *, expected_source=None, config=None):
     snapshot,item,expected = resolve_candidate(code,config)
     rid = item['resourceId']
-    folder = PRIVATE_PACKS / ('quark-'+rid[:16])
+    local=local_output()
+    folder = (local or PRIVATE_PACKS) / ('quark-'+rid[:16])
     with closing(sqlite3.connect(CATALOG.as_uri()+'?mode=ro',uri=True)) as db:
         row = db.execute('''SELECT coalesce(a.ref,r.ppt_ref),v.source_hash,v.page_count,v.sheets
             FROM originals r LEFT JOIN archive_locations a ON a.snapshot=r.snapshot AND a.asset_id=r.resource_id
@@ -257,8 +260,14 @@ def create_runtime_pack(code, session_input='平台按需读取用户选中的�
         source = folder/'original.pptx'
         reused = source.is_file() and sha256(source)==digest
         notice = ''
+        if local and not reused:
+            # A cache hit is never a write permission. Copy bytes, not a shared hardlink.
+            for directory in (*local_folders()[1:],PRIVATE_PACKS):
+                cached=directory/folder.name/'original.pptx'
+                if cached.is_file() and sha256(cached)==digest:
+                    write_bytes(source,cached.read_bytes());reused=True;break
         if not reused:
-            temp = stack.enter_context(tempfile.TemporaryDirectory(prefix='quark-runtime-',dir=STORE))
+            temp = stack.enter_context(tempfile.TemporaryDirectory(prefix='quark-runtime-',dir=local or STORE))
             source,notice = _download(ref,Path(temp),session_input)
             if source.stat().st_size!=item['bytes'] or sha256(source)!=digest:
                 raise ValueError('夸克原件与总览哈希不符，未适配')
@@ -272,7 +281,7 @@ def create_runtime_pack(code, session_input='平台按需读取用户选中的�
                 _build(source,item,digest,count,json.loads(sheets),folder,config)
             except BadZipFile as exc:
                 raise ValueError('所选文件不是有效的 PPTX') from exc
-        if expected:
+        if expected and not local:
             from .resource_library import _open
             from .resource_native import attach_pack
             try:
@@ -312,14 +321,17 @@ def component_original(rid,source,snapshot):
         raise ValueError('已发布的原件身份发生变化，请刷新资源库。')
     with _lock, ExitStack() as stack:
         packed = PRIVATE_PACKS/('quark-'+rid[:16])/'original.pptx'
-        cached = STORE/'component-originals'/(source+'.pptx')
-        for local,origin in ((packed,'template-cache'),(cached,'material-cache')):
+        destination=local_output()
+        cached = (destination or STORE)/'component-originals'/(source+'.pptx')
+        choices=[(cached,'material-cache'),(packed,'template-cache')]
+        if destination:choices.append((STORE/'component-originals'/(source+'.pptx'),'material-cache'))
+        for local,origin in choices:
             if local.is_file() and local.stat().st_size==row[2]:
                 raw=local.read_bytes()
                 if byte_hash(raw).hexdigest()==source:
                     return raw,'',origin
         notice = ''
-        tmp = stack.enter_context(tempfile.TemporaryDirectory(prefix='quark-page-',dir=STORE))
+        tmp = stack.enter_context(tempfile.TemporaryDirectory(prefix='quark-page-',dir=destination or STORE))
         local,notice = _download(row[0],Path(tmp),'按需取一份夸克素材 PPTX，核对已选标记原页和独立组件')
         raw = local.read_bytes()
         if len(raw)!=row[2] or byte_hash(raw).hexdigest()!=source:

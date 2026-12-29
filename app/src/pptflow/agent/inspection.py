@@ -1,6 +1,7 @@
 """Read-only workflow discovery and task traces for the visual workbench."""
 import json,re
 
+from .routes import PRESENTATION_REVISION
 from .skills import SkillBundle, WORKFLOWS, load_bundle
 from .models import pending_question
 from .store import project_key
@@ -16,7 +17,7 @@ def skill_detail(ref):
     skill=source if isinstance(source,SkillSpec) else SkillSpec.model_validate({**read_json(source/'skill.json'),'instructions':(source/'SKILL.md').read_text(encoding='utf-8-sig')})
     method=read_json(source/'method.json') if isinstance(source,Path) and (source/'method.json').is_file() else {}
     origin=read_json(source/'provenance.json') if isinstance(source,Path) and (source/'provenance.json').is_file() else {}
-    return dict(ref=ref,title=skill.title,instructions=skill.instructions,tools=skill.tools,mcpTools=skill.mcpTools,method=method,provenance=origin,
+    return dict(ref=ref,title=skill.title,**({'boundary':skill.boundary.model_dump()} if skill.boundary else {}),instructions=skill.instructions,tools=skill.tools,mcpTools=skill.mcpTools,method=method,provenance=origin,
         entry=('app/agent-skills/'+source.name+'/SKILL.md') if isinstance(source,Path) else 'external-registry')
 
 TOOL_TITLES = dict(review_slide='页面视觉意见',read_conversation='读取此前要求与问答',read_slide='读取页面', create_deck='制作整稿', revise_slide='修改页面',
@@ -30,6 +31,7 @@ def workflow_summary(bundle):
     return dict(ref=bundle.workflow.ref, title=bundle.workflow.title, revision=bundle.workflow.revision,
         guidance=bundle.workflow.guidance, stages=[dict(stageId=stage.stageId, goal=stage.goal,
             skills=[dict(ref=ref, title=skills[ref].title, description=skills[ref].description,
+                         **({'boundary':skills[ref].boundary.model_dump(),'mcpTools':skills[ref].mcpTools} if skills[ref].boundary else {}),
                          tools=[dict(name=name, title=TOOL_TITLES[name]) for name in skills[ref].tools])
                     for ref in stage.skills]) for stage in bundle.workflow.stages])
 
@@ -130,6 +132,7 @@ def task_trace(store, root, run_id):
         trace['designSource']=design.relative_to(root).as_posix()
     if run['action'] != 'agent':
         metadata,_=store.request(root,run_id)
+        if metadata.get('outlineOrder'):trace['outlineOrder']=metadata['outlineOrder']
         trace['stageMethods']={key:metadata['stageMethods'][key] for key in ('stageId','goal','workflowRef')} if metadata.get('stageMethods') else None
         if metadata.get('stageMethods'):
             trace['stageMethods']['skills']=[dict(ref=s['ref'],title=s['title']) for s in metadata['stageMethods']['skills']]
@@ -187,6 +190,10 @@ def task_trace(store, root, run_id):
     trace['goal'] = request['goal']
     if metadata.get('followupContext'):
         trace['conversation'] = ConversationContext.model_validate(metadata['followupContext']).model_dump(mode='json')
+    if metadata.get('orchestration'):
+        from .orchestration import public_orders
+        trace['workOrders']=public_orders(Path(root)/'ai-runs'/run_id/'codex',trace['usage']['attempts'])
+    if metadata.get('artDirection'):trace['artDirection']=metadata['artDirection']
     if metadata.get('skillBundle'):
         trace['workflow'],trace['workflowWarning'] = saved_workflow_summary(metadata['skillBundle'])
     skill_names = {s['ref']: s['title'] for stage in (trace['workflow'] or {}).get('stages', []) for s in stage['skills']}
@@ -259,7 +266,7 @@ def task_trace(store, root, run_id):
         publication=publication_current(Path(root),Path(root)/'ai-runs'/run_id/'codex',metadata)
         reconcile_publication_receipts(trace['receiptBuilds'],publication)
         if (publication.get('current') is True and
-                metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(29,73)):
+                metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(29,PRESENTATION_REVISION+1)):
             from .vision import review_pages
             folder=Path(root)/'ai-runs'/run_id/'codex'
             trace['independentPages']=[p for p,_,_ in review_pages(Path(root),folder,read_json(folder/'published.json'))]

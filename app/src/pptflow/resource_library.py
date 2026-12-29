@@ -483,7 +483,7 @@ def _rank_page_labels(rows,focus,view):
                 label={2:'两二双',3:'三',4:'四',5:'五',6:'六'}[count]
                 match=re.search('['+label+str(count)+'](?:[横竖])?[项列段组栏张行块框图]',evidence)
                 if match:
-                    score+=3 if explicit else 1.15
+                    score+=3 if explicit else (0 if focus.get('artDirection',{}).get('kind') not in (None,'reference','compare') else 1.15)
                     hints.append(match[0])
             if (re.search('横向|横排|横幅|宽幅|全景',visual) and
                     re.search('横向|横排|横幅|宽幅|全景|中宽',evidence)):
@@ -495,6 +495,11 @@ def _rank_page_labels(rows,focus,view):
             if re.search('左右|对照|并读|比较|并排|放在一起',topic+' '+details) and re.search('左右|两组|双项|两段',evidence):
                 score+=1.8
                 hints.append('成对布局')
+        if view=='pages' and focus.get('artDirection'):
+            from .agent.editorial_direction import rank_signal
+            bonus,signals=rank_signal(focus['artDirection'],evidence)
+            score+=bonus
+            hints=signals+hints
         scored.append((row['id'],score,list(dict.fromkeys(hints))[:6],row['page']))
     return sorted(scored,key=lambda x:(-x[1],x[3]))
 
@@ -655,6 +660,14 @@ def detail(config,query):
             selected['modules'].append(dict(pack=pack,revision=rev,packPage=p,key=key,role=role,
                 dependency=dep,target=json.loads(target) if target else None,**json.loads(raw)))
         native = db.execute('SELECT kind,data FROM native_pages WHERE rid=? AND page=?',(rid,page)).fetchone()
+        if not native:
+            from .production_scope import local_folders
+            for folder in local_folders():
+                cached=folder/'inspections'/source/f'{page}.json'
+                if cached.is_file():
+                    raw=cached.read_text(encoding='utf-8');info=json.loads(raw)
+                    if (info.get('sourceHash'),info.get('slideId'),info.get('page'))==(source,trace['slide_id'],page):
+                        native=dict(kind='inspection',data=raw);selected['native']=True;break
         if native:
             # The persisted native evidence may include sample text. It is not user business data.
             data = json.loads(native['data'])

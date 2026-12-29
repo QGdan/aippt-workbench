@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deliver",
+  "revision": 11,
+  "title": "按实际发布图回答读者问题",
+  "description": "对照本次页图和读者任务，区分能复述文字与能指出证据。",
+  "tools": [
+    "build_preview",
+    "inspect_build",
+    "render_office",
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_publish",
+    "ppt_view",
+    "ppt_check",
+    "ppt_record_review"
+  ]
+}

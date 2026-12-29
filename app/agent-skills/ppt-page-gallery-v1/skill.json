@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-page-gallery",
+  "revision": 1,
+  "title": "单页构图候选",
+  "description": "用真实文案和已登记素材生成整页候选，以实图比较阅读路径，交主管选稿。",
+  "tools": [
+    "create_deck",
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_compose"
+  ],
+  "boundary": {
+    "useWhen": "整稿仅一页、允许自由构图且提供 ppt_compose，需要比较整页方案。",
+    "avoidWhen": "多页中的单页章节、指定原版和需精确连线的流程图不适用。",
+    "requires": "已保存的单页蓝图、真实要点及方案引用的素材或数据。",
+    "returns": "page_ready、有效样张的 proofId 和实图；不选稿或发布。"
+  }
+}

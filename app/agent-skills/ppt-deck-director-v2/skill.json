@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deck-director",
+  "revision": 2,
+  "title": "以实际版式能力约束全稿指导",
+  "description": "先读固定结构、容量与允许操作，再决定整稿共同语言和章节变化。",
+  "tools": [
+    "read_slide"
+  ]
+}

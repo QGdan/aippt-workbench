@@ -98,6 +98,39 @@ def omit_empty_samples(plan,selection):
             role.wording=[v for v in role.wording if v.shapeId not in clear]
 
 
+def check_panel_copy(sid,selection,fills,title_policy,*,flow=None,headline=None):
+    """Report real fixed-carrier conflicts together, before writing any native object."""
+    import re
+    from unicodedata import east_asian_width
+    profile=selection['photoText']
+    if not profile.get('fixedPanels'):return
+    captions={i for pair in profile['pairs'] for i in pair}
+    numbers=set(profile.get('numbers',[]))
+    labels={int(i) for i,r in selection['textRoles'].items() if r=='short-title'}
+    values={f.shapeId:f.text.strip() for f in fills}
+    if headline:
+        for i in labels:values.setdefault(i,headline.strip())
+    required=captions|numbers|labels
+    visible={i for r in flow for i in r.sourceIds} if flow is not None else set(values)
+    missing=sorted(required-visible | {i for i in required if i in values and not values[i]})
+    issues=[]
+    if missing:issues.append('底板不可删除，以下框须有可见内容并绑定 flow：'+str(missing))
+    for ident,text in values.items():
+        if not text:continue
+        if ident in numbers and not re.fullmatch(r'[0-9]{1,2}',text):
+            issues.append(f'#{ident} 是原生序号位置，只放一至两位数字')
+        if ident in labels and title_policy=='verbatim':continue
+        if ident not in labels and not any(ident==p[0] for p in profile['pairs']):continue
+        budget=profile['charsPerLine'].get(str(ident))
+        if not budget:continue
+        if ident in labels and (tracking:=profile.get('titleTracking')):
+            # The declared title can reduce positive tracking, not the actual font size.
+            budget=max(budget,int((profile['titleWidthPt']-tracking['reservePt'])/tracking['fontPt']))
+        if len(text.splitlines())!=1 or sum(1 if east_asian_width(c) in 'WF' else .5 for c in text)>budget:
+            issues.append(f'#{ident} 单行短题超出原框，约容纳 {budget} 个汉字')
+    if issues:raise ValueError(f'{sid} 原版分组：'+'；'.join(issues)+'。保留事实与限制，不改底板；内容不适合时报告换版。')
+
+
 def planned_text(plan,selection):
     permitted={r['shapeId'] for r in selection.get('foregroundText',()) if r['action']!='clear'}
     if not selection.get('foregroundText') and selection.get('preserveSourcePage'):

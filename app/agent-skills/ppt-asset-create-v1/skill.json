@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-asset-create",
+  "revision": 1,
+  "title": "独立配图生成",
+  "description": "针对已确认的视觉缺口生成单件插画，按实际尺寸和可见轮廓交接。",
+  "tools": [
+    "generate_image"
+  ],
+  "mcpTools": [
+    "ppt_generate_image"
+  ],
+  "boundary": {
+    "useWhen": "工单允许生图且已确认需要新增说明性画面。",
+    "avoidWhen": "不用来替代指定原照、原件、事实证据或可编辑图文。",
+    "requires": "获准的用途、画面空间、独立 assetId 与具体 prompt。",
+    "returns": "image_ready、assetId、宽高；独立图层另有抠图结果。"
+  }
+}

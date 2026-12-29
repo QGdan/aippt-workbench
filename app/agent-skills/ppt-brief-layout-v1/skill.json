@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-brief-layout",
+  "revision": 1,
+  "title": "页面蓝图与版式观察",
+  "description": "按读者问题和证据确定本章阅读顺序，将视觉角色落实到获准对象。",
+  "tools": [
+    "create_deck",
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_save_design",
+    "ppt_template_view"
+  ],
+  "boundary": {
+    "useWhen": "章节首稿设计；有原版时先看已选原页。",
+    "avoidWhen": "不选资源、不写页；已有有效蓝图时沿用。",
+    "requires": "本章全部页 ID、大纲、视觉约束和冻结版式。",
+    "returns": "原页实图或 design_saved、blueprintRevisions 及可用的 handoff。"
+  }
+}

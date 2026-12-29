@@ -12,6 +12,7 @@ from threading import Lock, Thread
 from urllib.parse import unquote, urlsplit, parse_qs
 from uuid import uuid4
 
+from .production_scope import production_scope
 from .compiler import build_project, find_build, render_project
 from .contracts import Project, contained, load_project
 from .ingest import ingest_project
@@ -411,12 +412,24 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
             return self.headers.get("Host") == host
 
         def do_GET(self):
+            return self.in_project(self.project_get)
+
+        def do_POST(self):
+            return self.in_project(self.project_post)
+
+        def in_project(self,handle):
+            if not self.check_host():return self.respond(403,{'error':'请使用工作台本机地址'})
+            try:resolved=route(urlsplit(self.path).path)
+            except ValueError as exc:return self.respond(404,{'error':str(exc)})
+            with production_scope(resolved[2].root):return handle(resolved)
+
+        def project_get(self,resolved):
             if not self.check_host():
                 return self.respond(403, {"error": "请通过工作台启动时显示的本机地址访问"})
             match = None
             task_match = None
             try:
-                _, path, active = route(urlsplit(self.path).path)
+                _, path, active = resolved
                 match = re.fullmatch(r"/artifacts/([A-Za-z0-9-]+)/([A-Za-z0-9.-]+)", path)
                 image_match=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/images/(turn-[0-9]{2,})',path)
                 original=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/originals/([1-9][0-9]{0,4})\.jpg',path)
@@ -432,6 +445,14 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     return
                 if path == "/api/state":
                     return self.respond(200, active.state())
+                photo=re.fullmatch(r'/api/outline/photos/([A-Za-z][A-Za-z0-9_.-]*)',path)
+                if photo:
+                    from .photo_crop import preview
+                    try:data=preview(active.root,load_project(active.root).model_dump(mode='json'),photo[1])
+                    except (ValueError,OSError):return self.respond(404,dict(error='来源照片不可用'))
+                    self.headers_for(200,'image/png',len(data))
+                    self.wfile.write(data)
+                    return
                 if path == '/api/runtime':
                     return self.respond(200, identity.report(active.root))
                 if path=='/api/outline':
@@ -568,17 +589,17 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
             except (ValueError, OSError) as exc:
                 self.respond(404 if match or task_match else 500, {"error": str(exc)})
 
-        def do_POST(self):
+        def project_post(self,resolved):
             if (not self.check_host() or self.headers.get("X-Pptflow") != "workbench"
                     or self.headers.get("Origin") not in (None, f"http://{host}")):
                 return self.respond(403, {"error": "请从本机工作台提交操作"})
             try:
-                _, path, active = route(urlsplit(self.path).path)
+                _, path, active = resolved
                 action = path.removeprefix("/api/")
                 control=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/control',path)
                 followup=re.fullmatch(r'/api/agent/runs/([0-9a-f]{32})/(followups|continue)',path)
                 if not path.startswith("/api/") or action not in {
-                    "independent-review", "resource-library/sync", "resource-library/inspect",
+                    "create-document", "independent-review", "resource-library/sync", "resource-library/inspect",
                     "upload", "plan", "patch", "build", "render", "ai-plan", "ai-revise", "ai-apply", "agent", "outline-create", "outline-chat", "outline-save", "editor-undo", "editor-redo", "slide-edit", "office-import", "office-open", "office-sync", "new-project", "model", "model-test", "model-diagnostics", "model-capability", "image-model", "settings/appearance", "template-index/import", "quark-gallery/preview", "quark-gallery/adapt", "quark-gallery/review", "quark-gallery/material", "template-analyze", "template-match"
                 } and not control and not followup:
                     return self.respond(404, {"error": "操作不存在"})
@@ -606,7 +627,9 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     payload=json.loads(data)
                     if not isinstance(payload,dict):
                         raise ValueError('请选择一张原页。')
-                    return self.respond(200,inspect_page(config,payload.get('code'),payload.get('page'),payload.get('source')))
+                    result=inspect_page(config,payload.get('code'),payload.get('page'),payload.get('source'))
+                    result.pop('localStructure',None)  # detail returns redacted object metadata
+                    return self.respond(200,result)
                 if action=='resource-library/sync':
                     from .resource_library import sync
                     return self.respond(200,sync(config))
@@ -617,7 +640,8 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     from .template_match import MatchRequest, match_outline
                     match = MatchRequest.model_validate_json(data)
                     return self.respond(200, match_outline(active.root, match.outline.model_dump(mode='json'),
-                                                           match.templateId, match.route,resource_plan={},config=config))
+                                                           match.templateId, match.route,resource_plan={},config=config,
+                                                           photo_subjects=match.photoSubjects,design_preference=match.compositionStyle))
                 if action=='office-open':
                     from .office_bridge import open_in_desktop
                     request=json.loads(data)
@@ -688,6 +712,12 @@ def serve(project, config, port, example=False, layouts=None, *, new=False, prov
                     value=Appearance.model_validate(json.loads(data)).model_dump(mode='json')
                     settings.setting('appearance',value)
                     return self.respond(200,value)
+                if action=='create-document':
+                    from .new_document import submit_document
+                    result=submit_document(active,projects,benches,projects_lock,
+                        lambda folder:Workbench(folder,config,None,model,image_model),
+                        self.headers.get('X-Project-Token'),self.headers.get('X-Request-ID'),data)
+                    return self.respond(202,result)
                 if action == "new-project":
                     title = json.loads(data).get("title", "").strip()
                     if not 1 <= len(title) <= 100:

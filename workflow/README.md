@@ -1,10 +1,18 @@
 # 工作流、维护工具与当前证据
 
-产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@72`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
+产品版本统一读取 `app/pyproject.toml`；默认工作流 `presentation@85`，Skill 修订独立。根目录 `AGENTS.md` 规定每次修改后核对版本与路径。开发由 gpt-6.1-sol 审核优化，gpt-6.1-terra 执行，由宿主实际选模。
 
 [PPT 资源库维护](resource-library.md)说明三库的构建、已封存检索字段增量同步和 8080 核对。[整稿去重](library_reexports.py)按原序对照已登记的总览页。[夸克归档](archive-library-duplicates.py)按正式库移出落选副本及其总览。[Dot 整理](compact-dot-exports.py)维护可还原的分批导出和独立工位文件。
 
-当前使用 [1.22.53 验收记录](audit-resolution-1.22.md#acceptance-1-22-53)、[项目评估](current-project-assessment.md)与[模板库双范式方案](template-library-design.md)。历史实验仅按其冻结方法回读。
+当前使用 [1.22.66 验收记录](audit-resolution-1.22.md#acceptance-1-22-66)、[项目评估](current-project-assessment.md)与[模板库双范式方案](template-library-design.md)。历史实验仅按其冻结方法回读。
+
+[流程图选型与排版实验](flowchart-design-research.md)对比 AI 手写路径与结构化布线。[按需方法与工具追踪](skill-decomposition-plan.md)记录子 Agent 的能力边界和验证结果。[长任务执行工作流](agent-development-workflow.md)维护 @85 工作单、验证和接续边界。[原始架构提案](agent-orchestration-proposal.md)记录 @77 的诊断和设计取舍。
+
+[设计质量系统](designer-quality-system.md)维护跨场景美术指导、选版策略、评审口径与可验证边界。
+
+[照片全景与局部验证](first-draft-quality-plan.md#photo-workflow)说明授权双页输入。默认仍用单页、零模型预览。
+
+[AIPPT项目后续提升PPT质量的研究文档](AIPPT项目后续提升PPT质量的研究文档.md)对照水墨课堂与青岚预算首稿，定位选图、排版和编辑问题，给出按场景采用的设计标准、实施优先级、评估口径与检查清单。结论以文内研究基线为限，不是新版本验收。
 
 [专业设计研究与 Skill 重构提案](presentation-design-research.md)汇总专业依据、案例、开源实现、当前能力缺口及迁移设计，供后续开发参考。运行版本及交付状态仍以现行验收记录为准。
 
@@ -106,6 +114,8 @@ python -B -X utf8 workflow/check-codex-ppt-live.py --slide P03 --template auto
 
 上例预览数据页。图文输入用 `python -B -X utf8 workflow/check-codex-ppt-live.py --fixture earth-photo --slide P01 --directory experiments/earth-style5-20261213`。本机已有该任务，加 `--readback` 仅从工作台回读并更新实验摘要。新建须选择独立目录并获授权。首次发布后不修改或重发。 预览和回读均显示原任务的产品、风格及上下文修订。首稿回读另核对实际 PPTX 哈希。
 
+[流程图诊断](process_geometry.py)在机制图单页验证与 `--readback` 中生成 `create-process-geometry.json`；也可单独传入构建目录和 `--slide` 页 ID 检查。命令行与 @82 机制图候选、发布质检共用检测实现。未绑定或相交线索需结合实际图与读者任务判断，不触发重新发布。见 [P05 证据](agent-development-workflow.md#process-81)。
+
 预览优先读取 8080，离线时读取 `development-workflow.json`；授权执行时读取正式 8080 的 `/api/state.workflowRef`，`--workflow` 仅用于显式覆盖。默认 `--template auto` 按大纲匹配原版，未匹配页独立构图。只有用户当前任务授权真实单页调用时才加 `--run`。用户未设置人工预算时不施加请求数、行动轮数或累计活跃时间上限；保留取消、真实错误和未知结果防重复发送。
 
 确定性检查复用 `python -m pptflow check --project <单页项目>`；需要实际编辑保存时复用 `render --edit-probe` 和已有Office适配器。旧八页专用收集、编辑性和浏览器压测脚本已删除，不重新维护一套测试链。
@@ -133,7 +143,7 @@ python -B -X utf8 workflow/try-template-reuse.py --output experiments/green-gold
 
 新任务默认优先复用已适配原版，同套内逐页选择。没有合适原页时使用独立 SVG，也可手动选择整稿自由构图。图库可按需缓存单图。未启动批量模型标注、整稿压测或整页图片转换。
 
-1.22.53 默认 `presentation@72`。观众版排除提示、警告和出处，相关内容写入讲稿。历史修订随旧任务读取。
+1.22.66 默认 `presentation@85`。观众版排除提示、警告和出处，相关内容写入讲稿。历史修订随旧任务读取。
 
 ```powershell
 # 明确一页及本页原生对象；不调用模型。--render 复用 Office 导图和独立编辑探针。
@@ -157,6 +167,9 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [evidence/](evidence/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [fixtures/](fixtures/README.md) | 子目录职责、文件与调用说明见入口。 |
 | [template-profiles/](template-profiles/README.md) | 子目录职责、文件与调用说明见入口。 |
+| [agent-development-workflow.md](agent-development-workflow.md) | AIPPT 长任务开发工作流 · 执行台账 |
+| [agent-orchestration-proposal.md](agent-orchestration-proposal.md) | AIPPT 长任务架构提案：主 Agent 编排与质检，专业 Agent 隔离执行 |
+| [AIPPT项目后续提升PPT质量的研究文档.md](AIPPT项目后续提升PPT质量的研究文档.md) | AIPPT项目后续提升PPT质量的研究文档 |
 | [archive-library-duplicates.py](archive-library-duplicates.py) | 按正式库已确认的重复关系，归档夸克副本及其总览。默认只读本地计划，不操作同文件历史归档。 |
 | [archive-quark-duplicates.py](archive-quark-duplicates.py) | Archive exact duplicate Quark PPTs and their published overview images. |
 | [audit-resolution-1.21.md](audit-resolution-1.21.md) | 1.21.0 审计修复与验收对照 |
@@ -179,9 +192,11 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [compact-dot-exports.py](compact-dot-exports.py) | 整理 Dot 已完成快照。默认检查可复原的重复导出，--duplicates 只归档落选稿的独立工位文件。 |
 | [current-project-assessment.md](current-project-assessment.md) | 当前项目评估与后续计划 |
 | [deduplicate-quark-templates.py](deduplicate-quark-templates.py) | 基于已验证 PPTX 源哈希建立夸克模板去重表并隐藏重复记录。 |
+| [designer-quality-system.md](designer-quality-system.md) | AIPPT 设计质量系统：如何让首稿经得起专业评审 |
 | [development-workflow.json](development-workflow.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
 | [export-template-overviews.py](export-template-overviews.py) | 逐份导出演示文稿预览。默认只列计划，--run 后以大封面和等宽内页生成长图。 |
 | [first-draft-quality-plan.md](first-draft-quality-plan.md) | 首稿质量与制作路线 |
+| [flowchart-design-research.md](flowchart-design-research.md) | AIPPT 流程图选型：业务关系先行，坐标由工具计算 |
 | [inspect-quark-template-on-demand.py](inspect-quark-template-on-demand.py) | 按需读取单个夸克 PPTX，生成原生对象适配档案；不会批量取件，也不保留 PPTX。 |
 | [install-template-fonts.ps1](install-template-fonts.ps1) | PowerShell 启动或系统集成脚本。 |
 | [inventory-native-template-packs.py](inventory-native-template-packs.py) | Create a private native-object and font inventory for current native template packs. |
@@ -200,12 +215,14 @@ node workflow/check-records-browser.cjs http://127.0.0.1:8080/p/<已有制作项
 | [prepare-template-index.py](prepare-template-index.py) | Prepare a streaming template/preview manifest on a workstation or cloud processing node. |
 | [presentation-design-research.md](presentation-design-research.md) | PPT 专业设计体系研究与 Skill 重构提案 |
 | [process-template-index.py](process-template-index.py) | Import a streamed manifest or label pending previews through the workbench's configured model. |
+| [process_geometry.py](process_geometry.py) | 核对实际 PPTX 流程图的箭头落点、原生连接绑定及 Office 文字与路径的相交线索。 |
 | [publish-original-template.py](publish-original-template.py) | Publish an already rendered private original PPTX, without rebuilding its design. |
 | [publish-quark-previews.py](publish-quark-previews.py) | 批量发布模板总览，仅按 50 MB 上限及快闪、轮播、动态标记筛选。默认只读本机。 |
 | [quark-catalog.html](quark-catalog.html) | 页面入口与结构。 |
 | [quark-client.py](quark-client.py) | Run the separately installed official CLI; never read its account/token configuration. |
 | [render-preview-pages.ps1](render-preview-pages.ps1) | PowerShell 启动或系统集成脚本。 |
 | [resource-library.md](resource-library.md) | PPT 资源库的构建、检索与复核 |
+| [skill-decomposition-plan.md](skill-decomposition-plan.md) | AIPPT 子 Agent 能力目录与开发计划 |
 | [sync-quark-previews.py](sync-quark-previews.py) | Retrieve a bounded batch of paired preview images through the official CLI. |
 | [template-adaptation-report.md](template-adaptation-report.md) | 原版模板适配与设计约束审核 |
 | [template-fonts.md](template-fonts.md) | 模板字体准备 |

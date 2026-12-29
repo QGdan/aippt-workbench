@@ -251,6 +251,73 @@ class TemplateMatchIntegration(unittest.TestCase):
                 compose(pack,[fill],output,overlay,[1],strict_geometry=True)
             self.assertFalse(output.exists())
 
+    def test_subject_protection_reaches_two_native_pages_without_changing_photo(self):
+        from copy import deepcopy
+        from pptflow.agent.template_adaptation import compose, catalog
+        from pptflow.photo_crop import PhotoSubject, crop_plan, linked_subjects, preview
+        from pptflow.planning.draft_models import OutlineSnapshot
+        from pptflow.agent.stage_methods import production_bundle
+        from pptflow.agent.production_agent import freeze_route
+        fixture=ROOT/'workflow/fixtures/earth-photo'
+        case=read_json(fixture/'case.json');outline=case['outline']
+        outline['pages'].append(dict(outline['pages'][0],slideId='P02'))
+        source=case['sources'][1];photo=(fixture/source['file']).read_bytes()
+        with tempfile.TemporaryDirectory(dir=ROOT/'tmp') as temp:
+            root=Path(temp)/'project';start_project(root)
+            for s in case['sources']:ingest_project(root,fixture/s['file'],s['sourceId'],s['origin'])
+            spec=read_json(root/'project.json');asset='earthphoto-image'
+            self.assertTrue(preview(root,spec,asset).startswith(b'\x89PNG'))
+            marks={sid:dict(assetId=asset,sha256=source['sha256'],subjectBox=b) for sid,b in
+                   [('P01',[.14,0,.86,.86]),('P02',[.14,.14,.86,1])]}
+            snap=OutlineSnapshot(revision=1,outline=outline,photoSubjects=marks,updatedAt='local',runId='local',
+                                 sourceFingerprint=source_fingerprint(spec),skills=[])
+            self.assertEqual(snap.model_dump(mode='json')['photoSubjects'],marks)
+            req=GoalRequest(goal='按每页标记保留照片主体',mode='create',workflowRef='presentation@74',
+                            templateId='green-gold-report',layoutFamily='green-gold-report',layoutOverrides=dict(P01=7,P02=12))
+            packs,sel=freeze_layouts(root,outline,req,photo_subjects=marks)
+            meta=dict(skillBundle=production_bundle(req.workflowRef),layoutSelections=sel);freeze_route(meta)
+            self.assertIn('photoCrop',next(s['instructions'] for s in meta['skillBundle']['skills'] if s['skillId']=='ppt-art-director'))
+            originals={p['sourceSlide']:p for p in catalog(packs[0])};pages=[]
+            for sid,s in sel.items():
+                self.assertEqual(s['photoCrop']['status'],'shifted')
+                self.assertIn('charsPerLine',s['photoText'])
+                texts=[dict(shapeId=r['shapeId'],text=r['text']) for r in originals[s['sourceSlide']]['texts']]
+                pages.append(dict(slideId=sid,sourceSlide=s['sourceSlide'],texts=texts,replaceShapeIds=[],
+                    layoutSelection=s,pictureFills=[dict(shapeId=s['pictureShapeId'],assetId=asset,altText='地球')]))
+            output=compose(packs[0],pages,Path(temp)/'output',picture_assets={asset:photo})
+            for i,slide in enumerate(Presentation(output).slides):
+                selection=pages[i]['layoutSelection'];pic=next(s for s in slide.shapes if s.shape_id==selection['pictureShapeId'])
+                self.assertEqual(pic.image.blob,photo)
+                self.assertEqual([round(v,5) for v in (pic.crop_left,pic.crop_top,1-pic.crop_right,1-pic.crop_bottom)],selection['photoCrop']['visibleBox'])
+            self.assertEqual(sel['P01']['photoCrop']['visibleBox'][1],0)
+            self.assertEqual(sel['P02']['photoCrop']['visibleBox'][3],1)
+            bad=deepcopy(marks);bad['P01']['subjectBox']=[0,0,1,1]
+            with self.assertRaisesRegex(ValueError,'平移也放不下'):freeze_layouts(root,outline,req,photo_subjects=bad)
+            bad['P01']['sha256']='0'*64
+            with self.assertRaisesRegex(ValueError,'重新标记'):linked_subjects(outline,spec,bad)
+            with self.assertRaises(ValueError):PhotoSubject(**dict(marks['P01'],subjectBox=[.6,.4,.2,.9]))
+            self.assertEqual(crop_plan((2,1),(1,1),[.61,0,.98,1])['visibleBox'],[.48,0,.98,1])
+            detail=crop_plan((2,1),(1,1),[.7,.4,.95,.9],zoom=True)
+            self.assertEqual(detail['status'],'detail')
+            self.assertEqual(detail['visibleBox'],[.7,.4,.95,.9])
+            from pptflow.agent.production_agent import photo_run
+            marks['P02'].update(subjectBox=[.295,.48,.73,.866],zoom=True)
+            new=req.model_copy(update={'workflowRef':'presentation@75'})
+            _,latest=freeze_layouts(root,outline,new,photo_subjects=marks)
+            meta=dict(skillBundle=production_bundle(new.workflowRef),layoutSelections=latest,
+                      executionRoute=dict(id='template-fill'))
+            freeze_route(meta)
+            self.assertTrue(photo_run(meta))
+            self.assertEqual(latest['P02']['photoCrop']['status'],'detail')
+            self.assertNotIn(34,latest['P02']['runtimeTextIds'])
+            for i,page in enumerate(pages):page['layoutSelection']=latest[page['slideId']]
+            saved=compose(packs[0],pages,Path(temp)/'detail',picture_assets={asset:photo})
+            zoomed=next(s for s in Presentation(saved).slides[1].shapes if s.shape_id==34)
+            self.assertEqual(zoomed.image.blob,photo)
+            self.assertGreater(zoomed.crop_top,.4)
+            self.assertLessEqual(zoomed.crop_top,.48)
+            self.assertGreaterEqual(1-zoomed.crop_bottom,.866)
+
     def test_outline_override_native_photo_fill_and_export(self):
         case=read_json(ROOT/'workflow/fixtures/earth-photo/case.json')
         content=case['outline']

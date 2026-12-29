@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-28",
   "kind": "delivery-state",
-  "version": "1.22.53",
-  "defaultWorkflow": "presentation@72",
+  "version": "1.22.66",
+  "defaultWorkflow": "presentation@85",
   "document": "workflow/README.md",
   "architecture": "AIPPT智能体技术实现文档.md",
   "routeDocuments": {
     "templateFill": "路线一_原生模板填充技术实现文档.md",
     "imageSlide": "路线二_整页图像生成与可编辑化技术实现文档.md",
-    "status": "1.22.53 source, presentation@72. Read marked pages and actual native objects. Use transfers only on declared layouts. See workflow/resource-library.md for evidence."
+    "status": "1.22.66 source, presentation@85. Outline role; CLI tools separate from project capabilities."
   },
-  "productState": "1.22.53 未打包。默认 presentation@72，选版 ppt-resources@5，设计 @53，制作 @21，交付 @10。固定原件按大纲页搜索，移植独立原图。讲稿与制作收据分开。@72 已在 8080 自主选材并真实发布水墨首稿一次，12 页均按页查替换库，3 页借用原图。保留旧任务与此前离线回放。",
+  "productState": "1.22.66 源码未打包。保留 CLI 基础能力、按工单加载项目 Skill，独立大纲角色及样稿清理。",
   "tasks": [
     {
       "id": "codex-mcp-ppt-and-scoped-edit",
@@ -125,7 +125,7 @@
     "隔离发行检查复用本机依赖，不等于全新Windows安装验收"
   ],
   "handover": "技术交接报告.md",
-  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-53",
+  "audit": "workflow/audit-resolution-1.22.md#acceptance-1-22-66",
   "firstDraftPlan": "workflow/first-draft-quality-plan.md",
   "feedbackLedger": "workflow/evidence/current/template-adaptation-20261203/issues.json",
   "developmentRoles": {
@@ -146,9 +146,9 @@
     "check": "python -B -X utf8 workflow/check-main-workbench.py",
     "previewIsDelivery": false,
     "runtimeStatus": "passed",
-    "businessStatus": "completed",
-    "scope": "水墨案例 @72 在 8080 真实制作 12 页，单次发布，未返修。无指定素材的情况下借入同套山景与跨套舟图。50 个文本框无越界。制作者自查 needs_attention，未另行独立审核。",
-    "businessEvidenceVersion": "1.22.53",
+    "businessStatus": "not_run",
+    "scope": "@85 仅本地角色、工具协议与结构化交接验证。按要求暂停真实制作和模型调用。",
+    "businessEvidenceVersion": "1.22.63",
     "historicalBusinessValidation": {
       "version": "1.21.5",
       "runId": "8ddeff774aad401993f17a47183bfb5d",
@@ -213,28 +213,23 @@
     },
     "runtimeValidation": {
       "status": "passed",
-      "version": "1.22.53",
-      "workflowRef": "presentation@72",
-      "processId": 14912,
-      "sourceFiles": 1022,
-      "fingerprint": "252bca2c8b41b2ef26454cca46b4f681313c3694ca0a59f3fa75dfacefbbbdcf",
+      "version": "1.22.66",
+      "workflowRef": "presentation@85",
+      "processId": 15052,
+      "sourceFiles": 1146,
+      "fingerprint": "0eaf2843a11d193494d7aeec9e506488fcd1cc7537f5812f45646e3a2e7aa2f8",
       "checks": 6,
-      "projects": 62,
-      "runs": 217,
-      "readableSteps": 2960,
+      "projects": 67,
+      "runs": 230,
+      "readableSteps": 3134,
       "modelCalls": 0
     },
     "browserValidation": {
-      "status": "passed",
-      "version": "1.22.53",
-      "checks": [
-        "第三稿 12 组主原页与导出图，96 个入口均匹配实际工具。第 5 页预览与素材预览同图，报告区分两次请求。",
-        "第 4 页同套山景，第 9、10 页跨套小舟，共 4 个图像实例。主工作台显示实际落图。",
-        "16 轮匹配制作规范、12 页交接，桌面和 390px 页面无横向溢出。",
-        "本机三稿报告核对 36 份逐页详情、272 条工具记录、15 份 Skill 详情与 8 个本地文件链接。"
-      ]
+      "status": "not_verified",
+      "version": "1.22.66",
+      "reason": "未做浏览器交互验收"
     },
-    "browserStatus": "passed",
+    "browserStatus": "not_verified",
     "historicalVersionValidations": {
       "1.22.12": {
         "scope": "青岚 P06 @31 真实首稿发布一次。独立读图识别完整联合主体、试点周次和测算依据缺口，审批状态与职责区密度仍需调整。",
@@ -1060,8 +1055,8 @@
             "filledPages": 12,
             "duplicatedGraphEdges": 0,
             "verifiedDownloads": 14,
-            "report": "output/ink-classroom/首稿与制作追踪.html",
-            "summary": "output/ink-classroom/制作追踪.json"
+            "summary": "output/ink-classroom/制作追踪.json",
+            "sampleExportsRemoved": true
           }
         },
         "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-51"
@@ -1181,8 +1176,8 @@
             "filledPages": 12,
             "duplicatedGraphEdges": 0,
             "verifiedDownloads": 14,
-            "report": "output/ink-classroom/首稿与制作追踪.html",
-            "summary": "output/ink-classroom/制作追踪.json"
+            "summary": "output/ink-classroom/制作追踪.json",
+            "sampleExportsRemoved": true
           }
         },
         "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-52",
@@ -1237,6 +1232,210 @@
           "verifiedMedia": "QC09FE2AE77#P1 / 8",
           "copyReopened": true
         }
+      },
+      "1.22.53": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.53",
+          "workflowRef": "presentation@72",
+          "processId": 14912,
+          "sourceFiles": 1022,
+          "fingerprint": "252bca2c8b41b2ef26454cca46b4f681313c3694ca0a59f3fa75dfacefbbbdcf",
+          "checks": 6,
+          "projects": 62,
+          "runs": 217,
+          "readableSteps": 2960,
+          "modelCalls": 0
+        },
+        "browserValidation": {
+          "status": "passed",
+          "version": "1.22.53",
+          "checks": [
+            "第三稿 12 组主原页与导出图，96 个入口均匹配实际工具。第 5 页预览与素材预览同图，报告区分两次请求。",
+            "第 4 页同套山景，第 9、10 页跨套小舟，共 4 个图像实例。主工作台显示实际落图。",
+            "16 轮匹配制作规范、12 页交接，桌面和 390px 页面无横向溢出。",
+            "本机三稿报告核对 36 份逐页详情、272 条工具记录、15 份 Skill 详情与 8 个本地文件链接。"
+          ]
+        },
+        "businessStatus": "completed",
+        "scope": "水墨案例 @72 在 8080 真实制作 12 页，单次发布，未返修。无指定素材的情况下借入同套山景与跨套舟图。50 个文本框无越界。制作者自查 needs_attention，未另行独立审核。"
+      },
+      "1.22.54": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.54",
+          "workflowRef": "presentation@73",
+          "processId": 42476,
+          "sourceFiles": 1032,
+          "fingerprint": "9881fbb93600abc9f23bec4de6b5d851e88a8708492335736b2ec6e4bb23f702",
+          "checks": 6,
+          "projects": 62,
+          "runs": 217,
+          "readableSteps": 2960,
+          "modelCalls": 0
+        },
+        "browserValidation": {
+          "status": "not_verified",
+          "version": "1.22.54",
+          "reason": "浏览器未获访问授权；仅校验脚本语法和 8080 提供的前端文件，不表示界面已目检。"
+        },
+        "businessStatus": "not_run",
+        "scope": "@73 仅做本地零模型单页回放和工具核对，不代表模型选材或视觉效果已获验证。最近真实业务证据为 @72。"
+      },
+      "1.22.55": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.55",
+          "workflowRef": "presentation@74",
+          "processId": 68040,
+          "sourceFiles": 1037,
+          "fingerprint": "f5f573ae945c9798a210ce55725a1fefd1285117dc45855f27f33a6893a238c6",
+          "checks": 6,
+          "projects": 63,
+          "runs": 220,
+          "readableSteps": 3002,
+          "modelCalls": 0
+        },
+        "browserValidation": {
+          "status": "not_verified",
+          "version": "1.22.55",
+          "reason": "浏览器拒绝访问，非界面验收"
+        },
+        "businessStatus": "single_page_published_needs_attention",
+        "scope": "@74 8080 真实单页，工程通过，冰盖与云层定位仍需关注。"
+      },
+      "1.22.56": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.56",
+          "workflowRef": "presentation@75",
+          "processId": 86912,
+          "sourceFiles": 1044,
+          "fingerprint": "440e7cbb83c5521292138634428387881ec1f0606011b9e6bdef9509f3c0b099",
+          "checks": 6,
+          "projects": 64,
+          "runs": 223,
+          "readableSteps": 3037,
+          "modelCalls": 0
+        },
+        "browserValidation": {
+          "status": "not_verified",
+          "version": "1.22.56",
+          "reason": "浏览器访问受限"
+        },
+        "businessStatus": "attention",
+        "scope": "@75 双页模型任务，原生照片交接一致，第二页题名越框，设计质感未单列。",
+        "project": "7ad8ddbbcab4411096ebc47fdd7a3386",
+        "run": "7e0183d5180f45a0a27ef051ec2628d1",
+        "build": "20261228T104655-830ac861"
+      },
+      "1.22.57": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.57",
+          "workflowRef": "presentation@76",
+          "processId": 92408,
+          "sourceFiles": 1056,
+          "fingerprint": "e9c893c6502e6c9281358db4b73d581c7d989bcf7ff4382a341432d4ab04f02b",
+          "checks": 6,
+          "projects": 64,
+          "runs": 223,
+          "readableSteps": 3037,
+          "modelCalls": 0
+        },
+        "businessStatus": "not_run",
+        "scope": "@76 已核对自动和锁版分流。旧水墨大纲有 8 页落到论述，后续增加明确策划意图和旧大纲回退。"
+      },
+      "1.22.58": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.58",
+          "workflowRef": "presentation@77",
+          "processId": 92324,
+          "sourceFiles": 1060,
+          "fingerprint": "1cc535a276b93b8a2d881acd26a03b474fb9fbd176306639070fa383c7779a6f",
+          "checks": 6,
+          "projects": 64,
+          "runs": 223,
+          "readableSteps": 3037,
+          "modelCalls": 0
+        },
+        "browserValidation": {
+          "status": "not_verified",
+          "version": "1.22.58",
+          "reason": "浏览器访问策略限制"
+        },
+        "businessStatus": "not_run",
+        "scope": "@77 本地跨场景输入、历史材料和 8080 运行身份分开核对。未完成新版真实首稿盲评。"
+      },
+      "1.22.59": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.59",
+          "workflowRef": "presentation@78",
+          "processId": 80068,
+          "sourceFiles": 1070,
+          "fingerprint": "441cfa0ce326a837bc43835eecbd7ad97aa1daf9482ade2a7740168dc97b1a70",
+          "checks": 6,
+          "projects": 65,
+          "runs": 226,
+          "readableSteps": 3094,
+          "modelCalls": 0
+        },
+        "businessStatus": "attention",
+        "scope": "@78 双章真实任务，同一主模型，两个独立执行会话，正式发布一次；P01 有空底板和两处文字越框，P02 可读但普通。首稿原样保留。",
+        "project": "2d50a55dc0e744d5ac546efb76e25390",
+        "run": "2739e571e50e44bd812d4136f374850f",
+        "build": "20261228T124522-b8915a3b",
+        "workOrders": 6,
+        "requests": 27,
+        "usage": {
+          "prompt_tokens": 527914,
+          "completion_tokens": 14336,
+          "total_tokens": 542250
+        }
+      },
+      "1.22.64": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.64",
+          "workflowRef": "presentation@83",
+          "processId": 16888,
+          "sourceFiles": 1125,
+          "fingerprint": "0aa70babd6b3b8f3430ffaad1d7e92f4a46e6bc23c226195fcdb96c60bba459f",
+          "checks": 6,
+          "projects": 67,
+          "runs": 230,
+          "readableSteps": 3134,
+          "modelCalls": 0
+        },
+        "browserValidation": {
+          "status": "not_verified",
+          "version": "1.22.64",
+          "reason": "本机浏览器权限限制"
+        },
+        "scope": "@82 真实单页未发布；@83 仅本地回放，能返回试排图，未作真实模型验证。"
+      },
+      "1.22.65": {
+        "runtimeValidation": {
+          "status": "passed",
+          "version": "1.22.65",
+          "workflowRef": "presentation@84",
+          "processId": 29476,
+          "sourceFiles": 1133,
+          "fingerprint": "2f5c8b47dc847c56c04ee51acb3d70a3a4c3fca6f50ccaab8be21898044e1647",
+          "checks": 6,
+          "projects": 67,
+          "runs": 230,
+          "readableSteps": 3134,
+          "modelCalls": 0
+        },
+        "browserValidation": {
+          "status": "not_verified",
+          "version": "1.22.65",
+          "reason": "浏览器访问策略限制"
+        },
+        "scope": "@84：独立文稿提交、局部适配、角色授权、数据映射和单页原生导出均为零模型验证。未做真实模型业务验收。"
       }
     },
     "archiveResourceValidation": {
@@ -1263,7 +1462,7 @@
       "source": "user_acceptance_feedback",
       "evidence": "workflow/audit-resolution-1.21.md#acceptance-1-21-8"
     },
-    "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-53",
+    "evidence": "workflow/audit-resolution-1.22.md#acceptance-1-22-66",
     "lastSuccessfulModelPage": {
       "version": "1.22.12",
       "date": "2026-12-24",
@@ -1566,8 +1765,8 @@
         "filledPages": 12,
         "duplicatedGraphEdges": 0,
         "verifiedDownloads": 14,
-        "report": "output/ink-classroom/首稿与制作追踪.html",
-        "summary": "output/ink-classroom/制作追踪.json"
+        "summary": "output/ink-classroom/制作追踪.json",
+        "sampleExportsRemoved": true
       }
     },
     "inkComparison": {
@@ -1636,7 +1835,6 @@
         "P09",
         "P10"
       ],
-      "report": "output/ink-comparison/首稿对照.html",
       "trace": "output/ink-comparison/两次首稿追踪.json",
       "traceAudit": {
         "version": "1.22.53",
@@ -1647,7 +1845,8 @@
         "rejected": 2,
         "steps": 135,
         "actualSlideLinks": 104
-      }
+      },
+      "sampleExportsRemoved": true
     },
     "inkAutonomousDraft": {
       "version": "1.22.53",
@@ -1761,20 +1960,140 @@
         }
       },
       "copyReopened": true,
-      "presentation": "output/ink-three-drafts/山水画的留白-自主选材首稿.pptx",
-      "pdf": "output/ink-three-drafts/山水画的留白-自主选材首稿.pdf",
-      "report": "output/ink-three-drafts/三次首稿对照.html",
       "trace": "output/ink-three-drafts/三次首稿追踪.json",
-      "keyPages": "output/ink-three-drafts/关键页-三次首稿对照.png"
+      "sampleExportsRemoved": true
+    },
+    "earthPhoto74": {
+      "project": "39098e352da044478732abeecf41ac22",
+      "run": "efa950678fba49fb92fb7c7b18277456",
+      "build": "20261228T102510-8583a5bf",
+      "workflow": "presentation@74",
+      "version": "1.22.55",
+      "measured": 9,
+      "overflow": 0,
+      "review": "needs_attention",
+      "editOnCopy": [
+        "text",
+        "image"
+      ]
+    },
+    "designResearch": {
+      "version": "1.22.58",
+      "workflow": "presentation@77",
+      "source": "workflow/designer-quality-system.md",
+      "scope": "Existing outline decisions and recorded Office text measurements only. No new model judgment.",
+      "historicalOutlines": {
+        "ink": 12,
+        "decision": 8,
+        "photo": 1
+      },
+      "ruleAndContractTests": 17,
+      "approval": "not_assessed"
+    },
+    "chapterLayout": {
+      "version": "1.22.62",
+      "workflow": "presentation@81",
+      "evidence": "workflow/agent-development-workflow.md",
+      "verification": "local_office_render_and_editable_adoption",
+      "visualAcceptance": "not_confirmed"
+    },
+    "supervisedDraft": {
+      "version": "1.22.61",
+      "workflow": "presentation@80",
+      "source": "workflow/agent-development-workflow.md",
+      "delivery": "serial_scoped_workers",
+      "replay": "office_proofs_match_prior_renders_and_reordered_chapters_restore_outline_and_notes",
+      "modelCallsAfterCorrection": 0,
+      "visualAcceptance": "not_confirmed"
+    },
+    "processFirstDraft": {
+      "workflow": "presentation@81",
+      "projectUrl": "/p/8d16edca3db24dbd87771931160d622a/",
+      "runId": "85b9e6624d414b05ae26687ba5d93c15",
+      "buildId": "20261228T143245-3c81fbae",
+      "slideId": "P05",
+      "pptxSha256": "dc58eb85c718e3434d7a801d487f44496ffddc6c2f008df52d72ccfb0da243b2",
+      "status": "attention",
+      "firstDraftVerified": true,
+      "publishCount": 1,
+      "craftStatus": "needs_revision",
+      "requests": 12,
+      "tokens": 303532,
+      "activeSeconds": 151.5,
+      "arrowPaths": 14,
+      "unmatchedTips": [
+        48,
+        70
+      ],
+      "bothEndsBound": 0,
+      "textIntersections": 4,
+      "imageCalls": 0,
+      "diagnostics": "workflow/process_geometry.py",
+      "evidence": "workflow/agent-development-workflow.md#process-81"
+    },
+    "workerDirectory": {
+      "workflow": "presentation@82",
+      "source": "workflow/skill-decomposition-plan.md",
+      "evidence": "offline_replay",
+      "modelCalls": 0,
+      "previousMethodChars": 21081,
+      "directoryPromptChars": 675,
+      "replaySchemaChars": [
+        1766,
+        8489,
+        16759
+      ],
+      "replayToolLists": 1,
+      "previewArrowPaths": 14,
+      "previewUnmatchedTips": [
+        48,
+        70
+      ],
+      "previewTextIntersections": 4,
+      "targetedTests": 35,
+      "registeredSkills": 16,
+      "boundaryCards": 8,
+      "liveRun": {
+        "workflow": "presentation@82",
+        "runId": "3f907f53571148baae07d53a049e5064",
+        "status": "failed",
+        "publishCount": 0,
+        "chapterFirstInput": 10049,
+        "chapterInputPeak": 28976,
+        "requests": 10,
+        "tokens": 159752,
+        "loaded": [
+          "ppt-brief-layout@1",
+          "ppt-flow-diagram@1"
+        ]
+      }
+    },
+    "flowHandoff": {
+      "workflow": "presentation@83",
+      "modelCalls": 0,
+      "evidence": "workflow/flowchart-design-research.md",
+      "preview": "local_replay_only",
+      "arrowPaths": 12,
+      "unmatchedTips": [],
+      "textIntersections": 4,
+      "overflowCount": 1
+    },
+    "researchCleanup": {
+      "files": 204,
+      "pptx": 124,
+      "pdf": 75,
+      "html": 3,
+      "comparisonPng": 2,
+      "bytes": 171431495
     }
   },
   "templateLibraryPlan": "workflow/template-library-design.md",
   "roadmap": "workflow/current-project-assessment.md#后续执行顺序",
   "nextWork": {
-    "status": "completed",
-    "scope": "快照 2 去重归档、素材质量筛选与原版按需制作。后续按实际制作需要登记原生适配能力。",
+    "status": "paused",
+    "scope": "暂停制稿实践及真实模型实验；保留工作台历史记录和必要问题证据。",
     "entry": "http://127.0.0.1:8080/#settings/resources/templates",
-    "validation": "workflow/audit-resolution-1.22.md#acceptance-1-22-53",
+    "validation": "workflow/audit-resolution-1.22.md#acceptance-1-22-66",
     "cloudWrites": "none_for_template_production"
   },
   "maintenance": {

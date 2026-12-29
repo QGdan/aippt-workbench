@@ -53,17 +53,28 @@ class StageDelivery(GoalFixture):
 
     def test_outline_chat_save_and_relevant_methods(self):
         bench=self.bench();brief=read_json(self.root/'project.json')['brief']
+        bench._model_key=lambda *_:'offline-fixture'  # send_model is mocked below
         content=dict(title='资料演示',brief=brief,narrative='从问题到方案',pages=[dict(slideId='page_one',title='问题',objective='说明问题',bullets=['现状'])])
         seen=[]
         with self.send([dict(message='已生成大纲',outline=content)],seen):self.post(bench,'outline-create',dict(brief=brief,pageCount=1))
         self.assertEqual(read_outline(self.root)['revision'],1)
         self.assertEqual(seen[0]['pageCount'],1)
-        self.assertEqual({s['ref'] for s in seen[0]['methods']['skills']},{'ppt-content-plan@1'})
+        self.assertEqual(seen[0]['assignment']['skills'],['ppt-content-plan@4'])
+        self.assertEqual(seen[0]['assignment']['role'],'outline')
+        self.assertNotIn('currentOutline',seen[0]);self.assertNotIn('conversation',seen[0])
         revised=deepcopy(content);revised['pages'][0]['title']='用户修改后的问题'
         with self.send([dict(message='已更新标题',outline=revised)],seen):self.post(bench,'outline-chat',dict(outlineRevision=1,message='修改标题'))
+        self.assertEqual(seen[1]['assignment']['skills'],['ppt-outline-dialog@3'])
+        self.assertEqual(seen[1]['currentOutline']['pages'][0]['title'],'问题')
+        self.assertNotIn('upstreamReferences',seen[1]['methods'])
+        from pptflow.agent.inspection import task_trace
+        trace=task_trace(bench.store,self.root,bench.job['id'])
+        self.assertEqual(trace['executionFlow']['driverTitle'],'独立大纲 Agent')
+        self.assertEqual(trace['outlineOrder']['baseRevision'],1)
         revised['pages'][0]['bullets']=['人工保存']
         self.post(bench,'outline-save',dict(outlineRevision=2,outline=revised))
         self.assertEqual(read_outline(self.root)['revision'],3)
+        self.assertEqual(read_outline(self.root)['skills'],[])
         self.assertEqual(read_outline(self.root)['outline']['pages'][0]['bullets'],['人工保存'])
         self.assertEqual(len(read_outline(self.root)['messages']),5)
         self.assertTrue((self.root/'outlines/0001/outline.json').is_file())

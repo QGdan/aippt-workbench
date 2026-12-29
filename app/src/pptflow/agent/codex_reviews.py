@@ -1,6 +1,7 @@
 """Stage/round self-review receipts; observations are distinct from host checks."""
 from typing import Literal
 from pydantic import Field,field_validator
+from .routes import PRESENTATION_REVISION
 from ..contracts import Model,Id,contained,load_project
 from ..runtime import read_json,write_json,sha256
 from .store import now
@@ -48,6 +49,32 @@ class VisualReview(StageReview):
     visualReadings:list[VisualReading]=Field(default_factory=list,max_length=100)
 
 
+class DesignReading(VisualReading):
+    craft: Literal['distinctive','ordinary','needs_revision','uncertain'] = Field(default='uncertain',
+        description='Visual design quality, separate from reading clarity. Ordinary means legible but generic.')
+    craftEvidence: str = Field(default='',max_length=600,
+        description='Name visible composition, type, material or rhythm choices and what would be lost by replacing them with a generic layout.')
+
+
+class DesignReview(VisualReview):
+    visualReadings: list[DesignReading] = Field(default_factory=list,max_length=100)
+
+
+def assess_craft(record, direction):
+    """Separate authored judgments from measurements. No inference from a clear answer."""
+    statuses=[]
+    for row in record['visualReadings']:
+        judgment=row.get('craft','uncertain') if row.get('craftEvidence','').strip() else 'uncertain'
+        row['craft']=judgment
+        statuses.append(judgment)
+    if set(direction['pages'])!={r['slideId'] for r in record['visualReadings']}:
+        statuses.append('uncertain')
+    record['craftStatus']=next((s for s in ('needs_revision','ordinary','uncertain') if s in statuses),
+                               'distinctive' if statuses else 'uncertain')
+    if record['craftStatus']!='distinctive' and record['status']=='passed':
+        record['status']='needs_attention'
+
+
 def page_measurements(office,number):
     from ..audit import text_overflows
     rows=[r for r in office['textBounds'] if r['slide']==number]
@@ -85,10 +112,10 @@ def record_review(ctx,value):
     if not set(value.reviewedSlides)<=ids or any(f.slideId and f.slideId not in ids for f in value.findings):raise ValueError('Review contains unknown slideId')
     published=read_json(ctx.folder/'published.json') if (ctx.folder/'published.json').is_file() else {}
     token=sha256(ctx.root/'project.json');build_current=bool(published and published.get('projectToken')==token);images={}
-    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,73):
+    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,PRESENTATION_REVISION+1):
         from .codex_tools import publication_current
         build_current=publication_current(ctx.root,ctx.folder,ctx.metadata).get('current') is True
-    measured=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(28,73)
+    measured=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(28,PRESENTATION_REVISION+1)
     if measured and build_current:
         from ..compiler import find_build
         build=find_build(ctx.root,published['buildId'])
@@ -106,13 +133,17 @@ def record_review(ctx,value):
             if sha256(path)==item['sha256']:
                 evidence=dict(file=item['imageFile'],sha256=item['sha256'])
                 if measured:evidence.update(officeText=page_measurements(office,number),officeReport=published['officeReport'])
+                if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(73,PRESENTATION_REVISION+1) and item.get('readerTask'):
+                    evidence['readerTask']=item['readerTask']
+                if ctx.metadata.get('artDirection') and item.get('compositionSignals'):
+                    evidence['compositionSignals']=item['compositionSignals']
                 images[item['slideId']]=evidence
     design=ctx.folder/'authoring/design.json'
     record=dict(**value.model_dump(mode='json'),status='needs_repair' if any(f.severity=='blocking' for f in value.findings) else 'passed',
         reviewer='production-agent',model=ctx.metadata['model']['model'],createdAt=now(),projectToken=token,
         buildId=published.get('buildId'),buildCurrent=build_current,pageImagesRead=images,designSha256=sha256(design) if design.is_file() else None,
         note='智能体审核声明；pageImagesRead只证明工具读取了对应页图，不等同于独立视觉验收。')
-    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,73):
+    if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(21,PRESENTATION_REVISION+1):
         visual=bool(value.reviewedSlides) and set(value.reviewedSlides)<=set(images)
         record['visualStatus']='observed' if visual else 'not_checked'
         if record['status']=='passed' and not visual:record['status']='needs_attention'
@@ -121,13 +152,26 @@ def record_review(ctx,value):
         record['officeReport']=published.get('officeReport') if build_current else None
         record.setdefault('visualReadings',[])
         assess_readings(record)
+        if ctx.metadata.get('artDirection') and value.stageId=='delivery':
+            assess_craft(record,ctx.metadata['artDirection'])
+        if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(73,PRESENTATION_REVISION+1):
+            # Record the author's original claim separately, after the rendering was read.
+            for page in published.get('pageInputs',{}).get('pages',[]):
+                evidence=images.get(page['slideId'],{})
+                if not evidence.get('readerTask'):continue
+                plan=(page.get('blueprint') or {}).get('blueprint') or {}
+                evidence['designEvidence']={k:plan[k] for k in ('takeaway','evidenceGrouping','visualChoice') if plan.get(k)}
+    if ctx.metadata.get('orchestration'):
+        record.update(reviewer='supervisor',note='主管质检，依据当前发布页图与文件回执。未执行独立盲评，不代表用户签收。')
     previous=[read_json(f) for f in sorted((ctx.folder/'reviews').glob(value.stageId+'-*.json'))]
     keys=('summary','reviewedSlides','findings','projectToken','buildId','pageImagesRead','designSha256')
     if measured:keys+=('visualReadings','officeReport','visualStatus','status')
+    if 'craftStatus' in record:keys+=('craftStatus',)
     reused=bool(previous and all(previous[-1].get(k)==record.get(k) for k in keys))
     if reused:record=previous[-1]
     else:
         record['round']=max(value.round or 1,max((r['round'] for r in previous),default=0)+1)
         write_json(ctx.folder/'reviews'/f"{value.stageId}-{record['round']:03d}.json",record)
     return dict(status='review_saved',stageId=value.stageId,round=record['round'],reused=reused,reviewStatus=record['status'],
+        **({'craftStatus':record['craftStatus']} if 'craftStatus' in record else {}),
         findings=len(value.findings),buildId=record['buildId'],actualImagesRead=sorted(images),**({'visualStatus':record.get('visualStatus')} if 'visualStatus' in record else {}))

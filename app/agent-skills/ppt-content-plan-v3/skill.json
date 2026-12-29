@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-content-plan",
+  "revision": 3,
+  "title": "让主张、证据和转折决定页序",
+  "description": "从观众问题出发，明确每页非重复的叙事任务与适合的视觉证据。",
+  "tools": [
+    "read_materials",
+    "generate_outline",
+    "revise_outline",
+    "save_outline"
+  ]
+}

@@ -21,28 +21,21 @@ class Placement(Model):
         description='spot only. [x,y,width,height] in destination points. Keep text and significant imagery clear.')
 
 
-# Search aliases expand the marked noun. The outline supplies relevance, never editing rights.
-_ALIASES=(('小舟','墨舟','渔舟','船','舟','渔船','游船','扁舟','帆船'),('荷花','莲花','荷叶','莲叶'),
-          ('飞鸟','鸟群','候鸟','鸟'),('树木','松树','树枝','树'),('柱状图','条形图','柱图','条图'),
-          ('折线图','趋势图','折线'),('时间轴','时间线','里程碑'),('流程','过程','步骤'))
-
-
 class PlacementV2(Placement):
     mode: Literal['spot','steps','comparison','pair'] = Field(
         description='Use pair only on a declared split layout, with a verified panoramic picture from another page of this family.')
 
 
-def donors(config,plan,focus,text,offset):
+def donors(config,plan,focus,text,offset,*,legacy=True):
     if not focus or not plan.get('fixedReference') or not plan.get('pending'):
         raise ValueError('请在选页前传入 slideId 和要查找的独立元素名称。')
     words=re.findall(r'[\w\u3400-\u9fff]+',(text or '').strip().lower())[:6]
     if not words or any(len(w)>32 for w in words):
         raise ValueError('跨套检索请用具体名词，风格可加在名词前。')
-    synonyms=next((group for group in _ALIASES if any(k in w for k in group for w in words)),None)
-    wanted=list(synonyms or words)
-    if not synonyms:
-        wanted+=list(dict.fromkeys(re.sub(r'^(水墨|国画|中国风|手绘|矢量|独立|透明|简约)','',w) for w in words))
-        wanted=[w for w in dict.fromkeys(wanted) if w]
+    wanted=words
+    if legacy:
+        from .legacy_illustration import search_terms,score_adjustment
+        wanted=search_terms(words)
     tests=' OR '.join('instr(lower(a.element_note),?)>0' for _ in wanted)
     with library._open(config) as db:
         rid=library._resolve(db,plan['fixedReference'])
@@ -62,7 +55,7 @@ def donors(config,plan,focus,text,offset):
         noun=[k for k in wanted if k in hints.lower()]
         if not noun:continue
         if any(k in hints for k in words):score+=3
-        if '墨' in (text or '') and '墨' in hints:score+=3
+        if legacy:score+=score_adjustment(text,hints)
         score+=min(2,r['asset_grade'] or 0)
         key='Q'+r['rid'][:10].upper()+'#P'+str(r['page'])
         ranked.append((-r['picture'],-score,key,dict(reference=key,origin=r['origin'],elementEvidence=hints[:145],
@@ -159,7 +152,6 @@ def material_bytes(folder,placement):
 
 
 def bind_transfers(ctx,value,selections,citations,source,code):
-    from .native_illustration import variants
     plan=ctx.metadata['resourcePlan']
     result={}
     for sid,choice in value.transfers.items():
@@ -180,10 +172,12 @@ def bind_transfers(ctx,value,selections,citations,source,code):
         material_bytes(file.parent,item)
         if choice.mode=='spot':
             if not choice.boxPt or min(choice.boxPt[2:])<8:raise ValueError('spot 需写明有效的 boxPt。')
-        elif choice.boxPt or choice.mode not in variants(source,row['sourceSlide'],row.get('nativeTypography',1)):
-            raise ValueError('请换用有此示范能力的原页，或使用 spot 和留白位置。')
+        else:
+            from .legacy_illustration import variants
+            if choice.boxPt or choice.mode not in variants(source,row['sourceSlide'],row.get('nativeTypography',1)):
+                raise ValueError('请换用有此示范能力的原页，或使用 spot 和留白位置。')
         if pair:
-            from .native_illustration import check_panorama
+            from .legacy_illustration import check_panorama
             check_panorama(item,row['sourceSlide'])
         citations[sid]=ref
         placement=dict(item,mode=choice.mode,boxPt=choice.boxPt,sourceBoxPt=item['boxPt'])

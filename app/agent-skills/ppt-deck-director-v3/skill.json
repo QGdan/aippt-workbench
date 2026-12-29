@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-deck-director",
+  "revision": 3,
+  "title": "以设计合同组织全稿与代表页",
+  "description": "根据代表页、模板权限与真实证据决定可迁移的设计动作、章节变化和例外。",
+  "tools": [
+    "read_slide"
+  ]
+}

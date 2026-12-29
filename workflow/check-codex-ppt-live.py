@@ -12,6 +12,7 @@ from pathlib import Path
 from hashlib import sha256
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app/src'))
+from pptflow.agent.routes import presentations
 from pptflow.runtime import write_json, read_json
 from pptflow.planning.draft import source_fingerprint
 from pptflow.planning.draft_models import OutlineSnapshot
@@ -43,7 +44,7 @@ def create_goal(args):
 def create_request(args, workflow):
     goal=create_goal(args)
     policy=getattr(args,'title_policy','verbatim')
-    if workflow in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51','presentation@52','presentation@53','presentation@54','presentation@55','presentation@56','presentation@57','presentation@58','presentation@59','presentation@60','presentation@61','presentation@62','presentation@63','presentation@64','presentation@65','presentation@66','presentation@67','presentation@68','presentation@69','presentation@70','presentation@71','presentation@72') and not args.goal_file:
+    if workflow in presentations(33) and not args.goal_file:
         goal=goal.replace('保留标题、事实限定和讲稿。',('允许按原意提炼标题，保留事实限定和讲稿。' if policy=='semantic' else '逐字保留原标题、事实限定和讲稿。'))
     return dict(goal=goal, **({'titlePolicy':policy} if policy!='verbatim' else {}), driver='codex', route=getattr(args,'route',None) or ('template-fill' if args.template != 'auto' else 'auto'), mode='create', automatic=True,
         firstDraftOnly=True, workflowRef=workflow, templateId=args.template, outlineRevision=1, output='pptx')
@@ -56,6 +57,9 @@ def main():
     p.add_argument('--template', default='auto')
     p.add_argument('--workflow', help='Explicit workflow override; otherwise use the running workbench default')
     p.add_argument('--goal-file')
+    p.add_argument('--split-chapters',action='store_true',help='For the authorized two-page photo study only: request separate contiguous chapter work orders')
+    p.add_argument('--photo-pair',action='store_true',help='Explicitly authorized two-page photo study only; never the default')
+    p.add_argument('--photo-subject', action='store_true',help='Use the selected fixture’s manually marked visual-brief.json region for this photo page')
     p.add_argument('--review-slides', nargs='+')
     p.add_argument('--phase', choices=('create', 'refine'), default='create')
     p.add_argument('--resume', action='store_true', help='Deprecated; saved runs are inspected but never resumed')
@@ -102,16 +106,30 @@ def main():
                 raise
             workflow = read_json(root / 'workflow/development-workflow.json')['defaultWorkflow']
             workflow_source = 'local fallback'
+    if args.split_chapters and (not args.photo_pair or workflow not in presentations(78)):
+        p.error('分章验证仅用于明确授权的双页试验和 @78 起的主管工作流')
+    if args.photo_pair and (args.fixture!='earth-photo' or args.slide!='P01' or args.phase!='create' or args.goal_file or
+            args.photo_subject or args.design_assets or args.layered_cover or args.route or workflow not in presentations(75)):
+        p.error('双页仅限 @75 起的 earth-photo P01 原版新建任务，不允许附加生图或改稿。')
     sources = [s for s in case['sources'] if s['sourceId'] in selected['sourceIds']]
     content = deepcopy(case['outline'])
     content['pages'] = [selected]
     if len(case['outline']['pages']) > 1:
         content['title'] += ' · 单页验证'
         content['narrative'] = '仅验证当前一页的内容、版式和编辑性，不生成整套演示。'
+    if args.photo_pair:
+        study=read_json(fixture/'photo-pair.json')
+        content.update({k:study[k] for k in ('title','narrative','pages')})
+        content['brief'].update(audience='初次观察太空地球照片的中学生',purpose='依据同一张历史照片，先认出地球与非洲，再分辨云带和南极冰盖。')
     if args.phase == 'create':
         request_body = create_request(args, workflow)
+        if args.photo_pair:
+            request_body['goal']='按已保存大纲制作两页连续的图片导读，第一张展示全貌，第二张放大同一照片的南部。以图为证，使用简洁自然的中文标题和位置线索。保留原有讲稿，署名、活动状态和说明仅在备注。仅用已上传的照片和原生版式，交付可编辑 PPTX 和实际页图。不生图，不扩页；只发布一次，检查后结束，不返修、不重发。'
+            if args.split_chapters:
+                request_body['goal']+=' 本次检验跨章一致性：请主管分别为 P01 与 P02 各派一个章节工作单，两个章节共用同一视觉规范，不增加页面。'
+            request_body['output']='pptx_pdf'
         request_body['brief'] = content['brief']
-        if workflow in ('presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51','presentation@52','presentation@53','presentation@54','presentation@55','presentation@56','presentation@57','presentation@58','presentation@59','presentation@60','presentation@61','presentation@62','presentation@63','presentation@64','presentation@65','presentation@66','presentation@67','presentation@68','presentation@69','presentation@70','presentation@71','presentation@72') and not args.goal_file and workflow not in ('presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51','presentation@52','presentation@53','presentation@54','presentation@55','presentation@56','presentation@57','presentation@58','presentation@59','presentation@60','presentation@61','presentation@62','presentation@63','presentation@64','presentation@65','presentation@66','presentation@67','presentation@68','presentation@69','presentation@70','presentation@71','presentation@72'):
+        if workflow in presentations(25) and not args.goal_file and workflow not in presentations(33):
             request_body['goal'] = request_body['goal'].replace('自动模式按内容配色与自由构图','自动模式按大纲优先复用原版，保留事实含义，可按版式提炼短标题')
     else:
         request_body = dict(goal=Path(args.goal_file).read_text(encoding='utf-8'), driver='codex',
@@ -120,6 +138,14 @@ def main():
     GoalRequest.model_validate(request_body)
     target = dict(fixture=args.fixture, slideId=args.slide, phase=args.phase, request=request_body,
                   outlineHash=digest(content), sources=sources)
+    if args.photo_pair:
+        target['photoSubjects']=study['subjects']
+    if args.photo_subject:
+        visual=read_json(fixture/'visual-brief.json')
+        source=next((s for s in sources if s['sourceId']==visual['imageSource']),None)
+        if not source or args.slide!=visual['slideId'] or args.route or workflow not in presentations(74):
+            p.error('需要 @74 起已选大纲页对应的照片来源和原版路线')
+        target['photoSubject']=dict(sourceId=source['sourceId'],sha256=source['sha256'],subjectBox=visual['subjectBox'])
     request_hash = digest(target)
     cached = args.phase in journal
     blocked = bool(journal.get('pendingRequest'))
@@ -139,8 +165,8 @@ def main():
                     firstDraftStyleRevision=(saved.get('firstDraftStyle') or {}).get('revision'))
 
     if not args.run and not args.readback:
-        print(json.dumps(dict(status='preview_only', fixture=args.fixture, slideId=args.slide, pageCount=1,
-            template=args.template, workflow=workflow, workflowSource=workflow_source, modelCalls=0,
+        print(json.dumps(dict(status='preview_only', fixture=args.fixture, slideId=args.slide, pageCount=len(content['pages']),
+            template=args.template, workflow=workflow, workflowSource=workflow_source, modelCalls=0,photoSubject=target.get('photoSubjects',target.get('photoSubject')),
             savedRun=journal.get(args.phase), savedVersion=frozen_version(journal[args.phase]) if cached and journal.get('url') else None,
             request=request_body, files=[s['file'] for s in sources],
             operation='unknown' if blocked else 'mismatch' if mismatch else 'readback' if cached else 'submit',
@@ -170,7 +196,7 @@ def main():
         project_request_id = uuid.uuid4().hex
         journal['pendingRequest'] = dict(name='new-project', requestId=project_request_id, fingerprint=digest(args.slide))
         write_json(file, journal)
-        journal['url'] = req('/api/new-project', {'title': '单页首稿 · ' + selected['title'][:80]}, {'X-Request-ID': project_request_id})['url']
+        journal['url'] = req('/api/new-project', {'title': '双页首稿 · '+content['title'] if args.photo_pair else '单页首稿 · ' + selected['title'][:80]}, {'X-Request-ID': project_request_id})['url']
         journal.pop('pendingRequest', None)
         journal['projectRequestId'] = project_request_id
         journal['models'] = models
@@ -227,16 +253,24 @@ def main():
                 sha256((project / v['path']).read_bytes()).hexdigest() == source['sha256']
                 for v in read_json(project / 'project.json')['sources'])
         if not journal.get('outlineSeeded'):
-            outline = OutlineSnapshot(revision=1,
+            marks={}
+            if args.photo_pair or args.photo_subject:
+                mark=next(s for s in sources if s['sourceId']=='earthphoto') if args.photo_pair else target['photoSubject']
+                assets=[a for a in read_json(project/'project.json')['assetManifest']['assets']
+                        if a.get('sourceId')==mark['sourceId'] and a.get('sha256')==mark['sha256']]
+                if len(assets)!=1:p.error('无法唯一核对上传照片，未提交')
+                regions=target['photoSubjects'] if args.photo_pair else {args.slide:dict(subjectBox=mark['subjectBox'])}
+                marks={sid:dict(assetId=assets[0]['assetId'],sha256=mark['sha256'],**region) for sid,region in regions.items()}
+            outline = OutlineSnapshot(revision=1,photoSubjects=marks,
                 sourceFingerprint=source_fingerprint(read_json(project / 'project.json')),
                 outline=content, updatedAt=datetime.now(timezone.utc).isoformat(),
-                runId='reused-business-input', skills=['ppt-content-plan@2' if workflow in ('presentation@24','presentation@25','presentation@26','presentation@27','presentation@28','presentation@29','presentation@30','presentation@31','presentation@32','presentation@33','presentation@34','presentation@35','presentation@36','presentation@37','presentation@38','presentation@39','presentation@40','presentation@41','presentation@42','presentation@43','presentation@44','presentation@45','presentation@46','presentation@47','presentation@48','presentation@49','presentation@50','presentation@51','presentation@52','presentation@53','presentation@54','presentation@55','presentation@56','presentation@57','presentation@58','presentation@59','presentation@60','presentation@61','presentation@62','presentation@63','presentation@64','presentation@65','presentation@66','presentation@67','presentation@68','presentation@69','presentation@70','presentation@71','presentation@72') else 'ppt-content-plan@1']).model_dump(mode='json')
+                runId='reused-business-input', skills=['ppt-content-plan@4' if workflow in presentations(77) else 'ppt-content-plan@3' if workflow in presentations(76) else 'ppt-content-plan@2' if workflow in presentations(24) else 'ppt-content-plan@1']).model_dump(mode='json')
             write_json(project / 'outlines/current.json', outline)
             write_json(folder / 'outline.json', outline)
             journal.update(outlineSeeded=True)
             write_json(file, journal)
         outline = read_json(project / 'outlines/current.json')
-        if outline['revision'] != request_body['outlineRevision'] or digest(outline['outline']) != digest(read_json(folder / 'outline.json')['outline']):
+        if outline['revision'] != request_body['outlineRevision'] or digest(outline) != digest(read_json(folder / 'outline.json')):
             p.error('大纲已变化，停止提交')
     job = action(args.phase, 'agent', request_body)
 
@@ -270,11 +304,21 @@ def main():
         p.error(f'任务状态 {job["status"]}，结果已保存，不自动重试')
     if args.phase == 'create' and not journal['firstDraftVerified']:
         p.error('首稿与发布记录无法核对，已保留真实结果')
+    diagnostics={}
+    art=((trace.get('artDirection') or {}).get('pages') or {}).get(args.slide) or {}
+    if args.phase=='create' and len(content['pages'])==1 and art.get('kind')=='mechanism':
+        # Research signal only. Do not change the publication, quality verdict or retry policy.
+        from process_geometry import inspect_build
+        report=inspect_build(project/'builds'/build_id,args.slide)
+        write_json(folder/'create-process-geometry.json',report)
+        diagnostics['processGeometry']=dict(arrowPaths=report['arrowPaths'],
+            unmatchedTips=[tip['shapeId'] for tip in report['unmatchedTips']],
+            textIntersections=len(report['textIntersections']),unsupportedArrowIds=report['unsupportedArrowIds'])
     print(json.dumps(dict(phase=args.phase, operation='readback' if cached else 'submit', status=job['status'], buildId=build_id,
         savedVersion=version, resultStatus=result.get('status'), quality=(result.get('quality') or {}).get('status'),
         firstDraftVerified=journal.get('firstDraftVerified'), runId=job['id'],
         requests=trace.get('usage', {}).get('requests'), usage=trace.get('usage', {}).get('returnedUsage'),
-        activeSeconds=trace.get('activeSeconds')), ensure_ascii=False), flush=True)
+        activeSeconds=trace.get('activeSeconds'),**diagnostics), ensure_ascii=False), flush=True)
 
 
 if __name__ == '__main__':

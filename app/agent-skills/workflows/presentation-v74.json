@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 74,
+  "title": "照片主体保护与原生图文选版",
+  "guidance": "以读者需要辨认的主体和关系选版。先核对原图、实用图框与裁切，按实际可读容量分组。发布后按成品与原件检查。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "让关键证据留在画面内，按原生图框、文字容量与读者动作安排内容。",
+      "skills": [
+        "ppt-resources@6",
+        "ppt-art-director@55"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "根据本页交接记录进行原生填充。保留模板笔墨，真实移植已选素材，在同一尺度下呈现步骤或比较。",
+      "skills": [
+        "ppt-upstream-author@21"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "只以本次发布图回答读者问题，指出无法核实的部分。区分工程完成、作者自查与独立验收。",
+      "skills": [
+        "ppt-deliver@11"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-data-bind",
+  "revision": 1,
+  "title": "事实数据绑定",
+  "description": "用原表坐标登记可追溯数据集，保留分类、单位和报告期。",
+  "tools": [
+    "read_materials"
+  ],
+  "mcpTools": [
+    "ppt_map_data"
+  ],
+  "boundary": {
+    "useWhen": "本章获准从 CSV 或 XLSX 登记图表、表格所需的数据。",
+    "avoidWhen": "不从图片或叙述猜数，不重复登记已匹配的数据集。",
+    "requires": "授权 sourceId、原表、表头和连续数据区的行列位置。",
+    "returns": "data_registered 与 datasets 中的 datasetId、口径和来源。"
+  }
+}

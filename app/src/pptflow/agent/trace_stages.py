@@ -13,6 +13,10 @@ def stage_id(value):
 
 
 def step_stage(name,fallback):
+    if name=='codex:order-00-dispatch':return 'planning'
+    if name in ('codex:order-20-direction','codex:order-26-reading'):return 'design'
+    if name=='codex:merge-chapters':return 'production'
+    if name.startswith(('codex:order-40-proof','codex:order-50-quality-')):return 'delivery'
     if re.fullmatch(r'codex:tool-[^:]+',name):return stage_id(fallback)
     if re.search(r'outline|materials|source-read',name):return 'planning'
     if re.search(r'direction|art-direct',name):return 'design'

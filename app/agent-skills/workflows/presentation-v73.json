@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "workflowId": "presentation",
+  "revision": 73,
+  "title": "按读者任务选图与核对首稿",
+  "guidance": "先明确观众要凭画面完成的动作。逐项核实可见依据、位置和缺口，再定原页与版式。交付时区分原计划与实际能看见的内容。",
+  "productionProfile": "ppt-master",
+  "stages": [
+    {
+      "stageId": "planning",
+      "goal": "逐页组织主题事实与叙事，将来源和说明写入演讲者讲稿。",
+      "skills": [
+        "ppt-content-plan@2"
+      ]
+    },
+    {
+      "stageId": "design",
+      "goal": "让读者在候选原页上指认关键位置、条件与差异。核对权限和实际可容纳的内容，再决定选页、借图或说明缺口。",
+      "skills": [
+        "ppt-resources@6",
+        "ppt-art-director@54"
+      ]
+    },
+    {
+      "stageId": "production",
+      "goal": "根据本页交接记录进行原生填充。保留模板笔墨，真实移植已选素材，在同一尺度下呈现步骤或比较。",
+      "skills": [
+        "ppt-upstream-author@21"
+      ]
+    },
+    {
+      "stageId": "refinement",
+      "goal": "只处理实际问题和用户指定对象，复用当前证据。",
+      "skills": [
+        "ppt-deck-editor@6"
+      ]
+    },
+    {
+      "stageId": "delivery",
+      "goal": "只以本次发布图回答读者问题，指出无法核实的部分。区分工程完成、作者自查与独立验收。",
+      "skills": [
+        "ppt-deliver@11"
+      ]
+    }
+  ],
+  "templateWorkspace": true,
+  "templateThemes": true
+}

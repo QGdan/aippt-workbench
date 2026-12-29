@@ -1,6 +1,10 @@
 # workflows
 
-默认入口 `presentation@72` 由 `agent/routes.py` 选择。`presentation-v72.json` 登记顺序与 Skill，`production-v71.md` 提供制作任务的专业指令。主模板确定后按大纲页查询原版与素材，沿用冻结记录。历史任务按创建时的修订回读。
+默认入口 `presentation@85` 由 `agent/routes.py` 选择。`presentation-v85.json` 登记顺序与 Skill，`production-v85.md` 提供制作任务的专业指令。主模板确定后按大纲页查询原版与素材，沿用冻结记录。历史任务按创建时的修订回读。
+
+[整稿设计规则](art-direction-v76.md)在路线选择后合入设计方法；工作流注册保持历史文件不变。
+
+`production-v85.md` 用于当前新建首稿，运行时按资源或章节角色裁剪。`production-v84.md` 用于 @84，`production-v83.md` 用于 @83，`production-v82.md` 用于 @82，`production-v81.md` 用于 @81，`production-v80.md` 用于 @80，`production-v78.md` 仅用于 @78、@79 的同类任务。其他调用沿用 `production-v71.md`，角色分派和权限以任务快照为准。
 
 <!-- directory-inventory -->
 
@@ -12,6 +16,7 @@
 
 | 文件 / 目录 | 作用 |
 | --- | --- |
+| [art-direction-v76.md](art-direction-v76.md) | 创意指导：从内容中找出只有这套稿件才成立的视觉语言 |
 | [presentation-v10.json](presentation-v10.json) | 视觉设计、制作与自动精修 |
 | [presentation-v11.json](presentation-v11.json) | 按目标设计与选页精修 |
 | [presentation-v12.json](presentation-v12.json) | 完整设计与上游原生制作 |
@@ -81,10 +86,30 @@
 | [presentation-v70.json](presentation-v70.json) | 按大纲页查原页和素材，按原框制作 |
 | [presentation-v71.json](presentation-v71.json) | 按页取证与跨模板原生素材适配 |
 | [presentation-v72.json](presentation-v72.json) | 按页检索、原图对照和阅读校验 |
+| [presentation-v73.json](presentation-v73.json) | 按读者任务选图与核对首稿 |
+| [presentation-v74.json](presentation-v74.json) | 照片主体保护与原生图文选版 |
+| [presentation-v75.json](presentation-v75.json) | 全景与局部取景的原生图文制作 |
+| [presentation-v76.json](presentation-v76.json) | 设计优先：整稿视觉方向、结构选版与独立审美判断 |
+| [presentation-v77.json](presentation-v77.json) | 从主证据到整稿节奏的设计工作流 |
+| [presentation-v78.json](presentation-v78.json) | 主控派单、全稿指导和分章制作 |
+| [presentation-v79.json](presentation-v79.json) | 以实际版面约束驱动的多 Agent 首稿 |
 | [presentation-v8.json](presentation-v8.json) | 内容策划、AI制作与桌面精修 |
+| [presentation-v80.json](presentation-v80.json) | 以真实代表页与设计合同衔接章节 |
+| [presentation-v81.json](presentation-v81.json) | 多页正文按需试排与统一交付 |
+| [presentation-v82.json](presentation-v82.json) | 按需加载模块化 Skill 的多 Agent 首稿 |
+| [presentation-v83.json](presentation-v83.json) | 按需方法与真实候选交接 |
+| [presentation-v84.json](presentation-v84.json) | 分章授权与文稿隔离 |
+| [presentation-v85.json](presentation-v85.json) | 独立大纲与分章创作 |
 | [presentation-v9.json](presentation-v9.json) | 分阶段方法与逐页可恢复制作 |
 | [presentation.json](presentation.json) | 演示文稿制作与完善 |
 | [production-v71.md](production-v71.md) | PPT 工作台 · 演示设计与原生制作 |
+| [production-v78.md](production-v78.md) | 工作台执行角色 · 限定工作单 |
+| [production-v80.md](production-v80.md) | 工作台执行角色 · 限定工作单 |
+| [production-v81.md](production-v81.md) | 工作台执行角色 · 限定工作单 |
+| [production-v82.md](production-v82.md) | 首稿工单：按职责加载方法 |
+| [production-v83.md](production-v83.md) | 首稿工单：按职责加载方法 |
+| [production-v84.md](production-v84.md) | 首稿工单：按职责加载方法 |
+| [production-v85.md](production-v85.md) | 首稿工单：按职责加载方法 |
 
 修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。
 

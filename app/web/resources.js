@@ -293,7 +293,7 @@
         finally{use.disabled=false;}
       },'primary');
       use.disabled=busy;actions.append(use);
-      if(!item.pack)message.textContent='按需适配会读取选中的原件，成功后可在大纲中选择版式。';
+      if(!item.pack)message.textContent='适配仅保存在当前文稿，可在大纲中选择版式，不写入共享库。';
     }
     if(!item.selected.native&&item.adaptable&&item.kind!=='reference'&&
        !item.selected.assetIssue&&(!item.selected.excluded||item.selected.assetOnly)&&material){
@@ -315,7 +315,7 @@
       });
       inspect.disabled=busy;
       actions.append(inspect);
-      message.textContent='点击后按需读取这一份夸克原件，只登记本页对象结构。';
+      message.textContent='读取原件，仅在当前文稿保存本页对象结构。';
     }
     stage.append(preview,nav,actions,message);
     const pageNumbers=item.assetPages||item.readyPages;

@@ -41,6 +41,15 @@ class PrepareResourceV4(PrepareResourceV3):
         description='For bind, match an inspected picture to each target slide. Use pair for an explicitly supported same-family landscape.')
 
 
+class SpotPlacement(Placement):
+    mode: Literal['spot']
+
+
+class PrepareResourceV5(PrepareResourceV4):
+    transfers: dict[Id,SpotPlacement] = Field(default_factory=dict,max_length=80,
+        description='Only verified independent images in authorized free space; supply boxPt.')
+
+
 def freeze_previews(packs):
     from ..template_library import public_folder
     for pack in packs:
@@ -92,7 +101,7 @@ def search_in_plan(config,plan,scope,text,offset,*,focus=None,native=False,typog
     fixed=plan.get('fixedReference')
     if native and scope=='donors':
         from .marked_materials import donors
-        return donors(config,plan,focus,text,offset)
+        return donors(config,plan,focus,text,offset,legacy=typography is not None)
     if fixed and scope=='pages' and not re.search(r'(?i)\bQ[0-9a-f]{10}\b',query):
         query=(fixed+' '+query).strip()
     if focus is not None:
@@ -117,11 +126,12 @@ def search_in_plan(config,plan,scope,text,offset,*,focus=None,native=False,typog
                       'origin','materialOnly','nativeChecked','sameFamilyReady','canInspect','targets','focusEvidence') if k in item}
             compact['relation']=item.get('facets',{}).get('relation',[])
             if native and focus:
-                from .native_illustration import hints
                 source=plan['choices'][0]['sourceSha256']
                 for key in ('nativeChecked','sameFamilyReady','canInspect','materialOnly','targets','elements','relation'):
                     compact.pop(key,None)
-                if scope=='pages':compact.update(hints(source,item['page'],typography))
+                if scope=='pages' and typography is not None:
+                    from .legacy_illustration import hints
+                    compact.update(hints(source,item['page'],typography))
                 elif compact.get('elementEvidence'):compact.pop('description',None)
             result['items'][pos]=compact
         if native and focus:
@@ -183,7 +193,7 @@ def _inspect(ctx,value,code,number):
     page=library.detail(config,dict(code=code,page=number))['selected']
     if page['source']!=source:
         raise ValueError('核对后原件版本已更新。')
-    structure=page['structure']
+    structure=receipt.get('localStructure') or page['structure']
     objects=structure.get('objects',[])
     rows=[{k:o[k] for k in ('shapeId','path','kind','boxPt','hasText','hasPicture','hasTable','hasChart') if k in o}
           for o in objects[value.offset:value.offset+24]]
@@ -223,7 +233,9 @@ def _bind(ctx,value,code,number):
     with library._open(config) as db:
         rid=library._resolve(db,code)
         deck=library._deck(db,rid)
-        if fixed and (deck['code']!=fixed or deck['pack']!=ctx.request.templateId
+        from ..production_scope import local_folders
+        local=ctx.request.templateId=='quark-'+rid[:16] and any((f/ctx.request.templateId/'pack.json').is_file() for f in local_folders())
+        if fixed and (deck['code']!=fixed or (not local and deck['pack']!=ctx.request.templateId)
                       or plan['choices'][0]['adaptedPack']!=ctx.request.templateId):
             raise ValueError('用户已选定 '+fixed+'，请在此套系内选页。')
         if plan['snapshot']!=library.metadata(db)['snapshot']:
@@ -286,15 +298,18 @@ def _bind(ctx,value,code,number):
             result['fixedReference']=fixed
         for sid,reason in result['pageReasons'].items():
             selections[sid]['reason']=reason
+    if fixed and meta['skillBundle']['workflow']['revision']>=84:
+        for sel in selections.values():sel['speakerNotesOnly']=True
     if isinstance(value,PrepareResourceV3):
         from .marked_materials import bind_transfers
-        from .native_illustration import INK,hints
         if isinstance(value,PrepareResourceV4):
             for sel in selections.values():sel['speakerNotesOnly']=True
-        if source==INK:
-            for sel in selections.values():
-                sel['nativeTypography']=2 if isinstance(value,PrepareResourceV4) else 1
-                sel.update(hints(source,sel['sourceSlide'],sel['nativeTypography']))
+        if not isinstance(value,PrepareResourceV5):
+            from .legacy_illustration import INK,hints
+            if source==INK:
+                for sel in selections.values():
+                    sel['nativeTypography']=2 if isinstance(value,PrepareResourceV4) else 1
+                    sel.update(hints(source,sel['sourceSlide'],sel['nativeTypography']))
         result['transfers']=bind_transfers(ctx,value,selections,citations,source,code)
         result['guide']='按 slideId 一次取得大纲、选页与文字框。transfers 是待放入对象。原生示范由工具制作，不再加图或画覆盖层。'
     patch=dict(resourcePlan=result,templatePackages=packs,executionRoute=route,

@@ -1,5 +1,7 @@
 # planning
 
+`outline_agent.py` 是创建和修订大纲的独立结构化角色：工单声明来源、方法和版本，返回完整 `OutlineResponse`；`draft.py` 校验并保存，大纲手动保存跳过模型。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
@@ -18,6 +20,7 @@
 | [footnotes.py](footnotes.py) | Remove duplicated status labels without shortening factual limitations. |
 | [materials.py](materials.py) | Bounded source reading with explicit coverage and reusable chunk receipts. |
 | [models.py](models.py) | Planning inputs keep narrative intent and material tasks beside actual page content. |
+| [outline_agent.py](outline_agent.py) | Independent planning role: receives a typed order, not the production agent's context. |
 | [pages.py](pages.py) | Small, independently cached page plans from the saved content outline. |
 | [service.py](service.py) | Validate a human/model-authored plan and hand actual evidence to the existing composer. |
 

@@ -3,6 +3,7 @@ const recordNames={agent:'AI 制作与修改',upload:'导入资料','outline-cre
 const recordStates={completed:'已完成',running:'执行中',failed:'未完成',interrupted:'已中断',paused:'已暂停',attention:'待处理',waiting_credentials:'等待模型',waiting_environment:'等待环境',waiting_input:'等待补充',cancelled:'已取消',needs_reconcile:'文稿已变化',completed_with_history:'已结束 · 留有告警',not_run:'本次未执行',error:'需处理',blocked:'受阻',unknown:'未证实结束',recorded:'有记录',referenced:'已引用'};
 let recordTasks=[],selectedRecord=null,recordStage=new Map(),recordRevision='',recordFetch=0,recordListSignature='';
 const recordPages=new Map(),recordOpenSteps=new Map(),recordAllSteps=new Map();
+function craftLabel(value){return ({distinctive:'有明确设计特征',ordinary:'可读但通用',needs_revision:'设计需修改',uncertain:'设计未确认'})[value]||'未评估';}
 function recordDisplay(value){if(value==='needs_attention')return '检查需处理，见具体发现';return String(value??'').replace(/\b(?:[0-9a-f]{32,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/gi,'[内部标识已隐藏]');}
 function recordStatus(value){return recordStates[value]||value||'未记录';}
 function recordTime(value){return value?new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Shanghai'}).format(new Date(value)):'';}
@@ -195,7 +196,7 @@ function recordRequests(requests){
 function recordDuration(value){if(value==null||!Number.isFinite(value))return '—';if(value<60)return value.toFixed(value<10?1:0)+'s';return Math.floor(value/60)+'m '+Math.round(value%60)+'s';}
 
 const opsViews=new Map(),opsEvidence=new Map();
-const opsMethodStates={frozen:'已冻结',prepared:'已备载',loaded:'已加载',requested:'已请求',invoked:'显式调用'};
+const opsMethodStates={available:'可用 · 未加载',frozen:'已冻结',prepared:'已备载',loaded:'已加载',requested:'已请求',invoked:'显式调用'};
 function opsOrderSteps(steps){
   const byParent=new Map(),ids=new Set(steps.map(s=>s.id));for(const step of steps){const key=ids.has(step.parentStepId)?step.parentStepId:null;if(!byParent.has(key))byParent.set(key,[]);byParent.get(key).push(step);}
   const ordered=[];function append(parent){const items=byParent.get(parent)||[];items.sort((a,b)=>a.callOrder!=null&&b.callOrder!=null?a.callOrder-b.callOrder:String(a.lastStartedAt||a.startedAt||'').localeCompare(String(b.lastStartedAt||b.startedAt||'')));for(const step of items){ordered.push(step);append(step.id);}}
@@ -501,7 +502,11 @@ function renderRecordDetail(trace,target){
       heading.append(node('strong',method.title),opsLabel(opsMethodStates[method.state],method.state));
       const completed=method.invocationCount??method.boundSteps.length;
       const states=[method.stageIds.map(stageName).join(' / ')];
-      if(method.driverLoaded)states.push('已传入制作驱动');
+      if(method.catalogReturned)states.push('可用 Skill 目录');
+      if((method.skillHelpLoaded||0)>0)states.push('按需加载 '+method.skillHelpLoaded+' 次');
+      if(method.capabilityFailed)states.push('执行错误 '+method.capabilityFailed+' 次');
+      if((method.capabilityRejected||0)>0)states.push('拒绝调用 '+method.capabilityRejected+' 次');
+      if(method.driverLoaded&&!method.skillHelpLoaded)states.push('已随角色指令加载');
       states.push('调用返回 '+completed+' 次');
       if(method.rejectedSteps?.length)states.push('提交失败 '+method.rejectedSteps.length+' 次');
       states.push(method.boundSteps.length+' 个精确步骤绑定');
@@ -513,7 +518,13 @@ function renderRecordDetail(trace,target){
       }
       const tools=node('div',undefined,'ops-capability-list');
       for(const tool of method.tools||[])tools.append(node('code',tool));
-      card.append(node('p','方法声明的工具','ops-muted'),tools,node('small','对应当次任务'));body.append(card);
+      card.append(node('p','方法声明的工具','ops-muted'),tools);
+      const counts=method.toolInvocationCounts||{};
+      if(Object.keys(counts).length){
+        const used=node('p','按 Skill 实际调用：'+Object.entries(counts).map(([name,count])=>name+' × '+count).join('、'),'ops-muted');
+        card.append(used);
+      }
+      card.append(node('small','对应当次任务'));body.append(card);
     }
     if(!methods.length)body.append(node('p','当前记录没有保存 Skill 方法证据。','ops-empty'));
   }
@@ -535,11 +546,12 @@ function renderRecordDetail(trace,target){
           const opinion=review.opinion;
           row.append(node('p',({clear:'阅读清楚',needs_revision:'建议修改',uncertain:'暂不能判断'})[opinion.verdict]+' · '+review.model),
             node('p','第一眼看到 '+opinion.firstImpression),node('p','读者理解 '+opinion.readerAnswer),node('p',opinion.hierarchy));
+          if(opinion.craft)row.append(node('p','独立设计判断 · '+craftLabel(opinion.craft)+'。'+opinion.craftEvidence));
           for(const issue of opinion.issues)row.append(node('p',issue));
           const m=review.measurements;
           if(m){
             const verdict={clear:'阅读清楚',needs_revision:'建议修改',uncertain:'暂不能判断'};
-            row.append(node('p','综合判断 · '+verdict[review.combinedVerdict]),
+            row.append(node('p',(opinion.craft?'含设计判断 · ':'综合判断 · ')+verdict[review.combinedVerdict]),
               node('p','Office 实测 '+m.textCount+' 个文字框，越界 '+m.overflowIds.length+' 个。'+
                 (m.overflowIds.length?'对象 '+m.overflowIds.join('、')+'。':'')+
                 (m.pictures.length?'图片 '+m.pictures.length+' 张，匹配生成图层 '+m.matchedLayers+' 张。':'')+
@@ -569,12 +581,86 @@ function renderRecordDetail(trace,target){
     if(trace.officeFailures?.length){const errors=opsCard('Office 导出失败','以下失败来自本任务实际发布收据，未产生成功交付；结构检查与 Office 导出分别记录。');for(const failure of trace.officeFailures)errors.append(node('p','Office 打开或导出失败：'+(failure.error||'详见保存的执行收据'),'record-error'));body.append(errors);}
     if(quality){body.append(node('p',(trace.exportQualityCurrent===false?'对应当次任务 · 已过期或未发布':trace.exportQualityCurrent===true?'对应当前构建':'同版状态未验证')+'；下列结果按各项检查范围解释。','ops-tab-note'));const checks=node('div',undefined,'ops-check-grid');for(const check of quality.checks||[]){const row=node('section');row.append(opsLabel(check.status==='passed'?'通过':check.status==='not_run'?'未执行':'待处理',check.status==='passed'?'loaded':'neutral'),node('strong',check.name),node('p',check.message));checks.append(row);}body.append(checks);}
     if(route?.ruleSources?.length){const rules=opsCard('模板规则来源','本任务冻结版本');for(const source of route.ruleSources){rules.append(node('code',source.templateId+' r'+source.revision),node('p',source.source));for(const rule of source.rules||[])rules.append(node('p',rule));}body.append(rules);}
+    if(trace.workOrders?.length){
+      const jobs=opsCard('Agent 工作单','主管分派与质检，专业会话只提交候选，宿主统一合稿与发布。');
+      const roles={dispatch:'主管 · 分派',direction:'美术指导',resources:'原件与素材',chapter:'章节制作',reference:'宿主 · 代表页试排',reading:'主管 · 参照取舍',proof:'主管 · 选稿',quality:'主管 · 成品质检'};
+      for(const work of trace.workOrders){
+        const row=node('details',undefined,'ops-review');
+        const status={running:'执行中',failed:'未完成',completed:'已完成',interrupted:'已中断'}[work.status]||work.status;
+        row.append(node('summary',[roles[work.role]||work.role,work.pages.join('、'),status].join(' · ')),
+          node('p',work.mission),node('p',work.skills.length?'分配方法：'+work.skills.join('、'):'本地编译 · 无模型请求'),
+          node('small',work.role==='reference'?'仅生成试排图，不发布':work.tools.length?'开放工具：'+work.tools.join('、'):'结构化判断 · 无制作工具'));
+        if(work.referenceMode){
+          const reference=work.referenceMode==='source'?'代表页所在章':work.referenceMode==='contract'?'不沿用试排图，按设计合同执行':
+            work.referenceReturned===true?'工具已返回参照图':work.referenceReturned===false?'可用，未取图':'可按需取图';
+          row.append(node('p','视觉参照 '+work.referenceSlide+' · '+reference));
+        }
+        if(work.capabilityCatalog){
+          const events=work.capabilityTrace||[],catalog=work.capabilityCatalog;
+          row.append(node('p',events.some(e=>e.status==='catalog_returned')?'已返回 MCP 工具目录':'已分配目录，尚无 MCP 目录回执'));
+          for(const skill of catalog.skills){
+            const actions=events.filter(e=>e.skillRef===skill.ref),calls=actions.filter(e=>e.status==='invoked');
+            const label=actions.some(e=>e.status==='loaded')?'已加载':'未加载';
+            const detail=node('details',undefined,'ops-review');
+            detail.append(node('summary',skill.ref+' · '+label+' · 调用返回 '+calls.length+' 次'));
+            if(skill.pages)detail.append(node('p','适用页：'+skill.pages.join('、')));
+            detail.append(node('p','可调用：'+skill.mcpTools.join('、')));
+            for(const [key,title] of Object.entries({useWhen:'适用',avoidWhen:'不适用',requires:'准备',returns:'交接'}))detail.append(node('p',title+'：'+skill.boundary[key]));
+            row.append(detail);
+          }
+          const labels={loaded:'返回方法正文',invoked:'调用返回',returned:'直接读取',rejected:'已拒绝',failed:'工具失败'};
+          const causes={not_loaded:'尚未加载方法',page_not_assigned:'页不属于该方法',tool_not_declared:'工具未授权',unassigned_skill:'方法未分配',invalid_scope_or_arguments:'范围或参数不符'};
+          for(const e of events)if(labels[e.status])row.append(node('p',[e.callId?'#'+e.callId:null,labels[e.status],e.skillRef,e.tool,causes[e.reason]||e.reason].filter(Boolean).join(' · '),'ops-muted'));
+        }
+        if(work.requests!=null)row.append(node('p','模型请求 '+work.requests+' 次'));
+        if(work.inputPeak!=null)row.append(node('p','输入 token · 首次 '+(work.firstInput?.toLocaleString()??'未回报')+' / 峰值 '+work.inputPeak.toLocaleString()+' / 已回报累计 '+work.totalInput.toLocaleString()));
+        if(work.summary)row.append(node('p',work.summary));
+        if(work.errorType)row.append(node('p','异常：'+work.errorType+'，保留已完成成果。'));
+        jobs.append(row);
+      }
+      body.append(jobs);
+    }
+    if(trace.artDirection){
+      const art=trace.artDirection;
+      const card=opsCard('整稿设计方向',art.language);
+      card.append(node('p',art.sequence.map(s=>s.slideId+' '+s.role).join(' → ')),node('small',art.grid));
+      for(const step of art.sequence){
+        const detail=node('details',undefined,'ops-review'),plan=art.pages[step.slideId];
+        detail.append(node('summary',step.slideId+' · '+plan.role),node('p',plan.focus),node('p',plan.transition));
+        if(plan.basis)detail.append(node('small',plan.basis));
+        if(plan.primaryEvidence)detail.append(node('p','主证据 · '+plan.primaryEvidence));
+        for(const idea of plan.alternatives)detail.append(node('p','构图备选 · '+idea));
+        if(plan.constraint)detail.append(node('p',plan.constraint));
+        card.append(detail);
+      }
+      body.append(card);
+    }
     if(trace.stageReviews?.length){const reviews=opsCard('阶段 / 轮次审核','智能体声明与工具证据分别记录；用量以供应商收据总计为准，检查工具零调用不代表制作流程零调用。');for(const review of trace.stageReviews){const entry=node('details',undefined,'ops-review');entry.append(node('summary',stageName(review.stageId)+' · 第 '+review.round+' 轮 · '+(review.currentProject===false?'已过期 · ':review.latestInStage===false?'历史审核 · ':'')+(review.status==='passed'?'声明通过':'有待处理发现')),node('p',review.summary));if(review.visualReadings){
       const verdicts={clear:'阅读清楚',needs_revision:'设计需修改',uncertain:'仍有疑问'};
       for(const reading of review.visualReadings){
-        const proof=review.pageImagesRead?.[reading.slideId]?.officeText;
-        entry.append(node('strong',reading.slideId+' · '+verdicts[reading.verdict]),
-          node('p','第一眼看到 '+reading.firstImpression),node('p','读者能答出 '+reading.readerAnswer),
+        const image=review.pageImagesRead?.[reading.slideId], proof=image?.officeText;
+        const task=image?.readerTask;
+        entry.append(node('strong',reading.slideId+' · '+verdicts[reading.verdict]));
+        if(reading.craft)entry.append(node('p',(review.reviewer==='supervisor'?'主管设计质检 · ':'作者设计自评 · ')+craftLabel(reading.craft)+'。'+(reading.craftEvidence||'未给出可核对的依据。')));
+        const process=image?.compositionSignals?.processGeometry;
+        if(process){
+          const details=node('details',undefined,'ops-review');
+          details.append(node('summary',`流程关系 · 箭头路径 ${process.arrowPaths} 条 · 待核落点 ${process.unmatchedTips.length} 处 · 文字相交线索 ${process.textIntersections.length} 处`));
+          details.append(node('p',`原生双端绑定 ${process.bothEndsBound} 条；未解析箭头 ${process.unsupportedArrowIds.length} 条。`+process.scope));
+          for(const tip of process.unmatchedTips)details.append(node('p',`路径 #${tip.shapeId} · 箭头坐标 ${tip.tipPt.join(', ')} pt · `+(tip.gapPt==null?'未找到可比轮廓':`距最近轮廓或路径 #${tip.nearestShapeId} 为 ${tip.gapPt} pt`)));
+          for(const hit of process.textIntersections)details.append(node('p',`路径 #${hit.arrow} 与文字 #${hit.textShape}「${hit.label}」的实测范围相交`));
+          entry.append(details);
+        }
+        if(image?.compositionSignals?.repeatedGroups>=3)entry.append(node('small','实测 '+image.compositionSignals.repeatedGroups+' 组相近的文字框结构。'+image.compositionSignals.inspect));
+        if(task){
+          if(task.objective||task.title)entry.append(node('p','原定目标 '+(task.objective||task.title)));
+          if(task.bullets?.length)entry.append(node('p','要点 '+task.bullets.join(' · ')));
+          if(task.readerQuestion)entry.append(node('p','设计提问 '+task.readerQuestion));
+          const plan=image.designEvidence;
+          if(plan?.takeaway)entry.append(node('p','预期结论 '+plan.takeaway));
+          if(plan?.evidenceGrouping||plan?.visualChoice)entry.append(node('p','选图依据（设计阶段） '+[plan.evidenceGrouping,plan.visualChoice].filter(Boolean).join(' · ')));
+        }
+        entry.append(node('p','第一眼看到 '+reading.firstImpression),node('p',(review.reviewer==='supervisor'?'主管据图回答 ':'作者据图回答 ')+reading.readerAnswer),
           node('p','层级与阅读顺序 '+reading.hierarchy));
         if(proof){
           entry.append(node('small','Office 实测 '+proof.measured+' 个文字框和单元格 · '+(proof.groupTextMeasured?'组内 '+proof.grouped+' 个':'组内未测')+' · 越界 '+proof.overflow.length+' 个'));

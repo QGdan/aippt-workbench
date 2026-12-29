@@ -30,6 +30,10 @@
           "framePt": [
             794,
             161
+          ],
+          "frameEmu": [
+            10083800,
+            2049781
           ]
         }
       ],
@@ -38,7 +42,12 @@
       "protectedTopLevelShapeIds": [
         12
       ],
-      "replaceableShapeIds": []
+      "replaceableShapeIds": [],
+      "titleTracking": {
+        "fontPt": 28,
+        "trackingPt": 8,
+        "reservePt": 40
+      }
     },
     {
       "sourceSlide": 7,
@@ -77,6 +86,10 @@
           "framePt": [
             409,
             377
+          ],
+          "frameEmu": [
+            5194300,
+            4787898
           ]
         }
       ],
@@ -84,7 +97,13 @@
       "protectedTopLevelShapeIds": [
         12
       ],
-      "replaceableShapeIds": []
+      "replaceableShapeIds": [],
+      "titleTracking": {
+        "fontPt": 28,
+        "trackingPt": 8,
+        "reservePt": 40
+      },
+      "fixedPanels": true
     },
     {
       "sourceSlide": 12,
@@ -117,6 +136,10 @@
           "framePt": [
             351,
             320
+          ],
+          "frameEmu": [
+            4457701,
+            4069657
           ]
         }
       ],
@@ -145,7 +168,13 @@
         "24": "345C55",
         "29": "345C55"
       },
-      "headingGuide": "小标题框宽190磅，原字号24磅，建议每组不超过七个汉字。"
+      "headingGuide": "小标题框宽190磅，原字号24磅，建议每组不超过七个汉字。",
+      "titleTracking": {
+        "fontPt": 28,
+        "trackingPt": 8,
+        "reservePt": 40
+      },
+      "fixedPanels": true
     }
   ]
 }

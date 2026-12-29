@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-content-plan",
+  "revision": 4,
+  "title": "确定主证据和页间变化",
+  "description": "明确视觉任务、主证据、相邻页的叙事变化，用实际材料指导构图。",
+  "tools": [
+    "read_materials",
+    "generate_outline",
+    "revise_outline",
+    "save_outline"
+  ]
+}

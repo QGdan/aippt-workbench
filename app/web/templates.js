@@ -1,6 +1,6 @@
 "use strict";
 let templateCatalog=[],templatePreview=null,templatePage=0,templateOverview=false,templateLoading=false;
-const templateNames={auto:'自动 · 优先复用原版'};
+const templateNames={auto:'自动 · 设计优先'};
 function templateCanUse(template){return (template.sourceKind==='native-adapted'||template.mode==='native-pptx'||template.templateMode==='native-pptx')&&template.productionReady===true&&template.supportedDrivers?.includes('codex')===true;}
 function templateChoiceLabel(template){return templateCanUse(template)?'使用此模板':'外部参考 · 尚未适配制作';}
 const templateSourceNames={'native-adapted':'原生模板 · 可用于制作','native-legacy':'外部参考 · 尚未适配',reference:'外部参考','external-reference':'外部参考'};
@@ -18,7 +18,7 @@ function drawTemplatePreference(){
   const routeSelect=el('creation-route');
   if(state?.creationRoutes&&routeSelect){
     const chosen=routeSelect.value==='auto'?(localStorage.getItem('ppt-route:'+prefix)||'auto'):routeSelect.value;
-    routeSelect.replaceChildren(...state.creationRoutes.map(route=>{const title=route.id==='auto'?'优先复用原版':route.id==='svg-native'?'自由构图（SVG）':route.title;const option=node('option',title+(route.available?'':' · 尚未接入'));option.value=route.id;option.disabled=!route.available;return option;}));
+    routeSelect.replaceChildren(...state.creationRoutes.map(route=>{const title=route.id==='auto'?'设计优先':route.id==='svg-native'?'自由构图（SVG）':route.title;const option=node('option',title+(route.available?'':' · 尚未接入'));option.value=route.id;option.disabled=!route.available;return option;}));
     routeSelect.value=state.creationRoutes.some(r=>r.id===chosen&&r.available)?chosen:'auto';
     if(routeSelect.value==='auto')localStorage.removeItem('ppt-route:'+prefix);
   }
@@ -26,8 +26,12 @@ function drawTemplatePreference(){
   const name=hybrid?'蓝金原生背景 + SVG 前景':free?'自由构图（SVG）':templateNames[id]||templateNames.auto;
   el('template-preference').textContent='下次制作：'+name;
   el('outline-template-name').textContent=name;
+  const donor=el('donor-option');
+  donor.hidden=free||!id.startsWith('quark-');
+  if(donor.hidden||donor.dataset.family!==id)el('allow-donors').checked=false;
+  donor.dataset.family=id;
   el('creation-route-note').textContent=hybrid?'固定蓝金第 9 页原生背景，前景自由排版。':free?'整稿使用自由构图，不套用原版。':id==='auto'?
-    'AI 按大纲检索模板和原页，选定后从夸克读取原件。':'保留所选原版的配色与版式，可在同套内换版或单页自由构图。';
+    '按内容选择自由构图或适配原版。要锁定原版，请手选模板。':'保留所选原版的配色与版式，可在同套内换版或单页自由构图。';
   if(typeof refreshOutlineLayouts==='function')refreshOutlineLayouts();
   for(const button of document.querySelectorAll('[data-template-id]')){
     const selected=button.dataset.templateId===id;
@@ -120,7 +124,7 @@ async function loadTemplateLibrary(){
       if(template.download){const download=node('a','下载 PPTX','text-link');download.href=prefix+template.download;actions.append(download);}
       row.append(heading,preview,actions);target.append(row);
     }
-    drawTemplatePreference();filterTemplateLibrary();el('template-status').textContent='默认优先复用原版。手选模板后在同套内推荐版式，未适配的外部参考仅供浏览。';
+    drawTemplatePreference();filterTemplateLibrary();el('template-status').textContent='默认设计优先。手选模板后在同套内推荐版式，未适配的外部参考仅供浏览。';
   }catch(error){el('template-status').textContent=error.message;}finally{templateLoading=false;}
 }
 el('creation-route').addEventListener('change',event=>{

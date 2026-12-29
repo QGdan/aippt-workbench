@@ -338,6 +338,14 @@ def inspect_page(config,code,page,source):
         check(row,'原件版本或页码不符，或该页不可按需读取。')
         if row[0]:
             return dict(reused=True,page=page)
+    from .production_scope import local_folders
+    from .runtime import read_json
+    for folder in local_folders():
+        cached=folder/'inspections'/source/f'{page}.json'
+        if cached.is_file():
+            info=read_json(cached)
+            if (info.get('sourceHash'),info.get('slideId'),info.get('page'))==(source,row[1],page):
+                return dict(reused=True,page=page,objects=len(info['objects']),localStructure=info)
     raw,notice = read_component_source(rid,source,snapshot)
     check(sha256(raw).hexdigest()==source,'当前原件与页面来源不同。')
     try:
@@ -349,6 +357,12 @@ def inspect_page(config,code,page,source):
         info = _page_record(ppt,slide,source,page,objects)
     except (BadZipFile,KeyError,IndexError) as exc:
         raise ValueError('指定的原生页面无法解析。') from exc
+    from .production_scope import local_output
+    local=local_output()
+    if local:
+        from .runtime import write_json
+        write_json(local/'inspections'/source/f'{page}.json',info)
+        return dict(reused=False,page=page,objects=len(objects),notice=notice,localStructure=info)
     with WRITE_LOCK,_open(config,True) as db,db:
         db.execute('BEGIN IMMEDIATE')
         current = db.execute("""SELECT native FROM pages JOIN decks USING(rid)

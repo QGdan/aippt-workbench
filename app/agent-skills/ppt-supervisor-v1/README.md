@@ -1,0 +1,24 @@
+# 整稿编排与质量裁决
+
+给连续叙事单元派单，依据当前实际画面和工程证据裁决，不写页。 `presentation@78` 的首稿工单角色。`skill.json` 登记版本与方法，`SKILL.md` 由宿主在结构化请求时读取，不向该角色开放 MCP 制作工具。
+
+<!-- directory-inventory -->
+
+## 目录、版本与调用
+
+`app/agent-skills/ppt-supervisor-v1` 的直接文件索引。功能边界由下列源码、配置和方法文件说明。
+
+产品版本统一读取 [pyproject.toml](../../pyproject.toml)；本目录不另设产品版本。工作流与 Skill 修订独立管理。
+
+独立元数据：`skill.json`，标识 `ppt-supervisor`，修订 `1`。
+
+工具声明：`["read_slide"]`。
+
+| 文件 / 目录 | 作用 |
+| --- | --- |
+| [skill.json](skill.json) | 给连续叙事单元派单，依据当前实际画面和工程证据裁决，不写页。 |
+| [SKILL.md](SKILL.md) | 整稿编排与质量裁决 |
+
+修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。
+
+<!-- /directory-inventory -->

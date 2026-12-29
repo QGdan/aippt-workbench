@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-svg-author",
+  "revision": 1,
+  "title": "独立 SVG 页面制作",
+  "description": "将一般自由页写成可编辑文字、图形与原生图表，保持证据和限定相邻。",
+  "tools": [
+    "create_deck",
+    "read_slide"
+  ],
+  "mcpTools": [
+    "ppt_write_page"
+  ],
+  "boundary": {
+    "useWhen": "已保存蓝图的一般 svg-native 页需要自主构图。",
+    "avoidWhen": "流程图交专用方法；不覆盖原版、已选试排或已保存候选。",
+    "requires": "本页蓝图修订、语义组及所需的真实素材和数据引用。",
+    "returns": "page_ready、slideId 和随附的候选或风险反馈。"
+  }
+}

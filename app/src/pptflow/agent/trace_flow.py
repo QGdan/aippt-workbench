@@ -12,6 +12,7 @@ CODEX_TOOLS={
     'ppt_prepare_resource':('design','核对夸克原件','从原件读取对象或冻结所选版式'),
     'ppt_template_view':('design','查看原版模板页','已导出的原版 PowerPoint 页图（不启动 Office）'),
     'ppt_fill_template_page':('production','适配原版内容','原版文字填充 / 声明内容区原生对象物化'),
+    'ppt_study_page':('design','章节构图试排与选用','独立 PowerPoint 实图 / 可编辑源回放，不发布'),
     'ppt_write_page':('production','制作原生页面','原生图表表格 / SVG 对象物化'),
     'ppt_generate_image':('production','生成配图','工作台生图连接'),
     'ppt_patch':('refinement','定向修改对象','原生对象修订'),
@@ -95,7 +96,16 @@ def production_trace(folder,metadata):
     matched=0
     for packet in packets:
         header=record(packet/'production-context.json')
-        if header.get('sha256')==expected and header.get('role')=='developer' and header.get('profileCount')==1:
+        packet_hash=expected
+        if wf.get('revision',0)>=84 and metadata.get('orchestration'):
+            from .production_agent import role_profile
+            role=header.get('workerRole');order=header.get('workOrder','')
+            if not ((role=='resources' and order=='10-resources') or
+                    (role=='chapter' and re.fullmatch('30-chapter-[0-9]+',order))):continue
+            packet_hash=digest(role_profile(text,role).encode()).hexdigest()
+            profile=folder/'orders'/order/'production/AGENTS.md'
+            if not profile.is_file() or sha256(profile)!=packet_hash:continue
+        if header.get('sha256')==packet_hash and header.get('role')=='developer' and header.get('profileCount')==1:
             matched+=1
     draft=folder/'authoring'
     handover=record(draft/'handoff.json')
@@ -116,6 +126,10 @@ def production_trace(folder,metadata):
                          and selection.get('resourceReference')==row.get('source')
                          and set(ids)=={r.get('shapeId') for r in saved.get('texts',[])}
                          and all(origin.get(k)==target.get(k) for k in ('objectKey','mode','shapeId','reference','boxPt')))
+            if row.get('pictureShapeId'):
+                checked=bool(checked and row.get('photoCrop')==selection.get('photoCrop')
+                             and [(v.get('shapeId'),v.get('assetId')) for v in saved.get('pictureFills',[])]==
+                                 [(row['pictureShapeId'],row['imageAssetId'])])
             rows[sid]=dict(blueprintRevision=row.get('blueprintRevision'),sourceSlide=row.get('sourceSlide'),
                            textCount=len(ids),verified=checked)
     return dict(sha256=expected,role='developer',frozen=frozen,characters=len(text),
@@ -145,6 +159,35 @@ def method_trace(root,run_id,metadata,actions=(),store=None):
                 try:event=json.loads(line)
                 except ValueError:continue
                 if event.get('type')=='thread.started':thread_started=True;break
+    from collections import Counter,defaultdict
+    orders=defaultdict(list);capability=defaultdict(Counter);tool_counts=defaultdict(Counter)
+    if metadata.get('orchestration'):
+        for state in (Path(root)/'ai-runs'/run_id/'codex/orders').glob('*/state.json'):
+            receipt=read_json(state);file=state.parent/'assignment.json'
+            if not file.is_file():continue
+            assignment=read_json(file)
+            if assignment.get('loadMode')!='on-demand':
+                if receipt.get('status')=='completed' and receipt.get('requests'):
+                    for item in assignment.get('methods',[]):
+                        orders[item['ref'],item['sha256']].append(receipt['id'])
+                continue
+            events=assignment.get('capabilityTrace',[]);ledger=state.parent/'capabilities.json'
+            if receipt.get('status')=='running' and ledger.is_file():events=read_json(ledger)
+            returned=any(ev['status']=='catalog_returned' for ev in events)
+            for card in assignment['capabilityCatalog']['skills']:
+                cap=capability[card['ref']];cap['available']+=1;cap['catalogReturned']+=int(returned)
+            for event in events:
+                ref=event.get('skillRef');status=event.get('status')
+                if not ref:continue
+                cap=capability[ref]
+                if event['event']=='skill_help':cap['helpRequested']+=1
+                if status=='loaded':
+                    cap['helpLoaded']+=1
+                    for item in assignment['methods']:
+                        if item['ref']==ref and receipt['id'] not in orders[ref,item['sha256']]:
+                            orders[ref,item['sha256']].append(receipt['id'])
+                elif status=='invoked':tool_counts[ref][event['tool']]+=1
+                cap[status]+=1
     invocations=[];rejected={}
     if store is not None:
         with store.connection() as db:
@@ -162,10 +205,23 @@ def method_trace(root,run_id,metadata,actions=(),store=None):
         executed=[e for e in invocations if e.get('status') not in ('started','running','failed','error') and any(s.get('ref')==ref for s in e.get('skills',[]))]
         calls=[e['operationId'] for e in executed if e.get('operationId')]
         state='invoked' if executed else ('loaded' if thread_started else 'prepared') if loaded.get(ref)==hashed else 'requested' if requested else 'frozen'
-        rows.append(dict(ref=ref,title=skill['title'],stageIds=list(dict.fromkeys(stages.get(ref,[]))),
-            state=state,sha256=hashed,boundSteps=calls,requestedSteps=requested,invocationCount=len(executed),
-            rejectedSteps=rejected.get(ref,[]),driverLoaded=thread_started and loaded.get(ref)==hashed,instructions=skill['instructions'],tools=skill.get('mcpTools') if skill.get('mcpTools') is not None else skill.get('tools',[]),
-            evidence='recorded_skill_execution_event' if executed else 'codex_thread_and_frozen_methods' if state=='loaded' else 'prepared_driver_input' if state=='prepared' else 'saved_skill_decision' if requested else 'frozen_task_configuration'))
+        assigned=orders.get((ref,hashed),[])
+        if assigned and not executed:state='loaded'
+        cap=capability[ref]
+        if cap['available'] and not executed:
+            state='invoked' if cap['invoked'] else 'loaded' if assigned else 'available'
+        counts=Counter(e['tool'] for e in executed if e.get('tool')) or tool_counts[ref]
+        count=len(executed) or cap['invoked']
+        rows.append(dict(**({'workOrders':assigned} if assigned else {}),ref=ref,title=skill['title'],stageIds=list(dict.fromkeys(stages.get(ref,[]))),
+            state=state,sha256=hashed,boundSteps=calls,requestedSteps=requested,invocationCount=count,
+            rejectedSteps=rejected.get(ref,[]),driverLoaded=bool(assigned) or thread_started and loaded.get(ref)==hashed,instructions=skill['instructions'],tools=skill.get('mcpTools') if skill.get('mcpTools') is not None else skill.get('tools',[]),
+            catalogReturned=bool(cap['catalogReturned']),skillHelpRequested=cap['helpRequested'],skillHelpLoaded=cap['helpLoaded'],
+            capabilityRequested=cap['requested'],capabilityRejected=cap['rejected'],capabilityFailed=cap['failed'],
+            toolInvocationCounts=dict(counts),
+            evidence='recorded_skill_execution_event' if executed else 'worker_call_receipt' if cap['invoked'] else
+                     'worker_help_response' if cap['helpLoaded'] else 'worker_catalog' if cap['available'] else
+                     'completed_work_order' if assigned else 'codex_thread_and_frozen_methods' if state=='loaded' else
+                     'prepared_driver_input' if state=='prepared' else 'saved_skill_decision' if requested else 'frozen_task_configuration'))
     return rows
 
 
@@ -200,7 +256,11 @@ def execution_flow(trace,metadata):
             elif 'preview-label' in step['id']:step['service']='模板视觉标注 / 主模型'
             elif step.get('tool')=='preview':step['service']='网页预览'
             step['providerRequests']=[r for r in stage['providerRequests'] if r['stepId']==step['id']]
-    return dict(driver=trace.get('driver','studio'),driverTitle=('Codex CLI → PPT MCP' if trace.get('driver')=='codex' else '原生 Agent（已冻结历史）') if trace.get('action','agent')=='agent' else '本地工具执行',
+    driver=trace.get('driver','studio')
+    title='本地工具执行'
+    if metadata.get('outlineOrder'):driver,title='outline','独立大纲 Agent'
+    elif trace.get('action','agent')=='agent':title='Codex CLI → PPT MCP' if driver=='codex' else '原生 Agent（已冻结历史）'
+    return dict(driver=driver,driverTitle=title,
         requests=requests,unassignedRequests=[r for r in requests if not r['stageId']],
         route=metadata.get('executionRoute'),observability=observability(trace,requests),
         note='服务说明来自工具实现路径；导出步骤可能复用已保存证据。模型请求只按保存的 operation 归属，旧记录和 Codex 决策请求单列，不按时间猜测阶段。')

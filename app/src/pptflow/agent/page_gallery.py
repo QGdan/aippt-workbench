@@ -1,11 +1,13 @@
 """PowerPoint candidate gallery, visual comparison and replay of the chosen editable source."""
 from copy import copy
+import json
 from pathlib import Path
 import re
 import shutil
 from tempfile import TemporaryDirectory
 
 from pydantic import Field
+from .routes import PRESENTATION_REVISION
 from ..audit import text_overflows
 from ..contracts import Model
 from ..runtime import read_json, write_json, sha256
@@ -245,8 +247,8 @@ def render_page(tools, path, contour=None):
                              (tools.pack or {}).get('adaptation', {}).get('canvas',[1280,720]))
     (path/'svg_output').mkdir(parents=True, exist_ok=True)
     shutil.copyfile(tools.folder/'svg_output/001.svg',path/'svg_output/001.svg')
-    deck = export_native(path,tools.ctx.metadata['config'],native=True,anchor_text=True,precise_frames=tools.revision() in range(65,73),
-                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in range(58,73),layout_regions=regions,
+    deck = export_native(path,tools.ctx.metadata['config'],native=True,anchor_text=True,precise_frames=tools.revision() in range(65,PRESENTATION_REVISION+1),
+                         theme=tools.theme,local_font_metrics=True,scene_effects=tools.revision() in range(58,PRESENTATION_REVISION+1),layout_regions=regions,
                          clusters=(tools.knowledge or {}).get('clusters'),languages=(tools.knowledge or {}).get('languages'))
     if tools.native_template:
         from .template_adaptation import compose
@@ -261,10 +263,11 @@ def render_page(tools, path, contour=None):
     if contour:
         from .contour_flow import check_render, slide_scale
         scale = slide_scale(deck)
-    image = render(tools,path,deck)
+    from .process_geometry import preview
+    image,flow=preview(tools,sid,deck,path,render)
     if contour:
         check_render(*contour,scale,read_json(path/'render/office-result.json'))
-    return image, revision
+    return image, revision, flow
 
 
 def snapshot(tools, root, contour=None):
@@ -275,21 +278,22 @@ def snapshot(tools, root, contour=None):
     digest = sha256(tools.folder/'svg_output/001.svg')
     with TemporaryDirectory(dir=root) as tmp:
         path = Path(tmp)
-        image, revision = render_page(tools,path,contour)
+        image, revision, flow = render_page(tools,path,contour)
         item = dict(**inspect(path), sha256=sha256(image), blueprintRevision=revision,
                     svgHash=digest, assets=sorted(set(re.findall(r'asset:([\w.-]+)',authored['svg']))),
                     choice=design['pages'][0]['blueprint'].get('designChoice'))
-        if tools.revision() in range(53,73):
+        if flow is not None:item['processGeometry']=flow
+        if tools.revision() in range(53,PRESENTATION_REVISION+1):
             from .visual_comparison import evidence
-            item['visualEvidence'] = evidence(path,image,tools.revision() in range(54,73))
-        if tools.revision() in range(64,73):
+            item['visualEvidence'] = evidence(path,image,tools.revision() in range(54,PRESENTATION_REVISION+1))
+        if tools.revision() in range(64,PRESENTATION_REVISION+1):
             rows=read_json(path/'render/office-result.json')['textBounds']
             item['readingFocus']=editorial_review(rows,tools.knowledge['typePt']['body'])
-            if tools.revision() in range(65,73):
+            if tools.revision() in range(65,PRESENTATION_REVISION+1):
                 decision_review(rows,item['readingFocus'])
         elif tools.revision()==63:
             item['readingFocus'] = reading_focus(read_json(path/'render/office-result.json')['textBounds'])
-        if tools.revision() in range(66,73):
+        if tools.revision() in range(66,PRESENTATION_REVISION+1):
             item['contentGroups']=content_groups(design['pages'][0]['blueprint'])
         token = stable_hash([design,authored,item])[:16]
         target = root/token
@@ -349,8 +353,8 @@ def compare(tools, alt, materials):
         view.pop('text')
         view.pop('axes')
     write_json(root/'latest.json',views)
-    if tools.revision() in range(64,73):result['sharedIssues']=shared_issues(views)
-    if tools.revision() in range(66,73) and len(views)>1 and views[0]['contentGroups']:
+    if tools.revision() in range(64,PRESENTATION_REVISION+1):result['sharedIssues']=shared_issues(views)
+    if tools.revision() in range(66,PRESENTATION_REVISION+1) and len(views)>1 and views[0]['contentGroups']:
         first, second = (v['contentGroups'] for v in views)
         if first == second:
             result['groupComparison']='内容分组相同。位置变化不代表解决了共同问题。'
@@ -361,8 +365,30 @@ def compare(tools, alt, materials):
     return dict(views=views,**result)
 
 
+def confirmed_proof(tools,reply):
+    """Bind an actual successful MCP preview response, not just authored.json, to this chapter."""
+    from ..contracts import contained
+    content=reply.get('content',[])
+    if reply.get('isError') or not content or not any(p.get('type')=='image' for p in content):
+        raise ValueError('试排未返回实际页图，不能交付候选')
+    status=json.loads(content[0]['text']);sid=tools.pages[0]['slideId']
+    if status.get('status')!='page_ready' or status.get('slideId')!=sid:
+        raise ValueError('未收到目标页的 page_ready 回执')
+    path=tools.folder/('gallery' if tools.gallery else 'covers')/'latest.json'
+    if not path.is_file():raise ValueError('缺少本次候选清单，不能合稿')
+    saved=read_json(path);views=saved if tools.gallery else saved['views']
+    svg_hash=sha256(tools.folder/'svg_output/001.svg');revision=tools.blueprint(sid)[1]
+    if not views or (tools.gallery and (views[0]['svgHash']!=svg_hash or views[0]['blueprintRevision']!=revision)) or (
+            not tools.gallery and saved['source']!=svg_hash):
+        raise ValueError('候选与当前页面蓝图或 SVG 不符')
+    if len(views)!=sum(part['type']=='image' for part in content) or any(
+            sha256(contained(tools.ctx.root,v['imageFile']))!=v['sha256'] for v in views):
+        raise ValueError('候选实图与清单不一致')
+    return dict(slideId=sid,blueprintRevision=revision,svgHash=svg_hash,manifest=sha256(path),count=len(views))
+
+
 def choose(tools, verdict):
-    from .codex_tools import stable_hash, dependency_hash, load_project
+    from .codex_tools import stable_hash, dependency_hash
     root = tools.folder/'gallery'
     if not (root/'latest.json').is_file():
         raise ValueError('请先写页生成实图')
@@ -383,7 +409,7 @@ def choose(tools, verdict):
     if not any(current==s['design'] and active==s['authored'] and
                sha256(tools.folder/'svg_output/001.svg')==s['item']['svgHash'] for s in [primary,source]):
         raise ValueError('当前蓝图或画面已更新，请先重新预览')
-    if draft['dependencyHash'] != dependency_hash(draft,load_project(tools.ctx.root).model_dump(mode='json'),
+    if draft['dependencyHash'] != dependency_hash(draft,tools.effective_spec(),
                                                   tools.ctx.root,tools.folder):
         raise ValueError('素材或数据已变化，请先重新预览')
     if current != design or active != draft:
@@ -393,7 +419,7 @@ def choose(tools, verdict):
     if sha256(tools.folder/'svg_output/001.svg') != item['svgHash'] or tools.blueprint(sid)[1]!=item['blueprintRevision']:
         raise ValueError('重放结果与已选样张源不一致，请重新预览')
     trace = {k:selected[k] for k in ('recipe','revision','visualEvidence','layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','readingFocus','composition','jointPlan','contourPlan','balance','sceneReview') if k in selected}
-    if tools.revision() in range(53,73):
+    if tools.revision() in range(53,PRESENTATION_REVISION+1):
         trace['alternatives'] = [dict(proofId=v['proofId'],recipe=v.get('recipe'),evidence=v.get('visualEvidence'),
                                       **({k:v[k] for k in ('layoutDelta','artDirection','bandPlan','imagePairs','scenePlan','readingFocus','composition','jointPlan','contourPlan','balance','sceneReview') if k in v}))
                                  for v in views if v!=selected]

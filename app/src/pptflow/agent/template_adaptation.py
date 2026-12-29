@@ -604,13 +604,11 @@ def validate_overlay_geometry(pack,pages,overlay,overlay_pages):
 
 def crop_for_frame(size,frame):
     """Return centered crop fractions for a native picture frame."""
-    aspect=(size[0]/size[1])/(frame.width/frame.height)
-    horizontal=max(0,(1-1/aspect)/2)
-    vertical=max(0,(1-aspect)/2)
-    return horizontal,vertical,1-horizontal,1-vertical
+    from ..photo_crop import centered_crop
+    return centered_crop(size,(frame.width,frame.height))
 
 
-def bind_photo(slide,shape_id,image,*,alt_text=None):
+def bind_photo(slide,shape_id,image,*,alt_text=None,crop=None):
     """Replace a native picture while retaining its frame and package design."""
     from pptx.parts.image import Image,ImagePart
     from pptx.opc.packuri import PackURI
@@ -642,7 +640,15 @@ def bind_photo(slide,shape_id,image,*,alt_text=None):
     if transform is not None:
         transform.attrib.pop('flipH',None);transform.attrib.pop('flipV',None)
     if alt_text is not None:element.find('p:nvPicPr/p:cNvPr',NS).set('descr',alt_text)
-    left,top,right,bottom=crop_for_frame(picture.size,shape)
+    if crop:
+        from ..photo_crop import crop_plan
+        actual=crop_plan(picture.size,(shape.width,shape.height),crop.get('subjectBox'),zoom=crop.get('zoom',False))
+        if (actual['status']=='incompatible' or actual['visibleBox']!=crop['visibleBox'] or
+                crop.get('sha256',digest)!=digest):
+            raise ValueError('照片、主体或原生图框与选版不一致，未写入错误裁切。')
+        left,top,right,bottom=actual['visibleBox']
+    else:
+        left,top,right,bottom=crop_for_frame(picture.size,shape)
     src=blip_fill.find('a:srcRect',NS)
     if src is None:src=E.Element('{'+NS['a']+'}srcRect');blip.addnext(src)
     for key,value in (('l',left),('t',top),('r',1-right),('b',1-bottom)):
@@ -679,11 +685,24 @@ def bind_pictures(deck,pages,profiles,assets):
                 raise ValueError("Picture slot must be an actual top-level native picture")
             if asset_id not in assets or not isinstance(assets[asset_id],bytes):
                 raise ValueError("Picture assets must be supplied as verified original bytes")
-            bind_photo(slide,shape_id,assets[asset_id],alt_text=request.get('altText',''))
+            selected=page.get('layoutSelection') or {}
+            crop=selected.get('photoCrop')
+            if crop and (selected.get('pictureShapeId')!=shape_id or selected.get('imageAssetId')!=asset_id
+                         or crop.get('assetId',asset_id)!=asset_id):
+                raise ValueError('照片裁切与已选原生图框不一致。')
+            bind_photo(slide,shape_id,assets[asset_id],alt_text=request.get('altText',''),crop=crop)
         title_id=profile.get('title')
         if profile.get('titleWidthPt') and title_id in actual:
             title=actual[title_id];center=title.left+title.width//2
             title.width=Pt(profile['titleWidthPt']);title.left=center-title.width//2
+            rule=((page.get('layoutSelection') or {}).get('photoText') or {}).get('titleTracking')
+            if rule and rule==profile.get('titleTracking'):
+                from ..photo_crop import title_tracking
+                spacing=title_tracking(title.text,title.width.pt,rule)
+                if spacing is not None and spacing<rule['trackingPt']:
+                    for props in title._element.findall('p:txBody/a:p/a:r/a:rPr',NS):
+                        if int(props.get('sz','0'))==rule['fontPt']*100 and int(props.get('spc','0'))==rule['trackingPt']*100:
+                            props.set('spc',str(round(spacing*100)))
         for shape_id,ink in profile.get('bodyInk',{}).items():
             shape=actual.get(int(shape_id))
             if shape is not None and shape.has_text_frame:

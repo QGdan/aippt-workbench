@@ -93,7 +93,9 @@ def main():
                 same(current['total'],expected['total'],'Different resource count: '+view)
                 same([i['code'] for i in current['items']],[i['code'] for i in expected['items']],'Different resource origin: '+view)
         return rows
-    check('template rules, previews and PPT library read access', templates)
+    from pptflow.production_scope import production_scope
+    with production_scope(args.project):
+        check('template rules, previews and PPT library read access', templates)
     def frontend():
         html = data('/').decode('utf-8')
         paths = set(re.findall(r'(?:src|href)="(/[^"?#]+\.(?:js|css))"', html))

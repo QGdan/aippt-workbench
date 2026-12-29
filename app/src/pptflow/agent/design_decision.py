@@ -53,19 +53,32 @@ class ReaderDirection(Direction):
     pages: list[ReaderPage]
 
 
+def _reader_layouts(book,key,match):
+    return [(name,why) for name,why in book['rules'][key][3] if name!='matrix' or match]
+
+
+def native_choices(book,page,selection):
+    """Use the same frozen relation/layout rules as feedback, without free-canvas trial data."""
+    reader=intent(book,page,selection,None)
+    match=comparable(content(page))
+    layouts={key:[name for name,_ in _reader_layouts(book,key,match)]
+             for key in book['rules'] if key in book['methods']}
+    return dict(suggested=reader['primary'],layouts=layouts,
+                guide='按内容选 relation 和该项 layout；另行构图用 custom。仅建议读序，不扩大原框权限。')
+
+
 def reader_guide(book, page, selection, requested, detail):
     reader = intent(book, page, selection, requested)
     key = reader['primary']
-    label, cases, sources, options = book['rules'][key]
+    label, cases, sources, _ = book['rules'][key]
     rows = content(page)
     locked = bool(selection.get('sourceSlide'))
     context = ' '.join([book['audience'], book['purpose'], page['title'], page.get('objective','')])
     case = next((n for n in cases.split() if re.search(book['caseCues'][n], context)), None)
     match = comparable(rows)
     routes = []
+    options = _reader_layouts(book,key,match)
     for name, why in options:
-        if name == 'matrix' and not match:
-            continue
         route = dict(layout=name, reading=why)
         if not locked:
             route['fit'] = trial(book, page, key, name, rows, detail)

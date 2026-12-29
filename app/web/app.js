@@ -505,10 +505,12 @@ async function submit(action, body = "{}", extra = {}) {
     "ai-apply":"edit",patch:"edit",build:"export",render:"export"})[action] || workspaceStep());
   controls();
   try {
-    state.job = await json(prefix + "/api/" + action, {
+    const result = await json(prefix + "/api/" + action, {
       method: "POST", body,
       headers: {"X-Pptflow": "workbench", "X-Project-Token": state.token, "X-Request-ID": crypto.randomUUID(), ...extra}
     });
+    if(action==='create-document'){location.assign(result.url);return result;}
+    state.job=result;
     if(action==='agent' && typeof selectRecord==='function'){
       selectedRecord=state.job.id;
       if(currentView==='tasks')drawRecentTasks().catch(error=>notice(error.message,'failed'));

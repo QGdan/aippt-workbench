@@ -2,6 +2,20 @@
 
 `test_template_match_integration.py` 以本地单页核对原版推荐、手选、讲稿、图片和 PowerPoint 导出。需要本机私有原件和 Office。仅设置 `PPTFLOW_KEEP_TEMPLATE_SAMPLE=1` 时保留本机样稿。
 
+`test_editorial_direction.py` 用现有合成业务输入检查内容与版式选择、两种原图构图和设计判断分离，不代表真实审美验收。
+
+[主管与工单测试](test_orchestration.py)覆盖顺序、工作单越权、缓存复用、空分组与未知请求防重发，不调用真实模型。[合同测试](test_deck_contract.py)核对色义、字号与原版例外；[跨章取图测试](test_chapter_reference.py)通过 MCP 适配器核对图片内容和授权边界。
+
+[章节试排](test_chapter_layout.py)验证工作单权限、源文件选用、过期保护及代表图复用；[编辑式构图](test_editorial_studies.py)检查字体、分行、比例和阅读组边界。本地测试与真实模型评价分开记录。
+
+`test_skill_catalog_trace.py` 核对 @82 方法边界、共享写页工具的逐页分配、按需加载、会话隔离和调用状态，不访问模型。
+
+[流程图试排测试](test_process_signals.py)使用可编辑菱形与连接线检查箭头落点、文字相交和 Office 来源一致性，不请求模型、不启动 Office。
+
+`test_process_signals.py` 也检查同一箭头标记跨颜色复用时不污染原标记、孤立单行适配和失败后的候选交接。
+
+`test_production_isolation.py` 在临时目录核对文稿派生、角色目录、局部适配和发布前数据隔离，不调用模型。
+
 <!-- directory-inventory -->
 
 ## 目录、版本与调用
@@ -28,13 +42,18 @@
 | [test_agent_skills.py](test_agent_skills.py) | Optional workflow/skill routing preserves the host's real tool and resume behavior. |
 | [test_audit_text.py](test_audit_text.py) | 实现：NativeText |
 | [test_canvas_editing.py](test_canvas_editing.py) | Manual canvas operations stay editable in the actual exported PPTX. |
+| [test_chapter_layout.py](test_chapter_layout.py) | Chapter-local preview/selection: no live model, one logical page at a time. |
+| [test_chapter_reference.py](test_chapter_reference.py) | Chapter reference reads through the stdio MCP adapter and broker, without a live server or model. |
 | [test_codex_page_contract.py](test_codex_page_contract.py) | 实现：CurrentPageContract |
 | [test_codex_ppt.py](test_codex_ppt.py) | Targeted transport/scope tests; real model validation is a separate workbench run. |
 | [test_codex_skill_invoke.py](test_codex_skill_invoke.py) | 实现：SchemaAndSkill |
 | [test_color_workflow.py](test_color_workflow.py) | Frozen color roles, @22 capability inheritance, and template-free @23 authoring. |
 | [test_compact_native_chart.py](test_compact_native_chart.py) | The minimum-height template chart must remain native and keep its full meaning. |
 | [test_converted_layout_bounds.py](test_converted_layout_bounds.py) | Isolated single-page SVG and native template checks up to import. No model or live server. |
+| [test_deck_contract.py](test_deck_contract.py) | Single-page, in-memory checks for the shared contract; no services or model calls. |
 | [test_edit_targets.py](test_edit_targets.py) | Office-import object IDs differ from actual nested PowerPoint shape names. |
+| [test_editorial_direction.py](test_editorial_direction.py) | Design-first route selection, editable composition and review semantics. No external calls. |
+| [test_editorial_studies.py](test_editorial_studies.py) | Single-page editorial geometry only: no Office, services, image reads or models. |
 | [test_frozen_native.py](test_frozen_native.py) | 实现：FrozenNativeTests、ConfiguredWorkflowTests |
 | [test_ingest.py](test_ingest.py) | Source linkage, extraction boundaries and failed-import preservation. |
 | [test_layout_plan.py](test_layout_plan.py) | Reading intent must refer to the actual source or newly produced page, not decorative boilerplate. |
@@ -50,12 +69,15 @@
 | [test_native_template.py](test_native_template.py) | Original-template filling preserves design parts and never adds masking shapes. |
 | [test_native_workspace.py](test_native_workspace.py) | Official native-object export and real template contracts; no model fixtures. |
 | [test_office_bridge.py](test_office_bridge.py) | 实现：OfficeBridge |
+| [test_orchestration.py](test_orchestration.py) | Targeted work-order tests: no real model, project modification or Office launch. |
 | [test_page_resume.py](test_page_resume.py) | Fault injection: page two times out; restarting must reuse page one. |
 | [test_pipeline.py](test_pipeline.py) | Local HTTP fixtures exercise provider failures and actual build-stage recovery. |
 | [test_planning.py](test_planning.py) | Evidence binding, computation confidence, gaps and executable planning revisions. |
 | [test_pptx_import.py](test_pptx_import.py) | Mixed builds exercise ID collisions, pinned conversions, placement and media relations. |
 | [test_preview_profile.py](test_preview_profile.py) | 预览色系、占比、低分辨率提示和缓存复用的本地检查。 |
+| [test_process_signals.py](test_process_signals.py) | Use an editable connector and a decision shape; no Office process, fixture deck or model. |
 | [test_production_agent.py](test_production_agent.py) | Focused regression cases for the new production boundary. No provider, account or cloud access. |
+| [test_production_isolation.py](test_production_isolation.py) | One disposable document, no model or cloud access. Exercise actual worker and import paths. |
 | [test_prompt_prefix.py](test_prompt_prefix.py) | Message-prefix stability, multimodal placement and frozen request compatibility. |
 | [test_resource_library.py](test_resource_library.py) | 本地核对整稿归组、精确原页、可替换权限边界与封存字段同步。 |
 | [test_revision.py](test_revision.py) | Object changes, shared data dependencies and atomic validation before publication. |
@@ -63,6 +85,7 @@
 | [test_runtime_identity.py](test_runtime_identity.py) | Startup fingerprints detect changed/new/deleted source without exposing settings. |
 | [test_scoped_polish.py](test_scoped_polish.py) | Scope and recovery checks use model fixtures, not visual acceptance claims. |
 | [test_simple_workbench.py](test_simple_workbench.py) | The public flow generates autonomously and applies one selected-region edit. |
+| [test_skill_catalog_trace.py](test_skill_catalog_trace.py) | Deterministic capability catalog and on demand Skill help tests. |
 | [test_source_reading.py](test_source_reading.py) | Long-source coverage, reusable readings and canonical production-stage events. |
 | [test_stage_delivery.py](test_stage_delivery.py) | Focused checks for content stages, document intake and recoverable native editing. |
 | [test_streaming_transport.py](test_streaming_transport.py) | 实现：StreamingTransport |

@@ -9,7 +9,9 @@
 
 ## 图文页选版
 
-[visual-brief.json](visual-brief.json) 是原大纲的人工短文版本。`subjectBox` 用图片宽高归一化后的左、上、右、下边界表示不可裁切的主体区域。`context` 提供可单列的拍摄背景，`items` 是三条观察，标题与正文分开。此文件仅供 [本地选页工具](../../try-template-reuse.py) 使用。
+[visual-brief.json](visual-brief.json) 是原大纲的人工短文版本。`subjectBox` 用图片宽高归一化后的左、上、右、下边界表示不可裁切的主体区域。`context` 提供可单列的拍摄背景，`items` 是三条观察，标题与正文分开。[本地选页工具](../../try-template-reuse.py)与[验证脚本](../../check-codex-ppt-live.py)的 `--photo-subject` 可读取该区域。后者仅按来源摘要绑定标记，不导入人工文案、版式或选择答案。
+
+[双页输入](photo-pair.json) 用同一张原照观察全景和南部局部，不复制媒体。`--photo-pair` 在明确多页授权下用于这个例子，与单页 `--photo-subject` 互斥。大纲与取景区域是给定输入，不宣称由制作模型自行选定。
 
 ## 使用范围
 
@@ -30,6 +32,7 @@
 | [apollo17-earth.jpg](apollo17-earth.jpg) | 资源或配置文件。 |
 | [brief.md](brief.md) | 地球影像导读｜合成科普活动策划 |
 | [case.json](case.json) | 结构化配置、契约或数据；字段定义以文件为准。 |
+| [photo-pair.json](photo-pair.json) | 从太空看地球 |
 | [visual-brief.json](visual-brief.json) | 地球影像同页选版用的人工内容提炼，独立于原始大纲。 |
 
 修改本目录后同步相关说明，并在项目根目录运行 `python -B -X utf8 workflow/check-project-consistency.py`。新增、删除或重命名文件后可用 `--sync-readmes` 更新此索引；不会改写手写说明。

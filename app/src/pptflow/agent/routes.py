@@ -1,8 +1,16 @@
 """Creation routes and rule provenance, independent from the selected agent driver."""
 from hashlib import sha256
 import json
+from functools import lru_cache
 
-DEFAULT_WORKFLOW = 'presentation@72'
+PRESENTATION_REVISION = 85
+DEFAULT_WORKFLOW = f'presentation@{PRESENTATION_REVISION}'
+
+
+@lru_cache(maxsize=None)
+def presentations(start, *excluded):
+    """Versioned feature ranges. Keep explicit historical gaps and exclude custom IDs."""
+    return frozenset(f'presentation@{n}' for n in range(start,PRESENTATION_REVISION+1) if n not in excluded)
 
 
 def default_workflow(config):
@@ -10,7 +18,7 @@ def default_workflow(config):
 
 
 ROUTES = [
-    dict(id='auto', title='优先复用原版', available=True),
+    dict(id='auto', title='设计优先（自动）', available=True),
     dict(id='template-fill', title='原生模板内容适配', available=True),
     dict(id='svg-native', title='SVG 原生制作', available=True),
     dict(id='hybrid', title='原生背景 + SVG 前景（蓝金）', available=True),
@@ -58,6 +66,6 @@ def tool_stage(name, mode, current='production', declared=None):
         return 'delivery'
     if mode != 'create':
         return 'refinement'
-    return {'ppt_prepare_resource':'design','ppt_compose':'design','ppt_template_view': 'design', 'ppt_save_design': 'design',
+    return {'ppt_prepare_resource':'design','ppt_compose':'design','ppt_study_page':'design','ppt_template_view': 'design', 'ppt_save_design': 'design',
             'ppt_map_data': 'planning', 'ppt_patch': 'refinement'}.get(name,
             current if name in ('ppt_context', 'ppt_view') else 'production')

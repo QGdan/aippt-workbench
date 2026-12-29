@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "skillId": "ppt-supervisor",
+  "revision": 1,
+  "title": "整稿编排与质量裁决",
+  "description": "给连续叙事单元派单，依据当前实际画面和工程证据裁决，不写页。",
+  "tools": [
+    "read_slide"
+  ]
+}

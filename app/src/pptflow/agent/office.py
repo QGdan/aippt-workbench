@@ -1,6 +1,7 @@
 """Current-build Office export through the shared task and desktop-session locks."""
 from pathlib import Path
 
+from .routes import PRESENTATION_REVISION
 from ..audit import inspect_office
 from ..compiler import find_build, render_project
 from ..contracts import contained
@@ -56,10 +57,10 @@ def render_office(ctx,action):
         office_action='reused'
         try:
             report,office,_=inspect_office(dest)
-            if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(28,73) and not office.get('groupTextMeasured'):
+            if ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(28,PRESENTATION_REVISION+1) and not office.get('groupTextMeasured'):
                 raise ValueError('当前导出未测量组内文字')
         except (ValueError,OSError,KeyError,IndexError,TypeError):
-            grouped=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(28,73)
+            grouped=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision') in range(28,PRESENTATION_REVISION+1)
             render_project(ctx.root,ctx.metadata['config'],built['buildId'],**({'measure_groups':True} if grouped else {}))
             office_action='rendered'
             report,_,_=inspect_office(dest)
@@ -71,7 +72,7 @@ def render_office(ctx,action):
     def inspect():
         # Receipt-bound workflows check this export step, never a later render of its build.
         revision=ctx.metadata.get('skillBundle',{}).get('workflow',{}).get('revision')
-        binding={'office_report':exported['officeReport']} if revision in range(21,73) else {}
+        binding={'office_report':exported['officeReport']} if revision in range(21,PRESENTATION_REVISION+1) else {}
         quality=check_presentation(ctx.root,ctx.metadata['layouts'],build_id=built['buildId'],**binding)
         write_json(report_file,quality)
         return quality
